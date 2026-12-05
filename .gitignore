@@ -1,0 +1,15 @@
+# dependencies
+node_modules/
+dist/
+.output/
+
+# scratchpad
+*.scratch.txt
+*.scratch.md
+
+# env
+.env*
+!.env.template
+
+# misc
+.DS_Store
