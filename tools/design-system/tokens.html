@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tokens · Pawtiful design system</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400..900&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<link rel="stylesheet" href="docs.css">
+<script src="assets/brand.js"></script>
+<script src="pawtiful.js"></script>
+<script src="docs.js"></script>
+</head>
+<body>
+<div class="docs">
+<nav class="docs-nav" data-docs-nav></nav>
+<main class="docs-main">
+<header class="docs-hero">
+  <p class="eyebrow">Foundations</p>
+  <h1 class="h1">Tokens</h1>
+  <p class="lead">Every value lives in <code>tokens.css</code> as a CSS custom property. Primitives (the raw palette) feed semantic tokens (what a value is for); components only read semantic tokens, and dark mode re-points them. Swatches below are read live from the stylesheet, so toggle the theme to see both.</p>
+</header>
+<section class="docs-section">
+  <h2 class="h3">Brand</h2>
+  <p class="desc">The logo’s forest green <code>#01542A</code> and cream <code>#FAEFDF</code>, with clay from the logo lab’s “Forest &amp; Clay” palette for the one warm accent: now.</p>
+  <div class="swatches" data-swatches="--forest-800 --forest-700 --forest-500 --forest-200 --forest-100 --cream-50 --cream-100 --cream-200 --cream-300 --clay-500 --clay-400 --clay-100"></div>
+</section>
+<section class="docs-section">
+  <h2 class="h3">Neutrals</h2>
+  <p class="desc">Stone is warm (a yellow-brown cast) so greys sit on cream without looking dirty. Night is the dark-mode ground from the logo lab.</p>
+  <div class="swatches" data-swatches="--stone-0 --stone-100 --stone-200 --stone-400 --stone-500 --stone-600 --stone-700 --stone-900 --night-950 --night-900 --night-800 --night-600"></div>
+</section>
+<section class="docs-section">
+  <h2 class="h3">Semantic colour</h2>
+  <p class="desc">What components actually use. These change with the theme.</p>
+  <div class="swatches" data-swatches="--color-bg --color-surface --color-surface-raised --color-surface-sunken --color-text --color-text-muted --color-text-subtle --color-brand --color-on-brand --color-brand-soft --color-brand-text --color-pill --color-pill-text --color-pill-text-hover --color-focus --color-now --color-success --color-warning --color-danger --color-info"></div>
+</section>
+<section class="docs-section">
+  <h2 class="h3">Type scale</h2>
+  <p class="desc">Nunito, the wordmark’s typeface. Line heights sit on a 4px grid. Regular body text is weight 500, because Nunito 400 looks thin on cream.</p>
+  <div class="specimen"><table class="token-table"><thead><tr><th>Token</th><th>Size / leading</th><th>Sample</th></tr></thead><tbody><tr><td><code>--text-4xl</code></td><td class="tabular muted">48 / 52</td><td style="font-size:var(--text-4xl);line-height:var(--leading-4xl);font-weight:900">Griggs Park</td></tr><tr><td><code>--text-3xl</code></td><td class="tabular muted">36 / 42</td><td style="font-size:var(--text-3xl);line-height:var(--leading-3xl);font-weight:800">Griggs Park</td></tr><tr><td><code>--text-2xl</code></td><td class="tabular muted">28 / 34</td><td style="font-size:var(--text-2xl);line-height:var(--leading-2xl);font-weight:800">Today’s schedule</td></tr><tr><td><code>--text-xl</code></td><td class="tabular muted">22 / 28</td><td style="font-size:var(--text-xl);line-height:var(--leading-xl);font-weight:800">About Griggs Park</td></tr><tr><td><code>--text-lg</code></td><td class="tabular muted">18 / 26</td><td style="font-size:var(--text-lg);line-height:var(--leading-lg);font-weight:700">12 dogs visiting today</td></tr><tr><td><code>--text-md</code></td><td class="tabular muted">16 / 24</td><td style="font-size:var(--text-md);line-height:var(--leading-md);font-weight:500">Birdie and William are going at 5:00 PM.</td></tr><tr><td><code>--text-sm</code></td><td class="tabular muted">14 / 20</td><td style="font-size:var(--text-sm);line-height:var(--leading-sm);font-weight:600">Join · Details · 3 dogs</td></tr><tr><td><code>--text-xs</code></td><td class="tabular muted">12 / 16</td><td style="font-size:var(--text-xs);line-height:var(--leading-xs);font-weight:700">TODAY · CAPTION</td></tr></tbody></table></div>
+</section>
+<section class="docs-section">
+  <h2 class="h3">Spacing</h2>
+  <p class="desc">4px base. Use the steps; don’t invent values.</p>
+  <div class="specimen"><table class="token-table"><tbody><tr><td style="width:120px"><code>--space-1</code></td><td class="tabular muted" style="width:60px">4px</td><td><span style="display:block;height:12px;border-radius:3px;background:var(--color-brand-text);width:var(--space-1)"></span></td></tr><tr><td style="width:120px"><code>--space-2</code></td><td class="tabular muted" style="width:60px">8px</td><td><span style="display:block;height:12px;border-radius:3px;background:var(--color-brand-text);width:var(--space-2)"></span></td></tr><tr><td style="width:120px"><code>--space-3</code></td><td class="tabular muted" style="width:60px">12px</td><td><span style="display:block;height:12px;border-radius:3px;background:var(--color-brand-text);width:var(--space-3)"></span></td></tr><tr><td style="width:120px"><code>--space-4</code></td><td class="tabular muted" style="width:60px">16px</td><td><span style="display:block;height:12px;border-radius:3px;background:var(--color-brand-text);width:var(--space-4)"></span></td></tr><tr><td style="width:120px"><code>--space-5</code></td><td class="tabular muted" style="width:60px">20px</td><td><span style="display:block;height:12px;border-radius:3px;background:var(--color-brand-text);width:var(--space-5)"></span></td></tr><tr><td style="width:120px"><code>--space-6</code></td><td class="tabular muted" style="width:60px">24px</td><td><span style="display:block;height:12px;border-radius:3px;background:var(--color-brand-text);width:var(--space-6)"></span></td></tr><tr><td style="width:120px"><code>--space-8</code></td><td class="tabular muted" style="width:60px">32px</td><td><span style="display:block;height:12px;border-radius:3px;background:var(--color-brand-text);width:var(--space-8)"></span></td></tr><tr><td style="width:120px"><code>--space-10</code></td><td class="tabular muted" style="width:60px">40px</td><td><span style="display:block;height:12px;border-radius:3px;background:var(--color-brand-text);width:var(--space-10)"></span></td></tr><tr><td style="width:120px"><code>--space-12</code></td><td class="tabular muted" style="width:60px">48px</td><td><span style="display:block;height:12px;border-radius:3px;background:var(--color-brand-text);width:var(--space-12)"></span></td></tr><tr><td style="width:120px"><code>--space-16</code></td><td class="tabular muted" style="width:60px">64px</td><td><span style="display:block;height:12px;border-radius:3px;background:var(--color-brand-text);width:var(--space-16)"></span></td></tr><tr><td style="width:120px"><code>--space-20</code></td><td class="tabular muted" style="width:60px">80px</td><td><span style="display:block;height:12px;border-radius:3px;background:var(--color-brand-text);width:var(--space-20)"></span></td></tr></tbody></table></div>
+</section>
+<section class="docs-section">
+  <h2 class="h3">Radius</h2>
+  <p class="desc">Rounder as things get bigger, echoing the logo’s loop. Cards use 20px, like the reference.</p>
+  <div class="specimen row" style="gap:var(--space-6)"><div style="display:grid;gap:8px;justify-items:center"><span style="width:72px;height:72px;background:var(--color-brand-soft);border:1.5px solid var(--color-brand-text);border-radius:var(--radius-xs)"></span><code>--radius-xs</code><span class="caption">6px</span></div><div style="display:grid;gap:8px;justify-items:center"><span style="width:72px;height:72px;background:var(--color-brand-soft);border:1.5px solid var(--color-brand-text);border-radius:var(--radius-sm)"></span><code>--radius-sm</code><span class="caption">10px</span></div><div style="display:grid;gap:8px;justify-items:center"><span style="width:72px;height:72px;background:var(--color-brand-soft);border:1.5px solid var(--color-brand-text);border-radius:var(--radius-md)"></span><code>--radius-md</code><span class="caption">14px</span></div><div style="display:grid;gap:8px;justify-items:center"><span style="width:72px;height:72px;background:var(--color-brand-soft);border:1.5px solid var(--color-brand-text);border-radius:var(--radius-lg)"></span><code>--radius-lg</code><span class="caption">20px</span></div><div style="display:grid;gap:8px;justify-items:center"><span style="width:72px;height:72px;background:var(--color-brand-soft);border:1.5px solid var(--color-brand-text);border-radius:var(--radius-xl)"></span><code>--radius-xl</code><span class="caption">28px</span></div><div style="display:grid;gap:8px;justify-items:center"><span style="width:72px;height:72px;background:var(--color-brand-soft);border:1.5px solid var(--color-brand-text);border-radius:var(--radius-pill)"></span><code>--radius-pill</code><span class="caption">999px</span></div></div>
+</section>
+<section class="docs-section">
+  <h2 class="h3">Elevation</h2>
+  <p class="desc">Two layers each: a tight contact shadow and a soft ambient one, tinted warm. The <code>-hover</code> levels are what the reference pill and cards deepen to; they fade in on a pseudo-element, so the hover is a cheap opacity change rather than a box-shadow repaint. In dark mode a hairline inner edge replaces what shadows can’t show.</p>
+  <div class="specimen specimen--tint row" style="gap:var(--space-6);padding:var(--space-10)"><div style="display:grid;gap:10px;justify-items:center"><span style="width:120px;height:80px;border-radius:var(--radius-lg);background:var(--color-surface);box-shadow:var(--shadow-1),var(--shadow-inset-edge)"></span><code>--shadow-1</code><span class="caption">buttons, inputs</span></div><div style="display:grid;gap:10px;justify-items:center"><span style="width:120px;height:80px;border-radius:var(--radius-lg);background:var(--color-surface);box-shadow:var(--shadow-1-hover),var(--shadow-inset-edge)"></span><code>--shadow-1-hover</code><span class="caption">button hover</span></div><div style="display:grid;gap:10px;justify-items:center"><span style="width:120px;height:80px;border-radius:var(--radius-lg);background:var(--color-surface);box-shadow:var(--shadow-2),var(--shadow-inset-edge)"></span><code>--shadow-2</code><span class="caption">cards</span></div><div style="display:grid;gap:10px;justify-items:center"><span style="width:120px;height:80px;border-radius:var(--radius-lg);background:var(--color-surface);box-shadow:var(--shadow-2-hover),var(--shadow-inset-edge)"></span><code>--shadow-2-hover</code><span class="caption">card hover</span></div><div style="display:grid;gap:10px;justify-items:center"><span style="width:120px;height:80px;border-radius:var(--radius-lg);background:var(--color-surface);box-shadow:var(--shadow-3),var(--shadow-inset-edge)"></span><code>--shadow-3</code><span class="caption">popovers, toasts</span></div><div style="display:grid;gap:10px;justify-items:center"><span style="width:120px;height:80px;border-radius:var(--radius-lg);background:var(--color-surface);box-shadow:var(--shadow-4),var(--shadow-inset-edge)"></span><code>--shadow-4</code><span class="caption">modals</span></div></div>
+</section>
+<section class="docs-section">
+  <h2 class="h3">Motion</h2>
+  <p class="desc">Curves from emil-design-eng. Use <b>ease-out</b> for things entering or leaving, <b>ease-in-out</b> for things moving on screen, plain <b>ease</b> for hover colour, and <b>never ease-in</b>. UI motion stays under 300ms; sheets and toasts are the exceptions. With reduced motion on, scale and distance tokens go to zero and only fades stay.</p>
+  <div class="specimen stack" id="motion-demos"></div>
+<div class="specimen" style="margin-top:var(--space-4)"><table class="token-table"><thead><tr><th>Token</th><th>Value</th><th>Used for</th></tr></thead><tbody><tr><td><code>--dur-press</code></td><td class="tabular">140ms</td><td class="muted">Button / chip press scale</td></tr><tr><td><code>--dur-hover</code></td><td class="tabular">160ms</td><td class="muted">Hover colour, shadow fade</td></tr><tr><td><code>--dur-fast</code></td><td class="tabular">180ms</td><td class="muted">Tooltip, popover, label crossfade</td></tr><tr><td><code>--dur-base</code></td><td class="tabular">220ms</td><td class="muted">Segmented indicator, row state</td></tr><tr><td><code>--dur-modal</code></td><td class="tabular">280ms</td><td class="muted">Centred modal</td></tr><tr><td><code>--dur-sheet</code></td><td class="tabular">420ms</td><td class="muted">Bottom sheet (drawer curve)</td></tr><tr><td><code>--dur-toast</code></td><td class="tabular">400ms</td><td class="muted">Toast (Sonner’s ease)</td></tr><tr><td><code>--press-scale</code></td><td class="tabular">0.97</td><td class="muted">:active scale (1 when reduced)</td></tr><tr><td><code>--enter-scale</code></td><td class="tabular">0.96</td><td class="muted">Popover / modal start scale (1 when reduced)</td></tr></tbody></table></div>
+</section>
+</main>
+</div>
+<script>
+(function () {
+  function paint() {
+    const cs = getComputedStyle(document.documentElement);
+    document.querySelectorAll('[data-swatches]').forEach((el) => {
+      el.innerHTML = el.dataset.swatches.split(' ').map((v) =>
+        `<div class="swatch"><div class="swatch__chip" style="background:var(${v})"></div><div class="swatch__meta"><span class="swatch__name">${v.replace(/^--(color-)?/, '')}</span><span class="swatch__val">${cs.getPropertyValue(v).trim()}</span></div></div>`).join('');
+    });
+  }
+  paint();
+  new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paint);
+
+  const curves = [
+    ['--ease-out', 'cubic-bezier(0.23, 1, 0.32, 1)', 220, 'Enter / exit: popovers, avatars, toasts'],
+    ['--ease-in-out', 'cubic-bezier(0.77, 0, 0.175, 1)', 220, 'Moving on screen: segmented indicator'],
+    ['--ease-drawer', 'cubic-bezier(0.32, 0.72, 0, 1)', 420, 'Bottom sheet'],
+    ['ease (hover)', 'ease', 160, 'Colour and shadow on hover'],
+  ];
+  const box = document.getElementById('motion-demos');
+  box.innerHTML = curves.map(([n, c, d, u], i) => `
+    <div style="display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr) auto;gap:var(--space-4);align-items:center">
+      <div><code>${n}</code><div class="caption" style="margin-top:4px">${u} · ${d}ms</div></div>
+      <div style="position:relative;height:36px;border-radius:999px;background:var(--color-surface-sunken)"><span data-dot="${i}" style="position:absolute;left:4px;top:4px;width:28px;height:28px;border-radius:50%;background:var(--color-brand-text)"></span></div>
+      <button class="btn btn--pill btn--sm" type="button" data-play="${i}">Play</button>
+    </div>`).join('');
+  const state = {};
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-play]'); if (!b) return;
+    const i = b.dataset.play, dot = box.querySelector(`[data-dot="${i}"]`), [, c, d] = curves[i];
+    const dist = dot.parentElement.clientWidth - 36;
+    state[i] = !state[i];
+    const reduce = Paw.reduceMotion();
+    const from = state[i] ? 0 : dist, to = state[i] ? dist : 0;
+    dot.animate(reduce ? [{ opacity: 0.3, transform: `translateX(${to}px)` }, { opacity: 1, transform: `translateX(${to}px)` }]
+                      : [{ transform: `translateX(${from}px)` }, { transform: `translateX(${to}px)` }],
+      { duration: d * 2, easing: c, fill: 'forwards' });
+  });
+})();
+</script>
+</body>
+</html>

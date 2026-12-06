@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Badge & chip · Pawtiful design system</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400..900&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<link rel="stylesheet" href="docs.css">
+<script src="assets/brand.js"></script>
+<script src="pawtiful.js"></script>
+<script src="docs.js"></script>
+</head>
+<body>
+<div class="docs">
+<nav class="docs-nav" data-docs-nav></nav>
+<main class="docs-main">
+<header class="docs-hero">
+  <p class="eyebrow">Component</p>
+  <h1 class="h1">Badge & chip</h1>
+  <p class="lead">Badges label things and aren’t interactive. Chips are toggles (<code>aria-pressed</code>). On the park page they pick which of your Guests come along.</p>
+</header>
+<section class="docs-section">
+  <h2 class="h3">Badges</h2>
+  
+  <div class="specimen stack">
+  <div class="row"><span class="badge">15 dogs</span><span class="badge badge--brand">You</span><span class="badge badge--solid">New</span><span class="badge badge--now"><span class="badge__dot badge__dot--live"></span>Here now</span><span class="badge badge--warning"><i data-icon="alert"></i>Fountain off</span><span class="badge badge--danger">Closed today</span><span class="badge badge--info"><i data-icon="info"></i>Off-leash 6–9 AM</span></div>
+  <p class="caption">The live dot pings once every 1.8s (ease-out) to signal presence. It’s off with reduced motion.</p>
+</div>
+</section>
+<section class="docs-section">
+  <h2 class="h3">Chips × states</h2>
+  
+  <div class="specimen" id="chip-matrix"></div>
+</section>
+<section class="docs-section">
+  <h2 class="h3">Try it</h2>
+  
+  <div class="specimen"><p class="eyebrow" style="margin:0 0 8px" id="bl">Bringing</p><div class="row" role="group" aria-labelledby="bl" id="chips"></div></div>
+</section>
+</main>
+</div>
+<script src="data.js"></script>
+<script>
+const G = PawData.guests;
+const chip = (g, s, pressed) => `<button class="chip ${Docs.stateClass(s)}" type="button" aria-pressed="${pressed}"${s === 'disabled' ? ' disabled' : ''}><span class="avatar avatar--sm">${Paw.dogAvatar(G[g])}</span><span>${G[g].name}</span><span class="chip__check"><i data-icon="check"></i></span></button>`;
+Docs.matrix(document.getElementById('chip-matrix'), ['default', 'hover', 'focus', 'active', 'disabled'], [
+  { label: 'Off', html: (s) => chip('g_pepper', s, false) },
+  { label: 'On', html: (s) => chip('g_william', s, true) },
+  { label: 'Text chip', html: (s) => `<button class="chip chip--text ${Docs.stateClass(s)}" type="button" aria-pressed="${s === 'active'}"${s === 'disabled' ? ' disabled' : ''}>Mornings</button>` },
+]);
+const c = document.getElementById('chips');
+c.innerHTML = ['g_william', 'g_pepper'].map((g, i) => chip(g, 'default', i === 0)).join('');
+Paw.hydrate(c);
+c.addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (b) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); });
+</script>
+</body>
+</html>

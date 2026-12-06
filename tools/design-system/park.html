@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Griggs Park · Pawtiful</title>
+<meta name="theme-color" content="#FCF6EC" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F1A14" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400..900&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<link rel="stylesheet" href="park.css">
+<script src="assets/brand.js"></script>
+<script src="pawtiful.js"></script>
+</head>
+<body class="park-page">
+
+<header class="appbar">
+  <a class="lockup" href="index.html" aria-label="Pawtiful design system">
+    <span class="lockup__mark" data-paw-mark></span><span class="lockup__word">pawtiful</span>
+  </a>
+  <span class="appbar__spacer"></span>
+  <button class="btn btn--ghost btn--icon btn--sm" type="button" data-theme-toggle></button>
+  <span class="avatar avatar--sm" id="me-avatar"></span>
+</header>
+
+<main class="park">
+  <!-- ── Location: header area ─────────────────────────────────────────── -->
+  <section class="park__info" aria-labelledby="park-title">
+    <div class="select-wrap park__switch">
+      <label class="sr-only" for="park-select">Park</label>
+      <i class="select-lead" data-icon="map-pin"></i>
+      <select class="select select--quiet" id="park-select"></select>
+      <i class="select-chevron" data-icon="chevron-down"></i>
+    </div>
+
+    <h1 class="h1 park__title" id="park-title">Griggs Park</h1>
+
+    <figure class="park__hero" id="park-hero"></figure>
+
+    <div class="park__facts">
+      <p class="park__summary">
+        <span id="sum-today">0 dogs visiting today</span>
+        <span class="sep" aria-hidden="true">·</span>
+        <span class="park__now" id="sum-now"></span>
+      </p>
+      <p class="park__address">
+        <i data-icon="map-pin"></i>
+        <span><span id="park-address"></span> · <a class="link" id="park-directions" href="#" target="_blank" rel="noopener">Directions</a></span>
+      </p>
+    </div>
+
+    <button class="card card--interactive promo about-card" type="button" data-dialog-open="about-dialog" aria-haspopup="dialog">
+      <span class="promo__media"><i data-icon="tree"></i></span>
+      <span class="promo__body">
+        <span class="promo__title" style="display:block">About <span id="about-title">Griggs Park</span></span>
+        <span class="promo__desc" style="display:block" id="about-teaser"></span>
+      </span>
+      <span class="btn btn--pill btn--sm" aria-hidden="true">Details</span>
+    </button>
+
+    <section class="card mine" aria-labelledby="mine-title">
+      <div class="mine__head">
+        <h2 class="h4" id="mine-title">Your visits</h2>
+        <span class="caption tabular" id="mine-count"></span>
+      </div>
+      <div>
+        <p class="eyebrow" style="margin:0 0 var(--space-2)" id="bringing-label">Bringing</p>
+        <div class="mine__chips" id="bringing" role="group" aria-labelledby="bringing-label"></div>
+        <p class="hint mine__hint" id="bringing-hint" aria-live="polite"></p>
+      </div>
+      <ul class="mine__list" id="mine-list"></ul>
+    </section>
+  </section>
+
+  <!-- ── Schedule: the main focus ──────────────────────────────────────── -->
+  <section class="card park__schedule" id="schedule" aria-labelledby="schedule-title">
+    <div class="schedule__head">
+      <div class="schedule__title-row">
+        <h2 class="schedule__title" id="schedule-title">Today</h2>
+        <span class="schedule__date" id="schedule-date"></span>
+        <span class="badge schedule__count" id="schedule-count"></span>
+      </div>
+      <div class="day-picker" id="days" role="group" aria-label="Pick a day"></div>
+    </div>
+    <div class="schedule__body">
+      <div class="schedule__scroll" id="schedule-scroll" tabindex="0" aria-label="Start times, every 15 minutes">
+        <ol class="schedule__list" id="schedule-list"></ol>
+      </div>
+      <button class="btn btn--primary btn--sm jump-now" id="jump-now" type="button" data-dir="down" hidden>
+        <i data-icon="chevron-down"></i>Now
+      </button>
+    </div>
+  </section>
+</main>
+
+<footer class="proto-note caption" style="padding: 0 var(--space-4) var(--space-10)">
+  Prototype with fake data ·
+  <a href="park.html">Demo data</a> ·
+  <a href="park.html?data=worst">Worst case</a> ·
+  <a href="park.html?now=17:05">Pretend it's 5:05 PM</a> ·
+  <a href="index.html">Design system</a>
+</footer>
+
+<!-- About: modal on desktop, bottom sheet on phones -->
+<dialog class="dialog" id="about-dialog" aria-labelledby="about-dialog-title">
+  <span class="dialog__grabber" aria-hidden="true"></span>
+  <div class="dialog__header">
+    <h2 class="dialog__title" id="about-dialog-title">About Griggs Park</h2>
+    <button class="btn btn--ghost btn--icon btn--sm" type="button" data-dialog-close aria-label="Close"><i data-icon="x"></i></button>
+  </div>
+  <div class="dialog__body">
+    <p class="p muted" id="about-blurb" style="margin-bottom: var(--space-6)"></p>
+    <ul class="highlights" id="about-highlights"></ul>
+  </div>
+  <div class="dialog__footer">
+    <button class="btn btn--primary btn--md" type="button" data-dialog-close>Done</button>
+  </div>
+</dialog>
+
+<div class="popover" id="who-popover" role="dialog" aria-label="Who's going"></div>
+
+<script src="data.js"></script>
+<script src="park.js"></script>
+</body>
+</html>

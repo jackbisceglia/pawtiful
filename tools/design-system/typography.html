@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Typography · Pawtiful design system</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400..900&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<link rel="stylesheet" href="docs.css">
+<script src="assets/brand.js"></script>
+<script src="pawtiful.js"></script>
+<script src="docs.js"></script>
+</head>
+<body>
+<div class="docs">
+<nav class="docs-nav" data-docs-nav></nav>
+<main class="docs-main">
+<header class="docs-hero">
+  <p class="eyebrow">Foundations</p>
+  <h1 class="h1">Typography</h1>
+  <p class="lead">Nunito throughout: 900 for the wordmark, 800 for headings, 700 for emphasis, 500 for body. Rounded terminals carry the logo’s friendliness into the interface without a second typeface.</p>
+</header>
+<section class="docs-section">
+  <h2 class="h3">Headings</h2>
+  <p class="desc">Headings use <code>text-wrap: balance</code> and tighter tracking as they get bigger.</p>
+  <div class="specimen stack">
+  <p class="display">Griggs Park</p>
+  <h1 class="h1">Griggs Park</h1>
+  <h2 class="h2">Today’s schedule</h2>
+  <h3 class="h3">About Griggs Park</h3>
+  <h4 class="h4">Your visits</h4>
+</div>
+</section>
+<section class="docs-section">
+  <h2 class="h3">Body text</h2>
+  
+  <div class="specimen stack" style="max-width:640px">
+  <p class="lead">12 dogs visiting today · 3 there now</p>
+  <p class="p">A neighbourhood green off Beacon Street with a pond, big shade trees, and a regular crew of morning and after-work dogs. Birdie is usually there by five.</p>
+  <p class="p muted">Muted: secondary information like an address or a description under a bold title.</p>
+  <p class="small muted">Small muted: metadata in rows, such as “3 dogs · here now”.</p>
+  <p class="caption">Caption: timestamps and fine print. 12/16, 600.</p>
+  <p class="eyebrow">Eyebrow · section label</p>
+  <p class="p">Inline <a class="link" href="#">link to directions</a> sits in running text with a soft underline that firms up on hover.</p>
+  <p class="p tabular">Tabular numbers: 5:00 · 5:15 · 11:45 · 1,284 dogs</p>
+</div>
+</section>
+<section class="docs-section">
+  <h2 class="h3">Link states</h2>
+  
+  <div class="specimen" id="link-matrix"></div>
+</section>
+</main>
+</div>
+<script>
+Docs.matrix(document.getElementById('link-matrix'), ['default', 'hover', 'focus', 'active'], [
+  { label: 'Link', html: (s) => `<a class="link ${Docs.stateClass(s)}" href="#">Directions</a>` },
+]);
+</script>
+</body>
+</html>

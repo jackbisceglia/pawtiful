@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Button · Pawtiful design system</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400..900&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<link rel="stylesheet" href="docs.css">
+<script src="assets/brand.js"></script>
+<script src="pawtiful.js"></script>
+<script src="docs.js"></script>
+</head>
+<body>
+<div class="docs">
+<nav class="docs-nav" data-docs-nav></nav>
+<main class="docs-main">
+<header class="docs-hero">
+  <p class="eyebrow">Component</p>
+  <h1 class="h1">Button</h1>
+  <p class="lead">Every button shares the reference pill’s hover: the shadow deepens and the label darkens. The deeper shadow is pre-rendered on <code>::after</code> and faded in, so hover costs an opacity change. Press scales to 0.97. Hover only applies on devices with a real pointer.</p>
+</header>
+<section class="docs-section">
+  <h2 class="h3">Variants × states</h2>
+  <p class="desc">Medium size. Hover, focus-visible and active are pinned with classes.</p>
+  <div class="specimen" id="btn-matrix"></div>
+</section>
+<section class="docs-section">
+  <h2 class="h3">Sizes</h2>
+  <p class="desc">Small (32px), medium (40px), large (48px). On touch screens, small and icon buttons get an invisible 44px hit area.</p>
+  <div class="specimen" id="btn-sizes"></div>
+</section>
+<section class="docs-section">
+  <h2 class="h3">In a card</h2>
+  <p class="desc">The reference card: hovering the card deepens the card’s shadow and the pill’s label together.</p>
+  <div class="specimen specimen--tint grid-2">
+  <div class="card card--interactive promo"><span class="promo__media" style="background:var(--color-brand-soft);border-radius:var(--radius-md);color:var(--color-brand-soft-text)"><i data-icon="tree" style="width:26px;height:26px"></i></span><span class="promo__body"><p class="promo__title">About Griggs Park</p><p class="promo__desc">Fenced off-leash area · busiest 5–7 PM</p></span><button class="btn btn--pill btn--sm" type="button">Details</button></div>
+  <div class="card card--interactive promo is-hover"><span class="promo__media" style="background:var(--color-brand-soft);border-radius:var(--radius-md);color:var(--color-brand-soft-text)"><i data-icon="tree" style="width:26px;height:26px"></i></span><span class="promo__body"><p class="promo__title">Hover (pinned)</p><p class="promo__desc">Darker shadow, darker label</p></span><button class="btn btn--pill btn--sm" type="button" tabindex="-1">Details</button></div>
+</div>
+</section>
+<section class="docs-section">
+  <h2 class="h3">Join → Going</h2>
+  <p class="desc">Labels share one grid cell, so the button keeps its width when the label changes. The swap crossfades with a 3px blur and the check draws itself in. Click it.</p>
+  <div class="specimen row">
+  <button class="btn btn--pill btn--sm" type="button" id="join-demo" aria-pressed="false"><span class="btn__swap"><span data-active="true">Join</span><span data-active="false"><svg class="draw" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Going</span></span></button>
+  <button class="btn btn--primary btn--md" type="button" id="load-demo"><span>Save visit</span><span class="spinner"></span></button>
+  <span class="caption">Loading keeps the label’s width; the spinner sits on top.</span>
+</div>
+</section>
+<section class="docs-section">
+  <h2 class="h3">Usage</h2>
+  
+  <ul class="notes"><li><i data-icon="check"></i><span><b>Primary</b>: one per view, for the main commitment (Done, Save). Forest on cream; cream on forest in dark mode, like the logo.</span></li><li><i data-icon="check"></i><span><b>Pill</b>: the default action in a row or card (Join, Details). This is the reference button.</span></li><li><i data-icon="check"></i><span><b>Secondary</b>: an alternative next to a primary (Directions). <b>Ghost</b>: low-emphasis and icon-only controls.</span></li><li><i data-icon="check"></i><span><b>Danger</b> only for destructive confirmation. Prefer Undo over confirming.</span></li><li><i data-icon="info"></i><span>Icon-only buttons need an <code>aria-label</code> and get a tooltip on hover/focus via <code>data-tip</code>.</span></li></ul>
+</section>
+</main>
+</div>
+<script>
+const SPIN = '<span class="spinner"></span>';
+const b = (v, s, label, size = 'md', icon) =>
+  `<button class="btn btn--${v} btn--${size}${icon && !label ? ' btn--icon' : ''} ${Docs.stateClass(s)}" type="button"${s === 'disabled' ? ' disabled' : ''}${s === 'loading' ? ' aria-busy="true"' : ''}${!label ? ' aria-label="Share"' : ''}>${icon ? `<i data-icon="${icon}"></i>` : ''}${label ? `<span>${label}</span>` : ''}${SPIN}</button>`;
+const V = [['primary', 'Primary', 'Schedule visit', 'plus'], ['secondary', 'Secondary', 'Directions', 'arrow'], ['pill', 'Pill', 'Details'], ['ghost', 'Ghost', 'Cancel'], ['danger', 'Danger', 'Cancel visit'], ['success', 'Success', 'Going', 'check']];
+Docs.matrix(document.getElementById('btn-matrix'), ['default', 'hover', 'focus', 'active', 'disabled', 'loading'],
+  V.map(([v, l, t, i]) => ({ label: l, sub: '.btn--' + v, html: (s) => b(v, s, t, 'md', i) })));
+const sizes = document.getElementById('btn-sizes');
+sizes.innerHTML = '<table class="state-grid"><thead><tr><th></th><th>Small</th><th>Medium</th><th>Large</th><th>Icon sm / md / lg</th></tr></thead><tbody>' +
+  V.slice(0, 4).map(([v, l, t]) => `<tr><td>${l}</td><td>${b(v, 'default', t, 'sm')}</td><td>${b(v, 'default', t, 'md')}</td><td>${b(v, 'default', t, 'lg')}</td><td><div class="row">${['sm', 'md', 'lg'].map((z) => b(v, 'default', '', z, 'share')).join('')}</div></td></tr>`).join('') + '</tbody></table>';
+Paw.hydrate(sizes);
+const j = document.getElementById('join-demo');
+j.addEventListener('click', () => {
+  const on = j.getAttribute('aria-pressed') !== 'true';
+  j.setAttribute('aria-pressed', on); j.classList.toggle('btn--success', on); j.classList.toggle('btn--pill', !on); j.classList.toggle('is-confirming', on);
+  const [a, c] = j.querySelectorAll('.btn__swap > span'); a.dataset.active = !on; c.dataset.active = on;
+});
+const l = document.getElementById('load-demo');
+l.addEventListener('click', () => { if (l.getAttribute('aria-busy') === 'true') return; l.setAttribute('aria-busy', 'true'); setTimeout(() => { l.removeAttribute('aria-busy'); Paw.toast({ title: 'Saved', description: 'Visit saved for 5:00 PM' }); }, 1200); });
+</script>
+</body>
+</html>

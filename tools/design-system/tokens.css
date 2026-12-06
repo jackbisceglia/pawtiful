@@ -1,0 +1,367 @@
+/* ──────────────────────────────────────────────────────────────────────────
+ * Pawtiful design tokens
+ *
+ * One file, three layers:
+ *   1. Primitives  – raw palette, type, spacing, radius values (never used
+ *                    directly by components).
+ *   2. Semantic    – what a value is *for* (surface, text-muted, brand…).
+ *                    Components only read this layer.
+ *   3. Themes      – dark mode re-points the semantic layer. It follows the
+ *                    OS by default; [data-theme="light|dark"] on <html> forces it.
+ *
+ * Palette starts from the logo lab's "Forest & Cream" preset
+ * (tools/logo/presets.js): mark #01542A on cream #FAEFDF, dark mode cream on
+ * #0F1A14, with clay #D4683A as the warm second colour.
+ * ────────────────────────────────────────────────────────────────────────── */
+
+:root {
+  /* ── 1. Primitives ─────────────────────────────────────────────────────── */
+
+  /* Forest – the brand green, from the logo mark */
+  --forest-950: #00261A;
+  --forest-900: #013A1D;
+  --forest-800: #01542A; /* logo mark */
+  --forest-700: #0E6B3A;
+  --forest-600: #22814F;
+  --forest-500: #3F9A68;
+  --forest-400: #6DB78C;
+  --forest-300: #9DD0AF;
+  --forest-200: #C9E5D2;
+  --forest-100: #E2F0E6;
+  --forest-50:  #F0F7F2;
+
+  /* Cream – the logo background and its warm neighbours */
+  --cream-50:  #FFFCF7;
+  --cream-100: #FCF6EC;
+  --cream-200: #FAEFDF; /* logo background */
+  --cream-300: #F2E2C9;
+  --cream-400: #E6CFAB;
+
+  /* Stone – warm neutrals (yellow-brown cast so greys sit well on cream) */
+  --stone-0:   #FFFFFF;
+  --stone-50:  #F8F5F0;
+  --stone-100: #F0ECE5;
+  --stone-150: #E8E3DA;
+  --stone-200: #DDD7CC;
+  --stone-300: #C6BFB2;
+  --stone-400: #A39C8F;
+  --stone-500: #7D776C;
+  --stone-600: #5F5A51;
+  --stone-700: #45413A;
+  --stone-800: #2D2A25;
+  --stone-900: #1D1B18;
+  --stone-950: #12110F;
+
+  /* Night – dark-mode surfaces, from the logo lab's dark background */
+  --night-950: #0A120E;
+  --night-900: #0F1A14; /* logo dark background */
+  --night-850: #132019;
+  --night-800: #18271F;
+  --night-700: #213328;
+  --night-600: #2C4034;
+  --night-500: #3B5245;
+
+  /* Clay – warm accent, the "now" colour */
+  --clay-700: #9C4320;
+  --clay-600: #B9542A;
+  --clay-500: #D4683A;
+  --clay-400: #EE8A5C;
+  --clay-100: #FBE7DC;
+
+  /* Semantic hues */
+  --amber-700: #8A5A0B;
+  --amber-500: #D69A2D;
+  --amber-100: #FBF0D6;
+  --red-700:   #A8301F;
+  --red-500:   #D2493A;
+  --red-100:   #FBE3DE;
+  --blue-700:  #22577F;
+  --blue-500:  #3D7DB0;
+  --blue-100:  #E1ECF5;
+
+  /* Type – Nunito is the wordmark's typeface (900); its rounded terminals
+   * carry the brand into UI text at 400–800. */
+  --font-sans: "Nunito", "Nunito Fallback", ui-rounded, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, monospace;
+
+  --weight-regular: 500;   /* Nunito 400 is thin on cream; 500 reads as "regular" */
+  --weight-medium: 600;
+  --weight-semibold: 700;
+  --weight-bold: 800;
+  --weight-black: 900;     /* wordmark only */
+
+  /* Type scale – 1.2 minor-third-ish, rounded to whole pixels, with line
+   * heights on a 4px grid so text boxes never land on half pixels. */
+  --text-xs:   0.75rem;   --leading-xs:   1rem;      /* 12 / 16 caption, badge */
+  --text-sm:   0.875rem;  --leading-sm:   1.25rem;   /* 14 / 20 secondary, buttons */
+  --text-md:   1rem;      --leading-md:   1.5rem;    /* 16 / 24 body */
+  --text-lg:   1.125rem;  --leading-lg:   1.625rem;  /* 18 / 26 lead */
+  --text-xl:   1.375rem;  --leading-xl:   1.75rem;   /* 22 / 28 h3 */
+  --text-2xl:  1.75rem;   --leading-2xl:  2.125rem;  /* 28 / 34 h2 */
+  --text-3xl:  2.25rem;   --leading-3xl:  2.625rem;  /* 36 / 42 h1 */
+  --text-4xl:  3rem;      --leading-4xl:  3.25rem;   /* 48 / 52 display */
+
+  --tracking-tight: -0.02em;
+  --tracking-snug: -0.01em;
+  --tracking-wide: 0.04em;
+
+  /* Spacing – 4px base */
+  --space-0: 0;
+  --space-px: 1px;
+  --space-0-5: 2px;
+  --space-1: 4px;
+  --space-1-5: 6px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+
+  /* Radius – rounder as things get bigger, echoing the logo's soft loop */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;   /* cards (reference: soft rounded cards) */
+  --radius-xl: 28px;   /* sheets, hero */
+  --radius-pill: 999px;
+
+  /* Sizing */
+  --control-sm: 32px;
+  --control-md: 40px;
+  --control-lg: 48px;
+  --tap-min: 44px;
+
+  /* Motion – curves from emil-design-eng; never ease-in on UI. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);      /* enter / exit */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);  /* on-screen movement */
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);   /* sheets */
+  --ease-hover: ease;                              /* colour & shadow */
+
+  --dur-instant: 0ms;
+  --dur-press: 140ms;   /* button press scale */
+  --dur-hover: 160ms;   /* hover colour/shadow */
+  --dur-fast: 180ms;    /* tooltips, popovers */
+  --dur-base: 220ms;    /* segmented indicator, row state */
+  --dur-modal: 280ms;   /* centred modal */
+  --dur-sheet: 420ms;   /* bottom sheet (documented >300ms exception) */
+  --dur-toast: 400ms;   /* Sonner's toast timing */
+
+  --press-scale: 0.97;
+  --enter-scale: 0.96;
+  --enter-distance: 6px;
+
+  /* Layering */
+  --z-sticky: 10;
+  --z-popover: 40;
+  --z-modal: 50;
+  --z-toast: 60;
+  --z-tooltip: 70;
+
+  /* ── 2. Semantic (light) ───────────────────────────────────────────────── */
+  color-scheme: light;
+
+  --color-bg: var(--cream-100);
+  --color-bg-tint: var(--cream-200);
+  --color-surface: var(--cream-50);        /* cards */
+  --color-surface-raised: var(--stone-0);  /* popovers, modals */
+  --color-surface-sunken: #F6EEE1;         /* wells, hover rows */
+  --color-overlay: rgb(29 27 24 / 0.38);
+
+  --color-text: var(--stone-900);
+  --color-text-muted: var(--stone-600);    /* 6.3:1 on cream-100 */
+  --color-text-subtle: var(--stone-500);   /* 4.4:1 – captions, large text */
+  --color-text-disabled: var(--stone-400);
+  --color-text-inverse: var(--cream-50);
+
+  --color-border: rgb(69 52 25 / 0.12);
+  --color-border-strong: rgb(69 52 25 / 0.22);
+  --color-divider: rgb(69 52 25 / 0.08);
+
+  --color-brand: var(--forest-800);
+  --color-brand-hover: var(--forest-900);
+  --color-brand-press: var(--forest-950);
+  --color-on-brand: var(--cream-200);
+  --color-brand-soft: var(--forest-100);
+  --color-brand-soft-text: var(--forest-800);
+  --color-brand-text: var(--forest-700);   /* links, brand-coloured text */
+
+  /* The grey pill from the reference cards */
+  --color-pill: var(--stone-100);
+  --color-pill-text: var(--stone-700);
+  --color-pill-text-hover: var(--stone-950);
+
+  --color-ghost-hover: rgb(69 52 25 / 0.06);
+  --color-ghost-press: rgb(69 52 25 / 0.1);
+
+  --color-input: var(--stone-0);
+  --color-input-border: var(--stone-200);
+  --color-input-border-hover: var(--stone-300);
+
+  --color-focus: var(--forest-600);
+  --color-now: var(--clay-500);
+  --color-now-soft: var(--clay-100);
+
+  --color-success: var(--forest-700);
+  --color-success-soft: var(--forest-100);
+  --color-warning: var(--amber-700);
+  --color-warning-soft: var(--amber-100);
+  --color-danger: var(--red-700);
+  --color-danger-solid: var(--red-500);
+  --color-danger-soft: var(--red-100);
+  --color-info: var(--blue-700);
+  --color-info-soft: var(--blue-100);
+
+  /* Elevation – warm, two-layer shadows (tight contact + soft ambient).
+   * "hover" levels are only ever faded in via a pseudo-element's opacity,
+   * so the darker shadow costs a composite, not a repaint per frame. */
+  --shadow-color: 41 31 12;
+  --shadow-0: 0 0 0 0 transparent;
+  --shadow-1: 0 1px 1px rgb(var(--shadow-color) / 0.04), 0 1px 3px rgb(var(--shadow-color) / 0.06);
+  --shadow-1-hover: 0 1px 2px rgb(var(--shadow-color) / 0.1), 0 4px 10px rgb(var(--shadow-color) / 0.14);
+  --shadow-2: 0 1px 2px rgb(var(--shadow-color) / 0.04), 0 6px 16px rgb(var(--shadow-color) / 0.08);
+  --shadow-2-hover: 0 2px 4px rgb(var(--shadow-color) / 0.07), 0 10px 24px rgb(var(--shadow-color) / 0.15);
+  --shadow-3: 0 2px 6px rgb(var(--shadow-color) / 0.08), 0 12px 32px rgb(var(--shadow-color) / 0.16);
+  --shadow-4: 0 4px 12px rgb(var(--shadow-color) / 0.1), 0 24px 64px rgb(var(--shadow-color) / 0.24);
+  --shadow-inset-edge: inset 0 0 0 1px transparent;
+}
+
+/* ── 3. Dark theme ─────────────────────────────────────────────────────────
+ * Same block twice: once for "follow the OS", once for an explicit choice. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --color-bg: var(--night-900);
+    --color-bg-tint: var(--night-850);
+    --color-surface: var(--night-850);
+    --color-surface-raised: var(--night-800);
+    --color-surface-sunken: var(--night-950);
+    --color-overlay: rgb(5 10 7 / 0.6);
+    --color-text: #F4EBDC;
+    --color-text-muted: #B3B6A8;
+    --color-text-subtle: #8D9286;
+    --color-text-disabled: #5E665D;
+    --color-text-inverse: var(--night-900);
+    --color-border: rgb(244 235 220 / 0.1);
+    --color-border-strong: rgb(244 235 220 / 0.18);
+    --color-divider: rgb(244 235 220 / 0.07);
+    --color-brand: var(--cream-200);
+    --color-brand-hover: #FFF7EA;
+    --color-brand-press: var(--cream-300);
+    --color-on-brand: var(--forest-900);
+    --color-brand-soft: rgb(109 183 140 / 0.16);
+    --color-brand-soft-text: var(--forest-300);
+    --color-brand-text: var(--forest-300);
+    --color-pill: var(--night-700);
+    --color-pill-text: #D5D3C6;
+    --color-pill-text-hover: #FFFAF0;
+    --color-ghost-hover: rgb(244 235 220 / 0.07);
+    --color-ghost-press: rgb(244 235 220 / 0.11);
+    --color-input: var(--night-950);
+    --color-input-border: var(--night-600);
+    --color-input-border-hover: var(--night-500);
+    --color-focus: var(--forest-400);
+    --color-now: var(--clay-400);
+    --color-now-soft: rgb(238 138 92 / 0.16);
+    --color-success: var(--forest-300);
+    --color-success-soft: rgb(109 183 140 / 0.16);
+    --color-warning: #F0C060;
+    --color-warning-soft: rgb(214 154 45 / 0.16);
+    --color-danger: #F49484;
+    --color-danger-solid: #D9553F;
+    --color-danger-soft: rgb(210 73 58 / 0.18);
+    --color-info: #8DBCE3;
+    --color-info-soft: rgb(61 125 176 / 0.2);
+    --shadow-color: 0 0 0;
+    --shadow-1: 0 1px 1px rgb(0 0 0 / 0.2), 0 1px 3px rgb(0 0 0 / 0.24);
+    --shadow-1-hover: 0 1px 2px rgb(0 0 0 / 0.32), 0 4px 12px rgb(0 0 0 / 0.4);
+    --shadow-2: 0 1px 2px rgb(0 0 0 / 0.2), 0 6px 16px rgb(0 0 0 / 0.28);
+    --shadow-2-hover: 0 2px 4px rgb(0 0 0 / 0.3), 0 10px 28px rgb(0 0 0 / 0.45);
+    --shadow-3: 0 2px 6px rgb(0 0 0 / 0.3), 0 12px 32px rgb(0 0 0 / 0.45);
+    --shadow-4: 0 4px 12px rgb(0 0 0 / 0.35), 0 24px 64px rgb(0 0 0 / 0.55);
+    /* Shadows vanish on dark grounds; a hairline top light keeps the edge. */
+    --shadow-inset-edge: inset 0 1px 0 rgb(255 255 255 / 0.05), inset 0 0 0 1px rgb(244 235 220 / 0.06);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: var(--night-900);
+  --color-bg-tint: var(--night-850);
+  --color-surface: var(--night-850);
+  --color-surface-raised: var(--night-800);
+  --color-surface-sunken: var(--night-950);
+  --color-overlay: rgb(5 10 7 / 0.6);
+  --color-text: #F4EBDC;
+  --color-text-muted: #B3B6A8;
+  --color-text-subtle: #8D9286;
+  --color-text-disabled: #5E665D;
+  --color-text-inverse: var(--night-900);
+  --color-border: rgb(244 235 220 / 0.1);
+  --color-border-strong: rgb(244 235 220 / 0.18);
+  --color-divider: rgb(244 235 220 / 0.07);
+  --color-brand: var(--cream-200);
+  --color-brand-hover: #FFF7EA;
+  --color-brand-press: var(--cream-300);
+  --color-on-brand: var(--forest-900);
+  --color-brand-soft: rgb(109 183 140 / 0.16);
+  --color-brand-soft-text: var(--forest-300);
+  --color-brand-text: var(--forest-300);
+  --color-pill: var(--night-700);
+  --color-pill-text: #D5D3C6;
+  --color-pill-text-hover: #FFFAF0;
+  --color-ghost-hover: rgb(244 235 220 / 0.07);
+  --color-ghost-press: rgb(244 235 220 / 0.11);
+  --color-input: var(--night-950);
+  --color-input-border: var(--night-600);
+  --color-input-border-hover: var(--night-500);
+  --color-focus: var(--forest-400);
+  --color-now: var(--clay-400);
+  --color-now-soft: rgb(238 138 92 / 0.16);
+  --color-success: var(--forest-300);
+  --color-success-soft: rgb(109 183 140 / 0.16);
+  --color-warning: #F0C060;
+  --color-warning-soft: rgb(214 154 45 / 0.16);
+  --color-danger: #F49484;
+  --color-danger-solid: #D9553F;
+  --color-danger-soft: rgb(210 73 58 / 0.18);
+  --color-info: #8DBCE3;
+  --color-info-soft: rgb(61 125 176 / 0.2);
+  --shadow-color: 0 0 0;
+  --shadow-1: 0 1px 1px rgb(0 0 0 / 0.2), 0 1px 3px rgb(0 0 0 / 0.24);
+  --shadow-1-hover: 0 1px 2px rgb(0 0 0 / 0.32), 0 4px 12px rgb(0 0 0 / 0.4);
+  --shadow-2: 0 1px 2px rgb(0 0 0 / 0.2), 0 6px 16px rgb(0 0 0 / 0.28);
+  --shadow-2-hover: 0 2px 4px rgb(0 0 0 / 0.3), 0 10px 28px rgb(0 0 0 / 0.45);
+  --shadow-3: 0 2px 6px rgb(0 0 0 / 0.3), 0 12px 32px rgb(0 0 0 / 0.45);
+  --shadow-4: 0 4px 12px rgb(0 0 0 / 0.35), 0 24px 64px rgb(0 0 0 / 0.55);
+  --shadow-inset-edge: inset 0 1px 0 rgb(255 255 255 / 0.05), inset 0 0 0 1px rgb(244 235 220 / 0.06);
+}
+
+/* Reduced motion: keep opacity/colour (they aid comprehension), drop movement. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --press-scale: 1;
+    --enter-scale: 1;
+    --enter-distance: 0px;
+    --dur-sheet: 200ms;
+    --dur-modal: 200ms;
+    --dur-toast: 200ms;
+  }
+}
+
+/* Metric-matched fallback so the Nunito swap doesn't reflow text
+ * (fix-layout-shift). Ascent/descent come from Nunito's vertical metrics
+ * (ascender 1011, descender -353 per 1000 em); size-adjust is approximate.
+ * TODO when integrating into packages/web: regenerate all four values with
+ * fontaine or Capsize from the shipped font file. */
+@font-face {
+  font-family: "Nunito Fallback";
+  src: local("Arial"), local("Helvetica Neue"), local("Helvetica");
+  size-adjust: 101%;
+  ascent-override: 100%;
+  descent-override: 35%;
+  line-gap-override: 0%;
+}

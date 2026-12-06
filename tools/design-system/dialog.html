@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Modal & sheet · Pawtiful design system</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400..900&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<link rel="stylesheet" href="docs.css">
+<script src="assets/brand.js"></script>
+<script src="pawtiful.js"></script>
+<script src="docs.js"></script>
+</head>
+<body>
+<div class="docs">
+<nav class="docs-nav" data-docs-nav></nav>
+<main class="docs-main">
+<header class="docs-hero">
+  <p class="eyebrow">Overlay</p>
+  <h1 class="h1">Modal & bottom sheet</h1>
+  <p class="lead">One component that is a centred modal from 640px up and a bottom sheet below that. It’s built on native <code>&lt;dialog&gt;</code> for focus trapping, Esc and an inert background. The modal scales from 0.96 at the centre (modals aren’t tied to a trigger, so no origin). The sheet slides up from the bottom edge on the iOS drawer curve. Closing is faster than opening.</p>
+</header>
+<section class="docs-section">
+  <h2 class="h3">Anatomy</h2>
+  <p class="desc">Rendered in place.</p>
+  <div class="specimen specimen--tint specimen--center" style="padding:var(--space-8)"><div class="dialog dialog--static" role="presentation"><span class="dialog__grabber" aria-hidden="true"></span>
+  <div class="dialog__header"><h2 class="dialog__title" id="static-t">About Griggs Park</h2><button class="btn btn--ghost btn--icon btn--sm" type="button" tabindex="-1" aria-label="Close"><i data-icon="x"></i></button></div>
+  <div class="dialog__body"><ul class="highlights"><li class="highlight"><span class="highlight__icon"><i data-icon="fence"></i></span><div><p class="highlight__title">Fenced off-leash area</p><p class="highlight__desc">A fully enclosed lawn, so recall-in-progress pups can run without a leash.</p></div></li><li class="highlight"><span class="highlight__icon"><i data-icon="droplet"></i></span><div><p class="highlight__title">Water fountain</p><p class="highlight__desc">Dog-height bowl by the main gate. Turned off from November to April.</p></div></li><li class="highlight"><span class="highlight__icon"><i data-icon="busy"></i></span><div><p class="highlight__title">Busiest 5–7 PM</p><p class="highlight__desc">The after-work crowd peaks around 6. Mornings before 8 are calmer.</p></div></li></ul></div>
+  <div class="dialog__footer"><button class="btn btn--primary btn--md" type="button" tabindex="-1">Done</button></div></div></div>
+</section>
+<section class="docs-section">
+  <h2 class="h3">Try it</h2>
+  <p class="desc">Resize below 640px to get the sheet. The backdrop, Esc and Done all close it, and focus goes back to the button that opened it.</p>
+  <div class="specimen row">
+  <button class="btn btn--pill btn--md" type="button" data-dialog-open="about">About Griggs Park</button>
+  <button class="btn btn--danger btn--md" type="button" data-dialog-open="confirm">Cancel all visits…</button>
+</div>
+<dialog class="dialog" id="about" aria-labelledby="about-t"><span class="dialog__grabber" aria-hidden="true"></span>
+  <div class="dialog__header"><h2 class="dialog__title" id="about-t">About Griggs Park</h2><button class="btn btn--ghost btn--icon btn--sm" type="button" data-dialog-close aria-label="Close"><i data-icon="x"></i></button></div>
+  <div class="dialog__body"><ul class="highlights"><li class="highlight"><span class="highlight__icon"><i data-icon="fence"></i></span><div><p class="highlight__title">Fenced off-leash area</p><p class="highlight__desc">A fully enclosed lawn, so recall-in-progress pups can run without a leash.</p></div></li><li class="highlight"><span class="highlight__icon"><i data-icon="droplet"></i></span><div><p class="highlight__title">Water fountain</p><p class="highlight__desc">Dog-height bowl by the main gate. Turned off from November to April.</p></div></li><li class="highlight"><span class="highlight__icon"><i data-icon="busy"></i></span><div><p class="highlight__title">Busiest 5–7 PM</p><p class="highlight__desc">The after-work crowd peaks around 6. Mornings before 8 are calmer.</p></div></li></ul></div>
+  <div class="dialog__footer"><button class="btn btn--primary btn--md" type="button" data-dialog-close>Done</button></div></dialog>
+<dialog class="dialog" id="confirm" aria-labelledby="confirm-t" style="width:min(420px, calc(100vw - 32px))">
+  <span class="dialog__grabber" aria-hidden="true"></span>
+  <div class="dialog__header"><h2 class="dialog__title" id="confirm-t">Cancel all 3 visits?</h2></div>
+  <div class="dialog__body"><p class="p muted">Neighbours will stop seeing William on Griggs Park’s schedule. You can always join again.</p></div>
+  <div class="dialog__footer"><button class="btn btn--ghost btn--md" type="button" data-dialog-close>Keep them</button><button class="btn btn--danger btn--md" type="button" data-dialog-close id="confirm-yes">Cancel visits</button></div>
+</dialog>
+</section>
+</main>
+</div>
+<script>document.getElementById('confirm-yes').addEventListener('click', () => Paw.toast({ title: 'Visits canceled', icon: 'x', tone: 'neutral', action: { label: 'Undo', onClick() {} } }));</script>
+</body>
+</html>

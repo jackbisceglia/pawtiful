@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Day picker & slot · Pawtiful design system</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400..900&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<link rel="stylesheet" href="docs.css">
+<script src="assets/brand.js"></script>
+<script src="pawtiful.js"></script>
+<script src="docs.js"></script>
+<style>.slot-label{position:absolute;right:210px;top:50%;transform:translateY(-50%);z-index:3}@media(max-width:700px){.slot-label{display:none}}</style>
+</head>
+<body>
+<div class="docs">
+<nav class="docs-nav" data-docs-nav></nav>
+<main class="docs-main">
+<header class="docs-hero">
+  <p class="eyebrow">Component</p>
+  <h1 class="h1">Day picker & slot</h1>
+  <p class="lead">The scheduling primitives. An implicit Event is a 15-minute start time; each row is one start time, always 64px tall, so the schedule never shifts and the now line’s position is simple maths.</p>
+</header>
+<section class="docs-section">
+  <h2 class="h3">Day picker</h2>
+  <p class="desc">Two weeks ahead, scrollable with snap. Today’s weekday label is clay; a dot marks days with one of your Visits.</p>
+  <div class="specimen"><div class="day-picker" id="days" role="group" aria-label="Pick a day"></div></div>
+</section>
+<section class="docs-section">
+  <h2 class="h3">Day states</h2>
+  
+  <div class="specimen" id="day-matrix"></div>
+</section>
+<section class="docs-section">
+  <h2 class="h3">Slot rows</h2>
+  <p class="desc">Empty rows are one big button that stays quiet until hovered or focused, then shows “Join at 5:15”. Rows with an Event show the stack and names (the stack opens a who’s-going popover) and a pill to join. Your rows get a forest edge and a soft wash. Past rows recede.</p>
+  <div class="specimen" style="padding:0;overflow:hidden"><ol class="schedule__list" id="slots" style="list-style:none;margin:0;padding:0"></ol></div>
+</section>
+<section class="docs-section">
+  <h2 class="h3">Loading</h2>
+  <p class="desc">A skeleton row is the real row with bars in it, so swapping in content can’t change its height.</p>
+  <div class="specimen" style="padding:0"><div class="slot"><span class="slot__time"><span class="skeleton skeleton--text" style="width:28px"></span></span><div class="slot__main"><span class="skeleton skeleton--circle" style="width:32px;height:32px"></span><div style="display:grid;width:160px"><span class="skeleton skeleton--text" style="width:120px"></span><span class="skeleton skeleton--text" style="width:60px"></span></div></div><span class="skeleton" style="width:76px;height:32px;border-radius:999px"></span></div></div>
+</section>
+</main>
+</div>
+<script src="data.js"></script>
+<script>
+const G = PawData.guests;
+const t = new Date(); t.setHours(0, 0, 0, 0);
+const DOW = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
+const dayBtn = (i, s = '', pressed = false, has = false) => { const d = new Date(t); d.setDate(d.getDate() + i);
+  return `<button class="day ${Docs.stateClass(s)}" type="button" aria-pressed="${pressed}" data-today="${i === 0}" data-has-visit="${has}"${s === 'disabled' ? ' disabled' : ''}><span class="day__dow">${i === 0 ? 'Today' : DOW.format(d)}</span><span class="day__num">${d.getDate()}</span><span class="day__mark"></span></button>`; };
+const days = document.getElementById('days');
+days.innerHTML = Array.from({ length: 14 }, (_, i) => dayBtn(i, '', i === 0, i === 1 || i === 3)).join('');
+days.addEventListener('click', (e) => { const b = e.target.closest('.day'); if (b) days.querySelectorAll('.day').forEach((x) => x.setAttribute('aria-pressed', x === b)); });
+Docs.matrix(document.getElementById('day-matrix'), ['default', 'hover', 'focus', 'active', 'disabled'], [
+  { label: 'Day', html: (s) => dayBtn(2, s) },
+  { label: 'With a visit', html: (s) => dayBtn(1, s, false, true) },
+  { label: 'Selected', html: (s) => s === 'hover' || s === 'disabled' ? '' : dayBtn(0, s, true, true) },
+]);
+const av = (g, z) => `<span class="avatar avatar--sm" style="z-index:${z}">${Paw.dogAvatar(G[g])}</span>`;
+const CHECK = '<svg class="draw" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const who = (ids, meta) => `<button class="slot__who" type="button"><span class="avatar-stack">${ids.map((g, i) => av(g, 9 - i)).join('')}</span><span class="slot__text"><span class="slot__names">${ids.map((g) => G[g].name).join(ids.length === 2 ? ' & ' : ', ')}</span><span class="slot__meta">${meta}</span></span></button>`;
+const join = (mine) => `<div class="slot__action"><button class="btn btn--sm ${mine ? 'btn--success' : 'btn--pill'}" type="button" aria-pressed="${mine}"><span class="btn__swap"><span data-active="${!mine}">Join</span><span data-active="${mine}">${CHECK}Going</span></span></button></div>`;
+const add = (time, s = '') => `<div class="slot__main"></div><button class="slot__add ${s}" type="button"><span class="slot__add-label">Join at ${time}</span><span class="slot__add-plus"><i data-icon="plus"></i></span></button>`;
+const tag = (txt) => `<span class="badge slot-label">${txt}</span>`;
+const rows = [
+  ['4:30', 'false', 'true', `<div class="slot__main">${who(['g_hazel'], '1 dog')}</div>`, 'Past'],
+  ['4:45', 'false', 'false', `<div class="slot__main">${who(['g_birdie', 'g_mochi'], '2 dogs · here now')}</div>${join(false)}`, 'Here now'],
+  ['5 PM', 'false', 'false', `<div class="slot__main">${who(['g_birdie', 'g_biscuit', 'g_otis'], '3 dogs')}</div>${join(false)}<div class="now-line" style="top:33%"><span class="now-line__label">5:05</span></div>`, 'With now line', true, true],
+  ['5:15', 'true', 'false', `<div class="slot__main">${who(['g_william', 'g_ziggy'], "2 dogs · you're going")}</div>${join(true)}`, 'Yours'],
+  ['5:30', 'false', 'false', add('5:30'), 'Empty'],
+  ['5:45', 'false', 'false', add('5:45', 'is-hover'), 'Empty · hover'],
+];
+document.getElementById('slots').innerHTML = rows.map(([time, mine, past, inner, label, hour, now]) =>
+  `<li class="slot${hour ? ' slot--hour' : ''}" data-mine="${mine}" data-past="${past}"${now ? ' data-now="true"' : ''} style="position:relative">${now ? '<span class="slot__time" style="visibility:hidden">5 PM</span>' : `<span class="slot__time">${time}</span>`}${inner}${tag(label)}</li>`).join('');
+Paw.hydrate();
+</script>
+</body>
+</html>
