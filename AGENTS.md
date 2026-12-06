@@ -17,7 +17,7 @@ Always use canonical terms from [docs/GLOSSARY.md](./docs/GLOSSARY.md) and [docs
 ## Working agreements
 
 - Current source, tests, manifests, and the active diff are authoritative.
-- `docs/plan.md` defines intended product behavior and MVP scope; `docs/GLOSSARY.md` defines canonical terminology; `docs/adr/` records architectural decisions.
+- `docs/plan.md` defines intended product behavior and MVP scope; `docs/GLOSSARY.md` defines canonical terminology; `docs/adr/` records architectural decisions; `docs/issues/` tracks deferred issues.
 - Use nearby current code before inventing a pattern.
 - Keep changes scoped and preserve unrelated tracked and untracked work.
 - Run relevant tests while editing.

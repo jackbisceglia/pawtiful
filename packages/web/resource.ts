@@ -1,13 +1,11 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import ApiWorker from "@pawtiful/api/worker";
-import { Stage } from "alchemy";
 import { Effect } from "effect";
 import { Path } from "effect/Path";
 
 export default class Web extends Cloudflare.Website.Vite<Web>()(
   "Web",
   Effect.gen(function* () {
-    const stage = yield* Stage;
     const apiWorker = yield* ApiWorker;
     const path = yield* Path;
     const rootDir = yield* path
@@ -15,7 +13,6 @@ export default class Web extends Cloudflare.Website.Vite<Web>()(
       .pipe(Effect.orDie);
 
     return {
-      name: `pawtiful-web-${stage}`,
       rootDir,
       compatibility: {
         date: "2026-06-02",
