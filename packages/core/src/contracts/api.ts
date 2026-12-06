@@ -1,7 +1,7 @@
 import { HttpApi } from "effect/http-api";
 
-import { PingApi } from "./ping.js";
+import { HealthApi } from "./health.js";
 
 export const Api = HttpApi.make("PawtifulApi")
-  .addHttpApi(PingApi)
+  .addHttpApi(HealthApi)
   .prefix("/api");

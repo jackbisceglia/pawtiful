@@ -4,7 +4,7 @@ import { Effect, Layer } from "effect";
 import { HttpRouter } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
 
-import { PingGroupLayer } from "./handlers/ping.js";
+import { HealthGroupLayer } from "./handlers/health.js";
 
 const CorsLayer = Layer.unwrap(
   Effect.gen(function* () {
@@ -19,6 +19,6 @@ const CorsLayer = Layer.unwrap(
 );
 
 export const HttpApiLayer = Layer.mergeAll(
-  HttpApiBuilder.layer(Api).pipe(Layer.provide([PingGroupLayer])),
+  HttpApiBuilder.layer(Api).pipe(Layer.provide([HealthGroupLayer])),
   CorsLayer,
 );

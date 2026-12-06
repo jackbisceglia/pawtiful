@@ -1,5 +1,5 @@
 export { Api } from "./contracts/api.js";
-export { PingApi, PingResponse } from "./contracts/ping.js";
+export { HealthApi, HealthResponse } from "./contracts/health.js";
 export { isDevStage } from "./lib/alchemy/stage.js";
 export { ApiConfig, ApiUrl, ServerBoundPort } from "./lib/config/api.js";
 export type { ApiConfig as ApiConfigShape } from "./lib/config/api.js";
