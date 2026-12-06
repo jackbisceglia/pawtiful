@@ -2,17 +2,21 @@ import * as Cloudflare from "@alchemy.run/cloudflare";
 import ApiWorker from "@pawtiful/api/worker";
 import { Stage } from "alchemy";
 import { Effect } from "effect";
-import { fileURLToPath } from "node:url";
+import { Path } from "effect/Path";
 
 export default class Web extends Cloudflare.Website.Vite<Web>()(
   "Web",
   Effect.gen(function* () {
     const stage = yield* Stage;
     const apiWorker = yield* ApiWorker;
+    const path = yield* Path;
+    const rootDir = yield* path
+      .fromFileUrl(new URL(".", import.meta.url))
+      .pipe(Effect.orDie);
 
     return {
       name: `pawtiful-web-${stage}`,
-      rootDir: fileURLToPath(new URL(".", import.meta.url)),
+      rootDir,
       compatibility: {
         date: "2026-06-02",
         flags: ["nodejs_compat"],
@@ -26,7 +30,6 @@ export default class Web extends Cloudflare.Website.Vite<Web>()(
   }),
 ) {}
 
-/** Late-binds Web's resolved public URL without creating a props-level cycle. */
 export const bindWebUrl = (worker: Cloudflare.Worker, web: Web) =>
   worker.bind("WebUrl", {
     bindings: [

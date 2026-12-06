@@ -24,10 +24,8 @@ export default class ApiWorker extends Cloudflare.Worker<ApiWorker>()(
     dev: { port: 8080, strictPort: true },
   }),
   Effect.gen(function* () {
-    // Resources
     const hyperdrive = yield* Cloudflare.Hyperdrive.Connect(DatabaseHyperdrive);
 
-    // Read deferred auth config during init so Alchemy binds it to the Worker.
     yield* AuthConfig;
 
     // The Stack binds the Web URL after the API Worker is declared.
@@ -45,7 +43,6 @@ export default class ApiWorker extends Cloudflare.Worker<ApiWorker>()(
       Layer.provide([ApiServicesLayer, Platform]),
     );
 
-    // Compile the router once during Worker initialization rather than per request.
     const handler = yield* Effect.orDie(
       HttpRouter.toHttpEffect(ApiWorkerLayer),
     );
@@ -56,9 +53,6 @@ export default class ApiWorker extends Cloudflare.Worker<ApiWorker>()(
   }).pipe(Effect.provide(WorkerLayer)),
 ) {}
 
-/**
- * Binds the API's resolved public URL into a Worker's environment.
- */
 export const bindApiUrl = (worker: Cloudflare.Worker, api: Cloudflare.Worker) =>
   worker.bind("ApiUrl", {
     bindings: [

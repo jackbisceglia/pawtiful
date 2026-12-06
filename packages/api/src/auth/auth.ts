@@ -40,6 +40,9 @@ export const makeAuthInstance = Effect.fn("Auth.makeInstance")(function* (
     baseURL: apiUrl.origin,
     secret: Redacted.value(config.secret),
     trustedOrigins: [apiUrl.origin, webUrl.origin],
+    emailAndPassword: {
+      enabled: true,
+    },
     database: drizzleAdapter(drizzle({ client: pool }), {
       provider: "pg",
       transaction: true,

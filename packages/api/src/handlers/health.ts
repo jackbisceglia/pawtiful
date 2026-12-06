@@ -8,11 +8,11 @@ export const HealthGroupLayer = HttpApiBuilder.group(
   (handlers) =>
     handlers.handle(
       "get",
-      Effect.fn("HealthHttpApi.get")(function* () {
-        return yield* Effect.succeed({
+      Effect.fn("HealthHttpApi.get")(() =>
+        Effect.succeed({
           ok: true as const,
           service: "api" as const,
-        });
-      }),
+        }),
+      ),
     ),
 );

@@ -11,11 +11,9 @@ dist/
 .env*
 !.env.template
 
-# cloudflare / alchemy
-**/.wrangler/
+# alchemy
 .alchemy/
 
-# reference repositories for AI assistance
 reference/
 
 # misc

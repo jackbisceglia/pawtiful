@@ -1,4 +1,4 @@
-import { Id } from "../../lib/id/service.js";
+import { DisplayId } from "../../lib/display-id/service.js";
 
-export const LocationId = Id.SchemaBranded("LocationId");
+export const LocationId = DisplayId.SchemaBranded("LocationId");
 export type LocationId = typeof LocationId.Type;
