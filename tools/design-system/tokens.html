@@ -24,8 +24,18 @@
   <p class="lead">Every value lives in <code>tokens.css</code> as a CSS custom property. Primitives (the raw palette) feed semantic tokens (what a value is for); components only read semantic tokens, and dark mode re-points them. Swatches below are read live from the stylesheet, so toggle the theme to see both.</p>
 </header>
 <section class="docs-section">
-  <h2 class="h3">Brand</h2>
-  <p class="desc">The logo’s forest green <code>#01542A</code> and cream <code>#FAEFDF</code>, with clay from the logo lab’s “Forest &amp; Clay” palette for the one warm accent: now.</p>
+  <h2 class="h3">Palettes</h2>
+  <p class="desc">Two brand palettes share every component. Use the palette switcher in the sidebar (or the park page header) to swap between them. Only the semantic tokens change; the choice and the light/dark theme both stick across pages and reloads. <code>?palette=forest</code> or <code>?theme=dark</code> in the URL also set them.</p>
+  
+</section>
+<section class="docs-section">
+  <h2 class="h3">Berry · logo colours</h2>
+  <p class="desc">From the logo asset: berry <code>#7A2448</code> for the mark, lavender <code>#F2F0FF</code> for the ground, and the pink <code>#F08ABB</code> of the leash clip for the one warm accent: now. Dark mode is plum with lavender as the primary.</p>
+  <div class="swatches" data-swatches="--berry-900 --berry-800 --berry-700 --berry-600 --berry-300 --berry-100 --lilac-50 --lilac-200 --lilac-300 --pink-600 --pink-500 --pink-100 --plum-900 --plum-800 --plum-600"></div>
+</section>
+<section class="docs-section">
+  <h2 class="h3">Forest · original prototype</h2>
+  <p class="desc">The logo lab’s “Forest &amp; Cream” preset: forest green <code>#01542A</code> and cream <code>#FAEFDF</code>, with clay from “Forest &amp; Clay” for now.</p>
   <div class="swatches" data-swatches="--forest-800 --forest-700 --forest-500 --forest-200 --forest-100 --cream-50 --cream-100 --cream-200 --cream-300 --clay-500 --clay-400 --clay-100"></div>
 </section>
 <section class="docs-section">
@@ -35,7 +45,7 @@
 </section>
 <section class="docs-section">
   <h2 class="h3">Semantic colour</h2>
-  <p class="desc">What components actually use. These change with the theme.</p>
+  <p class="desc">What components actually use. These change with the theme and the palette.</p>
   <div class="swatches" data-swatches="--color-bg --color-surface --color-surface-raised --color-surface-sunken --color-text --color-text-muted --color-text-subtle --color-brand --color-on-brand --color-brand-soft --color-brand-text --color-pill --color-pill-text --color-pill-text-hover --color-focus --color-now --color-success --color-warning --color-danger --color-info"></div>
 </section>
 <section class="docs-section">
@@ -76,7 +86,7 @@
     });
   }
   paint();
-  new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-palette'] });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paint);
 
   const curves = [

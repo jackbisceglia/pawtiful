@@ -26,6 +26,20 @@
   --hero-tree: #0F3A25; --hero-tree-2: #0A2C1B; --hero-trunk: #2A2018; --hero-path: #2B3A2F; --hero-fence: #4C5D50;
   --hero-ball: var(--clay-400); --hero-stars: 1;
 }
+/* Berry: the whole illustration moves into the logo's palette:
+ * lavender sky, mauve hills, berry trees, a pink sun and ball. */
+:root[data-palette="berry"] {
+  --hero-sky-top: #E2D9FA; --hero-sky-bottom: #F7F5FF; --hero-sun: #F5A3CA; --hero-cloud: rgb(255 255 255 / 0.8);
+  --hero-hill-far: #DCCDEB; --hero-hill-mid: #C9A9CF; --hero-grass: #B9819F; --hero-grass-near: #9E5D80;
+  --hero-tree: #8E2C55; --hero-tree-2: #7A2448; --hero-trunk: #4A1229;
+  --hero-path: #F7EAF1; --hero-fence: #FBFAFF; --hero-ball: var(--pink-500);
+}
+:root[data-palette="berry"][data-theme="dark"] {
+  --hero-sky-top: #120A12; --hero-sky-bottom: #2A1628; --hero-sun: #F2F0FF; --hero-cloud: rgb(255 255 255 / 0.06);
+  --hero-hill-far: #3A2236; --hero-hill-mid: #4A2840; --hero-grass: #44203A; --hero-grass-near: #36182D;
+  --hero-tree: #5E1A37; --hero-tree-2: #4A1229; --hero-trunk: #22101A;
+  --hero-path: #5A3A4C; --hero-fence: #6E5065; --hero-ball: var(--pink-500); --hero-stars: 1;
+}
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --hero-sky-top: #0B1A1E; --hero-sky-bottom: #1A2F2A; --hero-sun: #F3E6CC; --hero-cloud: rgb(255 255 255 / 0.06);

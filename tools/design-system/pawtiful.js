@@ -9,7 +9,8 @@
  *   Paw.popover.open/close    anchored, origin-aware popover
  *   Paw.segmented(el)         segmented control with a sliding indicator
  *   [data-tip]                tooltips (delay first, instant after)
- *   [data-theme-toggle]       light/dark switch, persisted per browser
+ *   [data-theme-toggle]       light/dark switch (light by default), persisted
+ *   [data-palette-select]     brand palette switch (berry | forest), persisted
  */
 (function () {
   'use strict';
@@ -17,18 +18,69 @@
   const root = document.documentElement;
   const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* ── Theme (runs before first paint: this script is loaded in <head>) ── */
+  /* ── Theme + palette (runs before first paint: loaded in <head>) ────────
+   * The demo is light unless you choose dark; it does not follow the OS.
+   * Both choices persist across pages and reloads: localStorage first, and
+   * window.name as a fallback for browsers that block storage on file://
+   * (window.name survives navigation within a tab). ?theme= and ?palette=
+   * in the URL override, which is handy for sharing a specific view. */
   const THEME_KEY = 'pawtiful-theme';
+  const PALETTE_KEY = 'pawtiful-palette';
+  const PALETTES = [
+    { id: 'berry', label: 'Berry', note: 'Logo colours' },
+    { id: 'forest', label: 'Forest', note: 'Original prototype' },
+  ];
+  Paw.palettes = PALETTES;
+  const nameStore = () => { try { const v = JSON.parse(window.name || '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
   const store = {
-    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
-    set(k, v) { try { localStorage.setItem(k, v); } catch { /* storage unavailable */ } },
+    get(k) {
+      try { const v = localStorage.getItem(k); if (v != null) return v; } catch { /* storage unavailable */ }
+      return nameStore()[k] ?? null;
+    },
+    set(k, v) {
+      try { localStorage.setItem(k, v); } catch { /* storage unavailable */ }
+      try { window.name = JSON.stringify(Object.assign(nameStore(), { [k]: v })); } catch { /* ignore */ }
+    },
   };
-  const saved = store.get(THEME_KEY);
-  if (saved === 'light' || saved === 'dark') root.dataset.theme = saved;
-  const effectiveTheme = () =>
-    root.dataset.theme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-  Paw.setTheme = (t) => { root.dataset.theme = t; store.set(THEME_KEY, t); syncThemeToggles(); };
+  const qs = new URLSearchParams(location.search);
+  const pick = (v, ok, d) => (ok.includes(v) ? v : d);
+  root.dataset.theme = pick(qs.get('theme') || store.get(THEME_KEY), ['light', 'dark'], 'light');
+  root.dataset.palette = pick(qs.get('palette') || store.get(PALETTE_KEY), PALETTES.map((p) => p.id), 'berry');
+  if (qs.get('theme')) store.set(THEME_KEY, root.dataset.theme);
+  if (qs.get('palette')) store.set(PALETTE_KEY, root.dataset.palette);
+  const effectiveTheme = () => root.dataset.theme;
+  Paw.setTheme = (t) => { root.dataset.theme = t; store.set(THEME_KEY, t); syncThemeToggles(); syncThemeColor(); };
+  Paw.setPalette = (p) => {
+    root.dataset.palette = p;
+    store.set(PALETTE_KEY, p);
+    document.querySelectorAll('[data-palette-select] select').forEach((s) => { s.value = p; });
+    syncThemeColor();
+  };
   Paw.syncThemeToggles = () => syncThemeToggles();
+  function syncThemeColor() {
+    // browser chrome (mobile address bar) follows the page background
+    let m = document.querySelector('meta[name="theme-color"]:not([media])');
+    if (!m) { m = document.createElement('meta'); m.name = 'theme-color'; document.head.appendChild(m); }
+    document.querySelectorAll('meta[name="theme-color"][media]').forEach((x) => x.remove());
+    m.content = getComputedStyle(root).getPropertyValue('--color-bg').trim();
+  }
+  /* <span data-palette-select></span> → a labelled native select */
+  function hydratePaletteSelects(scope) {
+    scope.querySelectorAll('[data-palette-select]:not([data-hydrated])').forEach((el) => {
+      const id = 'palette-select-' + Math.random().toString(36).slice(2, 7);
+      el.classList.add('select-wrap', 'palette-select');
+      el.innerHTML =
+        `<label class="sr-only" for="${id}">Colour palette</label>` +
+        `<span class="palette-select__swatch" aria-hidden="true"></span>` +
+        `<select class="select select--quiet" id="${id}" data-tip="Colour palette">` +
+        PALETTES.map((p) => `<option value="${p.id}">${p.label}</option>`).join('') +
+        `</select><i class="select-chevron" data-icon="chevron-down"></i>`;
+      el.dataset.hydrated = '';
+      const s = el.querySelector('select');
+      s.value = root.dataset.palette;
+      s.addEventListener('change', () => Paw.setPalette(s.value));
+    });
+  }
   function syncThemeToggles() {
     const dark = effectiveTheme() === 'dark';
     document.querySelectorAll('[data-theme-toggle]').forEach((b) => {
@@ -148,6 +200,7 @@
 
   /* ── Hydration: icons, marks, theme toggles, segmented controls ──────── */
   Paw.hydrate = (scope = document) => {
+    hydratePaletteSelects(scope);
     scope.querySelectorAll('[data-icon]:not([data-hydrated])').forEach((el) => {
       el.innerHTML = Paw.icon(el.dataset.icon);
       el.dataset.hydrated = '';
@@ -420,7 +473,7 @@
     document.addEventListener('click', (e) => {
       if (e.target.closest('[data-theme-toggle]')) Paw.setTheme(effectiveTheme() === 'dark' ? 'light' : 'dark');
     });
-    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncThemeToggles);
+    syncThemeColor();
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();

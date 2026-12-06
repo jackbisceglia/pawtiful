@@ -36,6 +36,7 @@
           <span class="lockup__mark" data-paw-mark></span><span class="lockup__word">pawtiful</span>
         </a>
         <span class="docs-nav__spacer"></span>
+        <span data-palette-select></span>
         <button class="btn btn--ghost btn--icon btn--sm" type="button" data-theme-toggle></button>
         <button class="btn btn--ghost btn--icon btn--sm docs-nav__menu" type="button" aria-expanded="false" aria-label="Menu"><i data-icon="chevron-down"></i></button>
       </div>

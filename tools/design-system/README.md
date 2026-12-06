@@ -15,6 +15,15 @@ Design-ideation workspace: tokens, components, and a park-page prototype in plai
 | `docs.css` / `docs.js` | Docs chrome (nav, state matrices), not product styles |
 | `assets/mark.svg`, `assets/brand.js` | Leash-"p" mark generated from `tools/logo` |
 
+## Palette and theme
+
+Two brand palettes share every component, switched with the palette menu in the docs sidebar or the park page header:
+
+- **Berry** (default): the logo asset's colours. Berry `#7A2448`, lavender `#F2F0FF`, and the pink `#F08ABB` of the leash clip as the "now" accent.
+- **Forest**: the original prototype's green `#01542A` on cream `#FAEFDF`, with clay for "now".
+
+The palette is `data-palette` on `<html>`, which re-points the semantic tokens in `tokens.css`; components don't change. The demo is light unless you pick dark, and it ignores the OS setting. Both choices persist across pages and reloads, in localStorage with `window.name` as a fallback when storage is blocked on `file://`. Any page also accepts `?palette=berry|forest` and `?theme=light|dark`.
+
 ## Prototype URL params
 
 - `park.html?park=loc_larkspur`: pick a Location (the select updates this too)
@@ -28,6 +37,8 @@ cd tools/logo
 node -e 'require("./presets.js"); require("./logo.js");
   const r = PawLogo.build({...PawPresets.ORIGINAL}, {mode:"icon", transparent:true,
     colors:{mark:"currentColor", hardware:"currentColor", accent:"currentColor"}});
+  /* then swap fill/stroke="currentColor" on the buckle and clip for
+     style="fill|stroke:var(--mark-hardware, currentColor)" */
   require("fs").writeFileSync("../design-system/assets/mark.svg", r.svg);'
 cd ../design-system/assets
 node -e 'const s=require("fs").readFileSync("mark.svg","utf8");

@@ -111,3 +111,10 @@ code { font-family: var(--font-mono); font-size: 0.88em; padding: 1px 5px; borde
 .page-card { text-decoration: none; color: inherit; display: flex; align-items: center; gap: var(--space-4); padding: var(--space-4) var(--space-4) var(--space-4) var(--space-5); }
 .page-card .promo__media { width: 40px; height: 40px; border-radius: var(--radius-sm); background: var(--color-brand-soft); color: var(--color-brand-soft-text); }
 .page-card .promo__media [data-icon] { width: 22px; height: 22px; }
+
+/* palette switcher: inline on the mobile bar, its own row in the sidebar */
+@media (min-width: 900px) {
+  .docs-nav__bar { flex-wrap: wrap; row-gap: var(--space-3); }
+  .docs-nav__bar .palette-select { order: 5; flex-basis: 100%; }
+  .docs-nav__bar .palette-select .select { width: 100%; }
+}
