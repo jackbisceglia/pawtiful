@@ -11,5 +11,10 @@ dist/
 .env*
 !.env.template
 
+# alchemy
+.alchemy/
+
+reference/
+
 # misc
 .DS_Store
