@@ -1,0 +1,25 @@
+# AGENTS.md
+
+`pawtiful` is a location-based visit-coordination app—starting with dog parks in Brookline, MA—that lets **Users** schedule **Visits** with their **Guests** to a **Location** and see who else is attending an **Event**.
+
+## Domain terminology
+
+Always use canonical terms from [docs/GLOSSARY.md](./docs/GLOSSARY.md) and [docs/adr/0001-generic-domain-entities.md](./docs/adr/0001-generic-domain-entities.md):
+
+- `User`, `Guest`, `Location`, `Event`, `Visit`
+
+## Packages
+
+- `packages/core`: Effect-first domain models, API contracts, Drizzle/PlanetScale persistence, and Alchemy resource primitives.
+- `packages/api`: Cloudflare Worker HTTP API via Alchemy + Effect + PlanetScale.
+- `packages/web`: Effect UI (`effect/ui`, `effect/ui/html`, `effect/ui/kit`) web frontend deployed via Vite + Alchemy Cloudflare Website.
+
+## Working agreements
+
+- Current source, tests, manifests, and the active diff are authoritative.
+- `docs/plan.md` defines intended product behavior and MVP scope; `docs/GLOSSARY.md` defines canonical terminology; `docs/adr/` records architectural decisions.
+- Use nearby current code before inventing a pattern.
+- Keep changes scoped and preserve unrelated tracked and untracked work.
+- Run relevant tests while editing.
+- Run heavy validation commands (tests, lint, typecheck, build) sequentially.
+- Run `pnpm lint`, `pnpm typecheck`, and `pnpm build` before declaring implementation work complete.

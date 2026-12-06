@@ -1,0 +1,63 @@
+{
+  "name": "pawtiful",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.18.0"
+  },
+  "scripts": {
+    "setup": "bash scripts/setup.sh",
+    "dev": "ALCHEMY_STAGE=\"$(pnpm -s alchemy:stage)\" && export ALCHEMY_STAGE && alchemy dev alchemy.run.ts --env-file .env",
+    "dev:destroy": "ALCHEMY_STAGE=\"$(pnpm -s alchemy:stage)\" && export ALCHEMY_STAGE && alchemy destroy alchemy.run.ts",
+    "alchemy:stage": "node scripts/get-stage.ts",
+    "deploy": "alchemy deploy alchemy.run.ts",
+    "destroy": "alchemy destroy alchemy.run.ts",
+    "build": "pnpm -r run build",
+    "typecheck": "pnpm -r --workspace-concurrency=1 run typecheck && tsrs --noEmit -p tsconfig.json",
+    "lint": "pnpm -r --workspace-concurrency=1 run lint && oxlint alchemy.run.ts scripts/get-stage.ts",
+    "format": "pnpm -r run format",
+    "test": "pnpm @core build && vitest run",
+    "test:watch": "vitest",
+    "@core": "pnpm -F @pawtiful/core",
+    "@api": "pnpm -F @pawtiful/api",
+    "@web": "pnpm -F @pawtiful/web",
+    "prepare": "pnpm exec effect-tsgo patch --typescript --tsrs"
+  },
+  "devDependencies": {
+    "@alchemy.run/cloudflare": "catalog:",
+    "@alchemy.run/planetscale": "catalog:",
+    "@cloudflare/workers-types": "5.20261203.1",
+    "@effect/platform-node": "catalog:",
+    "@effect/tsgo": "catalog:",
+    "@pawtiful/api": "workspace:*",
+    "@pawtiful/core": "workspace:*",
+    "@tsconfig/bun": "^1.0.7",
+    "@tsconfig/strictest": "^2.0.6",
+    "@types/bun": "^1.2.16",
+    "@types/node": "^24.19.1",
+    "alchemy": "catalog:",
+    "effect": "catalog:",
+    "oxlint": "1.96.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "prettier": "3.10.2",
+    "tsrs": "7.1.0-beta.tsrs6",
+    "typescript": "7.0.2",
+    "vite": "8.4.1",
+    "vitest": "5.1.2",
+    "ws": "^8.22.0"
+  },
+  "pnpm": {
+    "overrides": {
+      "effect": "4.2.1",
+      "@effect/platform-node-shared": "4.2.1",
+      "vite": "8.4.1",
+      "vitest": "5.1.2",
+      "ws": "8.22.0"
+    },
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  },
+  "packageManager": "pnpm@10.33.0"
+}
