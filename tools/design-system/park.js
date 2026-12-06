@@ -1,7 +1,9 @@
 /* Park page prototype. In-memory only: Visits you create live until reload.
  *
  * URL params:
- *   ?park=loc_griggs|loc_larkspur|loc_hollis   which Location to show
+ *   ?park=loc_griggs|loc_larkspur|loc_hollis   which Location to show (there's
+ *                                               no switcher here; a park list
+ *                                               page will own navigation)
  *   ?now=17:20                                  pretend it's this time today
  *   ?data=worst                                 worst-case fixture (break-ui)
  */
@@ -132,6 +134,7 @@
     loc: locations.find((l) => l.id === params.get('park')) || locations[0],
     day: startOfDay(now()),
     bringing: new Set(['g_william']),
+    showEarlier: false,
   };
   const myGuests = guestsOf(me);
   const isToday = () => sameDay(state.day, now());
@@ -158,7 +161,6 @@
 
   /* ── schedule rows ────────────────────────────────────────────────────── */
   const list = $('#schedule-list');
-  const scroller = $('#schedule-scroll');
 
   function orderedGuests(ev) {
     const mine = mineIn(ev);
@@ -179,7 +181,7 @@
       <span class="sr-only">, ${fmtTime(m)}. Show who's going.</span>
     </button>`;
   }
-  const CHECK = '<svg class="draw" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const CHECK = '<svg class="draw" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   function actionHTML(ev, m, { entering = false } = {}) {
     if (isPast(m)) return '';
     const mine = !!mineIn(ev);
@@ -208,12 +210,29 @@
     li.dataset.mine = String(!!mineIn(ev));
   }
 
-  function renderSchedule({ scroll = true } = {}) {
+  /* Today opens just before now (docs/plan.md: "two 15-min slots above"),
+   * so the page lands on the calendar without scrolling anything. Earlier
+   * times are one tap away; later times are a normal page scroll. */
+  function firstShown() {
+    if (!isToday() || state.showEarlier) return DAY_START;
+    const n = Math.floor(nowMin() / SLOT) * SLOT - 2 * SLOT;
+    return Math.min(Math.max(DAY_START, n), DAY_END - 4 * SLOT);
+  }
+
+  function renderSchedule() {
     Paw.popover.close(false);
     const evs = eventsFor(state.loc, state.day);
     const byMin = new Map(evs.map((e) => [minutesOf(e.startsAt), e]));
+    const from = firstShown();
     const frag = document.createDocumentFragment();
-    for (let m = DAY_START; m < DAY_END; m += SLOT) {
+    if (from > DAY_START) {
+      const hidden = evs.filter((e) => minutesOf(e.startsAt) < from);
+      const li = document.createElement('li');
+      li.className = 'schedule__earlier';
+      li.innerHTML = `<button class="btn btn--ghost btn--sm" type="button" id="show-earlier"><i data-icon="chevron-down" style="transform:rotate(180deg)"></i>Earlier today<span class="muted" style="font-weight:500">· ${fmtTime(DAY_START).replace(':00', '')}–${fmtTime(from - SLOT, { short: true })}${hidden.length ? ` · ${hidden.length} ${hidden.length === 1 ? 'time' : 'times'}` : ''}</span></button>`;
+      frag.appendChild(li);
+    }
+    for (let m = from; m < DAY_END; m += SLOT) {
       const li = document.createElement('li');
       const ev = byMin.get(m);
       rowAttrs(li, m, ev);
@@ -224,8 +243,17 @@
     Paw.hydrate(list);
     placeNowLine();
     renderScheduleHead();
-    if (scroll) scrollToFocus();
   }
+  list.addEventListener('click', (e) => {
+    if (!e.target.closest('#show-earlier')) return;
+    // keep what you were looking at in place while rows appear above it
+    const anchor = list.querySelector('.slot');
+    const m = anchor.dataset.min, before = anchor.getBoundingClientRect().top;
+    state.showEarlier = true;
+    renderSchedule();
+    const after = list.querySelector(`.slot[data-min="${m}"]`).getBoundingClientRect().top;
+    window.scrollBy(0, after - before);
+  });
 
   function updateRow(m, { joinedGuests = null } = {}) {
     const li = list.querySelector(`.slot[data-min="${m}"]`);
@@ -254,6 +282,8 @@
   /* ── now line ─────────────────────────────────────────────────────────── */
   let nowLine = null, io = null;
   const jump = $('#jump-now');
+  // where the sticky app bar + calendar bar end once they're stuck
+  const stickyBottom = () => $('.appbar').offsetHeight + $('.calbar').offsetHeight;
   function placeNowLine() {
     const n = nowMin();
     const show = isToday() && n >= DAY_START && n < DAY_END;
@@ -267,38 +297,35 @@
       nowLine.className = 'now-line';
       nowLine.setAttribute('aria-hidden', 'true');
       nowLine.innerHTML = '<span class="now-line__label"></span>';
+    }
+    if (nowLine.parentNode !== row) {
+      row.appendChild(nowLine);
+      if (io) io.disconnect();
+      // the sticky calendar bar covers the top of the viewport
       io = new IntersectionObserver(([e]) => {
         if (e.isIntersecting) { jump.hidden = true; return; }
-        jump.dataset.dir = e.boundingClientRect.top < e.rootBounds.top ? 'up' : 'down';
+        jump.dataset.dir = e.boundingClientRect.top < stickyBottom() ? 'up' : 'down';
         jump.hidden = false;
-      }, { root: scroller, rootMargin: '-8px 0px' });
+      }, { rootMargin: `-${Math.round(stickyBottom())}px 0px -8px 0px` });
+      io.observe(nowLine);
     }
-    if (nowLine.parentNode !== row) { row.appendChild(nowLine); io.disconnect(); io.observe(nowLine); }
     row.dataset.now = 'true';
     nowLine.style.top = `${((n - slotMin) / SLOT) * 100}%`;
     nowLine.firstChild.textContent = fmtClock(now());
   }
-  function nowTop() { return ((nowMin() - DAY_START) / SLOT) * ROW_H; }
-  function scrollToFocus(smooth = false) {
-    let top;
-    if (isToday() && nowMin() >= DAY_START && nowMin() < DAY_END) top = nowTop() - scroller.clientHeight * 0.3;
-    else {
-      // another day: start at your first Visit, else the first Event, else 7 AM
-      const evs = eventsFor(state.loc, state.day);
-      const first = evs.find(mineIn) || evs[0];
-      const m = first ? minutesOf(first.startsAt) : 7 * 60;
-      top = ((m - DAY_START) / SLOT) * ROW_H - ROW_H;
-      if (isToday() && nowMin() >= DAY_END) top = list.scrollHeight;
-    }
-    scroller.scrollTo({ top: Math.max(0, top), behavior: smooth && !Paw.reduceMotion() ? 'smooth' : 'auto' });
+  function scrollToMinute(m, smooth = true) {
+    const row = list.querySelector(`.slot[data-min="${m}"]`);
+    if (!row) return;
+    const top = window.scrollY + row.getBoundingClientRect().top - stickyBottom() - ROW_H;
+    window.scrollTo({ top: Math.max(0, top), behavior: smooth && !Paw.reduceMotion() ? 'smooth' : 'auto' });
   }
-  jump.addEventListener('click', () => scrollToFocus(true));
+  jump.addEventListener('click', () => scrollToMinute(Math.floor(nowMin() / SLOT) * SLOT));
 
   // keep the line honest; re-render when it crosses into a new slot
   let lastSlot = Math.floor(nowMin() / SLOT);
   setInterval(() => {
     const s = Math.floor(nowMin() / SLOT);
-    if (s !== lastSlot && isToday()) { lastSlot = s; renderSchedule({ scroll: false }); renderSummary(); }
+    if (s !== lastSlot && isToday()) { lastSlot = s; renderSchedule(); renderSummary(); }
     else placeNowLine();
   }, 20000);
 
@@ -321,21 +348,16 @@
       return;
     }
     const guestIds = opts.guestIds || [...state.bringing];
-    if (!guestIds.length) {
-      Paw.toast({ title: 'Pick a dog to bring', description: 'Choose who’s coming under “Bringing”.', icon: 'alert', tone: 'danger' });
-      $('#bringing').querySelector('.chip')?.focus();
-      return;
-    }
     if (!ev) { ev = { id: id('evt'), locationId: state.loc.id, startsAt: at(state.day, m), visits: [] }; evs.push(ev); evs.sort((a, b) => a.startsAt - b.startsAt); }
     ev.visits.unshift({ id: id('vis'), userId: me, guestIds });
     updateRow(m, { joinedGuests: guestIds });
     afterChange();
     if (!opts.silent) Paw.toast({
-      title: "You're going!", description: `${state.loc.title} · ${when}`, icon: 'check',
+      title: "You're going!", description: `${listNames(guestIds.map((g) => guests[g].name))} · ${when}`, icon: 'check',
       action: { label: 'Undo', onClick: () => toggleVisit(m, { silent: true }) },
     });
   }
-  function afterChange() { renderMine(); renderDays(); renderSummary(); renderScheduleHead(); }
+  function afterChange() { renderMine(); renderDays(); renderSummary(); renderScheduleHead(); renderBringingButton(); }
 
   list.addEventListener('click', (e) => {
     const t = e.target.closest('[data-toggle]');
@@ -362,28 +384,16 @@
     Paw.popover.open(trigger, pop);
   }
 
-  /* ── header: park switch, hero, summary, about ───────────────────────── */
-  const select = $('#park-select');
-  select.innerHTML = locations.map((l) => `<option value="${l.id}">${esc(l.title)}</option>`).join('');
-  select.value = state.loc.id;
-  select.addEventListener('change', () => {
-    state.loc = locations.find((l) => l.id === select.value);
-    const u = new URL(location.href);
-    u.searchParams.set('park', state.loc.id);
-    history.replaceState(null, '', u);
-    renderAll();
-  });
-
+  /* ── banner + facts + about ───────────────────────────────────────────── */
   function renderHeader() {
     const l = state.loc;
     document.title = `${l.title} · Pawtiful`;
+    $('#banner-art').innerHTML = heroSVG(l.heroSeed);
     $('#park-title').textContent = l.title;
-    $('#park-hero').innerHTML = heroSVG(l.heroSeed) + `<span class="badge park__hero-tag"><i data-icon="map-pin"></i>Brookline, MA</span>`;
-    $('#park-address').textContent = l.address;
+    $('#park-area').textContent = `Brookline, MA ${l.postalCode}`;
     $('#park-directions').href = `https://www.google.com/maps/dir/?api=1&destination=${l.latitude},${l.longitude}`;
-    $('#about-title').textContent = l.title;
-    $('#about-teaser').textContent = l.teaser;
-    $('#about-dialog-title').textContent = `About ${l.title}`;
+    $('#about-dialog-title').textContent = l.title;
+    $('#about-address').textContent = l.address;
     $('#about-blurb').textContent = l.blurb;
     $('#about-highlights').innerHTML = l.highlights.map((h) =>
       `<li class="highlight"><span class="highlight__icon"><i data-icon="${h.icon}"></i></span><div><p class="highlight__title">${esc(h.title)}</p><p class="highlight__desc">${esc(h.desc)}</p></div></li>`).join('');
@@ -396,13 +406,13 @@
     const all = new Set(evs.flatMap(guestIdsOf));
     const n = nowMin();
     const here = new Set(evs.filter((e) => { const m = minutesOf(e.startsAt); return m <= n && m > n - 60; }).flatMap(guestIdsOf));
-    $('#sum-today').textContent = `${dogs(all.size)} visiting today`;
+    $('#sum-today').textContent = `${dogs(all.size)} today`;
     const nowEl = $('#sum-now');
-    if (here.size) { nowEl.innerHTML = `<span class="badge__dot badge__dot--live"></span>${here.size.toLocaleString()} there now`; nowEl.classList.remove('muted'); }
-    else { nowEl.textContent = 'Quiet right now'; nowEl.classList.add('muted'); }
+    if (here.size) { nowEl.innerHTML = `<span class="badge__dot badge__dot--live"></span>${here.size.toLocaleString()} there now`; nowEl.classList.remove('is-quiet'); }
+    else { nowEl.textContent = 'Quiet right now'; nowEl.classList.add('is-quiet'); }
   }
 
-  /* ── day picker ───────────────────────────────────────────────────────── */
+  /* ── day strip ────────────────────────────────────────────────────────── */
   const days = $('#days');
   function renderDays() {
     const t = startOfDay(now());
@@ -412,26 +422,41 @@
       const sel = sameDay(d, state.day);
       return `<button class="day" type="button" data-day="${i}" aria-pressed="${sel}" data-today="${i === 0}" data-has-visit="${has}"
         aria-label="${esc(MONTH_DAY.format(d))}${i === 0 ? ', today' : ''}${has ? ', you have a visit' : ''}">
-        <span class="day__dow">${i === 0 ? 'Today' : esc(DOW.format(d))}</span><span class="day__num">${d.getDate()}</span><span class="day__mark"></span></button>`;
+        <span class="day__dow">${esc(DOW.format(d))}</span><span class="day__num">${d.getDate()}</span><span class="day__mark"></span></button>`;
     }).join('');
+  }
+  function selectDay(d) {
+    state.day = d;
+    state.showEarlier = false;
+    days.querySelectorAll('.day').forEach((x) => {
+      const on = sameDay(addDays(startOfDay(now()), Number(x.dataset.day)), d);
+      x.setAttribute('aria-pressed', String(on));
+      if (on) x.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    });
+    renderSchedule();
+    // if you've scrolled into the calendar, start the new day at its top
+    const cal = $('#calendar');
+    const calTop = window.scrollY + cal.getBoundingClientRect().top - $('.appbar').offsetHeight;
+    if (window.scrollY > calTop) window.scrollTo({ top: calTop });
   }
   days.addEventListener('click', (e) => {
     const b = e.target.closest('.day');
     if (!b) return;
     const d = addDays(startOfDay(now()), Number(b.dataset.day));
-    if (sameDay(d, state.day)) return;
-    state.day = d;
-    days.querySelectorAll('.day').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    renderSchedule();
+    if (!sameDay(d, state.day)) selectDay(d);
+  });
+  $('#today-btn').addEventListener('click', () => {
+    if (!isToday()) selectDay(startOfDay(now()));
+    else scrollToMinute(Math.floor(nowMin() / SLOT) * SLOT);
   });
   function renderScheduleHead() {
     $('#schedule-title').textContent = dayLabel(state.day);
     $('#schedule-date').textContent = MONTH_DAY.format(state.day);
-    const total = new Set(eventsFor(state.loc, state.day).flatMap(guestIdsOf)).size;
-    $('#schedule-count').textContent = dogs(total);
+    $('#today-btn').hidden = isToday() && !(nowMin() >= DAY_START && nowMin() < DAY_END);
+    $('#today-btn').textContent = isToday() ? 'Now' : 'Today';
   }
 
-  /* ── bringing + your visits ───────────────────────────────────────────── */
+  /* ── bringing + your visits (in a sheet) ──────────────────────────────── */
   const bringing = $('#bringing');
   bringing.innerHTML = myGuests.map((g) =>
     `<button class="chip" type="button" data-guest="${g}" aria-pressed="${state.bringing.has(g)}">${avatar(g, 'sm')}<span>${esc(guests[g].name)}</span><span class="chip__check"><i data-icon="check"></i></span></button>`).join('');
@@ -441,15 +466,15 @@
     const g = c.dataset.guest;
     const hint = $('#bringing-hint');
     if (state.bringing.has(g) && state.bringing.size === 1) {
-      hint.textContent = 'Bring at least one dog on a visit.';
+      hint.textContent = 'A visit needs at least one dog.';
       return;
     }
     state.bringing.has(g) ? state.bringing.delete(g) : state.bringing.add(g);
     c.setAttribute('aria-pressed', String(state.bringing.has(g)));
     hint.textContent = '';
+    renderBringingButton();
   });
-
-  function renderMine() {
+  function upcoming() {
     const t = startOfDay(now());
     const items = [];
     for (let i = 0; i < DAYS_AHEAD; i++) {
@@ -460,9 +485,22 @@
         if (v && !(i === 0 && m + SLOT <= nowMin())) items.push({ d, i, m, v });
       });
     }
-    $('#mine-count').textContent = items.length ? `${items.length} planned` : '';
+    return items;
+  }
+  function renderBringingButton() {
+    const ids = [...state.bringing];
+    const n = upcoming().length;
+    $('#bringing-btn').innerHTML =
+      `${stack(ids, { size: 'xs' })}<span class="calbar__who">${esc(listNames(ids.map((g) => guests[g].name), 1))}</span>` +
+      (n ? `<span class="badge badge--solid tabular" aria-label="${n} upcoming visits">${n}</span>` : '') +
+      `<i data-icon="chevron-down"></i>`;
+    Paw.hydrate($('#bringing-btn'));
+  }
+  function renderMine() {
+    const items = upcoming();
+    $('#mine-count').textContent = items.length ? `${items.length} upcoming` : '';
     const ul = $('#mine-list');
-    if (!items.length) { ul.innerHTML = `<li><p class="mine__empty">No visits planned here yet. Pick a time below and tap <b>Join</b>.</p></li>`; return; }
+    if (!items.length) { ul.innerHTML = `<li><p class="mine__empty">No visits planned yet. Tap a time on the calendar to join.</p></li>`; return; }
     ul.innerHTML = items.map(({ d, i, m, v }) =>
       `<li class="mine__item">
         <button class="mine__jump" type="button" data-jump="${i}|${m}">
@@ -481,18 +519,19 @@
     if (!ref) return;
     const [i, m] = ref.split('|').map(Number);
     const d = addDays(startOfDay(now()), i);
-    if (!sameDay(d, state.day)) {
-      state.day = d;
-      renderDays();
-      renderSchedule({ scroll: false });
+    if (c) {
+      if (!sameDay(d, state.day)) { state.day = d; state.showEarlier = false; renderDays(); renderSchedule(); }
+      toggleVisit(m);
+      return;
     }
-    if (c) { toggleVisit(m); return; }
-    const top = ((m - DAY_START) / SLOT) * ROW_H - scroller.clientHeight * 0.3;
-    scroller.scrollTo({ top: Math.max(0, top), behavior: Paw.reduceMotion() ? 'auto' : 'smooth' });
-    const li = list.querySelector(`.slot[data-min="${m}"]`);
-    if (li) { li.classList.remove('is-flash'); void li.offsetWidth; li.classList.add('is-flash'); setTimeout(() => li.classList.remove('is-flash'), 1000); }
-    // on mobile the schedule sits below; bring it into view
-    if (window.matchMedia('(max-width: 959px)').matches) $('#schedule').scrollIntoView({ behavior: Paw.reduceMotion() ? 'auto' : 'smooth', block: 'start' });
+    Paw.dialog.close($('#visits-dialog'));
+    if (!sameDay(d, state.day)) selectDay(d);
+    if (m < firstShown()) { state.showEarlier = true; renderSchedule(); }
+    setTimeout(() => {
+      scrollToMinute(m);
+      const li = list.querySelector(`.slot[data-min="${m}"]`);
+      if (li) { li.classList.remove('is-flash'); void li.offsetWidth; li.classList.add('is-flash'); setTimeout(() => li.classList.remove('is-flash'), 1000); }
+    }, 200);
   });
 
   /* ── hero illustration (placeholder for a real park photo) ───────────── */
@@ -533,13 +572,11 @@
     renderSummary();
     renderDays();
     renderMine();
+    renderBringingButton();
     renderSchedule();
   }
   $('#me-avatar').innerHTML = Paw.dogAvatar(guests.g_william);
   $('#me-avatar').dataset.tip = `Signed in as ${users[me].displayName}`;
-  if (PawData.worst) document.querySelector('[data-value="worst"]')?.setAttribute('aria-checked', 'true');
   seedMine();
   renderAll();
-  // ResizeObserver: keep "now" in view if the viewport changes size on load (mobile URL bar)
-  window.addEventListener('pageshow', () => scrollToFocus());
 })();

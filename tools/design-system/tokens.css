@@ -106,16 +106,18 @@
   --blue-500:  #3D7DB0;
   --blue-100:  #E1ECF5;
 
-  /* Type – Nunito is the wordmark's typeface (900); its rounded terminals
-   * carry the brand into UI text at 400–800. */
-  --font-sans: "Nunito", "Nunito Fallback", ui-rounded, system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Type – Plus Jakarta Sans for the interface: geometric and precise, with
+   * open, slightly quirky shapes (the playful part). Nunito 900 is kept
+   * for the wordmark only. */
+  --font-sans: "Plus Jakarta Sans", "Jakarta Fallback", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-brand: "Nunito", ui-rounded, system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, monospace;
 
-  --weight-regular: 500;   /* Nunito 400 is thin on cream; 500 reads as "regular" */
-  --weight-medium: 600;
-  --weight-semibold: 700;
-  --weight-bold: 800;
-  --weight-black: 900;     /* wordmark only */
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --weight-black: 800;
 
   /* Type scale – 1.2 minor-third-ish, rounded to whole pixels, with line
    * heights on a 4px grid so text boxes never land on half pixels. */
@@ -128,8 +130,8 @@
   --text-3xl:  2.25rem;   --leading-3xl:  2.625rem;  /* 36 / 42 h1 */
   --text-4xl:  3rem;      --leading-4xl:  3.25rem;   /* 48 / 52 display */
 
-  --tracking-tight: -0.02em;
-  --tracking-snug: -0.01em;
+  --tracking-tight: -0.03em;
+  --tracking-snug: -0.015em;
   --tracking-wide: 0.04em;
 
   /* Spacing – 4px base */
@@ -149,12 +151,13 @@
   --space-16: 64px;
   --space-20: 80px;
 
-  /* Radius – rounder as things get bigger, echoing the logo's soft loop */
-  --radius-xs: 6px;
-  --radius-sm: 10px;
-  --radius-md: 14px;
-  --radius-lg: 20px;   /* cards (reference: soft rounded cards) */
-  --radius-xl: 28px;   /* sheets, hero */
+  /* Radius – containers stay crisp (cards 12px), controls go fully round.
+   * Structure reads "tool"; the pills and avatars carry the playfulness. */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;    /* inputs, tiles, rows */
+  --radius-lg: 12px;   /* cards, banner */
+  --radius-xl: 16px;   /* sheets, modals */
   --radius-pill: 999px;
 
   /* Sizing */
@@ -394,61 +397,61 @@
  * "berry" follows the logo asset. Only semantic tokens change, so every
  * component follows without edits. */
 :root[data-palette="berry"] {
-  --color-bg: var(--lilac-200);
-  --color-bg-tint: var(--lilac-300);
-  --color-surface: var(--lilac-50);
+  --color-bg: #F6F5F9;
+  --color-bg-tint: #EEECF3;
+  --color-surface: #FFFFFF;
   --color-surface-raised: #FFFFFF;
-  --color-surface-sunken: #ECE8FA;
-  --color-overlay: rgb(26 15 20 / 0.4);
-  --color-text: #1F1620;
-  --color-text-muted: #5C5265;
-  --color-text-subtle: #7A7084;
-  --color-text-disabled: #A79FB2;
-  --color-text-inverse: var(--lilac-50);
-  --color-border: rgb(58 30 70 / 0.12);
-  --color-border-strong: rgb(58 30 70 / 0.22);
-  --color-divider: rgb(58 30 70 / 0.08);
+  --color-surface-sunken: #F1EFF5;
+  --color-overlay: rgb(18 14 22 / 0.42);
+  --color-text: #17141B;
+  --color-text-muted: #59545F;
+  --color-text-subtle: #77727E;
+  --color-text-disabled: #A7A2AE;
+  --color-text-inverse: #FFFFFF;
+  --color-border: rgb(28 20 40 / 0.1);
+  --color-border-strong: rgb(28 20 40 / 0.18);
+  --color-divider: rgb(28 20 40 / 0.07);
   --color-brand: var(--berry-800);
   --color-brand-hover: #63193A;
   --color-brand-press: var(--berry-900);
-  --color-on-brand: var(--lilac-200);
-  --color-brand-soft: var(--berry-100);
+  --color-on-brand: #FFFFFF;
+  --color-brand-soft: #F4EEF3;
   --color-brand-soft-text: var(--berry-800);
   --color-brand-text: var(--berry-700);
-  --color-pill: #E9E5F4;
-  --color-pill-text: #4A4152;
-  --color-pill-text-hover: #15101A;
-  --color-ghost-hover: rgb(58 30 70 / 0.06);
-  --color-ghost-press: rgb(58 30 70 / 0.1);
+  --color-pill: #EDEBF1;
+  --color-pill-text: #3D3844;
+  --color-pill-text-hover: #120F15;
+  --color-ghost-hover: rgb(28 20 40 / 0.05);
+  --color-ghost-press: rgb(28 20 40 / 0.09);
   --color-input: #FFFFFF;
-  --color-input-border: var(--lilac-400);
-  --color-input-border-hover: #C6BED9;
+  --color-input-border: #DAD7E0;
+  --color-input-border-hover: #C3BFCB;
   --color-focus: var(--berry-600);
   --color-now: var(--pink-600);
   --color-now-soft: var(--pink-100);
   --color-on-now: #FFFFFF;
-  --color-inverse: #241A26;
-  --color-inverse-text: var(--lilac-200);
-  --color-inverse-muted: #B9AEC0;
+  --color-inverse: #1C1820;
+  --color-inverse-text: #F7F6FA;
+  --color-inverse-muted: #ADA8B4;
   --color-toast-icon: var(--pink-500);
   --color-toast-icon-text: var(--berry-950);
-  --color-selection: var(--berry-300);
+  --color-selection: var(--berry-100);
   --color-selection-text: var(--berry-950);
   --mark-hardware: var(--pink-500);
-  --shadow-color: 52 22 60;
+  --shadow-color: 28 20 40;
 }
 :root[data-palette="berry"][data-theme="dark"] {
-  --color-bg: var(--plum-900);
-  --color-bg-tint: var(--plum-850);
-  --color-surface: var(--plum-850);
-  --color-surface-raised: var(--plum-800);
-  --color-surface-sunken: var(--plum-950);
+  --color-bg: #121014;
+  --color-bg-tint: #18151B;
+  --color-surface: #19161C;
+  --color-surface-raised: #221E26;
+  --color-surface-sunken: #0C0A0E;
   --color-overlay: rgb(8 3 6 / 0.62);
-  --color-text: #F6EEF5;
-  --color-text-muted: #BDAFBA;
-  --color-text-subtle: #998996;
-  --color-text-disabled: #66545F;
-  --color-text-inverse: var(--plum-900);
+  --color-text: #F4F2F7;
+  --color-text-muted: #B2ADBA;
+  --color-text-subtle: #8E8996;
+  --color-text-disabled: #5E5966;
+  --color-text-inverse: #121014;
   --color-border: rgb(242 240 255 / 0.1);
   --color-border-strong: rgb(242 240 255 / 0.18);
   --color-divider: rgb(242 240 255 / 0.07);
@@ -456,24 +459,24 @@
   --color-brand-hover: #FFFFFF;
   --color-brand-press: var(--lilac-300);
   --color-on-brand: var(--berry-900);
-  --color-brand-soft: rgb(240 138 187 / 0.16);
-  --color-brand-soft-text: var(--pink-400);
-  --color-brand-text: var(--pink-400);
-  --color-pill: var(--plum-700);
-  --color-pill-text: #DCCFD8;
-  --color-pill-text-hover: #FFF7FB;
+  --color-brand-soft: rgb(242 240 255 / 0.08);
+  --color-brand-soft-text: #EBC6DA;
+  --color-brand-text: #F2A8CB;
+  --color-pill: #2A2630;
+  --color-pill-text: #D6D2DC;
+  --color-pill-text-hover: #FFFFFF;
   --color-ghost-hover: rgb(242 240 255 / 0.07);
   --color-ghost-press: rgb(242 240 255 / 0.11);
-  --color-input: var(--plum-950);
-  --color-input-border: var(--plum-600);
-  --color-input-border-hover: var(--plum-500);
+  --color-input: #0C0A0E;
+  --color-input-border: #3A3540;
+  --color-input-border-hover: #4C4654;
   --color-focus: var(--pink-500);
   --color-now: var(--pink-500);
   --color-now-soft: rgb(240 138 187 / 0.16);
   --color-on-now: var(--plum-900);
-  --color-inverse: var(--lilac-200);
-  --color-inverse-text: #1F1620;
-  --color-inverse-muted: #5C5265;
+  --color-inverse: #F4F2F7;
+  --color-inverse-text: #17141B;
+  --color-inverse-muted: #59545F;
   --color-toast-icon: var(--pink-500);
   --color-toast-icon-text: var(--berry-950);
   --color-selection: rgb(240 138 187 / 0.35);
@@ -483,17 +486,17 @@
 }
 @media (prefers-color-scheme: dark) {
   :root[data-palette="berry"]:not([data-theme="light"]) {
-    --color-bg: var(--plum-900);
-    --color-bg-tint: var(--plum-850);
-    --color-surface: var(--plum-850);
-    --color-surface-raised: var(--plum-800);
-    --color-surface-sunken: var(--plum-950);
+    --color-bg: #121014;
+    --color-bg-tint: #18151B;
+    --color-surface: #19161C;
+    --color-surface-raised: #221E26;
+    --color-surface-sunken: #0C0A0E;
     --color-overlay: rgb(8 3 6 / 0.62);
-    --color-text: #F6EEF5;
-    --color-text-muted: #BDAFBA;
-    --color-text-subtle: #998996;
-    --color-text-disabled: #66545F;
-    --color-text-inverse: var(--plum-900);
+    --color-text: #F4F2F7;
+    --color-text-muted: #B2ADBA;
+    --color-text-subtle: #8E8996;
+    --color-text-disabled: #5E5966;
+    --color-text-inverse: #121014;
     --color-border: rgb(242 240 255 / 0.1);
     --color-border-strong: rgb(242 240 255 / 0.18);
     --color-divider: rgb(242 240 255 / 0.07);
@@ -501,24 +504,24 @@
     --color-brand-hover: #FFFFFF;
     --color-brand-press: var(--lilac-300);
     --color-on-brand: var(--berry-900);
-    --color-brand-soft: rgb(240 138 187 / 0.16);
-    --color-brand-soft-text: var(--pink-400);
-    --color-brand-text: var(--pink-400);
-    --color-pill: var(--plum-700);
-    --color-pill-text: #DCCFD8;
-    --color-pill-text-hover: #FFF7FB;
+    --color-brand-soft: rgb(242 240 255 / 0.08);
+    --color-brand-soft-text: #EBC6DA;
+    --color-brand-text: #F2A8CB;
+    --color-pill: #2A2630;
+    --color-pill-text: #D6D2DC;
+    --color-pill-text-hover: #FFFFFF;
     --color-ghost-hover: rgb(242 240 255 / 0.07);
     --color-ghost-press: rgb(242 240 255 / 0.11);
-    --color-input: var(--plum-950);
-    --color-input-border: var(--plum-600);
-    --color-input-border-hover: var(--plum-500);
+    --color-input: #0C0A0E;
+    --color-input-border: #3A3540;
+    --color-input-border-hover: #4C4654;
     --color-focus: var(--pink-500);
     --color-now: var(--pink-500);
     --color-now-soft: rgb(240 138 187 / 0.16);
     --color-on-now: var(--plum-900);
-    --color-inverse: var(--lilac-200);
-    --color-inverse-text: #1F1620;
-    --color-inverse-muted: #5C5265;
+    --color-inverse: #F4F2F7;
+    --color-inverse-text: #17141B;
+    --color-inverse-muted: #59545F;
     --color-toast-icon: var(--pink-500);
     --color-toast-icon-text: var(--berry-950);
     --color-selection: rgb(240 138 187 / 0.35);
@@ -540,16 +543,15 @@
   }
 }
 
-/* Metric-matched fallback so the Nunito swap doesn't reflow text
- * (fix-layout-shift). Ascent/descent come from Nunito's vertical metrics
- * (ascender 1011, descender -353 per 1000 em); size-adjust is approximate.
- * TODO when integrating into packages/web: regenerate all four values with
- * fontaine or Capsize from the shipped font file. */
+/* Fallback tuned toward Plus Jakarta Sans so the web-font swap moves text
+ * less (fix-layout-shift). Values are approximate.
+ * TODO when integrating into packages/web: regenerate with fontaine or
+ * Capsize from the shipped font file. */
 @font-face {
-  font-family: "Nunito Fallback";
+  font-family: "Jakarta Fallback";
   src: local("Arial"), local("Helvetica Neue"), local("Helvetica");
-  size-adjust: 101%;
-  ascent-override: 100%;
-  descent-override: 35%;
+  size-adjust: 104%;
+  ascent-override: 98%;
+  descent-override: 21%;
   line-gap-override: 0%;
 }

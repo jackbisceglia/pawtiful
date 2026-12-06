@@ -45,6 +45,12 @@ img, svg { display: block; max-width: 100%; }
 }
 [data-icon] > svg, .icon > svg { width: 100%; height: 100%; }
 
+/* ── Lockup: mark + wordmark (Nunito 900, the logo's face) ──────────────── */
+.lockup { display: inline-flex; align-items: center; gap: var(--space-2); text-decoration: none; border-radius: var(--radius-sm); color: var(--color-brand); }
+.lockup__mark { width: 28px; height: 28px; color: var(--color-brand); }
+.lockup__mark svg { width: 100%; height: 100%; }
+.lockup__word { font-family: var(--font-brand); font-weight: 900; font-size: 21px; letter-spacing: -0.01em; line-height: 1; color: var(--color-brand); }
+
 /* ── Typography ───────────────────────────────────────────────────────────── */
 .display, .h1, .h2, .h3, .h4 { margin: 0; color: var(--color-text); text-wrap: balance; }
 .display { font-size: var(--text-4xl); line-height: var(--leading-4xl); font-weight: var(--weight-black); letter-spacing: var(--tracking-tight); }
@@ -335,7 +341,8 @@ img, svg { display: block; max-width: 100%; }
   position: relative; isolation: isolate;
   background: var(--color-surface);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-2), var(--shadow-inset-edge);
+  /* hairline + tight shadow: crisp edge, little float */
+  box-shadow: 0 0 0 1px var(--color-border), var(--shadow-1), var(--shadow-inset-edge);
   padding: var(--space-5);
 }
 .card--flat { box-shadow: none; border: 1px solid var(--color-border); }

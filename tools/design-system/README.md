@@ -10,7 +10,7 @@ Design-ideation workspace: tokens, components, and a park-page prototype in plai
 | `components.css` | Component styles. Reads semantic tokens only |
 | `pawtiful.js` | Small runtime: icons, logo mark, Guest avatars, theme toggle, tooltip, popover, dialog, toast, segmented control |
 | `data.js` | Fake `User`/`Guest`/`Location` data; `?data=worst` swaps in a worst-case fixture |
-| `park.html` / `park.css` / `park.js` | Park page prototype: one `Location`'s day schedule |
+| `park.html` / `park.css` / `park.js` | Park page prototype: calendar-first. A compact banner, one line of facts, then a sticky day strip and the day's `Event` timeline (page-scrolled for iOS). About and "Your visits" open as sheets. |
 | `*.html` (others) | One docs page per component, with every variant and state |
 | `docs.css` / `docs.js` | Docs chrome (nav, state matrices), not product styles |
 | `assets/mark.svg`, `assets/brand.js` | Leash-"p" mark generated from `tools/logo` |
@@ -26,7 +26,7 @@ The palette is `data-palette` on `<html>`, which re-points the semantic tokens i
 
 ## Prototype URL params
 
-- `park.html?park=loc_larkspur`: pick a Location (the select updates this too)
+- `park.html?park=loc_larkspur`: pick a Location (there's no switcher on the page; a park list page will own navigation)
 - `park.html?now=17:05`: pretend it's 5:05 PM today
 - `park.html?data=worst`: long names, a missing photo, a crowded slot, counts of 1
 

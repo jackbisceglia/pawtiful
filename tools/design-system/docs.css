@@ -23,10 +23,6 @@
 }
 .docs-nav__bar { display: flex; align-items: center; gap: var(--space-2); height: 60px; padding: 0 var(--space-4); }
 @media (min-width: 900px) { .docs-nav__bar { height: auto; padding: 0 var(--space-2) var(--space-5); } }
-.lockup { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-brand); text-decoration: none; border-radius: var(--radius-sm); }
-.lockup__mark { width: 30px; height: 30px; color: var(--color-brand); }
-.lockup__mark svg { width: 100%; height: 100%; }
-.lockup__word { font-weight: var(--weight-black); font-size: 22px; letter-spacing: -0.01em; line-height: 1; color: var(--color-brand); }
 .lockup__tag { font-size: var(--text-xs); font-weight: var(--weight-bold); color: var(--color-text-subtle); margin-left: 2px; letter-spacing: var(--tracking-wide); text-transform: uppercase; }
 .docs-nav__spacer { flex: 1; }
 .docs-nav__menu { display: none; }
