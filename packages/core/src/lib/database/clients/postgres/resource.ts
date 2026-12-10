@@ -11,12 +11,20 @@ export const database = {
   branches: {
     production: "production",
   },
-  migrationsTable: "pawtiful_postgres_migrations",
+  /**
+   * Committed `drizzle-kit generate` output (`pnpm db:generate`), relative to
+   * the repository root where `alchemy` runs.
+   */
+  migrations: "./packages/core/migrations",
 } as const;
 
 /**
  * One PlanetScale PostgreSQL database is owned by the production stage.
  * Every other stage references that database and owns an isolated branch.
+ *
+ * The database (production) or branch (other stages) applies pending
+ * committed migrations on deploy, tracked in Alchemy's `__alchemy_migrations`
+ * table. Deploys never generate migrations.
  */
 export const Planetscale = Effect.gen(function* () {
   const stack = yield* Stack;
@@ -30,6 +38,7 @@ export const Planetscale = Effect.gen(function* () {
           clusterSize: "PS_5",
           replicas: 0,
           defaultBranch: database.branches.production,
+          migrations: database.migrations,
         }).pipe(adopt(), retain())
       : yield* AlchemyPlanetscale.PostgresDatabase.ref(database.id, {
           stage: "production",
@@ -42,6 +51,7 @@ export const Planetscale = Effect.gen(function* () {
           database: databaseResource,
           parentBranch: database.branches.production,
           replicas: 0,
+          migrations: database.migrations,
         });
 
   const role = yield* AlchemyPlanetscale.PostgresRole(

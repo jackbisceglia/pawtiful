@@ -1,5 +1,6 @@
-import * as Cloudflare from "@alchemy.run/cloudflare";
+import type * as Cloudflare from "@alchemy.run/cloudflare";
 import { Postgres } from "@alchemy.run/drizzle/Postgres";
+import type { PgPoolConfig } from "@effect/sql-pg/PgClient";
 import type { EffectPgDatabase } from "drizzle-orm/effect-postgres";
 import { Context, Layer } from "effect";
 import type * as Effect from "effect/Effect";
@@ -7,25 +8,40 @@ import type * as Redacted from "effect/Redacted";
 
 import { relations } from "./definitions/relations.js";
 
-export type Database = EffectPgDatabase<typeof relations>;
-export const Database = Context.Service<Database>("@pawtiful/core/Database");
+/** `@effect/sql-pg` pool options. The URL is supplied separately. */
+export type DatabaseClientOptions = Omit<PgPoolConfig, "url">;
 
 /**
- * Creates the PostgreSQL database layer from a deferred connection URL.
+ * Drizzle over `@effect/sql-pg`.
  *
- * Alchemy's bridge opens and closes the pool in the current execution scope,
- * so Worker invocations never share a live connection. The resulting
- * EffectPgDatabase retains Drizzle's interactive transaction API.
+ * Queries are Effects that fail with `EffectDrizzleQueryError`, and
+ * `transaction` adds `SqlError`; see `./errors.ts`.
  */
-export function createDatabaseLayer<E, R>(
-  url: Effect.Effect<Redacted.Redacted, E, R>,
-) {
-  return Layer.effect(Database, Postgres(url, { relations }));
-}
+export class Database extends Context.Service<
+  Database,
+  EffectPgDatabase<typeof relations>
+>()("@pawtiful/core/Database") {
+  /**
+   * Builds the database from a deferred connection URL.
+   *
+   * Nothing connects at construction. The URL resolves and the pool opens on
+   * the first query of each execution scope (a Worker request, a test), and
+   * the pool closes with that scope.
+   */
+  static layer<E, R>(
+    url: Effect.Effect<Redacted.Redacted, E, R>,
+    client: DatabaseClientOptions = {},
+  ) {
+    return Layer.effect(Database, Postgres(url, { relations, client }));
+  }
 
-/** Creates the database layer from a Worker's Hyperdrive binding. */
-export function createDatabaseLayerFromHyperdriveResource(
-  client: Cloudflare.Hyperdrive.ConnectClient,
-) {
-  return createDatabaseLayer(client.connectionString);
+  /**
+   * Builds the database from a Worker's Hyperdrive binding.
+   *
+   * Hyperdrive pools transactions, so a later statement can reach a backend
+   * session that never prepared it; named prepared statements are disabled.
+   */
+  static layerHyperdrive(hyperdrive: Cloudflare.Hyperdrive.ConnectClient) {
+    return Database.layer(hyperdrive.connectionString, { prepare: false });
+  }
 }
