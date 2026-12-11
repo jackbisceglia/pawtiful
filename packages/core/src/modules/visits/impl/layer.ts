@@ -1,8 +1,8 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { DateTime, Effect, Layer } from "effect";
 
+import { isConstraintViolation } from "../../../lib/database/constraints.js";
 import {
-  isConstraintViolation,
   PostgresErrorCode,
   type EffectDrizzleQueryError,
 } from "../../../lib/database/errors.js";

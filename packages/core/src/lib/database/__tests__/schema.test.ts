@@ -9,11 +9,8 @@ import {
   visitGuestsTable,
   visitsTable,
 } from "../../../modules/visits/contract/sql.js";
-import {
-  constraintViolation,
-  isConstraintViolation,
-  PostgresErrorCode,
-} from "../errors.js";
+import { constraintViolation, isConstraintViolation } from "../constraints.js";
+import { PostgresErrorCode } from "../errors.js";
 import { Database } from "../service.js";
 import { DatabaseTest } from "../testing.js";
 
