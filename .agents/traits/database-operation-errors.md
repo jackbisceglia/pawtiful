@@ -1,11 +1,10 @@
 ---
 name: database-operation-errors
-subject: Drizzle failures leaving a persistence operation.
+subject: Persistence failures translated for callers.
 requirement: >
-  Map database failures through the matching shared read, write, delete, or
-  transaction error helper where available. Include a stable operation name,
-  preserve the cause, and keep metadata free of secrets and personal data.
-purpose: Let callers distinguish database failures and trace them back to the failing operation.
+  Preserve the original cause and identify the failed operation when wrapping
+  a database failure. Include only diagnostic context that is safe to log.
+purpose: Let callers trace a failure back to the operation that produced it.
 ---
 
 For a Visit read, use an operation label such as `Visits.get`. The

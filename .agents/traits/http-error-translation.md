@@ -2,9 +2,9 @@
 name: http-error-translation
 subject: Typed failures reaching an HTTP handler from a domain or infrastructure service.
 requirement: >
-  Translate known failure tags at the HTTP boundary into errors declared by
-  the endpoint. Keep infrastructure causes in server-side diagnostics and
-  return the endpoint's generic server error for those failures.
+  Map expected failures to the response that matches their meaning to the
+  caller. Keep infrastructure causes in server-side diagnostics and return
+  the endpoint's generic server error for those failures.
 purpose: Give clients stable failure semantics while retaining the diagnostic cause on the server.
 ---
 

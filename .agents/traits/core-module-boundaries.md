@@ -1,13 +1,13 @@
 ---
 name: core-module-boundaries
-subject: Files and imports in modules under packages/core/src/modules.
+subject: Module contracts and how their consumers depend on them.
 requirement: >
-  Use contract/ for declarative module schemas, errors, service tags, and
-  table DDL. Put executable implementation and module tests in optional impl/.
-  Outside callers access the module through contract/ and import from impl/
-  only at top-level app, Worker, or test layer composition.
-purpose: Give callers a stable contract and keep implementation details local to the owning module.
+  Have consumers depend on a module's public contract. Keep implementation
+  dependencies private to the module and to the code that wires it up.
+  Shared contracts should load in the environments of their consumers.
+purpose: Let a module's implementation change without forcing changes on its consumers.
 ---
 
-Modules whose runtime lives in another package, such as API and Auth, can
-contain only `contract/`.
+Pawtiful's `contract/` and `impl/` layout expresses this boundary. Web code
+can import a Location schema without loading Drizzle. The Worker can
+compose the Location service with its database-backed implementation.
