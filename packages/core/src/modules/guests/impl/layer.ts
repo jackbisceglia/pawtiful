@@ -81,8 +81,6 @@ export const GuestsLayer = Layer.effect(
       userId: UserId,
       input: CreateGuestInput,
     ) {
-      const decoded = yield* Schema.decodeEffect(CreateGuestInput)(input);
-
       return yield* database.transaction((tx) =>
         Effect.gen(function* () {
           // Serializes concurrent creates for one User so the active cap holds.
@@ -112,8 +110,8 @@ export const GuestsLayer = Layer.effect(
           const insert = yield* toInsert({
             id: guestId,
             userId,
-            name: decoded.name,
-            photo: decoded.photo,
+            name: input.name,
+            photo: input.photo,
           });
 
           const [row] = yield* tx
@@ -135,8 +133,6 @@ export const GuestsLayer = Layer.effect(
       guestId: GuestId,
       input: UpdateGuestInput,
     ) {
-      const decoded = yield* Schema.decodeEffect(UpdateGuestInput)(input);
-
       return yield* database.transaction((tx) =>
         Effect.gen(function* () {
           const ownerScope = and(
@@ -158,13 +154,13 @@ export const GuestsLayer = Layer.effect(
             return yield* new GuestArchived({ guestId });
           }
 
-          if (decoded.name === undefined && decoded.photo === undefined) {
+          if (input.name === undefined && input.photo === undefined) {
             return yield* fromRow(existing);
           }
 
           const changes: Partial<typeof guestsTable.$inferInsert> = {
-            ...exactOptional(decoded.name, (name) => ({ name })),
-            ...exactOptional(decoded.photo, (photo) => ({ photo })),
+            ...exactOptional(input.name, (name) => ({ name })),
+            ...exactOptional(input.photo, (photo) => ({ photo })),
           };
 
           const [row] = yield* tx

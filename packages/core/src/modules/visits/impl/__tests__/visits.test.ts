@@ -26,8 +26,8 @@ import {
 import type { VisitId } from "../../contract/schema.js";
 import { Visits } from "../../contract/service.js";
 import { visitGuestsTable, visitsTable } from "../../contract/sql.js";
+import { EventsLayer } from "../../../events/impl/layer.js";
 import { VisitsLayer } from "../layer.js";
-import { EventsFixtureLayer } from "./events-fixture.js";
 
 const USER_A = "00000000-0000-4000-8000-0000000000a1" as UserId;
 const USER_B = "00000000-0000-4000-8000-0000000000b1" as UserId;
@@ -182,7 +182,7 @@ const insertPastVisit = (input: {
   });
 
 const TestLayer = VisitsLayer.pipe(
-  Layer.provideMerge(EventsFixtureLayer),
+  Layer.provideMerge(EventsLayer),
   Layer.provideMerge(IdLayer.pipe(Layer.provide(SecureRandom.layerWebCrypto))),
   Layer.provideMerge(DatabaseTest()),
 );

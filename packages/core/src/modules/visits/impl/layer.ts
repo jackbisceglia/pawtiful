@@ -13,7 +13,7 @@ import {
   type QuarterHourUtc,
 } from "../../../lib/schema.js";
 import { EventNotFound } from "../../events/contract/errors.js";
-import type { EventId } from "../../events/contract/schema.js";
+import { EventId } from "../../events/contract/schema.js";
 import { eventsTable } from "../../events/contract/sql.js";
 import { Events } from "../../events/contract/service.js";
 import type { GuestId } from "../../guests/contract/schema.js";
@@ -35,7 +35,23 @@ import { Visits } from "../contract/service.js";
 import { visitGuestsTable, visitsTable } from "../contract/sql.js";
 import { fromRow } from "./row.js";
 
-const VISIT_EVENT_USER_UNIQUE = "visits_event_id_user_id_uidx";
+/** A User already has a Visit at `eventId` (`visits_event_id_user_id_uidx`). */
+const failOnDuplicateVisit =
+  (eventId: EventId, userId: UserId) =>
+  <A, R>(
+    write: Effect.Effect<A, EffectDrizzleQueryError, R>,
+  ): Effect.Effect<A, VisitAlreadyExists | EffectDrizzleQueryError, R> =>
+    write.pipe(
+      Effect.catchIf(
+        (error) =>
+          isConstraintViolation(
+            error,
+            PostgresErrorCode.UniqueViolation,
+            "visits_event_id_user_id_uidx",
+          ),
+        () => Effect.fail(new VisitAlreadyExists({ eventId, userId })),
+      ),
+    );
 
 export const VisitsLayer = Layer.effect(
   Visits,
@@ -89,23 +105,7 @@ export const VisitsLayer = Layer.effect(
         .insert(visitsTable)
         .values({ id: visitId, eventId, userId })
         .returning()
-        .pipe(
-          Effect.catch(
-            (
-              error,
-            ): Effect.Effect<
-              never,
-              VisitAlreadyExists | EffectDrizzleQueryError
-            > =>
-              isConstraintViolation(
-                error,
-                PostgresErrorCode.UniqueViolation,
-                VISIT_EVENT_USER_UNIQUE,
-              )
-                ? Effect.fail(new VisitAlreadyExists({ eventId, userId }))
-                : Effect.fail(error),
-          ),
-        );
+        .pipe(failOnDuplicateVisit(eventId, userId));
 
       if (visitRow === undefined) {
         return yield* Effect.die("Visits.insert: insert returned no row");
@@ -131,23 +131,7 @@ export const VisitsLayer = Layer.effect(
         .set({ eventId, updatedAt })
         .where(and(eq(visitsTable.id, visitId), eq(visitsTable.userId, userId)))
         .returning()
-        .pipe(
-          Effect.catch(
-            (
-              error,
-            ): Effect.Effect<
-              never,
-              VisitAlreadyExists | EffectDrizzleQueryError
-            > =>
-              isConstraintViolation(
-                error,
-                PostgresErrorCode.UniqueViolation,
-                VISIT_EVENT_USER_UNIQUE,
-              )
-                ? Effect.fail(new VisitAlreadyExists({ eventId, userId }))
-                : Effect.fail(error),
-          ),
-        );
+        .pipe(failOnDuplicateVisit(eventId, userId));
 
       if (visitRow === undefined) {
         return yield* Effect.die("Visits.moveVisit: update returned no row");
@@ -307,6 +291,10 @@ export const VisitsLayer = Layer.effect(
         Effect.gen(function* () {
           const now = yield* DateTime.now;
 
+          // Lock Guests before the Visit, the same order as Guests.archive
+          // (guest, then its Visits), so the two cannot deadlock.
+          yield* assertActiveOwnedGuests(tx, userId, guestIds);
+
           const [visitRow] = yield* tx
             .select()
             .from(visitsTable)
@@ -324,8 +312,6 @@ export const VisitsLayer = Layer.effect(
           if (hasPassed(startsAt, floorToQuarterHour(now))) {
             return yield* new VisitAlreadyPassed({ startsAt });
           }
-
-          yield* assertActiveOwnedGuests(tx, userId, guestIds);
 
           yield* tx
             .delete(visitGuestsTable)
@@ -404,7 +390,9 @@ export const VisitsLayer = Layer.effect(
           );
 
           if (targetEvent.id !== visitRow.eventId) {
-            yield* events.cleanupEmptyImplicit([visitRow.eventId as EventId]);
+            yield* events.cleanupEmptyImplicit([
+              EventId.make(visitRow.eventId),
+            ]);
           }
 
           const guestIds = yield* readGuestIds(tx, visitId);
@@ -440,7 +428,7 @@ export const VisitsLayer = Layer.effect(
 
           yield* tx.delete(visitsTable).where(eq(visitsTable.id, visitId));
 
-          yield* events.cleanupEmptyImplicit([visitRow.eventId as EventId]);
+          yield* events.cleanupEmptyImplicit([EventId.make(visitRow.eventId)]);
         }),
       );
     });
