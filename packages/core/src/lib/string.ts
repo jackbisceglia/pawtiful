@@ -1,8 +1,8 @@
 import { Schema } from "effect";
 
 /** A string value that may be absent and can be skipped by nullable add methods. */
-export const StringPart = Schema.NullishOr(Schema.String);
 export type StringPart = Schema.Schema.Type<typeof StringPart>;
+export const StringPart = Schema.NullishOr(Schema.String);
 
 const isStringPart = Schema.is(Schema.String);
 

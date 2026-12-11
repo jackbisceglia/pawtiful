@@ -17,15 +17,15 @@ export { SqlError } from "effect/sql/SqlError";
  */
 export type DatabaseError = EffectDrizzleQueryError | SqlError;
 
+export type PostgresErrorCode =
+  (typeof PostgresErrorCode)[keyof typeof PostgresErrorCode];
+
 /** PostgreSQL SQLSTATE codes that services translate into domain errors. */
 export const PostgresErrorCode = {
   UniqueViolation: "23505",
   ForeignKeyViolation: "23503",
   CheckViolation: "23514",
 } as const;
-
-export type PostgresErrorCode =
-  (typeof PostgresErrorCode)[keyof typeof PostgresErrorCode];
 
 export type ConstraintViolation = {
   readonly code: string;

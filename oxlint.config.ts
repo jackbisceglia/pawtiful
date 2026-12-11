@@ -1,3 +1,5 @@
+import { fileURLToPath } from "node:url";
+
 import { defineConfig } from "oxlint";
 
 // Converted from ESLint recommended + typescript-eslint strict/stylisticTypeChecked.
@@ -195,6 +197,10 @@ export default defineConfig({
     "typescript/prefer-regexp-exec": "error",
     "typescript/prefer-string-starts-ends-with": "error",
     "oxc/no-accumulating-spread": "error",
+    // Module conventions from ADR 0003 (tooling/oxlint-plugins/pawtiful).
+    "pawtiful/type-before-value": "error",
+    "pawtiful/module-structure": "error",
+    "pawtiful/contract-imports": "error",
   },
   overrides: [
     {
@@ -222,6 +228,14 @@ export default defineConfig({
         "prefer-rest-params": "error",
         "prefer-spread": "error",
       },
+    },
+  ],
+  jsPlugins: [
+    {
+      name: "pawtiful",
+      specifier: fileURLToPath(
+        new URL("./tooling/oxlint-plugins/pawtiful/index.ts", import.meta.url),
+      ),
     },
   ],
 });
