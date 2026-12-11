@@ -16,7 +16,7 @@ import { EventId } from "../contract/schema.js";
 import type { EventTimeRange } from "../contract/schema.js";
 import { Events } from "../contract/service.js";
 import { eventsTable } from "../contract/sql.js";
-import { fromRow, fromScheduleRow } from "./row.js";
+import { fromRow, fromScheduleRow, toInsert } from "./row.js";
 
 /**
  * Builds the public schedule query.
@@ -94,17 +94,17 @@ export const EventsLayer = Layer.effect(
       startsAt: QuarterHourUtc,
     ) {
       const eventId = yield* id.makeFromBrandedSchema(EventId);
-      const startsAtDate = DateTime.toDate(startsAt);
+      const values = yield* toInsert({
+        id: eventId,
+        _tag: "implicit",
+        locationId,
+        startsAt,
+        details: { _tag: "implicit" },
+      });
 
       yield* database
         .insert(eventsTable)
-        .values({
-          id: eventId,
-          _tag: "implicit",
-          locationId,
-          startsAt: startsAtDate,
-          details: { _tag: "implicit" },
-        })
+        .values(values)
         .onConflictDoNothing({
           target: [eventsTable.locationId, eventsTable.startsAt],
           where: sql`${eventsTable._tag} = 'implicit'`,
@@ -128,7 +128,7 @@ export const EventsLayer = Layer.effect(
         .where(
           and(
             eq(eventsTable.locationId, locationId),
-            eq(eventsTable.startsAt, startsAtDate),
+            eq(eventsTable.startsAt, values.startsAt),
             eq(eventsTable._tag, "implicit"),
           ),
         )
