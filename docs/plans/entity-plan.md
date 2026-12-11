@@ -14,12 +14,18 @@ Implementation plan for `@pawtiful/core`. Start with the shared module patterns,
 ## Related decisions and follow-ups
 
 - [ADR 0003 — Organize Core Modules into `contract/` and `impl/`](../adr/0003-module-contract-impl-layout.md)
-- **Follow-up doc/lib tweaks when implementing:**
-  - Update `DISPLAY_ID_LENGTH` from `21` → `12` in `packages/core/src/lib/display-id/service.ts` (+ `id.test.ts`).
-  - Update `docs/plan.md` §3–4 to reflect Password signup + Password/Email OTP login, UUIDv4 (`Id`) vs 12-char `DisplayId` on `Location`, and flat address + `timezone` on `Location`.
-  - Add custom `oxlint` `jsPlugins` rules (`type-before-value`, `module-structure`, and contract import boundaries).
-
-- Reconcile the schedule query count during implementation: the Visit spec calls for one joined query, while the Event spec also describes a Location lookup.
+- **Follow-ups (done in the implementation PR):**
+  - `DISPLAY_ID_LENGTH` is `12` in `packages/core/src/lib/display-id/service.ts` (+ `id.test.ts`).
+  - `docs/plan.md` §3–5 reflect Password signup + Password/Email OTP login, UUIDv4 (`Id`) vs 12-char `DisplayId` on `Location`, and flat address + `timezone` on `Location`.
+  - The `pawtiful` oxlint plugin (`tooling/oxlint-plugins/pawtiful/`) enforces `type-before-value`, `module-structure`, and `contract-imports`.
+  - **Schedule query count:** `Events.listByLocation` runs one relational query rooted at `locations` (`locations → events → visits → user/guests`). No row means `LocationNotFound`, so the separate Location lookup the Event spec describes is not needed. `Events.ensureImplicit` likewise maps the `events.location_id` FK violation to `LocationNotFound` instead of reading the Location first.
+- **Where the implementation intentionally differs from the specs below:**
+  - Service error channels use `DatabaseError` (`EffectDrizzleQueryError | SqlError`, `lib/database/errors.ts`) instead of `DatabaseReadError` / `DatabaseWriteError` / `DatabaseTransactionError`; constraint names are matched with `isConstraintViolation`.
+  - Error classes carry the `{ readonly brand: unique symbol }` type argument, matching existing `Schema.TaggedError` usage.
+  - `Users.create` takes `CreateUserInput` (trims and lowercases the email); `EmailAddress` only accepts lowercase, matching `users_email_lowercase_chk`.
+  - `Locations.list` is an `Effect` value rather than a zero-argument function.
+  - `Visits` inputs are named schemas in `visits/contract/schema.ts` (`ScheduleVisitInput`, `JoinEventInput`, `RescheduleVisitInput`).
+  - `events_starts_at_quarter_hour_chk` is `EXTRACT(EPOCH FROM starts_at) % 900 = 0`, which also rejects sub-second values.
 
 ---
 
