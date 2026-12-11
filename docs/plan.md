@@ -23,11 +23,11 @@ The MVP is **location-centric** and seeded with **Griggs Park** (Brookline, MA),
 
 - **API-first:** Design the data model and HTTP API cleanly first so multiple clients can sit on top.
 - **MVP client:** Mobile-first web app (easy to share with neighbors via link or QR code), with an **iOS app** planned later on the same API.
-- **IDs over slugs:** Entities use short, URL-safe IDs (e.g., **NanoID**) rather than human-typed URL slugs—ideal for embedding in QR codes at parks.
+- **IDs over slugs:** Entities use generated IDs rather than human-typed URL slugs. Public `Location` URLs and park QR codes use a short, URL-safe 12-character NanoID (`DisplayId`); every other entity uses a UUIDv4 (`Id`).
 - **Public reads, authenticated writes:**
   - Viewing a `Location`'s schedule (`Event`s and `Visit`s) is **public** (no login wall).
   - Creating/editing/canceling `Visit`s and managing `User`/`Guest` profiles requires signing in.
-- **Authentication:** Passwordless **email verification code** (OTP) sent to the `User`'s email.
+- **Authentication:** Explicit signup with **email + display name + password**; returning `User`s sign in with their **password** or an **email verification code** (OTP). OTP sign-in never creates an account.
 
 ---
 
@@ -36,27 +36,29 @@ The MVP is **location-centric** and seeded with **Griggs Park** (Brookline, MA),
 All entities use generic domain names so the baseline model extends naturally beyond dog parks (see [ADR 0001](./adr/0001-generic-domain-entities.md)).
 
 ### `User`
-- **Fields:** `id` (NanoID), `email` (unique, verified via email code), `displayName` (required), `photo` (optional), `createdAt`.
+- **Fields:** `id` (UUID), `email` (unique, stored lowercase), `emailVerified`, `displayName` (required), `photo` (optional), `archivedAt` (soft delete), `createdAt`.
 - **Invariants:**
   - A `User` can exist with **0 `Guest`s** (signup is not blocked on creating a `Guest`, and users retain their account/history if all `Guest`s are archived).
   - A `User` must have at least 1 active (non-archived) `Guest` to create a `Visit`.
+  - Archiving a `User` is a soft delete: it signs them out everywhere and cancels their future `Visit`s (removing implicit `Event`s left empty) while keeping historical `Visit`s.
 
 ### `Guest`
-- **Fields:** `id` (NanoID), `userId` (owner), `name` (required), `photo` (required), `archived` (boolean / `archivedAt`), `createdAt`.
+- **Fields:** `id` (UUID), `userId` (owner), `name` (required), `photo` (required), `archivedAt` (soft delete), `createdAt`.
 - **Invariants:**
   - Belongs to a single `User`; only the owning `User` can create, edit, or archive their `Guest`s.
   - A **photo is required** when creating a `Guest` (visual recognition of dogs is core to the product).
+  - A `User` has at most **10 active `Guest`s**.
   - Deleting a `Guest` is a **soft delete (`archived`)**:
     - Preserves historical `Visit` records and database integrity.
     - Removes the `Guest` from the `User`'s active picker.
     - Prunes the `Guest` from any **future** `Visit`s; if a future `Visit` is left with 0 `Guest`s, that `Visit` is canceled (and if its implicit `Event` is left with 0 `Visit`s, the `Event` is deleted).
 
 ### `Location`
-- **Fields:** `id` (NanoID), `title`, `postalCode`, `latitude`, `longitude`, `createdAt`.
-- **MVP:** Seeded with **Griggs Park** (easy to add more Brookline parks to the seed; no in-app park creation UI in MVP). Coordinates and postal code are stored from day one to support a future map view.
+- **Fields:** `id` (12-character NanoID), `title`, flat address (`address` (optional), `city`, `region`, `zip`, `country`), `latitude`, `longitude`, `timezone` (IANA, e.g. `America/New_York`), `createdAt`.
+- **MVP:** Seeded with **Griggs Park** (easy to add more Brookline parks to the seed; no in-app park creation UI in MVP). Coordinates and postal code are stored from day one to support a future map view; `timezone` keeps displayed times in the park's local time.
 
 ### `Event`
-- **Fields:** `id` (NanoID), `locationId`, `startsAt` (start time only—no end time or duration), `_tag`, `details` (discriminated union payload).
+- **Fields:** `id` (UUID), `locationId`, `startsAt` (start time only—no end time or duration), `_tag`, `details` (discriminated union payload).
 - **Discriminated Union** (see [ADR 0002](./adr/0002-discriminated-union-events.md)):
   - **Implicit `Event` (MVP):** Ownerless gathering representing a 15-minute start slot at a `Location`.
   - **Explicit `Event` (Future):** Hosted gathering (e.g., birthday party, breed meetup) with host user ID, title, description, etc. encoded in its `details` variant—avoiding nullable host columns on the base entity.
@@ -66,12 +68,13 @@ All entities use generic domain names so the baseline model extends naturally be
   - Implicit `Event`s are **server-managed** as part of the `Visit` lifecycle: atomically created when the first `Visit` schedules that slot, and deleted when the last `Visit` leaves.
 
 ### `Visit`
-- **Fields:** `id` (NanoID), `eventId`, `userId`, `guestIds` (1–10 active `Guest`s owned by `userId`), `createdAt`.
+- **Fields:** `id` (UUID), `eventId`, `userId`, `guestIds` (1–10 active `Guest`s owned by `userId`), `createdAt`.
 - **Invariants:**
   - **Min 1, max 10** `Guest`s per `Visit`, all owned by `userId` and non-archived.
   - At most **one `Visit` per `(eventId, userId)`**.
   - Full CRUD for the owning `User` (create, view, edit `Guest`s or move to another 15-minute slot, cancel/delete).
   - Moving a `Visit` to another time or canceling it deletes the implicit `Event` if no `Visit`s remain.
+  - `Visit`s can be created, edited, moved or canceled for the **current 15-minute slot or later** (checking in at 5:07 PM for 5:00 PM is allowed); earlier slots are read-only.
 
 ---
 
@@ -79,7 +82,7 @@ All entities use generic domain names so the baseline model extends naturally be
 
 Exact routes, schemas, and Effect/Drizzle types will be finalized in the schema & scaffolding phase.
 
-- **Auth:** Request email code, verify email code (issues session/token), sign out.
+- **Auth:** Sign up (email, display name, password), sign in with password or email code, sign out.
 - **Users:** Get/update current `User` profile (`displayName`, optional `photo`).
 - **Guests:** Create (requires `name` + `photo`), list active, update, archive (`User`'s own `Guest`s only).
 - **Locations:** List seeded `Location`s, get `Location` by `id`.
