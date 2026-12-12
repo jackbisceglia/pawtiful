@@ -2,7 +2,7 @@ import { Effect, Schema } from "effect";
 
 import { EventWithVisits } from "../../visits/contract/schema.js";
 import { Event, EventInsert } from "../contract/schema.js";
-import { eventsTable } from "../contract/sql.js";
+import type { eventsTable } from "../contract/sql.js";
 
 const decodeEvent = Schema.decodeEffect(Event);
 const encodeEventInsert = Schema.encodeEffect(EventInsert);
@@ -30,43 +30,38 @@ export type EventWithVisitsRow = EventRow & {
   readonly visits: readonly VisitRow[];
 };
 
-/** Decodes a persisted Event row, converting Drizzle `Date`s to the domain's ISO strings. */
-export const fromRow = (row: EventRow) =>
-  decodeEvent({
-    id: row.id,
-    _tag: row._tag,
-    locationId: row.locationId,
-    startsAt: row.startsAt.toISOString(),
-    details: row.details,
-    createdAt: row.createdAt.toISOString(),
-    updatedAt: row.updatedAt.toISOString(),
-  } satisfies typeof Event.Encoded);
+/** The encoded `Event` for a row, shared by both decoders. */
+const toEncoded = (row: EventRow): typeof Event.Encoded => ({
+  id: row.id,
+  _tag: row._tag,
+  locationId: row.locationId,
+  startsAt: row.startsAt.toISOString(),
+  details: row.details,
+  createdAt: row.createdAt.toISOString(),
+  updatedAt: row.updatedAt.toISOString(),
+});
 
-/** Encodes an Event insert for Drizzle, converting the domain ISO string to a `Date`. */
-export const toInsert = (input: EventInsert) =>
+/** Decodes an `events` row into an `Event`. */
+export const fromRow = (row: EventRow) => decodeEvent(toEncoded(row));
+
+/** Encodes an `EventInsert`, converting the ISO `startsAt` to a `Date`. */
+export const toInsert = (
+  input: EventInsert,
+): Effect.Effect<typeof eventsTable.$inferInsert, Schema.SchemaError> =>
   encodeEventInsert(input).pipe(
-    Effect.map(
-      (encoded) =>
-        ({
-          id: encoded.id,
-          _tag: encoded._tag,
-          locationId: encoded.locationId,
-          startsAt: new Date(encoded.startsAt),
-          details: encoded.details,
-        }) satisfies typeof eventsTable.$inferInsert,
-    ),
+    Effect.map((encoded) => ({
+      id: encoded.id,
+      _tag: encoded._tag,
+      locationId: encoded.locationId,
+      startsAt: new Date(encoded.startsAt),
+      details: encoded.details,
+    })),
   );
 
-/** Decodes one hydrated schedule row, mapping Better Auth's `name`/`image` columns. */
-export const fromScheduleRow = (row: EventWithVisitsRow) =>
-  decodeEventWithVisits({
-    id: row.id,
-    _tag: row._tag,
-    locationId: row.locationId,
-    startsAt: row.startsAt.toISOString(),
-    details: row.details,
-    createdAt: row.createdAt.toISOString(),
-    updatedAt: row.updatedAt.toISOString(),
+/** Decodes one schedule row, mapping Better Auth's `name` / `image` columns. */
+export const fromScheduleRow = (row: EventWithVisitsRow) => {
+  const encoded: typeof EventWithVisits.Encoded = {
+    ...toEncoded(row),
     visits: row.visits.map((visit) => ({
       visitId: visit.id,
       user: {
@@ -74,11 +69,10 @@ export const fromScheduleRow = (row: EventWithVisitsRow) =>
         displayName: visit.user.name,
         photo: visit.user.image,
       },
-      guests: visit.guests.map((guest) => ({
-        id: guest.id,
-        name: guest.name,
-        photo: guest.photo,
-      })),
+      guests: visit.guests,
       createdAt: visit.createdAt.toISOString(),
     })),
-  } satisfies typeof EventWithVisits.Encoded);
+  };
+
+  return decodeEventWithVisits(encoded);
+};

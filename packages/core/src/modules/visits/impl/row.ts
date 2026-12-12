@@ -1,24 +1,23 @@
 import { Schema } from "effect";
 
 import { Visit } from "../contract/schema.js";
-import { visitsTable } from "../contract/sql.js";
+import type { visitsTable } from "../contract/sql.js";
 
-/**
- * Maps a `visits` row plus its `visit_guests` ids to the validated `Visit`
- * domain schema. SQL text columns are branded by the decoder, not by Drizzle.
- */
+const decodeVisit = Schema.decodeEffect(Visit);
+
+/** Decodes a `visits` row plus its `visit_guests` IDs into a `Visit`. */
 export const fromRow = (
-  visitRow: typeof visitsTable.$inferSelect,
+  row: typeof visitsTable.$inferSelect,
   guestIds: readonly string[],
 ) => {
   const encoded: typeof Visit.Encoded = {
-    id: visitRow.id,
-    eventId: visitRow.eventId,
-    userId: visitRow.userId,
+    id: row.id,
+    eventId: row.eventId,
+    userId: row.userId,
     guestIds,
-    createdAt: visitRow.createdAt.toISOString(),
-    updatedAt: visitRow.updatedAt.toISOString(),
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
   };
 
-  return Schema.decodeEffect(Visit)(encoded);
+  return decodeVisit(encoded);
 };

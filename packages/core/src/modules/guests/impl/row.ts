@@ -2,22 +2,13 @@ import { Schema } from "effect";
 import type * as Effect from "effect/Effect";
 
 import { Guest, GuestInsert } from "../contract/schema.js";
-import { guestsTable } from "../contract/sql.js";
-
-type GuestRow = typeof guestsTable.$inferSelect;
+import type { guestsTable } from "../contract/sql.js";
 
 const decodeGuest = Schema.decodeEffect(Guest);
 const encodeGuestInsert = Schema.encodeEffect(GuestInsert);
 
-/**
- * Maps a `guests` row onto the domain `Guest`, validating every column.
- *
- * Timestamps are carried as ISO-8601 strings so the decoded value is
- * JSON-native, matching the domain schema.
- */
-export const fromRow = (
-  row: GuestRow,
-): Effect.Effect<Guest, Schema.SchemaError> => {
+/** Decodes a `guests` row into a `Guest`. */
+export const fromRow = (row: typeof guestsTable.$inferSelect) => {
   const encoded: typeof Guest.Encoded = {
     id: row.id,
     userId: row.userId,
@@ -31,7 +22,7 @@ export const fromRow = (
   return decodeGuest(encoded);
 };
 
-/** Maps a domain `GuestInsert` onto a `guests` insert, validating every field. */
+/** Encodes a `GuestInsert`; its encoded shape is the `guests` insert. */
 export const toInsert = (
   input: GuestInsert,
 ): Effect.Effect<typeof guestsTable.$inferInsert, Schema.SchemaError> =>

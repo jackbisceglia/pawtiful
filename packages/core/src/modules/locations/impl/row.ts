@@ -1,21 +1,15 @@
-import { Effect, Schema } from "effect";
+import { Schema } from "effect";
+import type * as Effect from "effect/Effect";
 
 import { Location, LocationInsert } from "../contract/schema.js";
-import { locationsTable } from "../contract/sql.js";
+import type { locationsTable } from "../contract/sql.js";
 
-type LocationRow = typeof locationsTable.$inferSelect;
+const decodeLocation = Schema.decodeEffect(Location);
+const encodeLocationInsert = Schema.encodeEffect(LocationInsert);
 
-/**
- * Decodes a `locations` row into a validated `Location`.
- *
- * The intermediate value is typed as `Location`'s encoded shape, so a column
- * added to or removed from the table fails to compile here instead of drifting
- * silently; the decode then validates the stored values at runtime.
- */
-export const fromRow = (
-  row: LocationRow,
-): Effect.Effect<Location, Schema.SchemaError> => {
-  const encoded: Schema.Codec.Encoded<typeof Location> = {
+/** Decodes a `locations` row into a `Location`. */
+export const fromRow = (row: typeof locationsTable.$inferSelect) => {
+  const encoded: typeof Location.Encoded = {
     id: row.id,
     title: row.title,
     address: row.address,
@@ -30,29 +24,11 @@ export const fromRow = (
     updatedAt: row.updatedAt.toISOString(),
   };
 
-  return Schema.decodeEffect(Location)(encoded);
+  return decodeLocation(encoded);
 };
 
-/**
- * Encodes a `LocationInsert` into the columns of an `insert`/`upsert` value.
- *
- * Assigning each field explicitly keeps the encoded shape checked against
- * `locationsTable.$inferInsert` at compile time.
- */
+/** Encodes a `LocationInsert`; its encoded shape is the `locations` insert. */
 export const toInsert = (
   input: LocationInsert,
 ): Effect.Effect<typeof locationsTable.$inferInsert, Schema.SchemaError> =>
-  Schema.encodeEffect(LocationInsert)(input).pipe(
-    Effect.map((encoded) => ({
-      id: encoded.id,
-      title: encoded.title,
-      address: encoded.address,
-      city: encoded.city,
-      region: encoded.region,
-      zip: encoded.zip,
-      country: encoded.country,
-      latitude: encoded.latitude,
-      longitude: encoded.longitude,
-      timezone: encoded.timezone,
-    })),
-  );
+  encodeLocationInsert(input);
