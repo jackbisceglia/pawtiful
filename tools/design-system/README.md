@@ -22,6 +22,12 @@ Design-ideation workspace: tokens, components, and a park-page prototype in plai
 - Type: Plus Jakarta Sans for UI, Nunito 900 only in the wordmark.
 - Park page: compact banner with the name overlaid, one facts line, then the calendar. Day header is `‹ Today Sat, Dec 12 ›` with a small month calendar on the date. Visits start on the hour or half hour. The floating Now button centres the current time in the calendar area; on other days a Today button returns. About and Your visits are sheets; toasts (Undo) work inside sheets.
 
+Screenshots of this v1 live in [`screenshots/v1/`](screenshots/v1/).
+
+## Next steps
+
+When app work starts in `packages/web`, the first step is a dev-only `/storybook` route (a plain page, not the Storybook tool): a sidebar of components, every state of each from this design system, and a theme/palette picker. It becomes the place to iterate on components and build mockups in the real stack, replacing these static pages over time.
+
 ## Palette and theme
 
 Seven palettes share every component, switched with the palette menu in the docs sidebar or the park page header. Each is a primary plus one contrasting accent; the accent is "now" (now line, "there now", toast icon, the logo's clip). All but Forest share one set of cool near-neutral surfaces.
