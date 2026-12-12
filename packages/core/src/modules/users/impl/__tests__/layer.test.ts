@@ -1,24 +1,22 @@
 import { describe, expect, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { DateTime, Effect, Equal, Layer, Schema } from "effect";
-import { SecureRandom } from "effect/crypto";
+import { Effect, Layer, Schema } from "effect";
 import { TestClock } from "effect/testing";
 
-import { DatabaseTest } from "../../../../lib/database/testing.js";
-import { Database } from "../../../../lib/database/service.js";
-import { IdLayer } from "../../../../lib/id/service.js";
-import { authSessionsTable } from "../../../auth/contract/sql.js";
-import { EventsLayer } from "../../../events/impl/layer.js";
-import { eventsTable } from "../../../events/contract/sql.js";
-import { guestsTable } from "../../../guests/contract/sql.js";
-import { locationsTable } from "../../../locations/contract/sql.js";
-import { visitGuestsTable, visitsTable } from "../../../visits/contract/sql.js";
-import { VisitsLayer } from "../../../visits/impl/layer.js";
 import {
-  UserAlreadyExists,
-  UserArchived,
-  UserNotFound,
-} from "../../contract/errors.js";
+  insertEvents,
+  insertGuests,
+  insertLocation,
+  insertUsers,
+  insertVisit,
+  testId as uuid,
+  TestLayer,
+} from "../../../../__tests__/fixtures.js";
+import { Database } from "../../../../lib/database/service.js";
+import { Id } from "../../../../lib/id/service.js";
+import { authSessionsTable } from "../../../auth/contract/sql.js";
+import { eventsTable } from "../../../events/contract/sql.js";
+import { visitGuestsTable, visitsTable } from "../../../visits/contract/sql.js";
 import {
   DisplayName,
   EmailAddress,
@@ -30,47 +28,24 @@ import { usersTable } from "../../contract/sql.js";
 import { UsersLayer } from "../layer.js";
 
 const NOW = Date.UTC(2026, 0, 15, 12, 0, 0);
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
 const PAST_START = new Date(Date.UTC(2026, 0, 15, 11, 0, 0));
 const FUTURE_START = new Date(Date.UTC(2026, 0, 15, 13, 0, 0));
 const SOLO_START = new Date(Date.UTC(2026, 0, 15, 14, 0, 0));
-
-const uuid = (suffix: number) =>
-  `00000000-0000-4000-8000-${suffix.toString(16).padStart(12, "0")}`;
-
-const TestLayer = UsersLayer.pipe(
-  Layer.provideMerge(VisitsLayer),
-  Layer.provideMerge(EventsLayer),
-  Layer.provideMerge(IdLayer.pipe(Layer.provide(SecureRandom.layerWebCrypto))),
-  Layer.provideMerge(DatabaseTest()),
-);
-
-const location = {
-  title: "Test Park",
-  address: null,
-  city: "Brookline",
-  region: "MA",
-  zip: "02446",
-  country: "US",
-  latitude: 42.3467,
-  longitude: -71.1206,
-  timezone: "America/New_York",
-} as const;
 
 describe("Users", () => {
   layer(TestLayer, { timeout: "30 seconds" })("runtime", (it) => {
     it.effect("get returns a User and fails with UserNotFound", () =>
       Effect.gen(function* () {
-        const database = yield* Database;
         const users = yield* Users;
-        const userId = uuid(101);
+        const userId = UserId.make(uuid(101));
 
-        yield* database.insert(usersTable).values({
-          id: userId,
-          email: "get@example.com",
-          name: "Getter",
-        });
+        yield* insertUsers([
+          { id: userId, email: "get@example.com", name: "Getter" },
+        ]);
 
-        const user = yield* users.get(UserId.make(userId));
+        const user = yield* users.get(userId);
 
         expect(Schema.is(User)(user)).toBe(true);
         expect(user.displayName).toBe("Getter");
@@ -78,28 +53,21 @@ describe("Users", () => {
         const missingId = UserId.make(uuid(199));
         const error = yield* users.get(missingId).pipe(Effect.flip);
 
-        expect(error).toBeInstanceOf(UserNotFound);
-        expect(
-          Equal.equals(
-            error,
-            new UserNotFound({ key: "id", value: missingId }),
-          ),
-        ).toBe(true);
+        expect(error).toMatchObject({
+          _tag: "UserNotFound",
+          key: "id",
+          value: missingId,
+        });
       }),
     );
 
     it.effect("getByEmail finds a User and fails with UserNotFound", () =>
       Effect.gen(function* () {
-        const database = yield* Database;
         const users = yield* Users;
-        const userId = uuid(102);
+        const userId = UserId.make(uuid(102));
         const email = EmailAddress.make("get-by-email@example.com");
 
-        yield* database.insert(usersTable).values({
-          id: userId,
-          email,
-          name: "Emailed",
-        });
+        yield* insertUsers([{ id: userId, email, name: "Emailed" }]);
 
         const user = yield* users.getByEmail(email);
 
@@ -108,13 +76,11 @@ describe("Users", () => {
         const missingEmail = EmailAddress.make("missing@example.com");
         const error = yield* users.getByEmail(missingEmail).pipe(Effect.flip);
 
-        expect(error).toBeInstanceOf(UserNotFound);
-        expect(
-          Equal.equals(
-            error,
-            new UserNotFound({ key: "email", value: missingEmail }),
-          ),
-        ).toBe(true);
+        expect(error).toMatchObject({
+          _tag: "UserNotFound",
+          key: "email",
+          value: missingEmail,
+        });
       }),
     );
 
@@ -149,34 +115,58 @@ describe("Users", () => {
           })
           .pipe(Effect.flip);
 
-        expect(error).toBeInstanceOf(UserAlreadyExists);
-        expect(Equal.equals(error, new UserAlreadyExists({ email }))).toBe(
-          true,
-        );
+        expect(error).toMatchObject({ _tag: "UserAlreadyExists", email });
       }),
     );
+
+    it.effect("create passes other unique violations through", () => {
+      // Pin the generated id to an existing User's, so the insert hits the
+      // primary key rather than the email index.
+      const takenId = UserId.make(uuid(105));
+      const PinnedId = Layer.mock(Id, {
+        makeFromBrandedSchema: (schema) => Effect.succeed(schema.make(takenId)),
+      });
+
+      return Effect.gen(function* () {
+        const users = yield* Users;
+        yield* insertUsers([{ id: takenId }]);
+
+        const error = yield* users
+          .create({
+            email: EmailAddress.make("fresh@example.com"),
+            displayName: DisplayName.make("Fresh"),
+          })
+          .pipe(Effect.flip);
+
+        expect(error).toMatchObject({ _tag: "EffectDrizzleQueryError" });
+      }).pipe(
+        Effect.provide(Layer.fresh(UsersLayer).pipe(Layer.provide(PinnedId))),
+      );
+    });
 
     it.effect("update changes only the provided fields", () =>
       Effect.gen(function* () {
         const database = yield* Database;
         const users = yield* Users;
-        const userId = uuid(103);
+        const userId = UserId.make(uuid(103));
 
-        yield* database.insert(usersTable).values({
-          id: userId,
-          email: "update@example.com",
-          name: "Before",
-          image: "https://example.com/before.png",
-        });
+        yield* insertUsers([
+          {
+            id: userId,
+            email: "update@example.com",
+            name: "Before",
+            image: "https://example.com/before.png",
+          },
+        ]);
 
-        const renamed = yield* users.update(UserId.make(userId), {
+        const renamed = yield* users.update(userId, {
           displayName: DisplayName.make("After"),
         });
 
         expect(renamed.displayName).toBe("After");
         expect(renamed.photo).toBe("https://example.com/before.png");
 
-        const rephotoed = yield* users.update(UserId.make(userId), {
+        const rephotoed = yield* users.update(userId, {
           photo: null,
         });
 
@@ -196,40 +186,33 @@ describe("Users", () => {
           .update(missingId, { displayName: DisplayName.make("Nope") })
           .pipe(Effect.flip);
 
-        expect(missingError).toBeInstanceOf(UserNotFound);
-        expect(
-          Equal.equals(
-            missingError,
-            new UserNotFound({ key: "id", value: missingId }),
-          ),
-        ).toBe(true);
+        expect(missingError).toMatchObject({
+          _tag: "UserNotFound",
+          key: "id",
+          value: missingId,
+        });
       }),
     );
 
     it.effect("update fails with UserArchived for an archived User", () =>
       Effect.gen(function* () {
-        const database = yield* Database;
         const users = yield* Users;
-        const userId = uuid(104);
+        const userId = UserId.make(uuid(104));
 
-        yield* database.insert(usersTable).values({
-          id: userId,
-          email: "archived-update@example.com",
-          name: "Archived",
-          archivedAt: new Date(NOW),
-        });
+        yield* insertUsers([
+          {
+            id: userId,
+            email: "archived-update@example.com",
+            name: "Archived",
+            archivedAt: new Date(NOW),
+          },
+        ]);
 
         const error = yield* users
-          .update(UserId.make(userId), { photo: null })
+          .update(userId, { photo: null })
           .pipe(Effect.flip);
 
-        expect(error).toBeInstanceOf(UserArchived);
-        expect(
-          Equal.equals(
-            error,
-            new UserArchived({ userId: UserId.make(userId) }),
-          ),
-        ).toBe(true);
+        expect(error).toMatchObject({ _tag: "UserArchived", userId });
       }),
     );
 
@@ -242,8 +225,8 @@ describe("Users", () => {
           const database = yield* Database;
           const users = yield* Users;
 
-          const userId = uuid(201);
-          const otherUserId = uuid(202);
+          const userId = UserId.make(uuid(201));
+          const otherUserId = UserId.make(uuid(202));
           const pastEventId = uuid(210);
           const futureEventId = uuid(211);
           const soloEventId = uuid(212);
@@ -252,14 +235,11 @@ describe("Users", () => {
           const otherVisitId = uuid(222);
           const soloVisitId = uuid(223);
           const guestId = uuid(230);
+          const otherGuestId = uuid(231);
           const locationId = "archive-park";
 
-          yield* database.insert(usersTable).values([
-            {
-              id: userId,
-              email: "archive@example.com",
-              name: "Archived",
-            },
+          yield* insertUsers([
+            { id: userId, email: "archive@example.com", name: "Archived" },
             {
               id: otherUserId,
               email: "archive-other@example.com",
@@ -271,71 +251,59 @@ describe("Users", () => {
               id: uuid(240),
               token: "archive-token-1",
               userId,
-              expiresAt: new Date(NOW + 86_400_000),
+              expiresAt: new Date(NOW + DAY),
             },
             {
               id: uuid(241),
               token: "archive-token-2",
               userId,
-              expiresAt: new Date(NOW + 86_400_000),
+              expiresAt: new Date(NOW + DAY),
             },
             {
               id: uuid(242),
               token: "archive-token-other",
               userId: otherUserId,
-              expiresAt: new Date(NOW + 86_400_000),
+              expiresAt: new Date(NOW + DAY),
             },
           ]);
-          yield* database
-            .insert(locationsTable)
-            .values({ id: locationId, ...location });
-          yield* database.insert(eventsTable).values([
-            {
-              id: pastEventId,
-              _tag: "implicit",
-              locationId,
-              startsAt: PAST_START,
-              details: { _tag: "implicit" },
-            },
-            {
-              id: futureEventId,
-              _tag: "implicit",
-              locationId,
-              startsAt: FUTURE_START,
-              details: { _tag: "implicit" },
-            },
-            {
-              id: soloEventId,
-              _tag: "implicit",
-              locationId,
-              startsAt: SOLO_START,
-              details: { _tag: "implicit" },
-            },
+          yield* insertLocation(locationId);
+          yield* insertEvents([
+            { id: pastEventId, locationId, startsAt: PAST_START },
+            { id: futureEventId, locationId, startsAt: FUTURE_START },
+            { id: soloEventId, locationId, startsAt: SOLO_START },
           ]);
-          yield* database.insert(guestsTable).values({
-            id: guestId,
+          yield* insertGuests([
+            { id: guestId, userId, name: "Birdie" },
+            { id: otherGuestId, userId: otherUserId, name: "Rex" },
+          ]);
+          yield* insertVisit({
+            id: pastVisitId,
+            eventId: pastEventId,
             userId,
-            name: "Birdie",
-            photo: "https://example.com/birdie.png",
+            guestIds: [guestId],
           });
-          yield* database.insert(visitsTable).values([
-            { id: pastVisitId, eventId: pastEventId, userId },
-            { id: futureVisitId, eventId: futureEventId, userId },
-            { id: otherVisitId, eventId: futureEventId, userId: otherUserId },
-            { id: soloVisitId, eventId: soloEventId, userId },
-          ]);
-          yield* database.insert(visitGuestsTable).values([
-            { visitId: pastVisitId, guestId, userId },
-            { visitId: futureVisitId, guestId, userId },
-          ]);
+          yield* insertVisit({
+            id: futureVisitId,
+            eventId: futureEventId,
+            userId,
+            guestIds: [guestId],
+          });
+          yield* insertVisit({
+            id: otherVisitId,
+            eventId: futureEventId,
+            userId: otherUserId,
+            guestIds: [otherGuestId],
+          });
+          yield* insertVisit({
+            id: soloVisitId,
+            eventId: soloEventId,
+            userId,
+            guestIds: [guestId],
+          });
 
-          const archived = yield* users.archive(UserId.make(userId));
+          const archived = yield* users.archive(userId);
 
-          expect(
-            archived.archivedAt === null
-              ? null
-              : DateTime.toDateUtc(archived.archivedAt).getTime(),
-          ).toBe(NOW);
+          expect(archived.archivedAt?.epochMilliseconds).toBe(NOW);
 
           const sessions = yield* database
             .select()
@@ -390,33 +358,27 @@ describe("Users", () => {
 
         const database = yield* Database;
         const users = yield* Users;
-        const userId = uuid(203);
+        const userId = UserId.make(uuid(203));
 
-        yield* database.insert(usersTable).values({
-          id: userId,
-          email: "archive-twice@example.com",
-          name: "Twice",
-        });
+        yield* insertUsers([
+          { id: userId, email: "archive-twice@example.com", name: "Twice" },
+        ]);
 
-        const first = yield* users.archive(UserId.make(userId));
-        yield* TestClock.setTime(NOW + 3_600_000);
+        const first = yield* users.archive(userId);
+        yield* TestClock.setTime(NOW + HOUR);
 
         // Rows created after the first archive must survive the second call.
         yield* database.insert(authSessionsTable).values({
           id: uuid(243),
           token: "archive-token-late",
           userId,
-          expiresAt: new Date(NOW + 86_400_000),
+          expiresAt: new Date(NOW + DAY),
         });
 
-        const second = yield* users.archive(UserId.make(userId));
+        const second = yield* users.archive(userId);
 
-        expect(Equal.equals(first.archivedAt, second.archivedAt)).toBe(true);
-        expect(
-          second.archivedAt === null
-            ? null
-            : DateTime.toDateUtc(second.archivedAt).getTime(),
-        ).toBe(NOW);
+        expect(first.archivedAt?.epochMilliseconds).toBe(NOW);
+        expect(second.archivedAt?.epochMilliseconds).toBe(NOW);
 
         const sessions = yield* database
           .select()
@@ -433,13 +395,11 @@ describe("Users", () => {
 
         const error = yield* users.archive(missingId).pipe(Effect.flip);
 
-        expect(error).toBeInstanceOf(UserNotFound);
-        expect(
-          Equal.equals(
-            error,
-            new UserNotFound({ key: "id", value: missingId }),
-          ),
-        ).toBe(true);
+        expect(error).toMatchObject({
+          _tag: "UserNotFound",
+          key: "id",
+          value: missingId,
+        });
       }),
     );
   });

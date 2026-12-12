@@ -1,88 +1,64 @@
 import { describe, expect, layer } from "@effect/vitest";
-import { and, eq } from "drizzle-orm";
-import { DateTime, Effect, Layer, Schema } from "effect";
-import { SecureRandom } from "effect/crypto";
+import { eq } from "drizzle-orm";
+import { Effect, Predicate, Schema, Tracer } from "effect";
 
+import {
+  insertEvents,
+  insertGuests,
+  insertLocation,
+  insertUsers,
+  insertVisit,
+  testId,
+  TestLayer,
+} from "../../../../__tests__/fixtures.js";
 import { Database } from "../../../../lib/database/service.js";
-import { DatabaseTest } from "../../../../lib/database/testing.js";
-import { IdLayer } from "../../../../lib/id/service.js";
-import { guestsTable } from "../../../guests/contract/sql.js";
-import { LocationNotFound } from "../../../locations/contract/errors.js";
+import { QuarterHourUtcFromString } from "../../../../lib/schema.js";
 import { LocationId } from "../../../locations/contract/schema.js";
-import { locationsTable } from "../../../locations/contract/sql.js";
 import { UserId } from "../../../users/contract/schema.js";
-import { usersTable } from "../../../users/contract/sql.js";
-import { visitGuestsTable, visitsTable } from "../../../visits/contract/sql.js";
-import { EventNotFound } from "../../contract/errors.js";
-import { EventId } from "../../contract/schema.js";
+import { visitsTable } from "../../../visits/contract/sql.js";
+import { EventId, EventTimeRange } from "../../contract/schema.js";
 import { Events } from "../../contract/service.js";
 import { eventsTable } from "../../contract/sql.js";
-import { EventsLayer, scheduleQuery } from "../layer.js";
 
-const TestLayer = EventsLayer.pipe(
-  Layer.provideMerge(DatabaseTest()),
-  Layer.provide(IdLayer),
-  Layer.provide(SecureRandom.layerWebCrypto),
-);
+const slot = Schema.decodeUnknownSync(QuarterHourUtcFromString);
+const range = (from: string, to: string) =>
+  Schema.decodeSync(EventTimeRange)({ from, to });
 
-class TransactionAborted extends Schema.TaggedError<
-  TransactionAborted,
-  { readonly brand: unique symbol }
->()("TransactionAborted", {}) {}
+const onFeb1 = (time: string) => new Date(`2026-02-01T${time}:00.000Z`);
 
-const insertLocation = (id: LocationId) =>
+const eventIdsAt = (locationId: LocationId) =>
   Effect.gen(function* () {
     const database = yield* Database;
-    yield* database.insert(locationsTable).values({
-      id,
-      title: `Park ${id}`,
-      address: null,
-      city: "Brookline",
-      region: "MA",
-      zip: "02446",
-      country: "US",
-      latitude: 42.3467,
-      longitude: -71.1206,
-      timezone: "America/New_York",
-    });
-  });
-
-const insertUser = (values: {
-  readonly id: UserId;
-  readonly name: string;
-  readonly image: string | null;
-}) =>
-  Effect.gen(function* () {
-    const database = yield* Database;
-    yield* database.insert(usersTable).values({
-      id: values.id,
-      email: `${values.id}@example.com`,
-      name: values.name,
-      image: values.image,
-    });
-  });
-
-const slot = (iso: string) => DateTime.makeUnsafe(iso);
-
-const eventRowsAt = (locationId: LocationId, startsAt: Date) =>
-  Effect.gen(function* () {
-    const database = yield* Database;
-    return yield* database
-      .select()
+    const rows = yield* database
+      .select({ id: eventsTable.id })
       .from(eventsTable)
-      .where(
-        and(
-          eq(eventsTable.locationId, locationId),
-          eq(eventsTable.startsAt, startsAt),
-        ),
-      );
+      .where(eq(eventsTable.locationId, locationId))
+      .orderBy(eventsTable.startsAt);
+    return rows.map((row) => row.id);
+  });
+
+/** Runs `effect` and returns the SQL statements it sent, from its query spans. */
+const withStatements = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+  Effect.gen(function* () {
+    const spans: Tracer.NativeSpan[] = [];
+    const tracer = Tracer.make({
+      span(options) {
+        const span = new Tracer.NativeSpan(options);
+        spans.push(span);
+        return span;
+      },
+    });
+    const result = yield* effect.pipe(Effect.withTracer(tracer));
+    const statements = spans
+      .map((span) => span.attributes.get("db.query.text"))
+      .filter(Predicate.isString);
+    return { result, statements };
   });
 
 describe("Events", () => {
   layer(TestLayer, { timeout: "30 seconds" })("EventsLayer", (it) => {
     it.effect("creates the implicit Event once and returns it on repeat", () =>
       Effect.gen(function* () {
-        const database = yield* Database;
         const events = yield* Events;
         const locationId = LocationId.make("ensure-park1");
         yield* insertLocation(locationId);
@@ -92,108 +68,75 @@ describe("Events", () => {
         const second = yield* events.ensureImplicit(locationId, startsAt);
 
         expect(second.id).toBe(first.id);
-        expect(first._tag).toBe("implicit");
-        expect(first.details).toEqual({ _tag: "implicit" });
-        expect(DateTime.toDate(first.startsAt).toISOString()).toBe(
-          "2026-02-01T10:00:00.000Z",
-        );
-
-        const rows = yield* database
-          .select()
-          .from(eventsTable)
-          .where(eq(eventsTable.locationId, locationId));
-        expect(rows).toHaveLength(1);
-        expect(rows[0]?.id).toBe(first.id);
-      }),
-    );
-
-    it.effect("keeps one row under concurrent ensureImplicit calls", () =>
-      Effect.gen(function* () {
-        const events = yield* Events;
-        const locationId = LocationId.make("concur-park1");
-        yield* insertLocation(locationId);
-
-        const startsAt = slot("2026-02-01T11:00:00.000Z");
-        // PGlite exposes a single session, so these serialize rather than race;
-        // the assertion still covers the ON CONFLICT path end to end.
-        const { first, second } = yield* Effect.all(
-          {
-            first: events.ensureImplicit(locationId, startsAt),
-            second: events.ensureImplicit(locationId, startsAt),
-          },
-          { concurrency: 2 },
-        );
-
-        expect(second.id).toBe(first.id);
-
-        const rows = yield* eventRowsAt(locationId, DateTime.toDate(startsAt));
-        expect(rows).toHaveLength(1);
+        expect(first).toMatchObject({
+          _tag: "implicit",
+          locationId,
+          startsAt,
+          details: { _tag: "implicit" },
+        });
+        expect(yield* eventIdsAt(locationId)).toEqual([first.id]);
       }),
     );
 
     it.effect("fails with LocationNotFound when the Location is missing", () =>
       Effect.gen(function* () {
         const events = yield* Events;
+        const locationId = LocationId.make("missing-park");
 
         const error = yield* events
-          .ensureImplicit(
-            LocationId.make("missing-park"),
-            slot("2026-02-01T12:00:00.000Z"),
-          )
+          .ensureImplicit(locationId, slot("2026-02-01T12:00:00.000Z"))
           .pipe(Effect.flip);
 
-        expect(error).toBeInstanceOf(LocationNotFound);
-        expect(error._tag).toBe("LocationNotFound");
+        expect(error).toMatchObject({ _tag: "LocationNotFound", locationId });
       }),
     );
 
     it.effect("gets an Event and fails with EventNotFound when missing", () =>
       Effect.gen(function* () {
-        const database = yield* Database;
         const events = yield* Events;
         const locationId = LocationId.make("get-park0001");
+        const eventId = EventId.make(testId(0xe001));
         yield* insertLocation(locationId);
+        yield* insertEvents([
+          {
+            id: eventId,
+            locationId,
+            startsAt: onFeb1("13:00"),
+          },
+        ]);
 
-        const eventId = EventId.make("00000000-0000-4000-8000-00000000e001");
-        yield* database.insert(eventsTable).values({
+        expect(yield* events.get(eventId)).toMatchObject({
           id: eventId,
-          _tag: "implicit",
           locationId,
-          startsAt: new Date("2026-02-01T13:00:00.000Z"),
-          details: { _tag: "implicit" },
+          startsAt: slot("2026-02-01T13:00:00.000Z"),
         });
 
-        const event = yield* events.get(eventId);
-        expect(event.id).toBe(eventId);
-        expect(event.locationId).toBe(locationId);
-        expect(DateTime.toDate(event.startsAt).toISOString()).toBe(
-          "2026-02-01T13:00:00.000Z",
-        );
-
-        const missing = EventId.make("00000000-0000-4000-8000-00000000e099");
-        const error = yield* events.get(missing).pipe(Effect.flip);
-        expect(error).toBeInstanceOf(EventNotFound);
-        expect(error._tag).toBe("EventNotFound");
+        const missing = EventId.make(testId(0xe099));
+        expect(yield* events.get(missing).pipe(Effect.flip)).toMatchObject({
+          _tag: "EventNotFound",
+          eventId: missing,
+        });
       }),
     );
 
     it.effect("lists Events in [from, to) with public Users and Guests", () =>
       Effect.gen(function* () {
-        const database = yield* Database;
         const events = yield* Events;
         const locationId = LocationId.make("list-park001");
+        const userId = UserId.make(testId(0xa001));
+        const rex = testId(0xb001);
+        const milo = testId(0xb002);
+        const firstId = EventId.make(testId(0xe101));
+        const secondId = EventId.make(testId(0xe102));
+        const visitId = testId(0xc001);
+
         yield* insertLocation(locationId);
-
-        const userId = UserId.make("00000000-0000-4000-8000-00000000a001");
-        yield* insertUser({
-          id: userId,
-          name: "Alice",
-          image: "https://example.com/alice.png",
-        });
-
-        yield* database.insert(guestsTable).values([
+        yield* insertUsers([
+          { id: userId, name: "Alice", image: "https://example.com/alice.png" },
+        ]);
+        yield* insertGuests([
           {
-            id: "00000000-0000-4000-8000-00000000b001",
+            id: rex,
             userId,
             name: "Rex",
             photo: "https://example.com/rex.png",
@@ -201,224 +144,129 @@ describe("Events", () => {
             createdAt: new Date("2026-01-01T00:00:00.000Z"),
           },
           {
-            id: "00000000-0000-4000-8000-00000000b002",
+            id: milo,
             userId,
             name: "Milo",
             photo: "https://example.com/milo.png",
             createdAt: new Date("2026-01-01T00:00:01.000Z"),
           },
         ]);
-
-        const beforeId = EventId.make("00000000-0000-4000-8000-00000000e100");
-        const firstId = EventId.make("00000000-0000-4000-8000-00000000e101");
-        const secondId = EventId.make("00000000-0000-4000-8000-00000000e102");
-        const afterId = EventId.make("00000000-0000-4000-8000-00000000e103");
-        yield* database.insert(eventsTable).values([
-          {
-            id: beforeId,
-            _tag: "implicit",
-            locationId,
-            startsAt: new Date("2026-02-01T09:45:00.000Z"),
-            details: { _tag: "implicit" },
-          },
-          {
-            id: firstId,
-            _tag: "implicit",
-            locationId,
-            startsAt: new Date("2026-02-01T10:00:00.000Z"),
-            details: { _tag: "implicit" },
-          },
-          {
-            id: secondId,
-            _tag: "implicit",
-            locationId,
-            startsAt: new Date("2026-02-01T10:30:00.000Z"),
-            details: { _tag: "implicit" },
-          },
-          {
-            id: afterId,
-            _tag: "implicit",
-            locationId,
-            startsAt: new Date("2026-02-01T11:00:00.000Z"),
-            details: { _tag: "implicit" },
-          },
+        yield* insertEvents([
+          { id: testId(0xe100), locationId, startsAt: onFeb1("09:45") },
+          { id: firstId, locationId, startsAt: onFeb1("10:00") },
+          { id: secondId, locationId, startsAt: onFeb1("10:30") },
+          { id: testId(0xe103), locationId, startsAt: onFeb1("11:00") },
         ]);
-
-        const visitId = "00000000-0000-4000-8000-00000000c001";
-        yield* database.insert(visitsTable).values({
+        yield* insertVisit({
           id: visitId,
           eventId: firstId,
           userId,
+          guestIds: [rex, milo],
         });
-        yield* database.insert(visitGuestsTable).values([
-          {
-            visitId,
-            guestId: "00000000-0000-4000-8000-00000000b001",
-            userId,
-          },
-          {
-            visitId,
-            guestId: "00000000-0000-4000-8000-00000000b002",
-            userId,
-          },
-        ]);
 
-        const schedule = yield* events.listByLocation(locationId, {
-          from: slot("2026-02-01T10:00:00.000Z"),
-          to: slot("2026-02-01T11:00:00.000Z"),
-        });
+        const schedule = yield* events.listByLocation(
+          locationId,
+          range("2026-02-01T10:00:00.000Z", "2026-02-01T11:00:00.000Z"),
+        );
 
         expect(schedule.map((event) => event.id)).toEqual([firstId, secondId]);
         expect(schedule[1]?.visits).toEqual([]);
-
-        const attendee = schedule[0]?.visits[0];
-        expect(attendee).toBeDefined();
-        expect(attendee?.visitId).toBe(visitId);
-        expect(attendee?.user).toEqual({
+        expect(schedule[0]?.visits).toMatchObject([
+          {
+            visitId,
+            guests: [
+              { id: rex, name: "Rex", photo: "https://example.com/rex.png" },
+              { id: milo, name: "Milo", photo: "https://example.com/milo.png" },
+            ],
+          },
+        ]);
+        // Only the public profile: no email or other private User fields.
+        expect(schedule[0]?.visits[0]?.user).toEqual({
           id: userId,
           displayName: "Alice",
           photo: "https://example.com/alice.png",
         });
-        expect("email" in (attendee?.user ?? {})).toBe(false);
-        expect(attendee?.guests).toEqual([
-          {
-            id: "00000000-0000-4000-8000-00000000b001",
-            name: "Rex",
-            photo: "https://example.com/rex.png",
-          },
-          {
-            id: "00000000-0000-4000-8000-00000000b002",
-            name: "Milo",
-            photo: "https://example.com/milo.png",
-          },
-        ]);
       }),
     );
 
-    it.effect("returns [] for a Location with no Events in the window", () =>
+    it.effect("reads the schedule in one statement", () =>
       Effect.gen(function* () {
         const events = yield* Events;
-        const locationId = LocationId.make("empty-park01");
+        const locationId = LocationId.make("one-stmt-prk");
         yield* insertLocation(locationId);
 
-        const schedule = yield* events.listByLocation(locationId, {
-          from: slot("2026-02-01T10:00:00.000Z"),
-          to: slot("2026-02-01T11:00:00.000Z"),
-        });
+        const { result, statements } = yield* withStatements(
+          events.listByLocation(
+            locationId,
+            range("2026-02-01T10:00:00.000Z", "2026-02-01T11:00:00.000Z"),
+          ),
+        );
 
-        expect(schedule).toEqual([]);
+        expect(result).toEqual([]);
+        expect(statements).toHaveLength(1);
       }),
     );
 
     it.effect("fails listByLocation with LocationNotFound", () =>
       Effect.gen(function* () {
         const events = yield* Events;
+        const locationId = LocationId.make("missing-lst0");
 
         const error = yield* events
-          .listByLocation(LocationId.make("missing-lst0"), {
-            from: slot("2026-02-01T10:00:00.000Z"),
-            to: slot("2026-02-01T11:00:00.000Z"),
-          })
+          .listByLocation(
+            locationId,
+            range("2026-02-01T10:00:00.000Z", "2026-02-01T11:00:00.000Z"),
+          )
           .pipe(Effect.flip);
 
-        expect(error).toBeInstanceOf(LocationNotFound);
-        expect(error._tag).toBe("LocationNotFound");
-      }),
-    );
-
-    it.effect("lists the schedule as a single SQL statement", () =>
-      Effect.gen(function* () {
-        const database = yield* Database;
-        const query = scheduleQuery(database, LocationId.make("empty-park01"), {
-          from: slot("2026-02-01T10:00:00.000Z"),
-          to: slot("2026-02-01T11:00:00.000Z"),
-        });
-
-        const { sql: statement } = query.toSQL();
-        const statements = statement
-          .split(";")
-          .filter((part) => part.trim().length > 0);
-
-        expect(statements).toHaveLength(1);
-        expect(statement).toContain("locations");
-        expect(statement).toContain("events");
-        expect(statement).toContain("visits");
-        expect(statement).toContain("guests");
+        expect(error).toMatchObject({ _tag: "LocationNotFound", locationId });
       }),
     );
 
     it.effect("deletes only empty implicit Events", () =>
       Effect.gen(function* () {
-        const database = yield* Database;
         const events = yield* Events;
         const locationId = LocationId.make("cleanup-park");
+        const userId = testId(0xa201);
+        const emptyId = EventId.make(testId(0xe201));
+        const occupiedId = EventId.make(testId(0xe202));
+        const untargetedId = EventId.make(testId(0xe203));
+
         yield* insertLocation(locationId);
-
-        const emptyId = EventId.make("00000000-0000-4000-8000-00000000e201");
-        const occupiedId = EventId.make("00000000-0000-4000-8000-00000000e202");
-        const untargetedId = EventId.make(
-          "00000000-0000-4000-8000-00000000e203",
-        );
-        const userId = UserId.make("00000000-0000-4000-8000-00000000a201");
-
-        yield* insertUser({ id: userId, name: "Bea", image: null });
-        yield* database.insert(eventsTable).values([
-          {
-            id: emptyId,
-            _tag: "implicit",
-            locationId,
-            startsAt: new Date("2026-02-01T14:00:00.000Z"),
-            details: { _tag: "implicit" },
-          },
-          {
-            id: occupiedId,
-            _tag: "implicit",
-            locationId,
-            startsAt: new Date("2026-02-01T14:15:00.000Z"),
-            details: { _tag: "implicit" },
-          },
-          {
-            id: untargetedId,
-            _tag: "implicit",
-            locationId,
-            startsAt: new Date("2026-02-01T14:30:00.000Z"),
-            details: { _tag: "implicit" },
-          },
+        yield* insertUsers([{ id: userId }]);
+        yield* insertEvents([
+          { id: emptyId, locationId, startsAt: onFeb1("14:00") },
+          { id: occupiedId, locationId, startsAt: onFeb1("14:15") },
+          { id: untargetedId, locationId, startsAt: onFeb1("14:30") },
         ]);
-        yield* database.insert(visitsTable).values({
-          id: "00000000-0000-4000-8000-00000000c201",
+        yield* insertVisit({
+          id: testId(0xc201),
           eventId: occupiedId,
           userId,
+          guestIds: [],
         });
 
         yield* events.cleanupEmptyImplicit([]);
         yield* events.cleanupEmptyImplicit([emptyId, occupiedId]);
 
-        const remaining = yield* database
-          .select()
-          .from(eventsTable)
-          .where(eq(eventsTable.locationId, locationId));
-
-        expect(remaining.map((row) => row.id).sort()).toEqual(
-          [occupiedId, untargetedId].sort(),
-        );
+        expect(yield* eventIdsAt(locationId)).toEqual([
+          occupiedId,
+          untargetedId,
+        ]);
       }),
     );
 
-    it.effect("rolls back inside a failing outer transaction", () =>
+    it.effect("rolls back with the caller's transaction", () =>
       Effect.gen(function* () {
         const database = yield* Database;
         const events = yield* Events;
         const locationId = LocationId.make("tx-park00001");
+        const userId = testId(0xa301);
         yield* insertLocation(locationId);
-
-        const userId = UserId.make("00000000-0000-4000-8000-00000000a301");
-        yield* insertUser({ id: userId, name: "Cleo", image: null });
-
-        const visitId = "00000000-0000-4000-8000-00000000c301";
+        yield* insertUsers([{ id: userId }]);
 
         const error = yield* database
-          .transaction((tx) =>
+          .transaction(() =>
             Effect.gen(function* () {
               const empty = yield* events.ensureImplicit(
                 locationId,
@@ -428,32 +276,20 @@ describe("Events", () => {
                 locationId,
                 slot("2026-02-01T15:15:00.000Z"),
               );
-              yield* tx.insert(visitsTable).values({
-                id: visitId,
+              yield* database.insert(visitsTable).values({
+                id: testId(0xc301),
                 eventId: occupied.id,
                 userId,
               });
-
               yield* events.cleanupEmptyImplicit([empty.id, occupied.id]);
 
-              return yield* new TransactionAborted();
+              return yield* Effect.fail("rollback" as const);
             }),
           )
           .pipe(Effect.flip);
 
-        expect(error).toBeInstanceOf(TransactionAborted);
-
-        const eventRows = yield* database
-          .select()
-          .from(eventsTable)
-          .where(eq(eventsTable.locationId, locationId));
-        expect(eventRows).toEqual([]);
-
-        const visitRows = yield* database
-          .select()
-          .from(visitsTable)
-          .where(eq(visitsTable.id, visitId));
-        expect(visitRows).toEqual([]);
+        expect(error).toBe("rollback");
+        expect(yield* eventIdsAt(locationId)).toEqual([]);
       }),
     );
   });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { DateTime, Effect, Option, Schema } from "effect";
+import { Effect, Schema } from "effect";
 
 import { PhotoUrl } from "../../../../lib/schema.js";
 import { UserId } from "../../../users/contract/schema.js";
@@ -21,9 +21,6 @@ const row: typeof guestsTable.$inferSelect = {
   updatedAt: new Date("2026-12-02T11:00:00.000Z"),
 };
 
-const epochMillis = (dateTime: DateTime.Utc | null) =>
-  DateTime.toEpochMillis(Option.getOrThrow(Option.fromNullishOr(dateTime)));
-
 describe("guest row codec", () => {
   it.effect("decodes a row into the domain Guest", () =>
     Effect.gen(function* () {
@@ -33,14 +30,13 @@ describe("guest row codec", () => {
       expect(guest.userId).toBe(userId);
       expect(guest.name).toBe("Rex");
       expect(guest.photo).toBe(photo);
-      expect(guest.archivedAt).not.toBeNull();
-      expect(epochMillis(guest.archivedAt)).toBe(
+      expect(guest.archivedAt?.epochMilliseconds).toBe(
         Date.parse("2026-12-09T12:00:00.000Z"),
       );
-      expect(epochMillis(guest.createdAt)).toBe(
+      expect(guest.createdAt.epochMilliseconds).toBe(
         Date.parse("2026-12-01T10:00:00.000Z"),
       );
-      expect(epochMillis(guest.updatedAt)).toBe(
+      expect(guest.updatedAt.epochMilliseconds).toBe(
         Date.parse("2026-12-02T11:00:00.000Z"),
       );
     }),

@@ -1,14 +1,12 @@
 import { describe, expect, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { DateTime, Effect, Layer, Schema } from "effect";
+import { DateTime, Effect, Schema } from "effect";
 
+import { TestLayer } from "../../../../__tests__/fixtures.js";
 import { Database } from "../../../../lib/database/service.js";
-import { DatabaseTest } from "../../../../lib/database/testing.js";
-import { LocationNotFound } from "../../contract/errors.js";
 import { LocationId, LocationInsert } from "../../contract/schema.js";
 import { locationsTable } from "../../contract/sql.js";
 import { Locations } from "../../contract/service.js";
-import { LocationsLayer } from "../layer.js";
 import { GRIGGS_PARK, SEED_LOCATIONS, seedLocations } from "../seed.js";
 
 const BASE: Schema.Codec.Encoded<typeof LocationInsert> = {
@@ -29,11 +27,6 @@ const makeLocation = (
 ): LocationInsert =>
   Schema.decodeSync(LocationInsert)({ ...BASE, ...overrides });
 
-const locationId = (value: string): LocationId =>
-  Schema.decodeSync(LocationId)(value);
-
-const TestLayer = LocationsLayer.pipe(Layer.provideMerge(DatabaseTest()));
-
 const layerOptions = { timeout: "30 seconds" } as const;
 
 describe("Locations", () => {
@@ -50,15 +43,17 @@ describe("Locations", () => {
         yield* locations.upsert(input);
         const location = yield* locations.get(input.id);
 
-        expect(location.id).toBe("test-alpha01");
-        expect(location.title).toBe("Alpha Park");
-        expect(location.address).toBeNull();
-        expect(location.city).toBe("Brookline");
-        expect(location.region).toBe("MA");
-        expect(location.zip).toBe("02445");
-        expect(location.country).toBe("US");
-        expect(location.latitude).toBe(42.3389);
-        expect(location.longitude).toBe(-71.1266);
+        expect(location).toMatchObject({
+          id: "test-alpha01",
+          title: "Alpha Park",
+          address: null,
+          city: "Brookline",
+          region: "MA",
+          zip: "02445",
+          country: "US",
+          latitude: 42.3389,
+          longitude: -71.1266,
+        });
         expect(DateTime.zoneToString(location.timezone)).toBe(
           "America/New_York",
         );
@@ -127,11 +122,7 @@ describe("Locations", () => {
         const titles = all.map((location) => location.title);
 
         expect(all.length).toBeGreaterThanOrEqual(5);
-        expect(titles).toEqual(
-          [...titles].sort((left, right) =>
-            left < right ? -1 : left > right ? 1 : 0,
-          ),
-        );
+        expect(titles).toEqual(titles.toSorted());
 
         const tiebreak = all
           .filter((location) => location.title === "Tiebreak Park")
@@ -144,10 +135,9 @@ describe("Locations", () => {
       Effect.gen(function* () {
         const locations = yield* Locations;
         const error = yield* Effect.flip(
-          locations.get(locationId("missing-id01")),
+          locations.get(LocationId.make("missing-id01")),
         );
 
-        expect(error).toBeInstanceOf(LocationNotFound);
         expect(error).toMatchObject({
           _tag: "LocationNotFound",
           locationId: "missing-id01",
@@ -170,10 +160,10 @@ describe("Locations", () => {
         });
 
         const error = yield* Effect.flip(
-          locations.get(locationId("invalid-tz01")),
+          locations.get(LocationId.make("invalid-tz01")),
         );
 
-        expect(error._tag).toBe("SchemaError");
+        expect(error).toMatchObject({ _tag: "SchemaError" });
       }),
     );
   });

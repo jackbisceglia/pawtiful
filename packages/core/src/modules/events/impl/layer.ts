@@ -6,51 +6,12 @@ import { PostgresErrorCode } from "../../../lib/database/errors.js";
 import { Database } from "../../../lib/database/service.js";
 import { Id } from "../../../lib/id/service.js";
 import { LocationNotFound } from "../../locations/contract/errors.js";
-import type { LocationId } from "../../locations/contract/schema.js";
 import { visitsTable } from "../../visits/contract/sql.js";
 import { EventNotFound } from "../contract/errors.js";
 import { EventId } from "../contract/schema.js";
-import type { EventTimeRange } from "../contract/schema.js";
 import { Events } from "../contract/service.js";
 import { eventsTable } from "../contract/sql.js";
 import { fromRow, fromScheduleRow, toInsert } from "./row.js";
-
-/**
- * The public schedule in one statement. Rooted at the Location so that no row
- * means `LocationNotFound`, while a Location without Events yields `[]`.
- */
-export const scheduleQuery = (
-  database: Database["Service"],
-  locationId: LocationId,
-  range: EventTimeRange,
-) =>
-  database.query.locationsTable.findFirst({
-    where: { id: locationId },
-    columns: { id: true },
-    with: {
-      events: {
-        where: {
-          startsAt: {
-            gte: DateTime.toDate(range.from),
-            lt: DateTime.toDate(range.to),
-          },
-        },
-        orderBy: { startsAt: "asc", id: "asc" },
-        with: {
-          visits: {
-            orderBy: { createdAt: "asc", id: "asc" },
-            with: {
-              user: { columns: { id: true, name: true, image: true } },
-              guests: {
-                columns: { id: true, name: true, photo: true },
-                orderBy: { createdAt: "asc", id: "asc" },
-              },
-            },
-          },
-        },
-      },
-    },
-  });
 
 export const EventsLayer = Layer.effect(
   Events,
@@ -75,7 +36,36 @@ export const EventsLayer = Layer.effect(
     const listByLocation: Events["Service"]["listByLocation"] = Effect.fn(
       "Events.listByLocation",
     )(function* (locationId, range) {
-      const row = yield* scheduleQuery(database, locationId, range);
+      // The public schedule in one statement. Rooted at the Location so that
+      // no row means `LocationNotFound`, while a Location without Events
+      // yields `[]`.
+      const row = yield* database.query.locationsTable.findFirst({
+        where: { id: locationId },
+        columns: { id: true },
+        with: {
+          events: {
+            where: {
+              startsAt: {
+                gte: DateTime.toDate(range.from),
+                lt: DateTime.toDate(range.to),
+              },
+            },
+            orderBy: { startsAt: "asc", id: "asc" },
+            with: {
+              visits: {
+                orderBy: { createdAt: "asc", id: "asc" },
+                with: {
+                  user: { columns: { id: true, name: true, image: true } },
+                  guests: {
+                    columns: { id: true, name: true, photo: true },
+                    orderBy: { createdAt: "asc", id: "asc" },
+                  },
+                },
+              },
+            },
+          },
+        },
+      });
 
       if (!row) {
         return yield* new LocationNotFound({ locationId });

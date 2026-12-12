@@ -1,50 +1,43 @@
 import { describe, expect, layer } from "@effect/vitest";
 import { and, eq } from "drizzle-orm";
-import { DateTime, Effect, Layer } from "effect";
-import { SecureRandom } from "effect/crypto";
+import { Effect, Schema } from "effect";
 import { TestClock } from "effect/testing";
 
-import { Database } from "../../../../lib/database/service.js";
-import { DatabaseTest } from "../../../../lib/database/testing.js";
-import { IdLayer } from "../../../../lib/id/service.js";
-import { EventNotFound } from "../../../events/contract/errors.js";
-import type { EventId } from "../../../events/contract/schema.js";
-import { eventsTable } from "../../../events/contract/sql.js";
-import type { GuestId } from "../../../guests/contract/schema.js";
-import { guestsTable } from "../../../guests/contract/sql.js";
-import { LocationNotFound } from "../../../locations/contract/errors.js";
-import type { LocationId } from "../../../locations/contract/schema.js";
-import { locationsTable } from "../../../locations/contract/sql.js";
-import type { UserId } from "../../../users/contract/schema.js";
-import { usersTable } from "../../../users/contract/sql.js";
 import {
-  VisitAlreadyExists,
-  VisitAlreadyPassed,
-  VisitGuestsInvalid,
-  VisitNotFound,
-} from "../../contract/errors.js";
-import type { VisitId } from "../../contract/schema.js";
+  insertEvents,
+  insertVisit,
+  TestLayer,
+  testId,
+} from "../../../../__tests__/fixtures.js";
+import { Database } from "../../../../lib/database/service.js";
+import { QuarterHourUtcFromString } from "../../../../lib/schema.js";
+import { EventId } from "../../../events/contract/schema.js";
+import { eventsTable } from "../../../events/contract/sql.js";
+import { GuestId } from "../../../guests/contract/schema.js";
+import { guestsTable } from "../../../guests/contract/sql.js";
+import { LocationId } from "../../../locations/contract/schema.js";
+import { locationsTable } from "../../../locations/contract/sql.js";
+import { UserId } from "../../../users/contract/schema.js";
+import { usersTable } from "../../../users/contract/sql.js";
+import { VisitId } from "../../contract/schema.js";
 import { Visits } from "../../contract/service.js";
 import { visitGuestsTable, visitsTable } from "../../contract/sql.js";
-import { EventsLayer } from "../../../events/impl/layer.js";
-import { VisitsLayer } from "../layer.js";
 
-const USER_A = "00000000-0000-4000-8000-0000000000a1" as UserId;
-const USER_B = "00000000-0000-4000-8000-0000000000b1" as UserId;
+const USER_A = UserId.make("00000000-0000-4000-8000-0000000000a1");
+const USER_B = UserId.make("00000000-0000-4000-8000-0000000000b1");
 
-const GUEST_A1 = "00000000-0000-4000-8000-0000000000a2" as GuestId;
-const GUEST_A2 = "00000000-0000-4000-8000-0000000000a3" as GuestId;
-const GUEST_A_ARCHIVED = "00000000-0000-4000-8000-0000000000a4" as GuestId;
-const GUEST_B1 = "00000000-0000-4000-8000-0000000000b2" as GuestId;
-const UNKNOWN_GUEST = "00000000-0000-4000-8000-0000000000f1" as GuestId;
-const MISSING_EVENT = "00000000-0000-4000-8000-0000000000f2" as EventId;
+const GUEST_A1 = GuestId.make("00000000-0000-4000-8000-0000000000a2");
+const GUEST_A2 = GuestId.make("00000000-0000-4000-8000-0000000000a3");
+const GUEST_A_ARCHIVED = GuestId.make("00000000-0000-4000-8000-0000000000a4");
+const GUEST_B1 = GuestId.make("00000000-0000-4000-8000-0000000000b2");
+const UNKNOWN_GUEST = GuestId.make("00000000-0000-4000-8000-0000000000f1");
+const MISSING_EVENT = EventId.make("00000000-0000-4000-8000-0000000000f2");
 
-const LOCATION = "griggs-park1" as LocationId;
-const LOCATION_2 = "larz-anders1" as LocationId;
-const MISSING_LOCATION = "no-such-park" as LocationId;
+const LOCATION = LocationId.make("griggs-park1");
+const LOCATION_2 = LocationId.make("larz-anders1");
+const MISSING_LOCATION = LocationId.make("no-such-park");
 
-const at = (iso: string) => DateTime.makeUnsafe(iso);
-const guestIds = (ids: readonly GuestId[]) => ids;
+const at = Schema.decodeUnknownSync(QuarterHourUtcFromString);
 
 const seed = Effect.gen(function* () {
   const database = yield* Database;
@@ -156,36 +149,25 @@ const countVisits = (userId: UserId) =>
 /** Inserts a Visit in the past, which the service refuses to create itself. */
 const insertPastVisit = (input: {
   eventId: string;
-  visitId: string;
+  visitId: VisitId;
   startsAt: string;
 }) =>
-  Effect.gen(function* () {
-    const database = yield* Database;
-
-    yield* database.insert(eventsTable).values({
+  insertEvents([
+    {
       id: input.eventId,
-      _tag: "implicit",
       locationId: LOCATION_2,
       startsAt: new Date(input.startsAt),
-      details: { _tag: "implicit" },
-    });
-    yield* database.insert(visitsTable).values({
-      id: input.visitId,
-      eventId: input.eventId,
-      userId: USER_A,
-    });
-    yield* database.insert(visitGuestsTable).values({
-      visitId: input.visitId,
-      guestId: GUEST_A1,
-      userId: USER_A,
-    });
-  });
-
-const TestLayer = VisitsLayer.pipe(
-  Layer.provideMerge(EventsLayer),
-  Layer.provideMerge(IdLayer.pipe(Layer.provide(SecureRandom.layerWebCrypto))),
-  Layer.provideMerge(DatabaseTest()),
-);
+    },
+  ]).pipe(
+    Effect.andThen(
+      insertVisit({
+        id: input.visitId,
+        eventId: input.eventId,
+        userId: USER_A,
+        guestIds: [GUEST_A1],
+      }),
+    ),
+  );
 
 describe("Visits", () => {
   layer(TestLayer, { timeout: "60 seconds" })("VisitsLayer", (it) => {
@@ -200,7 +182,7 @@ describe("Visits", () => {
         const visit = yield* visits.schedule(USER_A, {
           locationId: LOCATION,
           startsAt: at("2026-12-05T22:15:00.000Z"),
-          guestIds: guestIds([GUEST_A1, GUEST_A2]),
+          guestIds: [GUEST_A1, GUEST_A2],
         });
 
         expect(visit.userId).toBe(USER_A);
@@ -225,12 +207,12 @@ describe("Visits", () => {
         const first = yield* visits.schedule(USER_A, {
           locationId: LOCATION,
           startsAt: at("2026-12-05T22:30:00.000Z"),
-          guestIds: guestIds([GUEST_A1]),
+          guestIds: [GUEST_A1],
         });
         const second = yield* visits.schedule(USER_B, {
           locationId: LOCATION,
           startsAt: at("2026-12-05T22:30:00.000Z"),
-          guestIds: guestIds([GUEST_B1]),
+          guestIds: [GUEST_B1],
         });
 
         expect(second.eventId).toBe(first.eventId);
@@ -249,23 +231,22 @@ describe("Visits", () => {
         const visit = yield* visits.schedule(USER_A, {
           locationId: LOCATION,
           startsAt: at("2026-12-05T22:45:00.000Z"),
-          guestIds: guestIds([GUEST_A1]),
+          guestIds: [GUEST_A1],
         });
 
         const error = yield* visits
           .schedule(USER_A, {
             locationId: LOCATION,
             startsAt: at("2026-12-05T22:45:00.000Z"),
-            guestIds: guestIds([GUEST_A2]),
+            guestIds: [GUEST_A2],
           })
           .pipe(Effect.flip);
 
-        expect(error).toBeInstanceOf(VisitAlreadyExists);
-        if (!(error instanceof VisitAlreadyExists)) {
-          return yield* Effect.die("expected VisitAlreadyExists");
-        }
-        expect(error.eventId).toBe(visit.eventId);
-        expect(error.userId).toBe(USER_A);
+        expect(error).toMatchObject({
+          _tag: "VisitAlreadyExists",
+          eventId: visit.eventId,
+          userId: USER_A,
+        });
       }),
     );
 
@@ -280,7 +261,7 @@ describe("Visits", () => {
           const current = yield* visits.schedule(USER_A, {
             locationId: LOCATION,
             startsAt: at("2026-12-05T23:00:00.000Z"),
-            guestIds: guestIds([GUEST_A1]),
+            guestIds: [GUEST_A1],
           });
           expect(current.userId).toBe(USER_A);
 
@@ -288,17 +269,14 @@ describe("Visits", () => {
             .schedule(USER_B, {
               locationId: LOCATION,
               startsAt: at("2026-12-05T22:45:00.000Z"),
-              guestIds: guestIds([GUEST_B1]),
+              guestIds: [GUEST_B1],
             })
             .pipe(Effect.flip);
 
-          expect(error).toBeInstanceOf(VisitAlreadyPassed);
-          if (!(error instanceof VisitAlreadyPassed)) {
-            return yield* Effect.die("expected VisitAlreadyPassed");
-          }
-          expect(DateTime.toEpochMillis(error.startsAt)).toBe(
-            Date.parse("2026-12-05T22:45:00.000Z"),
-          );
+          expect(error).toMatchObject({
+            _tag: "VisitAlreadyPassed",
+            startsAt: at("2026-12-05T22:45:00.000Z"),
+          });
         }),
     );
 
@@ -312,24 +290,14 @@ describe("Visits", () => {
           .schedule(USER_A, {
             locationId: LOCATION,
             startsAt: at("2026-12-05T23:15:00.000Z"),
-            guestIds: guestIds([
-              GUEST_A1,
-              GUEST_B1,
-              GUEST_A_ARCHIVED,
-              UNKNOWN_GUEST,
-            ]),
+            guestIds: [GUEST_A1, GUEST_B1, GUEST_A_ARCHIVED, UNKNOWN_GUEST],
           })
           .pipe(Effect.flip);
 
-        expect(error).toBeInstanceOf(VisitGuestsInvalid);
-        if (!(error instanceof VisitGuestsInvalid)) {
-          return yield* Effect.die("expected VisitGuestsInvalid");
-        }
-        expect(error.guestIds).toEqual([
-          GUEST_B1,
-          GUEST_A_ARCHIVED,
-          UNKNOWN_GUEST,
-        ]);
+        expect(error).toMatchObject({
+          _tag: "VisitGuestsInvalid",
+          guestIds: [GUEST_B1, GUEST_A_ARCHIVED, UNKNOWN_GUEST],
+        });
         expect(
           yield* eventAt(LOCATION, "2026-12-05T23:15:00.000Z"),
         ).toHaveLength(0);
@@ -350,15 +318,14 @@ describe("Visits", () => {
             .schedule(USER_A, {
               locationId: MISSING_LOCATION,
               startsAt: at("2026-12-05T23:30:00.000Z"),
-              guestIds: guestIds([GUEST_A1]),
+              guestIds: [GUEST_A1],
             })
             .pipe(Effect.flip);
 
-          expect(error).toBeInstanceOf(LocationNotFound);
-          if (!(error instanceof LocationNotFound)) {
-            return yield* Effect.die("expected LocationNotFound");
-          }
-          expect(error.locationId).toBe(MISSING_LOCATION);
+          expect(error).toMatchObject({
+            _tag: "LocationNotFound",
+            locationId: MISSING_LOCATION,
+          });
           expect(yield* countVisits(USER_A)).toBe(before);
         }),
     );
@@ -372,12 +339,12 @@ describe("Visits", () => {
         const host = yield* visits.schedule(USER_A, {
           locationId: LOCATION,
           startsAt: at("2026-12-06T00:15:00.000Z"),
-          guestIds: guestIds([GUEST_A1]),
+          guestIds: [GUEST_A1],
         });
 
         const joined = yield* visits.joinEvent(USER_B, {
           eventId: host.eventId,
-          guestIds: guestIds([GUEST_B1]),
+          guestIds: [GUEST_B1],
         });
         expect(joined.eventId).toBe(host.eventId);
         expect(joined.userId).toBe(USER_B);
@@ -386,11 +353,14 @@ describe("Visits", () => {
         const error = yield* visits
           .joinEvent(USER_B, {
             eventId: MISSING_EVENT,
-            guestIds: guestIds([GUEST_B1]),
+            guestIds: [GUEST_B1],
           })
           .pipe(Effect.flip);
 
-        expect(error).toBeInstanceOf(EventNotFound);
+        expect(error).toMatchObject({
+          _tag: "EventNotFound",
+          eventId: MISSING_EVENT,
+        });
       }),
     );
 
@@ -405,27 +375,31 @@ describe("Visits", () => {
           const visit = yield* visits.schedule(USER_A, {
             locationId: LOCATION,
             startsAt: at("2026-12-05T23:45:00.000Z"),
-            guestIds: guestIds([GUEST_A1]),
+            guestIds: [GUEST_A1],
           });
 
-          const updated = yield* visits.updateGuests(
-            USER_A,
-            visit.id,
-            guestIds([GUEST_A2]),
-          );
+          const updated = yield* visits.updateGuests(USER_A, visit.id, [
+            GUEST_A2,
+          ]);
           expect(updated.guestIds).toEqual([GUEST_A2]);
           expect(yield* visitGuestIds(visit.id)).toEqual([GUEST_A2]);
 
           const foreignGuest = yield* visits
-            .updateGuests(USER_A, visit.id, guestIds([GUEST_B1]))
+            .updateGuests(USER_A, visit.id, [GUEST_B1])
             .pipe(Effect.flip);
-          expect(foreignGuest).toBeInstanceOf(VisitGuestsInvalid);
+          expect(foreignGuest).toMatchObject({
+            _tag: "VisitGuestsInvalid",
+            guestIds: [GUEST_B1],
+          });
           expect(yield* visitGuestIds(visit.id)).toEqual([GUEST_A2]);
 
           const foreignVisit = yield* visits
-            .updateGuests(USER_B, visit.id, guestIds([GUEST_B1]))
+            .updateGuests(USER_B, visit.id, [GUEST_B1])
             .pipe(Effect.flip);
-          expect(foreignVisit).toBeInstanceOf(VisitNotFound);
+          expect(foreignVisit).toMatchObject({
+            _tag: "VisitNotFound",
+            visitId: visit.id,
+          });
         }),
     );
 
@@ -434,7 +408,7 @@ describe("Visits", () => {
         yield* TestClock.setTime(Date.parse("2026-12-06T00:01:00.000Z"));
         yield* seed;
 
-        const visitId = "00000000-0000-4000-8000-0000000000e2";
+        const visitId = VisitId.make("00000000-0000-4000-8000-0000000000e2");
         yield* insertPastVisit({
           eventId: "00000000-0000-4000-8000-0000000000e1",
           visitId,
@@ -443,10 +417,13 @@ describe("Visits", () => {
 
         const visits = yield* Visits;
         const error = yield* visits
-          .updateGuests(USER_A, visitId as VisitId, guestIds([GUEST_A2]))
+          .updateGuests(USER_A, visitId, [GUEST_A2])
           .pipe(Effect.flip);
 
-        expect(error).toBeInstanceOf(VisitAlreadyPassed);
+        expect(error).toMatchObject({
+          _tag: "VisitAlreadyPassed",
+          startsAt: at("2026-12-05T23:45:00.000Z"),
+        });
         expect(yield* visitGuestIds(visitId)).toEqual([GUEST_A1]);
       }),
     );
@@ -462,12 +439,12 @@ describe("Visits", () => {
           const a = yield* visits.schedule(USER_A, {
             locationId: LOCATION,
             startsAt: at("2026-12-06T01:00:00.000Z"),
-            guestIds: guestIds([GUEST_A1]),
+            guestIds: [GUEST_A1],
           });
           const b = yield* visits.schedule(USER_B, {
             locationId: LOCATION,
             startsAt: at("2026-12-06T01:00:00.000Z"),
-            guestIds: guestIds([GUEST_B1]),
+            guestIds: [GUEST_B1],
           });
           expect(b.eventId).toBe(a.eventId);
 
@@ -502,12 +479,12 @@ describe("Visits", () => {
           const early = yield* visits.schedule(USER_A, {
             locationId: LOCATION,
             startsAt: at("2026-12-06T02:15:00.000Z"),
-            guestIds: guestIds([GUEST_A1]),
+            guestIds: [GUEST_A1],
           });
           const late = yield* visits.schedule(USER_A, {
             locationId: LOCATION,
             startsAt: at("2026-12-06T02:30:00.000Z"),
-            guestIds: guestIds([GUEST_A2]),
+            guestIds: [GUEST_A2],
           });
 
           const error = yield* visits
@@ -517,11 +494,10 @@ describe("Visits", () => {
             })
             .pipe(Effect.flip);
 
-          expect(error).toBeInstanceOf(VisitAlreadyExists);
-          if (!(error instanceof VisitAlreadyExists)) {
-            return yield* Effect.die("expected VisitAlreadyExists");
-          }
-          expect(error.eventId).toBe(late.eventId);
+          expect(error).toMatchObject({
+            _tag: "VisitAlreadyExists",
+            eventId: late.eventId,
+          });
 
           const [row] = yield* (yield* Database)
             .select()
@@ -544,12 +520,12 @@ describe("Visits", () => {
         const sharedA = yield* visits.schedule(USER_A, {
           locationId: LOCATION,
           startsAt: at("2026-12-06T03:15:00.000Z"),
-          guestIds: guestIds([GUEST_A1]),
+          guestIds: [GUEST_A1],
         });
         yield* visits.schedule(USER_B, {
           locationId: LOCATION,
           startsAt: at("2026-12-06T03:15:00.000Z"),
-          guestIds: guestIds([GUEST_B1]),
+          guestIds: [GUEST_B1],
         });
 
         yield* visits.cancel(USER_A, sharedA.id);
@@ -561,7 +537,7 @@ describe("Visits", () => {
         const empty = yield* visits.schedule(USER_A, {
           locationId: LOCATION,
           startsAt: at("2026-12-06T03:30:00.000Z"),
-          guestIds: guestIds([GUEST_A1]),
+          guestIds: [GUEST_A1],
         });
         yield* visits.cancel(USER_A, empty.id);
         expect(
@@ -575,7 +551,7 @@ describe("Visits", () => {
         yield* TestClock.setTime(Date.parse("2026-12-06T04:07:00.000Z"));
         yield* seed;
 
-        const visitId = "00000000-0000-4000-8000-0000000000e4";
+        const visitId = VisitId.make("00000000-0000-4000-8000-0000000000e4");
         yield* insertPastVisit({
           eventId: "00000000-0000-4000-8000-0000000000e3",
           visitId,
@@ -583,14 +559,13 @@ describe("Visits", () => {
         });
 
         const visits = yield* Visits;
-        const error = yield* visits
-          .cancel(USER_A, visitId as VisitId)
-          .pipe(Effect.flip);
+        const error = yield* visits.cancel(USER_A, visitId).pipe(Effect.flip);
 
-        expect(error).toBeInstanceOf(VisitAlreadyPassed);
-        expect((yield* visits.get(USER_A, visitId as VisitId)).id).toBe(
-          visitId,
-        );
+        expect(error).toMatchObject({
+          _tag: "VisitAlreadyPassed",
+          startsAt: at("2026-12-06T03:45:00.000Z"),
+        });
+        expect((yield* visits.get(USER_A, visitId)).id).toBe(visitId);
       }),
     );
 
@@ -603,16 +578,22 @@ describe("Visits", () => {
         const visit = yield* visits.schedule(USER_A, {
           locationId: LOCATION,
           startsAt: at("2026-12-06T04:15:00.000Z"),
-          guestIds: guestIds([GUEST_A1]),
+          guestIds: [GUEST_A1],
         });
 
         const getError = yield* visits.get(USER_B, visit.id).pipe(Effect.flip);
-        expect(getError).toBeInstanceOf(VisitNotFound);
+        expect(getError).toMatchObject({
+          _tag: "VisitNotFound",
+          visitId: visit.id,
+        });
 
         const cancelError = yield* visits
           .cancel(USER_B, visit.id)
           .pipe(Effect.flip);
-        expect(cancelError).toBeInstanceOf(VisitNotFound);
+        expect(cancelError).toMatchObject({
+          _tag: "VisitNotFound",
+          visitId: visit.id,
+        });
 
         expect((yield* visits.get(USER_A, visit.id)).id).toBe(visit.id);
       }),
@@ -629,22 +610,22 @@ describe("Visits", () => {
           const current = yield* visits.schedule(USER_A, {
             locationId: LOCATION,
             startsAt: at("2026-12-06T05:00:00.000Z"),
-            guestIds: guestIds([GUEST_A1]),
+            guestIds: [GUEST_A1],
           });
           const upcoming = yield* visits.schedule(USER_A, {
             locationId: LOCATION,
             startsAt: at("2026-12-06T05:15:00.000Z"),
-            guestIds: guestIds([GUEST_A2]),
+            guestIds: [GUEST_A2],
           });
           yield* visits.schedule(USER_B, {
             locationId: LOCATION,
             startsAt: at("2026-12-06T05:30:00.000Z"),
-            guestIds: guestIds([GUEST_B1]),
+            guestIds: [GUEST_B1],
           });
 
           yield* insertPastVisit({
             eventId: "00000000-0000-4000-8000-0000000000e5",
-            visitId: "00000000-0000-4000-8000-0000000000e6",
+            visitId: VisitId.make(testId(0xe6)),
             startsAt: "2026-12-06T04:45:00.000Z",
           });
 
@@ -671,7 +652,7 @@ describe("Visits", () => {
         yield* visits.schedule(USER_B, {
           locationId: LOCATION,
           startsAt: at("2026-12-06T06:00:00.000Z"),
-          guestIds: guestIds([GUEST_B1]),
+          guestIds: [GUEST_B1],
         });
         const before = yield* countVisits(USER_B);
 
