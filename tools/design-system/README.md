@@ -33,7 +33,7 @@ The palette is `data-palette` on `<html>`, which re-points the semantic tokens i
 
 - `park.html?park=loc_larkspur`: pick a Location (there's no switcher on the page; a park list page will own navigation)
 - `park.html?now=17:05`: pretend it's 5:05 PM today
-- `park.html?days=week|cards|compact|strip`: day-picker style (also in the park page's prototype-options menu, the sliders icon, along with colours)
+- `park.html?days=compact|cards|strip`: day-picker style (compact, the default, is "‹ Today Sat, Dec 12 ›" with a small calendar on the date) (also in the park page's prototype-options menu, the sliders icon, along with colours)
 - `park.html?data=worst`: long names, a missing photo, a crowded slot, counts of 1
 
 ## Regenerating the mark

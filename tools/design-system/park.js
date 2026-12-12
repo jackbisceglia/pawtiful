@@ -431,21 +431,19 @@
     else { nowEl.textContent = 'Quiet right now'; nowEl.classList.add('is-quiet'); }
   }
 
-  /* ── day picker: four styles to compare (prototype option) ─────────────
-   *   week    – Google Calendar-style 7-column week (rolling from today),
- *             arrows / swipe, busyness bars
-   *   cards   – scrolling cards with how busy each day is
-   *   compact – one line (‹ Today ▾ ›); the date opens a small calendar
+  /* ── day picker: styles to compare (prototype option) ───────────────────
+     *   cards   – scrolling cards with how busy each day is
+   *   compact – ‹ Today Sat, Dec 12 › or ‹ Mon, Dec 14 › (default); tap the
+ *             date for a small calendar
    *   strip   – the original scrolling strip of dates */
   const DAY_STYLES = [
-    { id: 'week', label: 'Week' },
+    { id: 'compact', label: 'Date + arrows' },
     { id: 'cards', label: 'Cards' },
-    { id: 'compact', label: 'Compact month' },
     { id: 'strip', label: 'Strip' },
   ];
   const STYLE_KEY = 'pawtiful-day-style';
   const readStyle = () => { try { return localStorage.getItem(STYLE_KEY); } catch { return null; } };
-  state.dayStyle = [params.get('days'), readStyle()].find((v) => DAY_STYLES.some((s) => s.id === v)) || 'week';
+  state.dayStyle = [params.get('days'), readStyle()].find((v) => DAY_STYLES.some((s) => s.id === v)) || 'compact';
 
   const days = $('#days');
   const calbar = $('.calbar');
@@ -468,11 +466,7 @@
     return m;
   }
   const weekStart = (d) => addDays(startOfDay(d), -d.getDay());
-  function monthCell(x, max, cls) {
-    if (!x.ok) return `<span class="${cls}" data-off="true" aria-hidden="true"><span class="${cls}-num">${x.d.getDate()}</span></span>`;
-    return `<button class="${cls}" type="button" data-day="${x.i}" aria-pressed="${x.sel}" data-today="${x.today}" data-has-visit="${x.has}" aria-label="${esc(label(x))}" style="--busy:${(x.count / max).toFixed(2)}">
-      <span class="${cls}-num">${x.d.getDate()}</span><span class="${cls}-heat"></span></button>`;
-  }
+
 
   function renderDays() {
     const t = todayStart();
@@ -498,24 +492,14 @@
           <span class="daycard__meter"><span></span></span>
           <span class="daycard__meta">${dogs(x.count)}</span></button>`;
       }).join('');
-    } else if (style === 'week') {
-      const max = rangeMax();
-      // rolling weeks from today, so no cell is ever a day you can't plan
-      const ws = addDays(todayStart(), 7 * Math.floor(indexOf(state.day) / 7));
-      const cells = Array.from({ length: 7 }, (_, k) => dayInfo(addDays(ws, k)));
-      const canPrev = inRange(indexOf(addDays(ws, -1)));
-      const canNext = inRange(indexOf(addDays(ws, 7)));
-      days.className = 'wk';
-      days.innerHTML = `<div class="wk__head"><button class="wk__month" type="button" data-calpop aria-haspopup="dialog" aria-expanded="false">${esc(MONTH_YEAR.format(addDays(ws, 3)))}<i data-icon="chevron-down"></i></button><span class="wk__spacer"></span>
-          <button class="btn btn--ghost btn--icon btn--sm" type="button" data-week="-1" aria-label="Previous week" ${canPrev ? '' : 'disabled'}><i data-icon="chevron-left"></i></button>
-          <button class="btn btn--ghost btn--icon btn--sm" type="button" data-week="1" aria-label="Next week" ${canNext ? '' : 'disabled'}><i data-icon="chevron-right"></i></button></div>
-        <div class="wk__grid">${cells.map((x) => `<div class="wk__col"><span class="wk__dow" aria-hidden="true">${esc(DOW_LETTER.format(x.d))}</span>${monthCell(x, max, 'wk__day')}</div>`).join('')}</div>`;
     } else {
       // compact: the title row becomes ‹ date ▾ ›; tapping the date opens a small calendar
       const i = indexOf(state.day);
       nav.innerHTML = `<button class="btn btn--ghost btn--icon btn--sm" type="button" data-step="-1" aria-label="Previous day" ${i > 0 ? '' : 'disabled'}><i data-icon="chevron-left"></i></button>
         <button class="cmp__title" type="button" data-calpop aria-haspopup="dialog" aria-expanded="false">
-          <span class="cmp__label">${esc(dayLabel(state.day))}</span><span class="cmp__date">${esc(MONTH_DAY.format(state.day))}</span><i data-icon="chevron-down"></i></button>
+          ${isToday()
+            ? `<span class="cmp__label">Today</span><span class="cmp__date">${esc(MONTH_DAY.format(state.day))}</span>`
+            : `<span class="cmp__label">${esc(MONTH_DAY.format(state.day))}</span><span class="sr-only">, ${esc(dayLabel(state.day))}</span>`}<i data-icon="chevron-down"></i></button>
         <button class="btn btn--ghost btn--icon btn--sm" type="button" data-step="1" aria-label="Next day" ${i < DAYS_AHEAD - 1 ? '' : 'disabled'}><i data-icon="chevron-right"></i></button>`;
       days.className = 'cmp';
       days.innerHTML = '';
@@ -548,13 +532,6 @@
     if (b) {
       const d = addDays(todayStart(), Number(b.dataset.day));
       if (!sameDay(d, state.day)) selectDay(d);
-      return;
-    }
-    const w = e.target.closest('[data-week]');
-    if (w) {
-      // land on the same weekday, clamped to the planning window
-      const i = Math.min(DAYS_AHEAD - 1, Math.max(0, indexOf(state.day) + 7 * Number(w.dataset.week)));
-      selectDay(addDays(todayStart(), i));
       return;
     }
     const st = e.target.closest('[data-step]');
@@ -605,16 +582,15 @@
     if (!sameDay(day, state.day)) selectDay(day);
   });
 
-  // swipe the week grid / compact title to change week / day (touch)
+  // swipe the compact date to change day (touch)
   let sx = null;
-  calbar.addEventListener('touchstart', (e) => { sx = e.target.closest('.wk__grid, #day-nav') ? e.touches[0].clientX : null; }, { passive: true });
+  calbar.addEventListener('touchstart', (e) => { sx = e.target.closest('#day-nav') ? e.touches[0].clientX : null; }, { passive: true });
   calbar.addEventListener('touchend', (e) => {
     if (sx == null) return;
     const dx = e.changedTouches[0].clientX - sx; sx = null;
     if (Math.abs(dx) < 50) return;
     const dir = dx < 0 ? 1 : -1;
-    const step = state.dayStyle === 'week' ? 7 : 1;
-    const i = Math.min(DAYS_AHEAD - 1, Math.max(0, indexOf(state.day) + dir * step));
+    const i = Math.min(DAYS_AHEAD - 1, Math.max(0, indexOf(state.day) + dir));
     if (i !== indexOf(state.day)) selectDay(addDays(todayStart(), i));
   });
   document.querySelectorAll('[data-day-style]').forEach((sel) => {
