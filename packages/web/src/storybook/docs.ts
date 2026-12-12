@@ -1,0 +1,111 @@
+import type { View } from "effect/ui";
+import type { Html } from "effect/ui/html";
+
+import { Icon } from "../ui/Icon.js";
+
+/* Docs chrome for story pages: hero, sections, specimens and the
+ * rows × states matrix. Ported from tools/design-system/docs.{css,js}. */
+
+type Kid<M> = View.Input<M>;
+
+export const Hero = <M>(
+  h: Html.H<M>,
+  options: { readonly eyebrow: string; readonly title: string; readonly lead: string },
+) =>
+  h.header.class("docs-hero").children(
+    h.p.class("eyebrow").children(options.eyebrow),
+    h.h1.class("h1").children(options.title),
+    h.p.class("lead").children(options.lead),
+  );
+
+export const Section = <M>(
+  h: Html.H<M>,
+  options: { readonly title: string; readonly description?: string | undefined },
+  ...children: readonly Kid<M>[]
+) =>
+  h.section.class("docs-section").children(
+    h.h2.class("h3").children(options.title),
+    options.description !== undefined && h.p.class("desc").children(options.description),
+    ...children,
+  );
+
+export type SpecimenLayout = "row" | "stack" | "grid-2" | "center";
+
+export const Specimen = <M>(
+  h: Html.H<M>,
+  options: { readonly layout?: SpecimenLayout | undefined; readonly tint?: boolean | undefined },
+  ...children: readonly Kid<M>[]
+) =>
+  h.div
+    .class(
+      "specimen",
+      options.tint === true && "specimen--tint",
+      options.layout === "center" ? "specimen--center" : options.layout,
+    )
+    .children(...children);
+
+export type State =
+  | "default"
+  | "hover"
+  | "focus"
+  | "active"
+  | "disabled"
+  | "loading"
+  | "selected"
+  | "error"
+  | "long";
+
+const stateLabel: Record<State, string> = {
+  default: "Default",
+  hover: "Hover",
+  focus: "Focus-visible",
+  active: "Active",
+  disabled: "Disabled",
+  loading: "Loading",
+  selected: "Selected",
+  error: "Error",
+  long: "Long text",
+};
+
+export type MatrixRow<M> = {
+  readonly label: string;
+  readonly sub?: string | undefined;
+  /** The cell for a state, or `undefined` when it doesn't apply. */
+  readonly cell: (state: State) => View.Content<M> | undefined;
+}
+
+/**
+ * Rows × states. Hover, focus-visible and active are pinned with classes, so
+ * pinned specimens should be `inert` (out of the tab order).
+ */
+export const StateMatrix = <M>(
+  h: Html.H<M>,
+  states: readonly State[],
+  rows: readonly MatrixRow<M>[],
+) =>
+  h.table.class("state-grid").children(
+    h.thead.children(
+      h.tr.children(h.th, ...states.map((state) => h.th.key(state).children(stateLabel[state]))),
+    ),
+    h.tbody.children(
+      rows.map((row) =>
+        h.tr.key(row.label).children(
+          h.td.children(row.label, row.sub !== undefined && h.small.children(row.sub)),
+          ...states.map((state) =>
+            h.td.key(state).children(row.cell(state) ?? h.span.class("caption").children("—")),
+          ),
+        ),
+      ),
+    ),
+  );
+
+/** Pinned pointer state for a matrix cell. */
+export const pinOf = (state: State) =>
+  state === "hover" || state === "focus" || state === "active" ? state : undefined;
+
+/** A usage note: a check (or info) icon and a line of text. */
+export const Note = <M>(
+  h: Html.H<M>,
+  icon: "check" | "info",
+  ...children: readonly Kid<M>[]
+) => h.li.children(Icon(h, icon), h.span.children(...children));

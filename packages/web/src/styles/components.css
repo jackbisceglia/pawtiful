@@ -1,0 +1,376 @@
+/* ──────────────────────────────────────────────────────────────────────────
+ * Pawtiful components, ported from tools/design-system/components.css.
+ * Reads only semantic tokens from tokens.css. The view functions in
+ * src/ui/ emit these class names.
+ *
+ * State conventions (so /storybook can pin a state without a real pointer):
+ *   :hover          ⇄ .is-hover          (real hover is gated to fine pointers)
+ *   :focus-visible  ⇄ .is-focus
+ *   :active         ⇄ .is-active
+ *   [disabled]      ⇄ [aria-disabled="true"]
+ *   loading         = [aria-busy="true"]
+ * ────────────────────────────────────────────────────────────────────────── */
+
+/* ── Base ─────────────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: var(--text-md);
+  line-height: var(--leading-md);
+  font-weight: var(--weight-regular);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
+button { cursor: pointer; }
+img, svg { display: block; max-width: 100%; }
+:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+::selection { background: var(--color-selection); color: var(--color-selection-text); }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.tabular { font-variant-numeric: tabular-nums; }
+
+/* Icons are injected as inline SVG into <i data-icon>; the box is reserved
+ * up front so nothing shifts when they arrive. */
+.icon, [data-icon] {
+  display: inline-block; flex-shrink: 0;
+  width: 1.25em; height: 1.25em; vertical-align: -0.25em;
+}
+[data-icon] > svg, .icon > svg { width: 100%; height: 100%; }
+
+/* ── Lockup: mark + wordmark (Nunito 900, the logo's face) ──────────────── */
+.lockup { display: inline-flex; align-items: center; gap: var(--space-2); text-decoration: none; border-radius: var(--radius-sm); color: var(--color-brand); }
+.lockup__mark { width: 28px; height: 28px; color: var(--color-brand); }
+.lockup__mark svg { width: 100%; height: 100%; }
+.lockup__word { font-family: var(--font-brand); font-weight: 900; font-size: 21px; letter-spacing: -0.01em; line-height: 1; color: var(--color-brand); }
+
+/* ── Typography ───────────────────────────────────────────────────────────── */
+.display, .h1, .h2, .h3, .h4 { margin: 0; color: var(--color-text); text-wrap: balance; }
+.display { font-size: var(--text-4xl); line-height: var(--leading-4xl); font-weight: var(--weight-black); letter-spacing: var(--tracking-tight); }
+.h1 { font-size: var(--text-3xl); line-height: var(--leading-3xl); font-weight: var(--weight-bold); letter-spacing: var(--tracking-tight); }
+.h2 { font-size: var(--text-2xl); line-height: var(--leading-2xl); font-weight: var(--weight-bold); letter-spacing: var(--tracking-snug); }
+.h3 { font-size: var(--text-xl); line-height: var(--leading-xl); font-weight: var(--weight-bold); letter-spacing: var(--tracking-snug); }
+.h4 { font-size: var(--text-lg); line-height: var(--leading-lg); font-weight: var(--weight-semibold); }
+.lead { margin: 0; font-size: var(--text-lg); line-height: var(--leading-lg); color: var(--color-text); }
+.p { margin: 0; font-size: var(--text-md); line-height: var(--leading-md); text-wrap: pretty; }
+.small { font-size: var(--text-sm); line-height: var(--leading-sm); }
+.muted { color: var(--color-text-muted); }
+.caption { font-size: var(--text-xs); line-height: var(--leading-xs); color: var(--color-text-subtle); font-weight: var(--weight-medium); }
+.eyebrow {
+  font-size: var(--text-xs); line-height: var(--leading-xs); font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-wide); text-transform: uppercase; color: var(--color-text-subtle);
+}
+.strong { font-weight: var(--weight-semibold); }
+.link {
+  color: var(--color-brand-text); font-weight: var(--weight-semibold);
+  text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  border-radius: 2px;
+  transition: text-decoration-color var(--dur-hover) var(--ease-hover), color var(--dur-hover) var(--ease-hover);
+}
+.link.is-hover { text-decoration-color: currentColor; }
+@media (hover: hover) and (pointer: fine) { .link:hover { text-decoration-color: currentColor; } }
+.link.is-active, .link:active { color: var(--color-brand-hover); }
+.link.is-focus { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+/* ── Spinner ──────────────────────────────────────────────────────────────── */
+/* Fast spin reads as fast loading (perceived performance). Linear: constant motion. */
+.spinner {
+  width: 1.125em; height: 1.125em; border-radius: 50%;
+  border: 2px solid currentColor; border-right-color: transparent;
+  animation: paw-spin 600ms linear infinite;
+}
+@keyframes paw-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 1.4s; } }
+
+/* ── Button ───────────────────────────────────────────────────────────────────
+ * The core hover treatment comes from the reference pill: on hover the
+ * shadow deepens and the label darkens. The deeper shadow lives on ::after and
+ * fades in by opacity (compositor-only) instead of transitioning box-shadow. */
+.btn {
+  --_bg: var(--color-pill);
+  --_fg: var(--color-pill-text);
+  --_fg-hover: var(--color-pill-text-hover);
+  --_border: transparent;
+  --_shadow: var(--shadow-1);
+  --_shadow-hover: var(--shadow-1-hover);
+  --_h: var(--control-md);
+  --_px: 18px;
+  --_fs: var(--text-sm);
+  --_radius: var(--radius-control);
+
+  position: relative; isolation: isolate;
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  height: var(--_h); min-width: var(--_h); padding: 0 var(--_px);
+  border: 1px solid var(--_border); border-radius: var(--_radius);
+  background: var(--_bg); color: var(--_fg);
+  box-shadow: var(--_shadow);
+  font-size: var(--_fs); line-height: 1; font-weight: var(--weight-semibold);
+  white-space: nowrap; text-decoration: none; user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform var(--dur-press) var(--ease-out),
+    color var(--dur-hover) var(--ease-hover),
+    background-color var(--dur-hover) var(--ease-hover),
+    border-color var(--dur-hover) var(--ease-hover);
+}
+.btn::after {
+  content: ""; position: absolute; inset: -1px; z-index: -1; border-radius: inherit;
+  box-shadow: var(--_shadow-hover); opacity: 0; pointer-events: none;
+  transition: opacity var(--dur-hover) var(--ease-hover);
+}
+.btn > [data-icon] { width: 1.15em; height: 1.15em; }
+
+/* hover: deeper shadow + darker label */
+.btn.is-hover { color: var(--_fg-hover); }
+.btn.is-hover::after { opacity: 1; }
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover:not(:disabled, [aria-disabled="true"], [aria-busy="true"]) { color: var(--_fg-hover); }
+  .btn:hover:not(:disabled, [aria-disabled="true"], [aria-busy="true"])::after { opacity: 1; }
+}
+/* press: subtle scale, the UI heard you */
+.btn:active:not(:disabled, [aria-disabled="true"]), .btn.is-active { transform: scale(var(--press-scale)); }
+.btn.is-active { color: var(--_fg-hover); }
+/* focus */
+.btn:focus-visible, .btn.is-focus { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+/* disabled */
+.btn:disabled, .btn[aria-disabled="true"] {
+  --_bg: var(--color-pill); --_fg: var(--color-text-disabled); --_border: transparent;
+  --_shadow: none; cursor: not-allowed;
+}
+.btn:disabled::after, .btn[aria-disabled="true"]::after { display: none; }
+.btn--ghost:disabled, .btn--ghost[aria-disabled="true"] { --_bg: transparent; }
+
+/* loading: label keeps its width (no layout shift), spinner sits on top */
+.btn[aria-busy="true"] { cursor: progress; }
+.btn[aria-busy="true"] > :not(.spinner) { opacity: 0; }
+.btn > .spinner { position: absolute; inset: 0; margin: auto; display: none; }
+.btn[aria-busy="true"] > .spinner { display: block; }
+
+/* label swap without width change: every label shares one grid cell */
+.btn__swap { display: inline-grid; }
+.btn__swap > * { grid-area: 1 / 1; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1-5); }
+.btn__swap > * { transition: opacity var(--dur-fast) ease, filter var(--dur-fast) ease, transform var(--dur-base) var(--ease-out), visibility 0s; }
+/* crossfade with a touch of blur so the two labels read as one morph */
+.btn__swap > [data-active="false"] {
+  visibility: hidden; opacity: 0; filter: blur(3px); transform: scale(0.9);
+  transition: opacity var(--dur-fast) ease, filter var(--dur-fast) ease, transform var(--dur-base) var(--ease-out), visibility 0s linear var(--dur-fast);
+}
+@media (prefers-reduced-motion: reduce) { .btn__swap > [data-active="false"] { transform: none; filter: none; } }
+/* the check draws itself in when a label containing it becomes active */
+.btn.is-confirming .btn__swap > [data-active="true"] .draw path { stroke-dasharray: 24; animation: paw-draw 280ms var(--ease-out) 60ms both; }
+@keyframes paw-draw { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .btn.is-confirming .btn__swap > [data-active="true"] .draw path { animation: none; } }
+.btn.is-entering { animation: paw-pop-in 220ms var(--ease-out) both; }
+@keyframes paw-pop-in { from { opacity: 0; transform: scale(0.9); } }
+@media (prefers-reduced-motion: reduce) { .btn.is-entering { animation: paw-fade-in 180ms ease both; } }
+
+/* variants */
+.btn--primary {
+  --_bg: var(--color-brand); --_fg: var(--color-on-brand); --_fg-hover: var(--color-on-brand);
+  --_shadow: var(--shadow-1), inset 0 1px 0 rgb(255 255 255 / 0.08);
+}
+.btn--primary.is-hover { --_bg: var(--color-brand-hover); }
+@media (hover: hover) and (pointer: fine) {
+  .btn--primary:hover:not(:disabled, [aria-disabled="true"], [aria-busy="true"]) { --_bg: var(--color-brand-hover); }
+}
+.btn--primary:active:not(:disabled), .btn--primary.is-active { --_bg: var(--color-brand-press); }
+
+.btn--secondary {
+  --_bg: var(--color-surface-raised); --_fg: var(--color-text); --_fg-hover: var(--color-text);
+  --_border: var(--color-border-strong);
+}
+.btn--secondary.is-hover { --_border: var(--color-input-border-hover); }
+
+.btn--pill { /* the reference: grey pill, defaults above */ }
+
+.btn--ghost {
+  --_bg: transparent; --_fg: var(--color-text-muted); --_fg-hover: var(--color-text);
+  --_shadow: none; --_shadow-hover: none;
+}
+.btn--ghost.is-hover { --_bg: var(--color-ghost-hover); }
+@media (hover: hover) and (pointer: fine) {
+  .btn--ghost:hover:not(:disabled, [aria-disabled="true"]) { --_bg: var(--color-ghost-hover); }
+}
+.btn--ghost:active:not(:disabled), .btn--ghost.is-active { --_bg: var(--color-ghost-press); }
+
+.btn--danger {
+  --_bg: var(--color-danger-soft); --_fg: var(--color-danger); --_fg-hover: var(--color-danger);
+}
+
+/* "Going" – the confirmed state of a Join button */
+.btn--success {
+  --_bg: var(--color-brand-soft); --_fg: var(--color-brand-soft-text); --_fg-hover: var(--color-brand-soft-text);
+  --_shadow: none;
+}
+
+/* sizes */
+.btn--sm { --_h: var(--control-sm); --_px: 14px; --_fs: var(--text-sm); }
+.btn--md { --_h: var(--control-md); }
+.btn--lg { --_h: var(--control-lg); --_px: 24px; --_fs: var(--text-md); }
+.btn--block { width: 100%; }
+
+/* icon-only: square footprint, round shape */
+.btn--icon { --_px: 0; width: var(--_h); }
+.btn--icon > [data-icon] { width: 1.25em; height: 1.25em; }
+
+/* small controls keep a 44px hit area on touch without growing visually */
+@media (pointer: coarse) {
+  .btn--sm::before, .btn--icon::before {
+    content: ""; position: absolute; left: 50%; top: 50%;
+    width: max(100%, var(--tap-min)); height: max(100%, var(--tap-min));
+    transform: translate(-50%, -50%);
+  }
+}
+
+/* ── Avatar ───────────────────────────────────────────────────────────────── */
+.avatar {
+  --_size: 40px;
+  position: relative; flex-shrink: 0;
+  width: var(--_size); height: var(--_size); border-radius: 50%;
+  overflow: hidden; display: grid; place-items: center;
+  background: var(--color-pill); color: var(--color-text-muted);
+  font-size: calc(var(--_size) * 0.38); font-weight: var(--weight-bold); line-height: 1;
+}
+.avatar > svg, .avatar > img { width: 100%; height: 100%; object-fit: cover; }
+.avatar--xs { --_size: 24px; }
+.avatar--sm { --_size: 32px; }
+.avatar--md { --_size: 40px; }
+.avatar--lg { --_size: 56px; }
+.avatar--xl { --_size: 80px; }
+.avatar--initials { background: var(--color-brand-soft); color: var(--color-brand-soft-text); }
+.avatar--empty { background: var(--color-surface-sunken); color: var(--color-text-subtle); border: 1.5px dashed var(--color-border-strong); }
+
+.avatar-stack { display: flex; align-items: center; flex-shrink: 0; }
+.avatar-stack > .avatar { box-shadow: 0 0 0 2px var(--stack-ring, var(--color-surface)); }
+.avatar-stack > .avatar + .avatar { margin-left: calc(var(--_size) * -0.28); }
+.avatar-stack > .avatar--more {
+  background: var(--color-pill); color: var(--color-text-muted);
+  font-size: calc(var(--_size) * 0.34); font-variant-numeric: tabular-nums; letter-spacing: -0.02em;
+}
+/* A newly-added avatar scales in from 0.6 – never from 0. */
+.avatar.is-entering { animation: paw-avatar-in 260ms var(--ease-out) both; }
+@keyframes paw-avatar-in { from { transform: scale(0.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .avatar.is-entering { animation: paw-fade-in 200ms ease both; }
+}
+@keyframes paw-fade-in { from { opacity: 0; } }
+
+/* ── Card ─────────────────────────────────────────────────────────────────── */
+.card {
+  position: relative; isolation: isolate;
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  /* hairline + tight shadow: crisp edge, little float */
+  box-shadow: 0 0 0 1px var(--color-border), var(--shadow-1), var(--shadow-inset-edge);
+  padding: var(--space-5);
+}
+.card--flat { box-shadow: none; border: 1px solid var(--color-border); }
+.card--sunken { background: var(--color-surface-sunken); box-shadow: none; }
+/* Interactive card: the same hover language as the pill – shadow deepens
+ * and the pill inside darkens its label. */
+.card--interactive { cursor: pointer; transition: transform var(--dur-press) var(--ease-out); }
+.card--interactive::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  box-shadow: var(--shadow-2-hover); opacity: 0; transition: opacity var(--dur-hover) var(--ease-hover);
+}
+.card--interactive.is-hover::after { opacity: 1; }
+.card--interactive.is-hover .btn { color: var(--_fg-hover); }
+.card--interactive.is-hover .btn::after { opacity: 1; }
+@media (hover: hover) and (pointer: fine) {
+  .card--interactive:hover::after { opacity: 1; }
+  .card--interactive:hover .btn { color: var(--_fg-hover); }
+  .card--interactive:hover .btn::after { opacity: 1; }
+}
+.card--interactive:has(.btn:active), .card--interactive.is-active { transform: scale(0.99); }
+/* A whole-card target is a real <button> or <a>: reset native chrome. The
+ * prototype did this inline on its row card. */
+.card--interactive:is(button, a) { display: flex; width: 100%; border: 0; font: inherit; color: inherit; text-align: left; text-decoration: none; }
+.card--interactive:focus-visible, .card--interactive.is-focus { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+
+/* Reference row card: media · text · pill */
+.promo { display: flex; align-items: center; gap: var(--space-4); }
+.promo__media { flex-shrink: 0; width: 48px; height: 48px; display: grid; place-items: center; }
+.promo__body { flex: 1; min-width: 0; }
+.promo__title { margin: 0; font-weight: var(--weight-semibold); font-size: var(--text-md); line-height: var(--leading-md); }
+.promo__desc { margin: 0; font-size: var(--text-sm); line-height: var(--leading-sm); color: var(--color-text-muted); }
+
+/* Highlight row (listing reference): icon · bold title · muted description */
+.highlights { display: grid; gap: var(--space-6); margin: 0; padding: 0; list-style: none; }
+.highlight { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+.highlight__icon {
+  width: 40px; height: 40px; border-radius: var(--radius-sm);
+  display: grid; place-items: center;
+  background: var(--color-brand-soft); color: var(--color-brand-soft-text);
+}
+.highlight__icon [data-icon] { width: 22px; height: 22px; }
+.highlight__title { margin: 0; font-weight: var(--weight-bold); font-size: var(--text-md); line-height: var(--leading-md); }
+.highlight__desc { margin: 2px 0 0; color: var(--color-text-muted); font-size: var(--text-sm); line-height: var(--leading-sm); text-wrap: pretty; }
+
+/* ── Badge & Chip ─────────────────────────────────────────────────────────── */
+.badge {
+  display: inline-flex; align-items: center; gap: var(--space-1); flex-shrink: 0;
+  height: 22px; padding: 0 var(--space-2); border-radius: var(--radius-pill);
+  background: var(--color-pill); color: var(--color-text-muted);
+  font-size: var(--text-xs); line-height: 1; font-weight: var(--weight-bold);
+  white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.badge [data-icon] { width: 12px; height: 12px; }
+.badge--brand { background: var(--color-brand-soft); color: var(--color-brand-soft-text); }
+.badge--solid { background: var(--color-brand); color: var(--color-on-brand); }
+.badge--now { background: var(--color-now-soft); color: var(--color-now); }
+.badge--warning { background: var(--color-warning-soft); color: var(--color-warning); }
+.badge--danger { background: var(--color-danger-soft); color: var(--color-danger); }
+.badge--info { background: var(--color-info-soft); color: var(--color-info); }
+.badge__dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.badge__dot--live { position: relative; }
+.badge__dot--live::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; background: currentColor;
+  animation: paw-ping 1.8s var(--ease-out) infinite;
+}
+@keyframes paw-ping { 0% { transform: scale(1); opacity: 0.6; } 70%, 100% { transform: scale(2.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .badge__dot--live::after { animation: none; } }
+
+/* Chip: a selectable pill (aria-pressed). Used for picking Guests. */
+.chip {
+  position: relative; display: inline-flex; align-items: center; gap: var(--space-2);
+  height: var(--control-md); padding: 0 var(--space-4) 0 var(--space-1); border-radius: var(--radius-pill);
+  border: 1.5px solid var(--color-border-strong); background: var(--color-surface-raised);
+  color: var(--color-text); font-size: var(--text-sm); font-weight: var(--weight-semibold);
+  white-space: nowrap; /* a long Guest name widens the chip, never wraps it */
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--dur-press) var(--ease-out), border-color var(--dur-hover) var(--ease-hover), background-color var(--dur-hover) var(--ease-hover);
+}
+.chip--text { padding: 0 var(--space-4); }
+.chip > .avatar { --_size: 30px; }
+.chip.is-hover { border-color: var(--color-text-subtle); }
+@media (hover: hover) and (pointer: fine) { .chip:hover:not(:disabled) { border-color: var(--color-text-subtle); } }
+.chip:active:not(:disabled), .chip.is-active { transform: scale(var(--press-scale)); }
+.chip.is-focus { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.chip[aria-pressed="true"] { border-color: var(--color-brand); background: var(--color-brand-soft); color: var(--color-brand-soft-text); }
+.chip__check {
+  width: 18px; height: 18px; margin-left: calc(var(--space-1) * -1); margin-right: calc(var(--space-2) * -1);
+  display: grid; place-items: center; overflow: hidden;
+}
+.chip__check [data-icon] { width: 16px; height: 16px; transition: transform var(--dur-base) var(--ease-out), opacity var(--dur-fast) ease; }
+.chip[aria-pressed="false"] .chip__check [data-icon] { transform: scale(0.6); opacity: 0; }
+.chip:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ── Skeleton ─────────────────────────────────────────────────────────────── */
+.skeleton {
+  display: block; border-radius: var(--radius-xs);
+  background: linear-gradient(90deg, var(--color-pill) 0%, var(--color-surface-sunken) 50%, var(--color-pill) 100%);
+  background-size: 200% 100%; animation: paw-shimmer 1.4s linear infinite;
+}
+.skeleton--text { height: 12px; margin: 4px 0; } /* sits inside a 20px line box */
+.skeleton--circle { border-radius: 50%; }
+@keyframes paw-shimmer { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
