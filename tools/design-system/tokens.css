@@ -393,10 +393,13 @@
 }
 
 /* ── Palettes ───────────────────────────────────────────────────────────────
- * data-palette on <html> swaps the brand. "forest" is the default above;
- * "berry" follows the logo asset. Only semantic tokens change, so every
- * component follows without edits. */
-:root[data-palette="berry"] {
+ * data-palette on <html> swaps the brand. "forest" (the original, defined
+ * above) keeps its own warm neutrals; every other palette shares one set of
+ * cool, near-neutral surfaces and changes only a primary + a contrasting
+ * accent. The accent is --color-now: the now line, "there now", the toast
+ * icon and the logo's clip. Only semantic tokens change, so every component
+ * follows without edits. --brand-deep/--brand-deeper feed the banner art. */
+:root[data-palette]:not([data-palette="forest"]) {
   --color-bg: #F6F5F9;
   --color-bg-tint: #EEECF3;
   --color-surface: #FFFFFF;
@@ -411,13 +414,6 @@
   --color-border: rgb(28 20 40 / 0.1);
   --color-border-strong: rgb(28 20 40 / 0.18);
   --color-divider: rgb(28 20 40 / 0.07);
-  --color-brand: var(--berry-800);
-  --color-brand-hover: #63193A;
-  --color-brand-press: var(--berry-900);
-  --color-on-brand: #FFFFFF;
-  --color-brand-soft: #F4EEF3;
-  --color-brand-soft-text: var(--berry-800);
-  --color-brand-text: var(--berry-700);
   --color-pill: #EDEBF1;
   --color-pill-text: #3D3844;
   --color-pill-text-hover: #120F15;
@@ -426,21 +422,12 @@
   --color-input: #FFFFFF;
   --color-input-border: #DAD7E0;
   --color-input-border-hover: #C3BFCB;
-  --color-focus: var(--berry-600);
-  --color-now: var(--pink-600);
-  --color-now-soft: var(--pink-100);
-  --color-on-now: #FFFFFF;
   --color-inverse: #1C1820;
   --color-inverse-text: #F7F6FA;
   --color-inverse-muted: #ADA8B4;
-  --color-toast-icon: var(--pink-500);
-  --color-toast-icon-text: var(--berry-950);
-  --color-selection: var(--berry-100);
-  --color-selection-text: var(--berry-950);
-  --mark-hardware: var(--pink-500);
   --shadow-color: 28 20 40;
 }
-:root[data-palette="berry"][data-theme="dark"] {
+:root[data-palette]:not([data-palette="forest"])[data-theme="dark"] {
   --color-bg: #121014;
   --color-bg-tint: #18151B;
   --color-surface: #19161C;
@@ -455,13 +442,6 @@
   --color-border: rgb(242 240 255 / 0.1);
   --color-border-strong: rgb(242 240 255 / 0.18);
   --color-divider: rgb(242 240 255 / 0.07);
-  --color-brand: var(--lilac-200);
-  --color-brand-hover: #FFFFFF;
-  --color-brand-press: var(--lilac-300);
-  --color-on-brand: var(--berry-900);
-  --color-brand-soft: rgb(242 240 255 / 0.08);
-  --color-brand-soft-text: #EBC6DA;
-  --color-brand-text: #F2A8CB;
   --color-pill: #2A2630;
   --color-pill-text: #D6D2DC;
   --color-pill-text-hover: #FFFFFF;
@@ -470,22 +450,13 @@
   --color-input: #0C0A0E;
   --color-input-border: #3A3540;
   --color-input-border-hover: #4C4654;
-  --color-focus: var(--pink-500);
-  --color-now: var(--pink-500);
-  --color-now-soft: rgb(240 138 187 / 0.16);
-  --color-on-now: var(--plum-900);
   --color-inverse: #F4F2F7;
   --color-inverse-text: #17141B;
   --color-inverse-muted: #59545F;
-  --color-toast-icon: var(--pink-500);
-  --color-toast-icon-text: var(--berry-950);
-  --color-selection: rgb(240 138 187 / 0.35);
-  --color-selection-text: #FFFFFF;
-  --mark-hardware: var(--pink-500);
   --shadow-inset-edge: inset 0 1px 0 rgb(255 255 255 / 0.05), inset 0 0 0 1px rgb(242 240 255 / 0.06);
 }
 @media (prefers-color-scheme: dark) {
-  :root[data-palette="berry"]:not([data-theme="light"]) {
+  :root[data-palette]:not([data-palette="forest"]):not([data-theme="light"]) {
     --color-bg: #121014;
     --color-bg-tint: #18151B;
     --color-surface: #19161C;
@@ -500,13 +471,6 @@
     --color-border: rgb(242 240 255 / 0.1);
     --color-border-strong: rgb(242 240 255 / 0.18);
     --color-divider: rgb(242 240 255 / 0.07);
-    --color-brand: var(--lilac-200);
-    --color-brand-hover: #FFFFFF;
-    --color-brand-press: var(--lilac-300);
-    --color-on-brand: var(--berry-900);
-    --color-brand-soft: rgb(242 240 255 / 0.08);
-    --color-brand-soft-text: #EBC6DA;
-    --color-brand-text: #F2A8CB;
     --color-pill: #2A2630;
     --color-pill-text: #D6D2DC;
     --color-pill-text-hover: #FFFFFF;
@@ -515,23 +479,192 @@
     --color-input: #0C0A0E;
     --color-input-border: #3A3540;
     --color-input-border-hover: #4C4654;
+    --color-inverse: #F4F2F7;
+    --color-inverse-text: #17141B;
+    --color-inverse-muted: #59545F;
+    --shadow-inset-edge: inset 0 1px 0 rgb(255 255 255 / 0.05), inset 0 0 0 1px rgb(242 240 255 / 0.06);
+  }
+}
+
+/* Berry: from the logo asset (berry, lavender, the pink leash clip) */
+:root[data-palette="berry"] {
+  --color-brand: var(--berry-800);
+  --color-brand-hover: #63193A;
+  --color-brand-press: var(--berry-900);
+  --color-on-brand: #FFFFFF;
+  --color-brand-soft: #F4EEF3;
+  --color-brand-soft-text: var(--berry-800);
+  --color-brand-text: var(--berry-700);
+  --color-focus: var(--berry-600);
+  --color-now: var(--pink-600);
+  --color-now-soft: var(--pink-100);
+  --color-on-now: #FFFFFF;
+  --color-toast-icon: var(--pink-500);
+  --color-toast-icon-text: var(--berry-950);
+  --color-selection: var(--berry-100);
+  --color-selection-text: var(--berry-950);
+  --mark-hardware: var(--pink-500);
+  --brand-deep: var(--berry-800); --brand-deeper: #5E1A37;
+}
+:root[data-palette="berry"][data-theme="dark"] {
+  --color-brand: var(--lilac-200);
+  --color-brand-hover: #FFFFFF;
+  --color-brand-press: var(--lilac-300);
+  --color-on-brand: var(--berry-900);
+  --color-brand-soft: rgb(242 240 255 / 0.08);
+  --color-brand-soft-text: #EBC6DA;
+  --color-brand-text: #F2A8CB;
+  --color-focus: var(--pink-500);
+  --color-now: var(--pink-500);
+  --color-now-soft: rgb(240 138 187 / 0.16);
+  --color-on-now: var(--plum-900);
+  --color-toast-icon: var(--pink-500);
+  --color-toast-icon-text: var(--berry-950);
+  --color-selection: rgb(240 138 187 / 0.35);
+  --color-selection-text: #FFFFFF;
+  --mark-hardware: var(--pink-500);
+}
+
+/* Ink + persimmon: near-black navy, a hot orange accent. The most "tool". */
+:root[data-palette="ink"] {
+  --color-brand: #1F2A44; --color-brand-hover: #18213A; --color-brand-press: #111829; --color-on-brand: #FFFFFF;
+  --color-brand-soft: #ECEEF4; --color-brand-soft-text: #1F2A44; --color-brand-text: #33477A; --color-focus: #3D5A9E;
+  --color-now: #E5542A; --color-now-soft: #FCE5DC; --color-on-now: #FFFFFF;
+  --color-toast-icon: #E5542A; --color-toast-icon-text: #FFFFFF;
+  --color-selection: color-mix(in srgb, #1F2A44 16%, #fff); --color-selection-text: var(--color-text);
+  --mark-hardware: #E5542A; --brand-deep: #1F2A44; --brand-deeper: #141C30;
+}
+:root[data-palette="ink"][data-theme="dark"] {
+  --color-brand: #E3E8F5; --color-brand-hover: #FFFFFF; --color-brand-press: #C9D1E6; --color-on-brand: #111829;
+  --color-brand-soft: rgb(227 232 245 / 0.08); --color-brand-soft-text: #C9D3EE; --color-brand-text: #A8BAE8; --color-focus: #FF7A4D;
+  --color-now: #FF7A4D; --color-now-soft: rgb(255 122 77 / 0.16); --color-on-now: #2A0E04;
+  --color-toast-icon: #FF7A4D; --color-toast-icon-text: #2A0E04;
+  --color-selection: rgb(255 122 77 / 0.35); --color-selection-text: #FFFFFF; --mark-hardware: #FF7A4D;
+}
+
+/* Cobalt + coral: saturated blue, warm red-orange accent. Bright, techy. */
+:root[data-palette="cobalt"] {
+  --color-brand: #2B45D4; --color-brand-hover: #2339B5; --color-brand-press: #1B2D92; --color-on-brand: #FFFFFF;
+  --color-brand-soft: #ECEFFD; --color-brand-soft-text: #2339B5; --color-brand-text: #2B45D4; --color-focus: #2B45D4;
+  --color-now: #EB4E3D; --color-now-soft: #FDE4E0; --color-on-now: #FFFFFF;
+  --color-toast-icon: #EB4E3D; --color-toast-icon-text: #FFFFFF;
+  --color-selection: color-mix(in srgb, #2B45D4 16%, #fff); --color-selection-text: var(--color-text);
+  --mark-hardware: #EB4E3D; --brand-deep: #2B45D4; --brand-deeper: #1B2D92;
+}
+:root[data-palette="cobalt"][data-theme="dark"] {
+  --color-brand: #9AABFF; --color-brand-hover: #B8C4FF; --color-brand-press: #7F93F5; --color-on-brand: #0B1240;
+  --color-brand-soft: rgb(154 171 255 / 0.12); --color-brand-soft-text: #C3CDFF; --color-brand-text: #A9B8FF; --color-focus: #9AABFF;
+  --color-now: #FF7466; --color-now-soft: rgb(255 116 102 / 0.16); --color-on-now: #3A0904;
+  --color-toast-icon: #FF7466; --color-toast-icon-text: #3A0904;
+  --color-selection: rgb(255 116 102 / 0.35); --color-selection-text: #FFFFFF; --mark-hardware: #FF7466;
+}
+
+/* Petrol + tangerine: deep blue-teal with orange; the closest cousin of forest + clay. */
+:root[data-palette="petrol"] {
+  --color-brand: #0C4A5C; --color-brand-hover: #093B4A; --color-brand-press: #062D39; --color-on-brand: #FFFFFF;
+  --color-brand-soft: #E5EFF2; --color-brand-soft-text: #0C4A5C; --color-brand-text: #0E6178; --color-focus: #0E6178;
+  --color-now: #E8651E; --color-now-soft: #FCE8DA; --color-on-now: #FFFFFF;
+  --color-toast-icon: #E8651E; --color-toast-icon-text: #FFFFFF;
+  --color-selection: color-mix(in srgb, #0C4A5C 16%, #fff); --color-selection-text: var(--color-text);
+  --mark-hardware: #E8651E; --brand-deep: #0C4A5C; --brand-deeper: #062D39;
+}
+:root[data-palette="petrol"][data-theme="dark"] {
+  --color-brand: #A6D8E4; --color-brand-hover: #C8E8F0; --color-brand-press: #8CC6D4; --color-on-brand: #04252F;
+  --color-brand-soft: rgb(166 216 228 / 0.1); --color-brand-soft-text: #BFE3EC; --color-brand-text: #8FD0E0; --color-focus: #FF8C4A;
+  --color-now: #FF8C4A; --color-now-soft: rgb(255 140 74 / 0.16); --color-on-now: #2E1203;
+  --color-toast-icon: #FF8C4A; --color-toast-icon-text: #2E1203;
+  --color-selection: rgb(255 140 74 / 0.35); --color-selection-text: #FFFFFF; --mark-hardware: #FF8C4A;
+}
+
+/* Plum + marigold: aubergine with a golden accent; berry grown up. */
+:root[data-palette="plum"] {
+  --color-brand: #4A2366; --color-brand-hover: #3C1B53; --color-brand-press: #2E1441; --color-on-brand: #FFFFFF;
+  --color-brand-soft: #F1ECF5; --color-brand-soft-text: #4A2366; --color-brand-text: #6A3590; --color-focus: #6A3590;
+  --color-now: #C27A00; --color-now-soft: #FCEFD6; --color-on-now: #1E1206;
+  --color-toast-icon: #C27A00; --color-toast-icon-text: #1E1206;
+  --color-selection: color-mix(in srgb, #4A2366 16%, #fff); --color-selection-text: var(--color-text);
+  --mark-hardware: #C27A00; --brand-deep: #4A2366; --brand-deeper: #2E1441;
+}
+:root[data-palette="plum"][data-theme="dark"] {
+  --color-brand: #DCC8EC; --color-brand-hover: #EEE3F7; --color-brand-press: #C6AEDB; --color-on-brand: #2A1240;
+  --color-brand-soft: rgb(220 200 236 / 0.1); --color-brand-soft-text: #E2D2F0; --color-brand-text: #D2B5EA; --color-focus: #FFB940;
+  --color-now: #FFB940; --color-now-soft: rgb(255 185 64 / 0.16); --color-on-now: #2A1A00;
+  --color-toast-icon: #FFB940; --color-toast-icon-text: #2A1A00;
+  --color-selection: rgb(255 185 64 / 0.35); --color-selection-text: #FFFFFF; --mark-hardware: #FFB940;
+}
+
+/* Rose + teal: raspberry with a cool teal accent; the pink, with real contrast. */
+:root[data-palette="rose"] {
+  --color-brand: #A3174F; --color-brand-hover: #87123F; --color-brand-press: #6C0E33; --color-on-brand: #FFFFFF;
+  --color-brand-soft: #F8EAF0; --color-brand-soft-text: #87123F; --color-brand-text: #A3174F; --color-focus: #A3174F;
+  --color-now: #0E8A87; --color-now-soft: #DDF2F1; --color-on-now: #FFFFFF;
+  --color-toast-icon: #0E8A87; --color-toast-icon-text: #FFFFFF;
+  --color-selection: color-mix(in srgb, #A3174F 16%, #fff); --color-selection-text: var(--color-text);
+  --mark-hardware: #0E8A87; --brand-deep: #A3174F; --brand-deeper: #6C0E33;
+}
+:root[data-palette="rose"][data-theme="dark"] {
+  --color-brand: #F4AFC9; --color-brand-hover: #F9CBDC; --color-brand-press: #E995B5; --color-on-brand: #3A0A1D;
+  --color-brand-soft: rgb(244 175 201 / 0.1); --color-brand-soft-text: #F6C3D6; --color-brand-text: #F4AFC9; --color-focus: #43CFCB;
+  --color-now: #43CFCB; --color-now-soft: rgb(67 207 203 / 0.16); --color-on-now: #032E2D;
+  --color-toast-icon: #43CFCB; --color-toast-icon-text: #032E2D;
+  --color-selection: rgb(67 207 203 / 0.35); --color-selection-text: #FFFFFF; --mark-hardware: #43CFCB;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-palette="berry"]:not([data-theme="light"]) {
+    --color-brand: var(--lilac-200);
+    --color-brand-hover: #FFFFFF;
+    --color-brand-press: var(--lilac-300);
+    --color-on-brand: var(--berry-900);
+    --color-brand-soft: rgb(242 240 255 / 0.08);
+    --color-brand-soft-text: #EBC6DA;
+    --color-brand-text: #F2A8CB;
     --color-focus: var(--pink-500);
     --color-now: var(--pink-500);
     --color-now-soft: rgb(240 138 187 / 0.16);
     --color-on-now: var(--plum-900);
-    --color-inverse: #F4F2F7;
-    --color-inverse-text: #17141B;
-    --color-inverse-muted: #59545F;
     --color-toast-icon: var(--pink-500);
     --color-toast-icon-text: var(--berry-950);
     --color-selection: rgb(240 138 187 / 0.35);
     --color-selection-text: #FFFFFF;
     --mark-hardware: var(--pink-500);
-    --shadow-inset-edge: inset 0 1px 0 rgb(255 255 255 / 0.05), inset 0 0 0 1px rgb(242 240 255 / 0.06);
+  }
+  :root[data-palette="ink"]:not([data-theme="light"]) {
+    --color-brand: #E3E8F5; --color-brand-hover: #FFFFFF; --color-brand-press: #C9D1E6; --color-on-brand: #111829;
+    --color-brand-soft: rgb(227 232 245 / 0.08); --color-brand-soft-text: #C9D3EE; --color-brand-text: #A8BAE8; --color-focus: #FF7A4D;
+    --color-now: #FF7A4D; --color-now-soft: rgb(255 122 77 / 0.16); --color-on-now: #2A0E04;
+    --color-toast-icon: #FF7A4D; --color-toast-icon-text: #2A0E04;
+    --color-selection: rgb(255 122 77 / 0.35); --color-selection-text: #FFFFFF; --mark-hardware: #FF7A4D;
+  }
+  :root[data-palette="cobalt"]:not([data-theme="light"]) {
+    --color-brand: #9AABFF; --color-brand-hover: #B8C4FF; --color-brand-press: #7F93F5; --color-on-brand: #0B1240;
+    --color-brand-soft: rgb(154 171 255 / 0.12); --color-brand-soft-text: #C3CDFF; --color-brand-text: #A9B8FF; --color-focus: #9AABFF;
+    --color-now: #FF7466; --color-now-soft: rgb(255 116 102 / 0.16); --color-on-now: #3A0904;
+    --color-toast-icon: #FF7466; --color-toast-icon-text: #3A0904;
+    --color-selection: rgb(255 116 102 / 0.35); --color-selection-text: #FFFFFF; --mark-hardware: #FF7466;
+  }
+  :root[data-palette="petrol"]:not([data-theme="light"]) {
+    --color-brand: #A6D8E4; --color-brand-hover: #C8E8F0; --color-brand-press: #8CC6D4; --color-on-brand: #04252F;
+    --color-brand-soft: rgb(166 216 228 / 0.1); --color-brand-soft-text: #BFE3EC; --color-brand-text: #8FD0E0; --color-focus: #FF8C4A;
+    --color-now: #FF8C4A; --color-now-soft: rgb(255 140 74 / 0.16); --color-on-now: #2E1203;
+    --color-toast-icon: #FF8C4A; --color-toast-icon-text: #2E1203;
+    --color-selection: rgb(255 140 74 / 0.35); --color-selection-text: #FFFFFF; --mark-hardware: #FF8C4A;
+  }
+  :root[data-palette="plum"]:not([data-theme="light"]) {
+    --color-brand: #DCC8EC; --color-brand-hover: #EEE3F7; --color-brand-press: #C6AEDB; --color-on-brand: #2A1240;
+    --color-brand-soft: rgb(220 200 236 / 0.1); --color-brand-soft-text: #E2D2F0; --color-brand-text: #D2B5EA; --color-focus: #FFB940;
+    --color-now: #FFB940; --color-now-soft: rgb(255 185 64 / 0.16); --color-on-now: #2A1A00;
+    --color-toast-icon: #FFB940; --color-toast-icon-text: #2A1A00;
+    --color-selection: rgb(255 185 64 / 0.35); --color-selection-text: #FFFFFF; --mark-hardware: #FFB940;
+  }
+  :root[data-palette="rose"]:not([data-theme="light"]) {
+    --color-brand: #F4AFC9; --color-brand-hover: #F9CBDC; --color-brand-press: #E995B5; --color-on-brand: #3A0A1D;
+    --color-brand-soft: rgb(244 175 201 / 0.1); --color-brand-soft-text: #F6C3D6; --color-brand-text: #F4AFC9; --color-focus: #43CFCB;
+    --color-now: #43CFCB; --color-now-soft: rgb(67 207 203 / 0.16); --color-on-now: #032E2D;
+    --color-toast-icon: #43CFCB; --color-toast-icon-text: #032E2D;
+    --color-selection: rgb(67 207 203 / 0.35); --color-selection-text: #FFFFFF; --mark-hardware: #43CFCB;
   }
 }
 
-/* Reduced motion: keep opacity/colour (they aid comprehension), drop movement. */
 @media (prefers-reduced-motion: reduce) {
   :root {
     --press-scale: 1;

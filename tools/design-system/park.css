@@ -26,19 +26,19 @@
   --hero-tree: #0F3A25; --hero-tree-2: #0A2C1B; --hero-trunk: #2A2018; --hero-path: #2B3A2F; --hero-fence: #4C5D50;
   --hero-ball: var(--clay-400); --hero-stars: 1;
 }
-/* Berry: muted, cool greys with the brand berry only in the trees, so the
- * banner reads as a calm photo-ish header rather than a pink cartoon. */
-:root[data-palette="berry"] {
-  --hero-sky-top: #E4E1EE; --hero-sky-bottom: #F4F3F8; --hero-sun: #E9C9D8; --hero-cloud: rgb(255 255 255 / 0.7);
+/* Every palette except forest: muted cool greys, with the brand only in the
+ * trees and the accent in the sun and ball, so the banner stays calm. */
+:root[data-palette]:not([data-palette="forest"]) {
+  --hero-sky-top: #E4E1EE; --hero-sky-bottom: #F4F3F8; --hero-sun: color-mix(in srgb, var(--color-now) 40%, #fff); --hero-cloud: rgb(255 255 255 / 0.7);
   --hero-hill-far: #D6D2E2; --hero-hill-mid: #C2BCD2; --hero-grass: #A9A1BE; --hero-grass-near: #938AAA;
-  --hero-tree: #7A2448; --hero-tree-2: #5E1A37; --hero-trunk: #3A2430;
-  --hero-path: #EEEBF3; --hero-fence: #FAF9FC; --hero-ball: var(--pink-600);
+  --hero-tree: var(--brand-deep); --hero-tree-2: var(--brand-deeper); --hero-trunk: #3A2430;
+  --hero-path: #EEEBF3; --hero-fence: #FAF9FC; --hero-ball: var(--color-now); --hero-stars: 0;
 }
-:root[data-palette="berry"][data-theme="dark"] {
+:root[data-palette]:not([data-palette="forest"])[data-theme="dark"] {
   --hero-sky-top: #0F0D12; --hero-sky-bottom: #1E1A24; --hero-sun: #E6E2F0; --hero-cloud: rgb(255 255 255 / 0.05);
   --hero-hill-far: #2A2632; --hero-hill-mid: #322C3B; --hero-grass: #2B2633; --hero-grass-near: #231F2A;
-  --hero-tree: #4E1830; --hero-tree-2: #3C1225; --hero-trunk: #1A1418;
-  --hero-path: #3A3542; --hero-fence: #4A4452; --hero-ball: var(--pink-600); --hero-stars: 1;
+  --hero-tree: color-mix(in srgb, var(--brand-deep) 55%, #000); --hero-tree-2: color-mix(in srgb, var(--brand-deeper) 55%, #000); --hero-trunk: #1A1418;
+  --hero-path: #3A3542; --hero-fence: #4A4452; --hero-ball: var(--color-now); --hero-stars: 1;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {

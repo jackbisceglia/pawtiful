@@ -17,12 +17,17 @@ Design-ideation workspace: tokens, components, and a park-page prototype in plai
 
 ## Palette and theme
 
-Two brand palettes share every component, switched with the palette menu in the docs sidebar or the park page header:
+Seven palettes share every component, switched with the palette menu in the docs sidebar or the park page header. Each is a primary plus one contrasting accent; the accent is "now" (now line, "there now", toast icon, the logo's clip). All but Forest share one set of cool near-neutral surfaces.
 
-- **Berry** (default): the logo asset's colours. Berry `#7A2448`, lavender `#F2F0FF`, and the pink `#F08ABB` of the leash clip as the "now" accent.
-- **Forest**: the original prototype's green `#01542A` on cream `#FAEFDF`, with clay for "now".
+- **Ink + Persimmon** (default) `#1F2A44` / `#E5542A`
+- **Cobalt + Coral** `#2B45D4` / `#EB4E3D`
+- **Petrol + Tangerine** `#0C4A5C` / `#E8651E`
+- **Plum + Marigold** `#4A2366` / `#C27A00`
+- **Rose + Teal** `#A3174F` / `#0E8A87`
+- **Berry + Pink**: the logo asset's berry `#7A2448`, lavender `#F2F0FF` and leash-clip pink
+- **Forest + Clay**: the original prototype's green `#01542A` on cream `#FAEFDF`
 
-The palette is `data-palette` on `<html>`, which re-points the semantic tokens in `tokens.css`; components don't change. The demo is light unless you pick dark, and it ignores the OS setting. Both choices persist across pages and reloads, in localStorage with `window.name` as a fallback when storage is blocked on `file://`. Any page also accepts `?palette=berry|forest` and `?theme=light|dark`.
+The palette is `data-palette` on `<html>`, which re-points the semantic tokens in `tokens.css`; components don't change. The demo is light unless you pick dark, and it ignores the OS setting. Both choices persist across pages and reloads, in localStorage with `window.name` as a fallback when storage is blocked on `file://`. Palettes: `ink`, `cobalt`, `petrol`, `plum`, `rose`, `berry`, `forest` (press `[` / `]` on any page to cycle). Any page also accepts `?palette=<id>` and `?theme=light|dark`.
 
 ## Prototype URL params
 

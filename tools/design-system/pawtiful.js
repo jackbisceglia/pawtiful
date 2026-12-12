@@ -10,7 +10,8 @@
  *   Paw.segmented(el)         segmented control with a sliding indicator
  *   [data-tip]                tooltips (delay first, instant after)
  *   [data-theme-toggle]       light/dark switch (light by default), persisted
- *   [data-palette-select]     brand palette switch (berry | forest), persisted
+ *   [data-palette-select]     brand palette switch (see PALETTES), persisted;
+ *                             [ and ] cycle palettes from the keyboard
  */
 (function () {
   'use strict';
@@ -27,8 +28,13 @@
   const THEME_KEY = 'pawtiful-theme';
   const PALETTE_KEY = 'pawtiful-palette';
   const PALETTES = [
-    { id: 'berry', label: 'Berry', note: 'Logo colours' },
-    { id: 'forest', label: 'Forest', note: 'Original prototype' },
+    { id: 'ink', label: 'Ink', accent: 'Persimmon' },
+    { id: 'cobalt', label: 'Cobalt', accent: 'Coral' },
+    { id: 'petrol', label: 'Petrol', accent: 'Tangerine' },
+    { id: 'plum', label: 'Plum', accent: 'Marigold' },
+    { id: 'rose', label: 'Rose', accent: 'Teal' },
+    { id: 'berry', label: 'Berry', accent: 'Pink', note: 'Logo colours' },
+    { id: 'forest', label: 'Forest', accent: 'Clay', note: 'Original prototype' },
   ];
   Paw.palettes = PALETTES;
   const nameStore = () => { try { const v = JSON.parse(window.name || '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
@@ -45,7 +51,7 @@
   const qs = new URLSearchParams(location.search);
   const pick = (v, ok, d) => (ok.includes(v) ? v : d);
   root.dataset.theme = pick(qs.get('theme') || store.get(THEME_KEY), ['light', 'dark'], 'light');
-  root.dataset.palette = pick(qs.get('palette') || store.get(PALETTE_KEY), PALETTES.map((p) => p.id), 'berry');
+  root.dataset.palette = pick(qs.get('palette') || store.get(PALETTE_KEY), PALETTES.map((p) => p.id), 'ink');
   if (qs.get('theme')) store.set(THEME_KEY, root.dataset.theme);
   if (qs.get('palette')) store.set(PALETTE_KEY, root.dataset.palette);
   const effectiveTheme = () => root.dataset.theme;
@@ -57,6 +63,16 @@
     syncThemeColor();
   };
   Paw.syncThemeToggles = () => syncThemeToggles();
+  // [ / ] step through palettes, for quick side-by-side judging
+  document.addEventListener('keydown', (e) => {
+    if ((e.key !== '[' && e.key !== ']') || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+    const ids = PALETTES.map((p) => p.id);
+    const i = ids.indexOf(root.dataset.palette);
+    const next = ids[(i + (e.key === ']' ? 1 : -1) + ids.length) % ids.length];
+    Paw.setPalette(next);
+    if (Paw.toast) Paw.toast({ title: `${PALETTES[ids.indexOf(next)].label} + ${PALETTES[ids.indexOf(next)].accent}`, description: 'Palette · [ and ] to cycle', icon: 'check', duration: 1400 });
+  });
   function syncThemeColor() {
     // browser chrome (mobile address bar) follows the page background
     let m = document.querySelector('meta[name="theme-color"]:not([media])');
@@ -73,7 +89,7 @@
         `<label class="sr-only" for="${id}">Colour palette</label>` +
         `<span class="palette-select__swatch" aria-hidden="true"></span>` +
         `<select class="select select--quiet" id="${id}" data-tip="Colour palette">` +
-        PALETTES.map((p) => `<option value="${p.id}">${p.label}</option>`).join('') +
+        PALETTES.map((p) => `<option value="${p.id}" title="${p.label} + ${p.accent}">${p.label}</option>`).join('') +
         `</select><i class="select-chevron" data-icon="chevron-down"></i>`;
       el.dataset.hydrated = '';
       const s = el.querySelector('select');
