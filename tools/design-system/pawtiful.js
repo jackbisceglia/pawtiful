@@ -28,9 +28,9 @@
   const THEME_KEY = 'pawtiful-theme';
   const PALETTE_KEY = 'pawtiful-palette';
   const PALETTES = [
+    { id: 'petrol', label: 'Petrol', accent: 'Tangerine', note: 'Chosen' },
     { id: 'ink', label: 'Ink', accent: 'Persimmon' },
     { id: 'cobalt', label: 'Cobalt', accent: 'Coral' },
-    { id: 'petrol', label: 'Petrol', accent: 'Tangerine' },
     { id: 'plum', label: 'Plum', accent: 'Marigold' },
     { id: 'rose', label: 'Rose', accent: 'Teal' },
     { id: 'berry', label: 'Berry', accent: 'Pink', note: 'Logo colours' },
@@ -51,7 +51,7 @@
   const qs = new URLSearchParams(location.search);
   const pick = (v, ok, d) => (ok.includes(v) ? v : d);
   root.dataset.theme = pick(qs.get('theme') || store.get(THEME_KEY), ['light', 'dark'], 'light');
-  root.dataset.palette = pick(qs.get('palette') || store.get(PALETTE_KEY), PALETTES.map((p) => p.id), 'ink');
+  root.dataset.palette = pick(qs.get('palette') || store.get(PALETTE_KEY), PALETTES.map((p) => p.id), 'petrol');
   if (qs.get('theme')) store.set(THEME_KEY, root.dataset.theme);
   if (qs.get('palette')) store.set(PALETTE_KEY, root.dataset.palette);
   const effectiveTheme = () => root.dataset.theme;

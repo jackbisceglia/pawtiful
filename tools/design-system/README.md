@@ -15,13 +15,20 @@ Design-ideation workspace: tokens, components, and a park-page prototype in plai
 | `docs.css` / `docs.js` | Docs chrome (nav, state matrices), not product styles |
 | `assets/mark.svg`, `assets/brand.js` | Leash-"p" mark generated from `tools/logo` |
 
+## Locked decisions (for the port to `packages/web`)
+
+- Palette: **Petrol + Tangerine** on the shared cool-neutral surfaces. The other palettes stay in `tokens.css` for comparison only.
+- Shape: 12px cards and sections, 10px buttons (`--radius-control`); chips, badges and avatars stay round.
+- Type: Plus Jakarta Sans for UI, Nunito 900 only in the wordmark.
+- Park page: compact banner with the name overlaid, one facts line, then the calendar. Day header is `‹ Today Sat, Dec 12 ›` with a small month calendar on the date. Visits start on the hour or half hour. The floating Now button centres the current time in the calendar area; on other days a Today button returns. About and Your visits are sheets; toasts (Undo) work inside sheets.
+
 ## Palette and theme
 
 Seven palettes share every component, switched with the palette menu in the docs sidebar or the park page header. Each is a primary plus one contrasting accent; the accent is "now" (now line, "there now", toast icon, the logo's clip). All but Forest share one set of cool near-neutral surfaces.
 
-- **Ink + Persimmon** (default) `#1F2A44` / `#E5542A`
+- **Petrol + Tangerine** (chosen, default) `#0C4A5C` / `#E8651E`
+- **Ink + Persimmon** `#1F2A44` / `#E5542A`
 - **Cobalt + Coral** `#2B45D4` / `#EB4E3D`
-- **Petrol + Tangerine** `#0C4A5C` / `#E8651E`
 - **Plum + Marigold** `#4A2366` / `#C27A00`
 - **Rose + Teal** `#A3174F` / `#0E8A87`
 - **Berry + Pink**: the logo asset's berry `#7A2448`, lavender `#F2F0FF` and leash-clip pink
