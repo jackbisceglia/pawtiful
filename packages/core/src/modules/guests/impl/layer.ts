@@ -68,16 +68,16 @@ export const GuestsLayer = Layer.effect(
       userId: UserId,
       input: CreateGuestInput,
     ) {
-      return yield* database.transaction((tx) =>
+      return yield* database.transaction(() =>
         Effect.gen(function* () {
           // Serializes concurrent creates for one User so the active cap holds.
-          yield* tx
+          yield* database
             .select({ id: usersTable.id })
             .from(usersTable)
             .where(eq(usersTable.id, userId))
             .for("update");
 
-          const [active] = yield* tx
+          const [active] = yield* database
             .select({ value: count() })
             .from(guestsTable)
             .where(
@@ -101,7 +101,7 @@ export const GuestsLayer = Layer.effect(
             photo: input.photo,
           });
 
-          const [row] = yield* tx
+          const [row] = yield* database
             .insert(guestsTable)
             .values(insert)
             .returning();
@@ -120,14 +120,14 @@ export const GuestsLayer = Layer.effect(
       guestId: GuestId,
       input: UpdateGuestInput,
     ) {
-      return yield* database.transaction((tx) =>
+      return yield* database.transaction(() =>
         Effect.gen(function* () {
           const ownerScope = and(
             eq(guestsTable.id, guestId),
             eq(guestsTable.userId, userId),
           );
 
-          const [existing] = yield* tx
+          const [existing] = yield* database
             .select()
             .from(guestsTable)
             .where(ownerScope)
@@ -150,7 +150,7 @@ export const GuestsLayer = Layer.effect(
             ...exactOptional(input.photo, (photo) => ({ photo })),
           };
 
-          const [row] = yield* tx
+          const [row] = yield* database
             .update(guestsTable)
             .set(changes)
             .where(ownerScope)
@@ -169,7 +169,7 @@ export const GuestsLayer = Layer.effect(
       userId: UserId,
       guestId: GuestId,
     ) {
-      return yield* database.transaction((tx) =>
+      return yield* database.transaction(() =>
         Effect.gen(function* () {
           const now = DateTime.toDateUtc(yield* DateTime.now);
 
@@ -178,7 +178,7 @@ export const GuestsLayer = Layer.effect(
             eq(guestsTable.userId, userId),
           );
 
-          const [existing] = yield* tx
+          const [existing] = yield* database
             .select()
             .from(guestsTable)
             .where(ownerScope)
@@ -193,7 +193,7 @@ export const GuestsLayer = Layer.effect(
             return yield* fromRow(existing);
           }
 
-          const [archived] = yield* tx
+          const [archived] = yield* database
             .update(guestsTable)
             .set({ archivedAt: now })
             .where(ownerScope)

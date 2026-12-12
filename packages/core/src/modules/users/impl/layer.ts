@@ -107,9 +107,9 @@ export const UsersLayer = Layer.effect(
       userId: UserId,
       input: UpdateUserInput,
     ) {
-      return yield* database.transaction((tx) =>
+      return yield* database.transaction(() =>
         Effect.gen(function* () {
-          const currentRows = yield* tx
+          const currentRows = yield* database
             .select()
             .from(usersTable)
             .where(eq(usersTable.id, userId))
@@ -128,7 +128,7 @@ export const UsersLayer = Layer.effect(
             return yield* fromRow(current);
           }
 
-          const rows = yield* tx
+          const rows = yield* database
             .update(usersTable)
             .set({
               ...exactOptional(input.displayName, (displayName) => ({
@@ -147,9 +147,9 @@ export const UsersLayer = Layer.effect(
     const archive = Effect.fn("Users.archive")(function* (userId: UserId) {
       const now = DateTime.toDateUtc(yield* DateTime.now);
 
-      return yield* database.transaction((tx) =>
+      return yield* database.transaction(() =>
         Effect.gen(function* () {
-          const currentRows = yield* tx
+          const currentRows = yield* database
             .select()
             .from(usersTable)
             .where(eq(usersTable.id, userId))
@@ -165,13 +165,13 @@ export const UsersLayer = Layer.effect(
             return yield* fromRow(current);
           }
 
-          const rows = yield* tx
+          const rows = yield* database
             .update(usersTable)
             .set({ archivedAt: now })
             .where(eq(usersTable.id, userId))
             .returning();
 
-          yield* tx
+          yield* database
             .delete(authSessionsTable)
             .where(eq(authSessionsTable.userId, userId));
 
