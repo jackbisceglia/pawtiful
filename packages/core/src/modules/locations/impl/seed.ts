@@ -23,10 +23,8 @@ export const GRIGGS_PARK: LocationInsert = Schema.decodeSync(LocationInsert)({
   timezone: "America/New_York",
 });
 
-/** Every `Location` the MVP seeds. */
 export const SEED_LOCATIONS: readonly LocationInsert[] = [GRIGGS_PARK];
 
-/** Upserts every seed `Location`; running it repeatedly leaves the same rows. */
 export const seedLocations = Effect.gen(function* () {
   const locations = yield* Locations;
 

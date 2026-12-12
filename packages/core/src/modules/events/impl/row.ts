@@ -8,7 +8,7 @@ const decodeEvent = Schema.decodeEffect(Event);
 const encodeEventInsert = Schema.encodeEffect(EventInsert);
 const decodeEventWithVisits = Schema.decodeEffect(EventWithVisits);
 
-export type EventRow = typeof eventsTable.$inferSelect;
+type EventRow = typeof eventsTable.$inferSelect;
 
 type VisitRow = {
   readonly id: string;
@@ -25,12 +25,10 @@ type VisitRow = {
   }[];
 };
 
-/** Full Event columns plus the hydrated Visit/User/Guest graph from `listByLocation`. */
-export type EventWithVisitsRow = EventRow & {
+type EventWithVisitsRow = EventRow & {
   readonly visits: readonly VisitRow[];
 };
 
-/** The encoded `Event` for a row, shared by both decoders. */
 const toEncoded = (row: EventRow): typeof Event.Encoded => ({
   id: row.id,
   _tag: row._tag,
@@ -41,26 +39,21 @@ const toEncoded = (row: EventRow): typeof Event.Encoded => ({
   updatedAt: row.updatedAt.toISOString(),
 });
 
-/** Decodes an `events` row into an `Event`. */
 export const fromRow = (row: EventRow) => decodeEvent(toEncoded(row));
 
-/** Encodes an `EventInsert`, converting the ISO `startsAt` to a `Date`. */
 export const toInsert = (
   input: EventInsert,
 ): Effect.Effect<typeof eventsTable.$inferInsert, Schema.SchemaError> =>
   encodeEventInsert(input).pipe(
     Effect.map((encoded) => ({
-      id: encoded.id,
-      _tag: encoded._tag,
-      locationId: encoded.locationId,
+      ...encoded,
       startsAt: new Date(encoded.startsAt),
-      details: encoded.details,
     })),
   );
 
 /** Decodes one schedule row, mapping Better Auth's `name` / `image` columns. */
-export const fromScheduleRow = (row: EventWithVisitsRow) => {
-  const encoded: typeof EventWithVisits.Encoded = {
+export const fromScheduleRow = (row: EventWithVisitsRow) =>
+  decodeEventWithVisits({
     ...toEncoded(row),
     visits: row.visits.map((visit) => ({
       visitId: visit.id,
@@ -72,7 +65,4 @@ export const fromScheduleRow = (row: EventWithVisitsRow) => {
       guests: visit.guests,
       createdAt: visit.createdAt.toISOString(),
     })),
-  };
-
-  return decodeEventWithVisits(encoded);
-};
+  });

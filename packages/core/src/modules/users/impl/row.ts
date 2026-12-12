@@ -11,8 +11,8 @@ const encodeUserInsert = Schema.encodeEffect(UserInsert);
  * Decodes a `users` row into a `User`, mapping Better Auth's `name` / `image`
  * columns to `displayName` / `photo`.
  */
-export const fromRow = (row: typeof usersTable.$inferSelect) => {
-  const encoded: typeof User.Encoded = {
+export const fromRow = (row: typeof usersTable.$inferSelect) =>
+  decodeUser({
     id: row.id,
     email: row.email,
     emailVerified: row.emailVerified,
@@ -21,12 +21,8 @@ export const fromRow = (row: typeof usersTable.$inferSelect) => {
     archivedAt: row.archivedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
-  };
+  });
 
-  return decodeUser(encoded);
-};
-
-/** Encodes a `UserInsert` into the `users` columns (Better Auth names). */
 export const toInsert = (
   input: UserInsert,
 ): Effect.Effect<typeof usersTable.$inferInsert, Schema.SchemaError> =>

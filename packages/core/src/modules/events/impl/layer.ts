@@ -46,8 +46,8 @@ export const EventsLayer = Layer.effect(
           events: {
             where: {
               startsAt: {
-                gte: DateTime.toDate(range.from),
-                lt: DateTime.toDate(range.to),
+                gte: DateTime.toDateUtc(range.from),
+                lt: DateTime.toDateUtc(range.to),
               },
             },
             orderBy: { startsAt: "asc", id: "asc" },
@@ -133,25 +133,24 @@ export const EventsLayer = Layer.effect(
       Effect.fn("Events.cleanupEmptyImplicit")(function* (eventIds) {
         if (Array.isReadonlyArrayEmpty(eventIds)) return;
 
+        const candidates = and(
+          inArray(eventsTable.id, eventIds),
+          eq(eventsTable._tag, "implicit"),
+        );
+
         // Lock the candidate implicit Events before evaluating their Visits so
         // a concurrent Visit insert cannot slip in between lock and delete.
         yield* database
           .select({ id: eventsTable.id })
           .from(eventsTable)
-          .where(
-            and(
-              inArray(eventsTable.id, eventIds),
-              eq(eventsTable._tag, "implicit"),
-            ),
-          )
+          .where(candidates)
           .for("update");
 
         yield* database
           .delete(eventsTable)
           .where(
             and(
-              inArray(eventsTable.id, eventIds),
-              eq(eventsTable._tag, "implicit"),
+              candidates,
               notExists(
                 database
                   .select({ id: visitsTable.id })

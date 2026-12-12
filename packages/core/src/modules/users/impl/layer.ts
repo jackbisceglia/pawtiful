@@ -25,6 +25,22 @@ export const UsersLayer = Layer.effect(
     const id = yield* Id;
     const visits = yield* Visits;
 
+    const lockUser = Effect.fnUntraced(function* (userId: UserId) {
+      const current = Array.head(
+        yield* database
+          .select()
+          .from(usersTable)
+          .where(eq(usersTable.id, userId))
+          .for("update"),
+      );
+
+      if (Option.isNone(current)) {
+        return yield* new UserNotFound({ key: "id", value: userId });
+      }
+
+      return current.value;
+    });
+
     const get: Users["Service"]["get"] = Effect.fn("Users.get")(
       function* (userId) {
         const row = yield* database.query.usersTable.findFirst({
@@ -85,78 +101,54 @@ export const UsersLayer = Layer.effect(
 
     const update: Users["Service"]["update"] = Effect.fn("Users.update")(
       function* (userId, input) {
-        return yield* database.transaction(() =>
-          Effect.gen(function* () {
-            const current = Array.head(
-              yield* database
-                .select()
-                .from(usersTable)
-                .where(eq(usersTable.id, userId))
-                .for("update"),
-            );
+        const current = yield* lockUser(userId);
 
-            if (Option.isNone(current)) {
-              return yield* new UserNotFound({ key: "id", value: userId });
-            }
+        if (current.archivedAt !== null) {
+          return yield* new UserArchived({ userId });
+        }
 
-            if (current.value.archivedAt !== null) {
-              return yield* new UserArchived({ userId });
-            }
+        if (input.displayName === undefined && input.photo === undefined) {
+          return yield* fromRow(current);
+        }
 
-            if (input.displayName === undefined && input.photo === undefined) {
-              return yield* fromRow(current.value);
-            }
-
-            const row = Array.head(
-              yield* database
-                .update(usersTable)
-                .set({
-                  ...exactOptional(input.displayName, (displayName) => ({
-                    name: displayName,
-                  })),
-                  ...exactOptional(input.photo, (photo) => ({ image: photo })),
-                })
-                .where(eq(usersTable.id, userId))
-                .returning(),
-            );
-
-            if (Option.isNone(row)) {
-              return yield* Effect.die("Users.update: update returned no row");
-            }
-
-            return yield* fromRow(row.value);
-          }),
+        const row = Array.head(
+          yield* database
+            .update(usersTable)
+            .set({
+              ...exactOptional(input.displayName, (displayName) => ({
+                name: displayName,
+              })),
+              ...exactOptional(input.photo, (photo) => ({ image: photo })),
+            })
+            .where(eq(usersTable.id, userId))
+            .returning(),
         );
+
+        if (Option.isNone(row)) {
+          return yield* Effect.die("Users.update: update returned no row");
+        }
+
+        return yield* fromRow(row.value);
       },
+      (effect) => database.transaction(() => effect),
     );
 
     const archive: Users["Service"]["archive"] = Effect.fn("Users.archive")(
       function* (userId) {
-        const now = DateTime.toDateUtc(yield* DateTime.now);
+        const now = yield* DateTime.now;
 
         return yield* database.transaction(() =>
           Effect.gen(function* () {
-            const current = Array.head(
-              yield* database
-                .select()
-                .from(usersTable)
-                .where(eq(usersTable.id, userId))
-                .for("update"),
-            );
+            const current = yield* lockUser(userId);
 
-            if (Option.isNone(current)) {
-              return yield* new UserNotFound({ key: "id", value: userId });
-            }
-
-            // Idempotent: keep the original `archivedAt` and touch nothing else.
-            if (current.value.archivedAt !== null) {
-              return yield* fromRow(current.value);
+            if (current.archivedAt !== null) {
+              return yield* fromRow(current);
             }
 
             const row = Array.head(
               yield* database
                 .update(usersTable)
-                .set({ archivedAt: now })
+                .set({ archivedAt: DateTime.toDateUtc(now) })
                 .where(eq(usersTable.id, userId))
                 .returning(),
             );

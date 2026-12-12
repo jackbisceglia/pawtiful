@@ -5,19 +5,22 @@ import type { visitsTable } from "../contract/sql.js";
 
 const decodeVisit = Schema.decodeEffect(Visit);
 
-/** Decodes a `visits` row plus its `visit_guests` IDs into a `Visit`. */
-export const fromRow = (
-  row: typeof visitsTable.$inferSelect,
-  guestIds: readonly string[],
-) => {
-  const encoded: typeof Visit.Encoded = {
+type VisitRow = typeof visitsTable.$inferSelect;
+
+export const fromRow = (row: VisitRow, guestIds: readonly string[]) =>
+  decodeVisit({
     id: row.id,
     eventId: row.eventId,
     userId: row.userId,
     guestIds,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
-  };
+  });
 
-  return decodeVisit(encoded);
-};
+export const fromRowWithGuests = (
+  row: VisitRow & { readonly guests: readonly { readonly id: string }[] },
+) =>
+  fromRow(
+    row,
+    row.guests.map((guest) => guest.id),
+  );

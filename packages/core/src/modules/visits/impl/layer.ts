@@ -1,5 +1,5 @@
 import { and, eq, gt, inArray, isNull, notExists } from "drizzle-orm";
-import { Array, DateTime, Effect, Layer, Option } from "effect";
+import { Array, DateTime, Effect, HashSet, Layer, Option } from "effect";
 
 import { isConstraintViolation } from "../../../lib/database/constraints.js";
 import {
@@ -25,9 +25,8 @@ import {
 import { VisitId } from "../contract/schema.js";
 import { Visits } from "../contract/service.js";
 import { visitGuestsTable, visitsTable } from "../contract/sql.js";
-import { fromRow } from "./row.js";
+import { fromRow, fromRowWithGuests } from "./row.js";
 
-/** A User already has a Visit at `eventId` (`visits_event_id_user_id_uidx`). */
 const duplicateVisit =
   (eventId: EventId, userId: UserId) => (error: EffectDrizzleQueryError) =>
     isConstraintViolation(
@@ -38,7 +37,6 @@ const duplicateVisit =
       ? new VisitAlreadyExists({ eventId, userId })
       : error;
 
-/** Deduplicated Event IDs of deleted Visits, for implicit Event cleanup. */
 const eventIdsOf = (rows: readonly { readonly eventId: string }[]) =>
   Array.dedupe(rows.map((row) => row.eventId)).map((eventId) =>
     EventId.make(eventId),
@@ -58,21 +56,32 @@ export const VisitsLayer = Layer.effect(
           .from(guestsTable)
           .where(
             and(
-              inArray(guestsTable.id, [...guestIds]),
+              inArray(guestsTable.id, guestIds),
               eq(guestsTable.userId, userId),
               isNull(guestsTable.archivedAt),
             ),
           )
           .for("share");
 
-        const found = new Set(rows.map((row) => row.id));
-        const invalid = guestIds.filter((guestId) => !found.has(guestId));
+        const found = HashSet.fromIterable(rows.map((row) => row.id));
+        const invalid = guestIds.filter(
+          (guestId) => !HashSet.has(found, guestId),
+        );
 
-        if (invalid.length > 0) {
+        if (Array.isReadonlyArrayNonEmpty(invalid)) {
           return yield* new VisitGuestsInvalid({ guestIds: invalid });
         }
       },
     );
+
+    const insertVisitGuests = (
+      visitId: VisitId,
+      userId: UserId,
+      guestIds: readonly GuestId[],
+    ) =>
+      database
+        .insert(visitGuestsTable)
+        .values(guestIds.map((guestId) => ({ visitId, guestId, userId })));
 
     const insertVisit = Effect.fn("Visits.insert")(function* (
       userId: UserId,
@@ -93,9 +102,7 @@ export const VisitsLayer = Layer.effect(
         return yield* Effect.die("Visits.insert: insert returned no row");
       }
 
-      yield* database
-        .insert(visitGuestsTable)
-        .values(guestIds.map((guestId) => ({ visitId, guestId, userId })));
+      yield* insertVisitGuests(visitId, userId, guestIds);
 
       return yield* fromRow(row.value, guestIds);
     });
@@ -104,9 +111,8 @@ export const VisitsLayer = Layer.effect(
     const eventOf = (eventId: string) =>
       events
         .get(EventId.make(eventId))
-        .pipe(Effect.catchTag("EventNotFound", (error) => Effect.die(error)));
+        .pipe(Effect.catchTag("EventNotFound", Effect.die));
 
-    /** Locks the User's Visit for a write, failing once its slot has passed. */
     const lockEditableVisit = Effect.fn("Visits.lockEditableVisit")(function* (
       userId: UserId,
       visitId: VisitId,
@@ -146,10 +152,7 @@ export const VisitsLayer = Layer.effect(
           return yield* new VisitNotFound({ visitId });
         }
 
-        return yield* fromRow(
-          row,
-          row.guests.map((guest) => guest.id),
-        );
+        return yield* fromRowWithGuests(row);
       },
     );
 
@@ -175,177 +178,162 @@ export const VisitsLayer = Layer.effect(
           left.id.localeCompare(right.id),
       );
 
-      return yield* Effect.forEach(sorted, (row) =>
-        fromRow(
-          row,
-          row.guests.map((guest) => guest.id),
-        ),
-      );
+      return yield* Effect.forEach(sorted, fromRowWithGuests);
     });
 
     const schedule: Visits["Service"]["schedule"] = Effect.fn(
       "Visits.schedule",
-    )(function* (userId, input) {
-      return yield* database.transaction(() =>
-        Effect.gen(function* () {
-          const earliest = floorToQuarterHour(yield* DateTime.now);
+    )(
+      function* (userId, input) {
+        const earliest = floorToQuarterHour(yield* DateTime.now);
 
-          if (DateTime.isLessThan(input.startsAt, earliest)) {
-            return yield* new VisitAlreadyPassed({ startsAt: input.startsAt });
-          }
+        if (DateTime.isLessThan(input.startsAt, earliest)) {
+          return yield* new VisitAlreadyPassed({ startsAt: input.startsAt });
+        }
 
-          yield* assertActiveOwnedGuests(userId, input.guestIds);
+        yield* assertActiveOwnedGuests(userId, input.guestIds);
 
-          const event = yield* events.ensureImplicit(
-            input.locationId,
-            input.startsAt,
-          );
+        const event = yield* events.ensureImplicit(
+          input.locationId,
+          input.startsAt,
+        );
 
-          return yield* insertVisit(userId, event.id, input.guestIds);
-        }),
-      );
-    });
+        return yield* insertVisit(userId, event.id, input.guestIds);
+      },
+      (effect) => database.transaction(() => effect),
+    );
 
     const joinEvent: Visits["Service"]["joinEvent"] = Effect.fn(
       "Visits.joinEvent",
-    )(function* (userId, input) {
-      return yield* database.transaction(() =>
-        Effect.gen(function* () {
-          const event = yield* events.get(input.eventId);
-          const earliest = floorToQuarterHour(yield* DateTime.now);
+    )(
+      function* (userId, input) {
+        const event = yield* events.get(input.eventId);
+        const earliest = floorToQuarterHour(yield* DateTime.now);
 
-          if (DateTime.isLessThan(event.startsAt, earliest)) {
-            return yield* new VisitAlreadyPassed({ startsAt: event.startsAt });
-          }
+        if (DateTime.isLessThan(event.startsAt, earliest)) {
+          return yield* new VisitAlreadyPassed({ startsAt: event.startsAt });
+        }
 
-          yield* assertActiveOwnedGuests(userId, input.guestIds);
+        yield* assertActiveOwnedGuests(userId, input.guestIds);
 
-          // A concurrent cleanup may delete the Event after the read above;
-          // the foreign key then rejects the insert.
-          return yield* insertVisit(userId, input.eventId, input.guestIds).pipe(
-            Effect.mapError((error) =>
-              error._tag === "EffectDrizzleQueryError" &&
-              isConstraintViolation(
-                error,
-                PostgresErrorCode.ForeignKeyViolation,
-                "visits_event_id_events_id_fkey",
-              )
-                ? new EventNotFound({ eventId: input.eventId })
-                : error,
-            ),
-          );
-        }),
-      );
-    });
+        // A concurrent cleanup may delete the Event after the read above;
+        // the foreign key then rejects the insert.
+        return yield* insertVisit(userId, input.eventId, input.guestIds).pipe(
+          Effect.mapError((error) =>
+            error._tag === "EffectDrizzleQueryError" &&
+            isConstraintViolation(
+              error,
+              PostgresErrorCode.ForeignKeyViolation,
+              "visits_event_id_events_id_fkey",
+            )
+              ? new EventNotFound({ eventId: input.eventId })
+              : error,
+          ),
+        );
+      },
+      (effect) => database.transaction(() => effect),
+    );
 
     const updateGuests: Visits["Service"]["updateGuests"] = Effect.fn(
       "Visits.updateGuests",
-    )(function* (userId, visitId, guestIds) {
-      return yield* database.transaction(() =>
-        Effect.gen(function* () {
-          const now = yield* DateTime.now;
+    )(
+      function* (userId, visitId, guestIds) {
+        const now = yield* DateTime.now;
 
-          // Lock Guests before the Visit, the same order as Guests.archive
-          // (guest, then its Visits), so the two cannot deadlock.
-          yield* assertActiveOwnedGuests(userId, guestIds);
-          yield* lockEditableVisit(userId, visitId, now);
+        // Lock Guests before the Visit, the same order as Guests.archive
+        // (guest, then its Visits), so the two cannot deadlock.
+        yield* assertActiveOwnedGuests(userId, guestIds);
+        yield* lockEditableVisit(userId, visitId, now);
 
+        yield* database
+          .delete(visitGuestsTable)
+          .where(eq(visitGuestsTable.visitId, visitId));
+        yield* insertVisitGuests(visitId, userId, guestIds);
+
+        const row = Array.head(
           yield* database
-            .delete(visitGuestsTable)
-            .where(eq(visitGuestsTable.visitId, visitId));
-          yield* database
-            .insert(visitGuestsTable)
-            .values(guestIds.map((guestId) => ({ visitId, guestId, userId })));
+            .update(visitsTable)
+            .set({ updatedAt: DateTime.toDateUtc(now) })
+            .where(eq(visitsTable.id, visitId))
+            .returning(),
+        );
 
-          const row = Array.head(
-            yield* database
-              .update(visitsTable)
-              .set({ updatedAt: DateTime.toDateUtc(now) })
-              .where(eq(visitsTable.id, visitId))
-              .returning(),
+        if (Option.isNone(row)) {
+          return yield* Effect.die(
+            "Visits.updateGuests: update returned no row",
           );
+        }
 
-          if (Option.isNone(row)) {
-            return yield* Effect.die(
-              "Visits.updateGuests: update returned no row",
-            );
-          }
-
-          return yield* fromRow(row.value, guestIds);
-        }),
-      );
-    });
+        return yield* fromRow(row.value, guestIds);
+      },
+      (effect) => database.transaction(() => effect),
+    );
 
     const reschedule: Visits["Service"]["reschedule"] = Effect.fn(
       "Visits.reschedule",
-    )(function* (userId, visitId, input) {
-      return yield* database.transaction(() =>
-        Effect.gen(function* () {
-          const now = yield* DateTime.now;
-          const visit = yield* lockEditableVisit(userId, visitId, now);
+    )(
+      function* (userId, visitId, input) {
+        const now = yield* DateTime.now;
+        const visit = yield* lockEditableVisit(userId, visitId, now);
 
-          if (DateTime.isLessThan(input.startsAt, floorToQuarterHour(now))) {
-            return yield* new VisitAlreadyPassed({ startsAt: input.startsAt });
-          }
+        if (DateTime.isLessThan(input.startsAt, floorToQuarterHour(now))) {
+          return yield* new VisitAlreadyPassed({ startsAt: input.startsAt });
+        }
 
-          const target = yield* events.ensureImplicit(
-            input.locationId,
-            input.startsAt,
-          );
+        const target = yield* events.ensureImplicit(
+          input.locationId,
+          input.startsAt,
+        );
 
-          yield* database
-            .update(visitsTable)
-            .set({ eventId: target.id, updatedAt: DateTime.toDateUtc(now) })
-            .where(eq(visitsTable.id, visitId))
-            .pipe(Effect.mapError(duplicateVisit(target.id, userId)));
+        yield* database
+          .update(visitsTable)
+          .set({ eventId: target.id, updatedAt: DateTime.toDateUtc(now) })
+          .where(eq(visitsTable.id, visitId))
+          .pipe(Effect.mapError(duplicateVisit(target.id, userId)));
 
-          if (target.id !== visit.eventId) {
-            yield* events.cleanupEmptyImplicit([EventId.make(visit.eventId)]);
-          }
+        if (target.id !== visit.eventId) {
+          yield* events.cleanupEmptyImplicit([EventId.make(visit.eventId)]);
+        }
 
-          return yield* get(userId, visitId);
-        }),
-      );
-    });
+        return yield* get(userId, visitId);
+      },
+      (effect) => database.transaction(() => effect),
+    );
 
     const cancel: Visits["Service"]["cancel"] = Effect.fn("Visits.cancel")(
       function* (userId, visitId) {
-        yield* database.transaction(() =>
-          Effect.gen(function* () {
-            const visit = yield* lockEditableVisit(
-              userId,
-              visitId,
-              yield* DateTime.now,
-            );
-
-            yield* database
-              .delete(visitsTable)
-              .where(eq(visitsTable.id, visitId));
-
-            yield* events.cleanupEmptyImplicit([EventId.make(visit.eventId)]);
-          }),
+        const visit = yield* lockEditableVisit(
+          userId,
+          visitId,
+          yield* DateTime.now,
         );
+
+        yield* database.delete(visitsTable).where(eq(visitsTable.id, visitId));
+
+        yield* events.cleanupEmptyImplicit([EventId.make(visit.eventId)]);
       },
+      (effect) => database.transaction(() => effect),
     );
 
-    /** IDs of the User's Visits whose Event has not started yet. */
-    const futureVisitIds = (userId: UserId, now: Date) =>
+    const futureVisitIds = (userId: UserId, now: DateTime.Utc) =>
       database
         .select({ id: visitsTable.id })
         .from(visitsTable)
         .innerJoin(eventsTable, eq(visitsTable.eventId, eventsTable.id))
         .where(
-          and(eq(visitsTable.userId, userId), gt(eventsTable.startsAt, now)),
+          and(
+            eq(visitsTable.userId, userId),
+            gt(eventsTable.startsAt, DateTime.toDateUtc(now)),
+          ),
         );
 
     const cancelFuture: Visits["Service"]["cancelFuture"] = Effect.fn(
       "Visits.cancelFuture",
     )(function* (userId) {
-      const now = DateTime.toDateUtc(yield* DateTime.now);
+      const now = yield* DateTime.now;
 
       yield* database.transaction(() =>
         Effect.gen(function* () {
-          // `visit_guests` cascade from their Visit.
           const deleted = yield* database
             .delete(visitsTable)
             .where(inArray(visitsTable.id, futureVisitIds(userId, now)))
@@ -358,7 +346,7 @@ export const VisitsLayer = Layer.effect(
 
     const removeGuestFromFuture: Visits["Service"]["removeGuestFromFuture"] =
       Effect.fn("Visits.removeGuestFromFuture")(function* (userId, guestId) {
-        const now = DateTime.toDateUtc(yield* DateTime.now);
+        const now = yield* DateTime.now;
 
         yield* database.transaction(() =>
           Effect.gen(function* () {
