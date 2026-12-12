@@ -1,11 +1,10 @@
 import { and, eq, inArray, notExists, sql } from "drizzle-orm";
-import { DateTime, Effect, Layer } from "effect";
+import { Array, DateTime, Effect, Layer, Option } from "effect";
 
 import { isConstraintViolation } from "../../../lib/database/constraints.js";
 import { PostgresErrorCode } from "../../../lib/database/errors.js";
 import { Database } from "../../../lib/database/service.js";
 import { Id } from "../../../lib/id/service.js";
-import type { QuarterHourUtc } from "../../../lib/schema.js";
 import { LocationNotFound } from "../../locations/contract/errors.js";
 import type { LocationId } from "../../locations/contract/schema.js";
 import { visitsTable } from "../../visits/contract/sql.js";
@@ -17,13 +16,8 @@ import { eventsTable } from "../contract/sql.js";
 import { fromRow, fromScheduleRow, toInsert } from "./row.js";
 
 /**
- * Builds the public schedule query.
- *
- * Rooting the relational query at the Location keeps the existence check and
- * the whole Event/Visit/User/Guest graph in one statement. This resolves the
- * plan's query-count discrepancy (a separate `Locations.get` would be a second
- * round trip): no row means `LocationNotFound`, otherwise `row.events` is the
- * decoded schedule.
+ * The public schedule in one statement. Rooted at the Location so that no row
+ * means `LocationNotFound`, while a Location without Events yields `[]`.
  */
 export const scheduleQuery = (
   database: Database["Service"],
@@ -64,33 +58,35 @@ export const EventsLayer = Layer.effect(
     const database = yield* Database;
     const id = yield* Id;
 
-    const get = Effect.fn("Events.get")(function* (eventId: EventId) {
-      const rows = yield* database
-        .select()
-        .from(eventsTable)
-        .where(eq(eventsTable.id, eventId))
-        .limit(1);
+    const get: Events["Service"]["get"] = Effect.fn("Events.get")(
+      function* (eventId) {
+        const row = yield* database.query.eventsTable.findFirst({
+          where: { id: eventId },
+        });
 
-      const row = rows[0];
-      if (row === undefined) return yield* new EventNotFound({ eventId });
+        if (!row) {
+          return yield* new EventNotFound({ eventId });
+        }
 
-      return yield* fromRow(row);
-    });
+        return yield* fromRow(row);
+      },
+    );
 
-    const listByLocation = Effect.fn("Events.listByLocation")(function* (
-      locationId: LocationId,
-      range: EventTimeRange,
-    ) {
+    const listByLocation: Events["Service"]["listByLocation"] = Effect.fn(
+      "Events.listByLocation",
+    )(function* (locationId, range) {
       const row = yield* scheduleQuery(database, locationId, range);
-      if (row === undefined) return yield* new LocationNotFound({ locationId });
+
+      if (!row) {
+        return yield* new LocationNotFound({ locationId });
+      }
 
       return yield* Effect.forEach(row.events, fromScheduleRow);
     });
 
-    const ensureImplicit = Effect.fn("Events.ensureImplicit")(function* (
-      locationId: LocationId,
-      startsAt: QuarterHourUtc,
-    ) {
+    const ensureImplicit: Events["Service"]["ensureImplicit"] = Effect.fn(
+      "Events.ensureImplicit",
+    )(function* (locationId, startsAt) {
       const eventId = yield* id.makeFromBrandedSchema(EventId);
       const values = yield* toInsert({
         id: eventId,
@@ -120,29 +116,32 @@ export const EventsLayer = Layer.effect(
           ),
         );
 
-      const rows = yield* database
-        .select()
-        .from(eventsTable)
-        .where(
-          and(
-            eq(eventsTable.locationId, locationId),
-            eq(eventsTable.startsAt, values.startsAt),
-            eq(eventsTable._tag, "implicit"),
-          ),
-        )
-        .for("share");
+      const row = Array.head(
+        yield* database
+          .select()
+          .from(eventsTable)
+          .where(
+            and(
+              eq(eventsTable.locationId, locationId),
+              eq(eventsTable.startsAt, values.startsAt),
+              eq(eventsTable._tag, "implicit"),
+            ),
+          )
+          .for("share"),
+      );
 
-      const row = rows[0];
-      if (row === undefined) {
-        return yield* Effect.die("Implicit Event missing after upsert");
+      if (Option.isNone(row)) {
+        return yield* Effect.die(
+          "Events.ensureImplicit: implicit Event missing after insert",
+        );
       }
 
-      return yield* fromRow(row);
+      return yield* fromRow(row.value);
     });
 
-    const cleanupEmptyImplicit = Effect.fn("Events.cleanupEmptyImplicit")(
-      function* (eventIds: readonly EventId[]) {
-        if (eventIds.length === 0) return;
+    const cleanupEmptyImplicit: Events["Service"]["cleanupEmptyImplicit"] =
+      Effect.fn("Events.cleanupEmptyImplicit")(function* (eventIds) {
+        if (Array.isReadonlyArrayEmpty(eventIds)) return;
 
         // Lock the candidate implicit Events before evaluating their Visits so
         // a concurrent Visit insert cannot slip in between lock and delete.
@@ -171,8 +170,7 @@ export const EventsLayer = Layer.effect(
               ),
             ),
           );
-      },
-    );
+      });
 
     return Events.of({
       get,

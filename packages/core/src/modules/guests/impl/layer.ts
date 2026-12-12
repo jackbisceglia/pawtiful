@@ -1,7 +1,6 @@
 import { and, asc, count, eq, isNotNull, isNull } from "drizzle-orm";
-import { DateTime, Effect, Layer, Schema } from "effect";
+import { Array, DateTime, Effect, Layer, Option } from "effect";
 
-import type { DatabaseError } from "../../../lib/database/errors.js";
 import { Database } from "../../../lib/database/service.js";
 import { Id } from "../../../lib/id/service.js";
 import { exactOptional } from "../../../lib/utils.js";
@@ -13,19 +12,10 @@ import {
   GuestLimitReached,
   GuestNotFound,
 } from "../contract/errors.js";
-import {
-  CreateGuestInput,
-  GuestId,
-  type Guest,
-  MAX_ACTIVE_GUESTS_PER_USER,
-  UpdateGuestInput,
-} from "../contract/schema.js";
+import { GuestId, MAX_ACTIVE_GUESTS_PER_USER } from "../contract/schema.js";
 import { guestsTable } from "../contract/sql.js";
 import { Guests } from "../contract/service.js";
 import { fromRow, toInsert } from "./row.js";
-
-const noRowInserted = (table: string) =>
-  Effect.die(new Error(`${table} insert returned no row`));
 
 export const GuestsLayer = Layer.effect(
   Guests,
@@ -35,188 +25,169 @@ export const GuestsLayer = Layer.effect(
     const visits = yield* Visits;
 
     /** Owner-scoped list query shared by `listActive` and `listArchived`. */
-    const listByArchiveState = (
+    const listByArchiveState = Effect.fn(function* (
       userId: UserId,
       archived: boolean,
-    ): Effect.Effect<readonly Guest[], DatabaseError | Schema.SchemaError> =>
-      Effect.gen(function* () {
-        const rows = yield* database
-          .select()
-          .from(guestsTable)
-          .where(
-            and(
-              eq(guestsTable.userId, userId),
-              archived
-                ? isNotNull(guestsTable.archivedAt)
-                : isNull(guestsTable.archivedAt),
-            ),
-          )
-          .orderBy(asc(guestsTable.createdAt), asc(guestsTable.id));
-
-        return yield* Effect.forEach(rows, fromRow);
-      });
-
-    const listActive = Effect.fn("Guests.listActive")((userId: UserId) =>
-      listByArchiveState(userId, false),
-    );
-
-    const listArchived = Effect.fn("Guests.listArchived")((userId: UserId) =>
-      listByArchiveState(userId, true),
-    );
-
-    const create = Effect.fn("Guests.create")(function* (
-      userId: UserId,
-      input: CreateGuestInput,
     ) {
-      return yield* database.transaction(() =>
-        Effect.gen(function* () {
-          // Serializes concurrent creates for one User so the active cap holds.
-          yield* database
-            .select({ id: usersTable.id })
-            .from(usersTable)
-            .where(eq(usersTable.id, userId))
-            .for("update");
+      const rows = yield* database
+        .select()
+        .from(guestsTable)
+        .where(
+          and(
+            eq(guestsTable.userId, userId),
+            archived
+              ? isNotNull(guestsTable.archivedAt)
+              : isNull(guestsTable.archivedAt),
+          ),
+        )
+        .orderBy(asc(guestsTable.createdAt), asc(guestsTable.id));
 
-          const [active] = yield* database
-            .select({ value: count() })
-            .from(guestsTable)
-            .where(
-              and(
-                eq(guestsTable.userId, userId),
-                isNull(guestsTable.archivedAt),
-              ),
+      return yield* Effect.forEach(rows, fromRow);
+    });
+
+    /** Locks the User's Guest for a write. */
+    const lockOwnedGuest = (userId: UserId, guestId: GuestId) =>
+      database
+        .select()
+        .from(guestsTable)
+        .where(and(eq(guestsTable.id, guestId), eq(guestsTable.userId, userId)))
+        .for("update")
+        .pipe(Effect.map(Array.head));
+
+    const listActive: Guests["Service"]["listActive"] = Effect.fn(
+      "Guests.listActive",
+    )((userId) => listByArchiveState(userId, false));
+
+    const listArchived: Guests["Service"]["listArchived"] = Effect.fn(
+      "Guests.listArchived",
+    )((userId) => listByArchiveState(userId, true));
+
+    const create: Guests["Service"]["create"] = Effect.fn("Guests.create")(
+      function* (userId, input) {
+        return yield* database.transaction(() =>
+          Effect.gen(function* () {
+            // Serializes concurrent creates for one User so the active cap holds.
+            yield* database
+              .select({ id: usersTable.id })
+              .from(usersTable)
+              .where(eq(usersTable.id, userId))
+              .for("update");
+
+            const [active] = yield* database
+              .select({ value: count() })
+              .from(guestsTable)
+              .where(
+                and(
+                  eq(guestsTable.userId, userId),
+                  isNull(guestsTable.archivedAt),
+                ),
+              );
+
+            if ((active?.value ?? 0) >= MAX_ACTIVE_GUESTS_PER_USER) {
+              return yield* new GuestLimitReached({
+                limit: MAX_ACTIVE_GUESTS_PER_USER,
+              });
+            }
+
+            const values = yield* toInsert({
+              id: yield* id.makeFromBrandedSchema(GuestId),
+              userId,
+              name: input.name,
+              photo: input.photo,
+            });
+
+            const row = Array.head(
+              yield* database.insert(guestsTable).values(values).returning(),
             );
 
-          if ((active?.value ?? 0) >= MAX_ACTIVE_GUESTS_PER_USER) {
-            return yield* new GuestLimitReached({
-              limit: MAX_ACTIVE_GUESTS_PER_USER,
-            });
-          }
+            if (Option.isNone(row)) {
+              return yield* Effect.die("Guests.create: insert returned no row");
+            }
 
-          const guestId = yield* id.makeFromBrandedSchema(GuestId);
-          const insert = yield* toInsert({
-            id: guestId,
-            userId,
-            name: input.name,
-            photo: input.photo,
-          });
+            return yield* fromRow(row.value);
+          }),
+        );
+      },
+    );
 
-          const [row] = yield* database
-            .insert(guestsTable)
-            .values(insert)
-            .returning();
+    const update: Guests["Service"]["update"] = Effect.fn("Guests.update")(
+      function* (userId, guestId, input) {
+        return yield* database.transaction(() =>
+          Effect.gen(function* () {
+            const existing = yield* lockOwnedGuest(userId, guestId);
 
-          if (row === undefined) {
-            return yield* noRowInserted("Guest");
-          }
+            if (Option.isNone(existing)) {
+              return yield* new GuestNotFound({ guestId });
+            }
 
-          return yield* fromRow(row);
-        }),
-      );
-    });
+            if (existing.value.archivedAt !== null) {
+              return yield* new GuestArchived({ guestId });
+            }
 
-    const update = Effect.fn("Guests.update")(function* (
-      userId: UserId,
-      guestId: GuestId,
-      input: UpdateGuestInput,
-    ) {
-      return yield* database.transaction(() =>
-        Effect.gen(function* () {
-          const ownerScope = and(
-            eq(guestsTable.id, guestId),
-            eq(guestsTable.userId, userId),
-          );
+            if (input.name === undefined && input.photo === undefined) {
+              return yield* fromRow(existing.value);
+            }
 
-          const [existing] = yield* database
-            .select()
-            .from(guestsTable)
-            .where(ownerScope)
-            .for("update");
+            const row = Array.head(
+              yield* database
+                .update(guestsTable)
+                .set({
+                  ...exactOptional(input.name, (name) => ({ name })),
+                  ...exactOptional(input.photo, (photo) => ({ photo })),
+                })
+                .where(eq(guestsTable.id, guestId))
+                .returning(),
+            );
 
-          if (existing === undefined) {
-            return yield* new GuestNotFound({ guestId });
-          }
+            if (Option.isNone(row)) {
+              return yield* Effect.die("Guests.update: update returned no row");
+            }
 
-          if (existing.archivedAt !== null) {
-            return yield* new GuestArchived({ guestId });
-          }
+            return yield* fromRow(row.value);
+          }),
+        );
+      },
+    );
 
-          if (input.name === undefined && input.photo === undefined) {
-            return yield* fromRow(existing);
-          }
+    const archive: Guests["Service"]["archive"] = Effect.fn("Guests.archive")(
+      function* (userId, guestId) {
+        return yield* database.transaction(() =>
+          Effect.gen(function* () {
+            const now = DateTime.toDateUtc(yield* DateTime.now);
+            const existing = yield* lockOwnedGuest(userId, guestId);
 
-          const changes: Partial<typeof guestsTable.$inferInsert> = {
-            ...exactOptional(input.name, (name) => ({ name })),
-            ...exactOptional(input.photo, (photo) => ({ photo })),
-          };
+            if (Option.isNone(existing)) {
+              return yield* new GuestNotFound({ guestId });
+            }
 
-          const [row] = yield* database
-            .update(guestsTable)
-            .set(changes)
-            .where(ownerScope)
-            .returning();
+            // Idempotent: keep the original `archivedAt`.
+            if (existing.value.archivedAt !== null) {
+              return yield* fromRow(existing.value);
+            }
 
-          if (row === undefined) {
-            return yield* noRowInserted("Guest");
-          }
+            const row = Array.head(
+              yield* database
+                .update(guestsTable)
+                .set({ archivedAt: now })
+                .where(eq(guestsTable.id, guestId))
+                .returning(),
+            );
 
-          return yield* fromRow(row);
-        }),
-      );
-    });
+            if (Option.isNone(row)) {
+              return yield* Effect.die(
+                "Guests.archive: update returned no row",
+              );
+            }
 
-    const archive = Effect.fn("Guests.archive")(function* (
-      userId: UserId,
-      guestId: GuestId,
-    ) {
-      return yield* database.transaction(() =>
-        Effect.gen(function* () {
-          const now = DateTime.toDateUtc(yield* DateTime.now);
+            // Visits for Events that already started are history and stay intact.
+            yield* visits.removeGuestFromFuture(userId, guestId);
 
-          const ownerScope = and(
-            eq(guestsTable.id, guestId),
-            eq(guestsTable.userId, userId),
-          );
+            return yield* fromRow(row.value);
+          }),
+        );
+      },
+    );
 
-          const [existing] = yield* database
-            .select()
-            .from(guestsTable)
-            .where(ownerScope)
-            .for("update");
-
-          if (existing === undefined) {
-            return yield* new GuestNotFound({ guestId });
-          }
-
-          // Idempotent: keep the original `archivedAt`.
-          if (existing.archivedAt !== null) {
-            return yield* fromRow(existing);
-          }
-
-          const [archived] = yield* database
-            .update(guestsTable)
-            .set({ archivedAt: now })
-            .where(ownerScope)
-            .returning();
-
-          if (archived === undefined) {
-            return yield* noRowInserted("Guest");
-          }
-
-          // Visits for Events that already started are history and stay intact.
-          yield* visits.removeGuestFromFuture(userId, guestId);
-
-          return yield* fromRow(archived);
-        }),
-      );
-    });
-
-    return Guests.of({
-      listActive,
-      listArchived,
-      create,
-      update,
-      archive,
-    });
+    return Guests.of({ listActive, listArchived, create, update, archive });
   }),
 );

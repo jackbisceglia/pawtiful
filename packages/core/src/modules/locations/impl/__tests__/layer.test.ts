@@ -65,35 +65,42 @@ describe("Locations", () => {
       }),
     );
 
-    it.effect("upserts in place on a repeated id and preserves createdAt", () =>
-      Effect.gen(function* () {
-        const locations = yield* Locations;
-        const database = yield* Database;
-        const id = "test-beta001";
-        const createdAt = new Date("2026-01-02T03:04:05.000Z");
+    it.effect(
+      "upserts in place, preserving createdAt and bumping updatedAt",
+      () =>
+        Effect.gen(function* () {
+          const locations = yield* Locations;
+          const database = yield* Database;
+          const id = "test-beta001";
+          const createdAt = new Date("2026-01-02T03:04:05.000Z");
 
-        yield* locations.upsert(makeLocation({ id, title: "Beta Park" }));
-        yield* database
-          .update(locationsTable)
-          .set({ createdAt })
-          .where(eq(locationsTable.id, id));
+          yield* locations.upsert(makeLocation({ id, title: "Beta Park" }));
+          yield* database
+            .update(locationsTable)
+            .set({ createdAt, updatedAt: createdAt })
+            .where(eq(locationsTable.id, id));
 
-        const updated = yield* locations.upsert(
-          makeLocation({ id, title: "Beta Park (Renamed)", zip: "02445" }),
-        );
-        const rows = yield* database
-          .select()
-          .from(locationsTable)
-          .where(eq(locationsTable.id, id));
+          const updated = yield* locations.upsert(
+            makeLocation({ id, title: "Beta Park (Renamed)", zip: "02445" }),
+          );
+          const rows = yield* database
+            .select()
+            .from(locationsTable)
+            .where(eq(locationsTable.id, id));
 
-        expect(rows).toHaveLength(1);
-        expect(updated.title).toBe("Beta Park (Renamed)");
-        expect(updated.zip).toBe("02445");
-        expect(DateTime.toEpochMillis(updated.createdAt)).toBe(
-          createdAt.getTime(),
-        );
-        expect(rows[0]?.createdAt.toISOString()).toBe(createdAt.toISOString());
-      }),
+          expect(rows).toHaveLength(1);
+          expect(updated.title).toBe("Beta Park (Renamed)");
+          expect(updated.zip).toBe("02445");
+          expect(DateTime.toEpochMillis(updated.createdAt)).toBe(
+            createdAt.getTime(),
+          );
+          expect(rows[0]?.createdAt.toISOString()).toBe(
+            createdAt.toISOString(),
+          );
+          expect(DateTime.toEpochMillis(updated.updatedAt)).toBeGreaterThan(
+            createdAt.getTime(),
+          );
+        }),
     );
 
     it.effect("lists every Location ordered by title and then id", () =>

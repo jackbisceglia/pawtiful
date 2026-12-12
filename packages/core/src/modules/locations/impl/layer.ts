@@ -1,5 +1,4 @@
-import { asc, eq } from "drizzle-orm";
-import { Effect, Layer } from "effect";
+import { Array, Effect, Layer, Option } from "effect";
 
 import { Database } from "../../../lib/database/service.js";
 import { LocationNotFound } from "../contract/errors.js";
@@ -8,10 +7,8 @@ import { Locations } from "../contract/service.js";
 import { fromRow, toInsert } from "./row.js";
 
 /**
- * `Locations` backed by the `locations` table.
- *
- * Reads validate every row through `fromRow`; `upsert` overwrites by id so
- * seeding the same park twice updates it in place instead of duplicating it.
+ * `Locations` backed by the `locations` table. `upsert` overwrites by id, so
+ * seeding the same park twice updates it in place.
  */
 export const LocationsLayer = Layer.effect(
   Locations,
@@ -20,15 +17,11 @@ export const LocationsLayer = Layer.effect(
 
     const get: Locations["Service"]["get"] = Effect.fn("Locations.get")(
       function* (locationId) {
-        const rows = yield* database
-          .select()
-          .from(locationsTable)
-          .where(eq(locationsTable.id, locationId))
-          .limit(1);
+        const row = yield* database.query.locationsTable.findFirst({
+          where: { id: locationId },
+        });
 
-        const row = rows[0];
-
-        if (row === undefined) {
+        if (!row) {
           return yield* new LocationNotFound({ locationId });
         }
 
@@ -37,48 +30,31 @@ export const LocationsLayer = Layer.effect(
     );
 
     const list: Locations["Service"]["list"] = Effect.gen(function* () {
-      const rows = yield* database
-        .select()
-        .from(locationsTable)
-        .orderBy(asc(locationsTable.title), asc(locationsTable.id));
+      const rows = yield* database.query.locationsTable.findMany({
+        orderBy: { title: "asc", id: "asc" },
+      });
 
-      return yield* Effect.forEach(rows, (row) => fromRow(row));
+      return yield* Effect.forEach(rows, fromRow);
     }).pipe(Effect.withSpan("Locations.list"));
 
     const upsert: Locations["Service"]["upsert"] = Effect.fn(
       "Locations.upsert",
     )(function* (input) {
-      const values = yield* toInsert(input);
+      const { id, ...values } = yield* toInsert(input);
 
-      const rows = yield* database
-        .insert(locationsTable)
-        .values(values)
-        .onConflictDoUpdate({
-          target: locationsTable.id,
-          set: {
-            title: values.title,
-            address: values.address,
-            city: values.city,
-            region: values.region,
-            zip: values.zip,
-            country: values.country,
-            latitude: values.latitude,
-            longitude: values.longitude,
-            timezone: values.timezone,
-            updatedAt: new Date(),
-          },
-        })
-        .returning();
+      const row = Array.head(
+        yield* database
+          .insert(locationsTable)
+          .values({ id, ...values })
+          .onConflictDoUpdate({ target: locationsTable.id, set: values })
+          .returning(),
+      );
 
-      const row = rows[0];
-
-      if (row === undefined) {
-        return yield* Effect.die(
-          `Locations.upsert returned no row for ${input.id}`,
-        );
+      if (Option.isNone(row)) {
+        return yield* Effect.die("Locations.upsert: upsert returned no row");
       }
 
-      return yield* fromRow(row);
+      return yield* fromRow(row.value);
     });
 
     return Locations.of({ get, list, upsert });
