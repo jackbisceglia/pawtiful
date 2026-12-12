@@ -141,6 +141,7 @@ export const UsersLayer = Layer.effect(
           Effect.gen(function* () {
             const current = yield* lockUser(userId);
 
+            // Idempotent: keep the original `archivedAt` and touch nothing else.
             if (current.archivedAt !== null) {
               return yield* fromRow(current);
             }

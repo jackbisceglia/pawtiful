@@ -113,6 +113,7 @@ export const VisitsLayer = Layer.effect(
         .get(EventId.make(eventId))
         .pipe(Effect.catchTag("EventNotFound", Effect.die));
 
+    /** Locks the User's Visit for a write, failing once its slot has passed. */
     const lockEditableVisit = Effect.fn("Visits.lockEditableVisit")(function* (
       userId: UserId,
       visitId: VisitId,
@@ -334,6 +335,7 @@ export const VisitsLayer = Layer.effect(
 
       yield* database.transaction(() =>
         Effect.gen(function* () {
+          // `visit_guests` cascade from their Visit.
           const deleted = yield* database
             .delete(visitsTable)
             .where(inArray(visitsTable.id, futureVisitIds(userId, now)))

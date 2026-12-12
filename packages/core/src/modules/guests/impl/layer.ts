@@ -145,6 +145,7 @@ export const GuestsLayer = Layer.effect(
         const now = yield* DateTime.now;
         const existing = yield* lockOwnedGuest(userId, guestId);
 
+        // Idempotent: keep the original `archivedAt`.
         if (existing.archivedAt !== null) {
           return yield* fromRow(existing);
         }
