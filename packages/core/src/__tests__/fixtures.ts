@@ -36,14 +36,13 @@ export const testId = (n: number) =>
 export const setTime = (instant: string | DateTime.Utc) =>
   TestClock.setTime(DateTime.toEpochMillis(DateTime.makeUnsafe(instant)));
 
-export const insertUsers = Effect.fnUntraced(function* (
-  rows: readonly {
-    readonly id: string;
-    readonly email?: string;
-    readonly name?: string;
-    readonly image?: string | null;
+type UserFixture = Pick<typeof usersTable.$inferInsert, "id"> &
+  Partial<Pick<typeof usersTable.$inferInsert, "email" | "name" | "image">> & {
     readonly archivedAt?: DateTime.Utc;
-  }[],
+  };
+
+export const insertUsers = Effect.fnUntraced(function* (
+  rows: readonly UserFixture[],
 ) {
   const database = yield* Database;
   yield* database.insert(usersTable).values(
@@ -57,7 +56,9 @@ export const insertUsers = Effect.fnUntraced(function* (
   );
 });
 
-export const insertLocation = Effect.fnUntraced(function* (id: string) {
+export const insertLocation = Effect.fnUntraced(function* (
+  id: (typeof locationsTable.$inferInsert)["id"],
+) {
   const database = yield* Database;
   yield* database.insert(locationsTable).values({
     id,
@@ -73,15 +74,14 @@ export const insertLocation = Effect.fnUntraced(function* (id: string) {
   });
 });
 
-export const insertGuests = Effect.fnUntraced(function* (
-  rows: readonly {
-    readonly id: string;
-    readonly userId: string;
-    readonly name?: string;
-    readonly photo?: string;
+type GuestFixture = Pick<typeof guestsTable.$inferInsert, "id" | "userId"> &
+  Partial<Pick<typeof guestsTable.$inferInsert, "name" | "photo">> & {
     readonly archivedAt?: DateTime.Utc;
     readonly createdAt?: DateTime.Utc;
-  }[],
+  };
+
+export const insertGuests = Effect.fnUntraced(function* (
+  rows: readonly GuestFixture[],
 ) {
   const database = yield* Database;
   yield* database.insert(guestsTable).values(
@@ -95,12 +95,13 @@ export const insertGuests = Effect.fnUntraced(function* (
   );
 });
 
+type EventFixture = Pick<
+  typeof eventsTable.$inferInsert,
+  "id" | "locationId"
+> & { readonly startsAt: DateTime.Utc };
+
 export const insertEvents = Effect.fnUntraced(function* (
-  rows: readonly {
-    readonly id: string;
-    readonly locationId: string;
-    readonly startsAt: DateTime.Utc;
-  }[],
+  rows: readonly EventFixture[],
 ) {
   const database = yield* Database;
   yield* database.insert(eventsTable).values(
@@ -113,12 +114,14 @@ export const insertEvents = Effect.fnUntraced(function* (
   );
 });
 
-export const insertVisit = Effect.fnUntraced(function* (row: {
-  readonly id: string;
-  readonly eventId: string;
-  readonly userId: string;
-  readonly guestIds: readonly string[];
-}) {
+type VisitFixture = Pick<
+  typeof visitsTable.$inferInsert,
+  "id" | "eventId" | "userId"
+> & {
+  readonly guestIds: readonly (typeof visitGuestsTable.$inferInsert)["guestId"][];
+};
+
+export const insertVisit = Effect.fnUntraced(function* (row: VisitFixture) {
   const database = yield* Database;
   const { guestIds, ...visit } = row;
 
