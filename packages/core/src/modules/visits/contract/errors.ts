@@ -16,13 +16,11 @@ export class VisitAlreadyExists extends Schema.TaggedError<
   { readonly brand: unique symbol }
 >()("VisitAlreadyExists", { eventId: EventId, userId: UserId }) {}
 
-/** Guest ids that are missing, archived, or owned by another User. */
 export class VisitGuestsInvalid extends Schema.TaggedError<
   VisitGuestsInvalid,
   { readonly brand: unique symbol }
 >()("VisitGuestsInvalid", { guestIds: Schema.Array(GuestId) }) {}
 
-/** The slot started before the current 15-minute slot. */
 export class VisitAlreadyPassed extends Schema.TaggedError<
   VisitAlreadyPassed,
   { readonly brand: unique symbol }

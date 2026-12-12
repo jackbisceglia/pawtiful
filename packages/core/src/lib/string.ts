@@ -1,6 +1,5 @@
 import { Schema } from "effect";
 
-/** A string value that may be absent and can be skipped by nullable add methods. */
 export type StringPart = Schema.Schema.Type<typeof StringPart>;
 export const StringPart = Schema.NullishOr(Schema.String);
 
@@ -20,25 +19,17 @@ const createBuilder = (parts: readonly string[]) => {
     condition ? addParts(...nextParts) : builder;
 
   const builder = {
-    /** Adds one required string part. */
     add: (part: string) => addParts(part),
-    /** Adds one string part when it is not null or undefined. */
     addNullable: (part: StringPart) => addPartsNullable(part),
-    /** Adds one required string part when the condition is true. */
     addIf: (condition: boolean, part: string) => addPartsIf(condition, part),
-    /** Adds zero or more required string parts. */
     addParts,
-    /** Adds zero or more string parts, skipping null and undefined values. */
     addPartsNullable,
-    /** Adds zero or more required string parts when the condition is true. */
     addPartsIf,
-    /** Joins the collected parts with the provided delimiter, defaulting to a space. */
     make: (delimiter = " ") => parts.join(delimiter),
   };
 
   return builder;
 };
 
-/** Builds a string from ordered parts while keeping conditional and nullable additions explicit. */
 export const StringParts = (...parts: readonly string[]) =>
   createBuilder([...parts]);

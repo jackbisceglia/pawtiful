@@ -27,7 +27,6 @@ export const Guest = Schema.Struct({
   updatedAt: Schema.DateTimeUtcFromString,
 });
 
-/** Public read projection for schedule views (mirrors `PublicUser`). */
 export type PublicGuest = typeof PublicGuest.Type;
 export const PublicGuest = Guest.mapFields(
   Struct.pick(["id", "name", "photo"]),

@@ -2,11 +2,6 @@ import { Cause, Option, Predicate } from "effect";
 
 const MAX_CAUSE_DEPTH = 6;
 
-/**
- * Walks an error's `cause` chain, starting at `error` itself, and returns the
- * first link that satisfies `refinement`. Effect `Cause`s along the way are
- * squashed to their underlying error.
- */
 export const findCause = <A extends object>(
   error: unknown,
   refinement: (link: object) => link is A,

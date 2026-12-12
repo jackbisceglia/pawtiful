@@ -31,12 +31,10 @@ export const eventsTable = postgresTable(
     ...timestamps,
   },
   (table) => [
-    // Hot path: a Location's schedule for a time window.
     index("events_location_id_starts_at_idx").on(
       table.locationId,
       table.startsAt,
     ),
-    // At most one implicit Event per slot; explicit Events may share a slot.
     uniqueIndex("events_implicit_location_starts_at_uidx")
       .on(table.locationId, table.startsAt)
       .where(sql`${table._tag} = 'implicit'`),
@@ -44,7 +42,6 @@ export const eventsTable = postgresTable(
       "events_tag_matches_details_chk",
       sql`${table._tag} = ${table.details}->>'_tag'`,
     ),
-    // :00, :15, :30 or :45 with zero seconds/subseconds.
     check(
       "events_starts_at_quarter_hour_chk",
       sql`EXTRACT(EPOCH FROM ${table.startsAt}) % 900 = 0`,

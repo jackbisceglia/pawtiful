@@ -19,18 +19,15 @@ const boundedText = (maxLength: number) =>
     Schema.isMaxLength(maxLength),
   );
 
-/** Street/display address; `null` for parks without a street number. */
 export type LocationAddress = typeof LocationAddress.Type;
 export const LocationAddress = boundedText(160);
 
 export type LocationCity = typeof LocationCity.Type;
 export const LocationCity = boundedText(100);
 
-/** State, province or region (e.g. `"MA"`). */
 export type LocationRegion = typeof LocationRegion.Type;
 export const LocationRegion = boundedText(100);
 
-/** Postal code kept as text to preserve leading zeros (e.g. `"02446"`). */
 export type ZipCode = typeof ZipCode.Type;
 export const ZipCode = boundedText(20).pipe(Schema.brand("ZipCode"));
 
@@ -62,7 +59,6 @@ const locationFields = {
   country: CountryCode,
   latitude: Latitude,
   longitude: Longitude,
-  /** IANA zone (e.g. `"America/New_York"`) for park-local display and day queries. */
   timezone: Schema.TimeZoneNamedFromString,
 };
 

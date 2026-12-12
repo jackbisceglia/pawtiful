@@ -1,6 +1,5 @@
 import { Array, pipe, Schema } from "effect";
 
-/** Rejects records whose top-level `_tag` differs from `details._tag`. */
 export const hasMatchingDetailsTag = Schema.makeFilter(
   (row: {
     readonly _tag: string;
@@ -15,11 +14,6 @@ type TaggedMember = Schema.Top & {
   };
 };
 
-/**
- * `Schema.Union` of tagged structs plus `.tags`, the literal `_tag` values in
- * member order. Pass `.tags` to `Schema.Literals` and Drizzle enum columns so
- * the discriminator list is declared once.
- */
 export function TaggedUnion<
   const Members extends readonly [TaggedMember, ...TaggedMember[]],
 >(members: Members) {
