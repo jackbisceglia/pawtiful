@@ -479,7 +479,7 @@ export const authVerificationsTable = postgresTable(
 ### Implementation Notes (`impl/`)
 
 - **`impl/row.ts`**: `fromRow(row: typeof usersTable.$inferSelect)` decodes via `Schema.decodeEffect(User)` mapping `name -> displayName` and `image -> photo`; `toInsert(input: UserInsert)` encodes via `Schema.encodeEffect(UserInsert)` using `exactOptional`.
-- **`impl/layer.ts`**: Implements `UsersLayer` (`get`, `getByEmail`, `create` mapping `users_email_idx` unique violation to `UserAlreadyExists`, `update` rejecting archived users with `UserArchived`, and transactional idempotent `archive` revoking sessions, pruning future visits, and calling `Events.cleanupEmptyImplicit(eventIds)`).
+- **`impl/layer.ts`**: Implements `UsersLayer` (`get`, `getByEmail`, `create` mapping `users_email_idx` unique violation to `UserAlreadyExists`, `update` rejecting archived users with `UserArchived`, and transactional idempotent `archive` revoking sessions and calling `Visits.cancelFuture(userId)` to prune future visits and emptied implicit events).
 
 ---
 
@@ -726,7 +726,7 @@ export const guestsTable = postgresTable(
   - `listActive` and `listArchived` delegate to one internal query helper filtering `archivedAt IS NULL` vs `IS NOT NULL`.
   - `create` counts active guests for `userId` (within a transaction locking the user row or counting active rows) and fails with `GuestLimitReached` when `>= MAX_ACTIVE_GUESTS_PER_USER`.
   - `update` checks ownership (`GuestNotFound`) and active status (`GuestArchived`).
-  - `archive` runs in a transaction: locks guest row (`FOR UPDATE`), returns unchanged if already archived (idempotent), otherwise sets `archivedAt = now`, removes future `visit_guests` (`events.starts_at > now`), deletes emptied future `visits`, and calls `Events.cleanupEmptyImplicit(eventIds)`.
+  - `archive` runs in a transaction: locks guest row (`FOR UPDATE`), returns unchanged if already archived (idempotent), otherwise sets `archivedAt = now` and calls `Visits.removeGuestFromFuture(userId, guestId)`, which removes future `visit_guests` (`events.starts_at > now`), deletes emptied future `visits`, and calls `Events.cleanupEmptyImplicit(eventIds)`.
 
 ---
 
@@ -979,7 +979,7 @@ Implementation spec for `packages/core/src/modules/events/`. Read [patterns.md](
 4. **Partial unique index for implicit events:**
    - `uniqueIndex("events_implicit_location_starts_at_uidx").on(table.locationId, table.startsAt).where(sql\`${table._tag} = 'implicit'\`)` guarantees at most one implicit `Event` per `(locationId, startsAt)` while allowing multiple future explicit hosted `Event`s at the same slot.
 5. **Server-managed implicit `Event` lifecycle via `Events` service:**
-   - Because `drizzle-orm/effect-postgres` wraps `@effect/sql`'s `client.withTransaction(...)` (propagating active transactions via Effect Fiber context), `Visits`, `Guests.archive`, and `Users.archive` call `Events.ensureImplicit(...)` and `Events.cleanupEmptyImplicit(...)` directly inside their transactions—keeping all `eventsTable` SQL in `modules/events/`.
+   - Because `drizzle-orm/effect-postgres` wraps `@effect/sql`'s `client.withTransaction(...)` (propagating active transactions via Effect Fiber context), `Visits` calls `Events.ensureImplicit(...)` and `Events.cleanupEmptyImplicit(...)` directly inside its transactions—keeping all `eventsTable` SQL in `modules/events/`. Likewise `Users.archive` and `Guests.archive` call `Visits.cancelFuture(...)` / `Visits.removeGuestFromFuture(...)` inside theirs, so all `visits`/`visit_guests` writes stay in `modules/visits/`.
    - No `joined.ts` file: `EventWithVisits` lives in `modules/visits/contract/schema.ts` (avoiding circular imports since `visits` already depends on `events`, `users`, and `guests`).
 
 ---

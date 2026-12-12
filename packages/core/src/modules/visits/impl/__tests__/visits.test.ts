@@ -660,5 +660,35 @@ describe("Visits", () => {
           ]);
         }),
     );
+
+    it.effect("cancelFuture rolls back with the caller's transaction", () =>
+      Effect.gen(function* () {
+        yield* TestClock.setTime(Date.parse("2026-12-06T05:07:00.000Z"));
+        yield* seed;
+
+        const database = yield* Database;
+        const visits = yield* Visits;
+        yield* visits.schedule(USER_B, {
+          locationId: LOCATION,
+          startsAt: at("2026-12-06T06:00:00.000Z"),
+          guestIds: guestIds([GUEST_B1]),
+        });
+        const before = yield* countVisits(USER_B);
+
+        const error = yield* database
+          .transaction(() =>
+            visits
+              .cancelFuture(USER_B)
+              .pipe(Effect.andThen(Effect.fail("abort" as const))),
+          )
+          .pipe(Effect.flip);
+
+        expect(error).toBe("abort");
+        expect(yield* countVisits(USER_B)).toBe(before);
+        expect(
+          yield* eventAt(LOCATION, "2026-12-06T06:00:00.000Z"),
+        ).toHaveLength(1);
+      }),
+    );
   });
 });

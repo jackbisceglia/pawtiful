@@ -1,4 +1,4 @@
-import { and, eq, gt, inArray } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { DateTime, Effect, Layer } from "effect";
 
 import { isConstraintViolation } from "../../../lib/database/constraints.js";
@@ -10,10 +10,7 @@ import { Database } from "../../../lib/database/service.js";
 import { Id } from "../../../lib/id/service.js";
 import { exactOptional } from "../../../lib/utils.js";
 import { authSessionsTable } from "../../auth/contract/sql.js";
-import { EventId } from "../../events/contract/schema.js";
-import { Events } from "../../events/contract/service.js";
-import { eventsTable } from "../../events/contract/sql.js";
-import { visitsTable } from "../../visits/contract/sql.js";
+import { Visits } from "../../visits/contract/service.js";
 import {
   UserAlreadyExists,
   UserArchived,
@@ -43,7 +40,7 @@ export const UsersLayer = Layer.effect(
   Effect.gen(function* () {
     const database = yield* Database;
     const id = yield* Id;
-    const events = yield* Events;
+    const visits = yield* Visits;
 
     const get = Effect.fn("Users.get")(function* (userId: UserId) {
       const rows = yield* database
@@ -178,29 +175,7 @@ export const UsersLayer = Layer.effect(
             .delete(authSessionsTable)
             .where(eq(authSessionsTable.userId, userId));
 
-          const futureVisits = yield* tx
-            .select({ id: visitsTable.id, eventId: visitsTable.eventId })
-            .from(visitsTable)
-            .innerJoin(eventsTable, eq(visitsTable.eventId, eventsTable.id))
-            .where(
-              and(
-                eq(visitsTable.userId, userId),
-                gt(eventsTable.startsAt, now),
-              ),
-            );
-          const visitIds = futureVisits.map((visit) => visit.id);
-
-          if (visitIds.length > 0) {
-            // `visit_guests` cascade from their Visit.
-            yield* tx
-              .delete(visitsTable)
-              .where(inArray(visitsTable.id, visitIds));
-          }
-
-          const eventIds = [
-            ...new Set(futureVisits.map((visit) => visit.eventId)),
-          ].map((eventId) => EventId.make(eventId));
-          yield* events.cleanupEmptyImplicit(eventIds);
+          yield* visits.cancelFuture(userId);
 
           return yield* fromRow(yield* onlyRow(rows));
         }),

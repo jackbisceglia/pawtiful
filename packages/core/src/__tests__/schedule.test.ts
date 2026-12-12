@@ -30,12 +30,14 @@ import { VisitsLayer } from "../modules/visits/impl/layer.js";
 const IdLive = IdLayer.pipe(Layer.provide(SecureRandom.layerWebCrypto));
 const Base = Layer.merge(DatabaseTest(), IdLive);
 const EventsLive = EventsLayer.pipe(Layer.provide(Base));
-const AppLayer = Layer.mergeAll(
-  UsersLayer,
-  GuestsLayer,
-  VisitsLayer,
-  LocationsLayer,
-).pipe(Layer.provideMerge(EventsLive), Layer.provide(Base));
+const VisitsLive = VisitsLayer.pipe(
+  Layer.provideMerge(EventsLive),
+  Layer.provide(Base),
+);
+const AppLayer = Layer.mergeAll(UsersLayer, GuestsLayer, LocationsLayer).pipe(
+  Layer.provideMerge(VisitsLive),
+  Layer.provide(Base),
+);
 
 const decodeSlot = Schema.decodeUnknownSync(QuarterHourUtcFromString);
 const fivePm = decodeSlot("2026-12-05T22:00:00.000Z"); // 5:00 PM in Brookline

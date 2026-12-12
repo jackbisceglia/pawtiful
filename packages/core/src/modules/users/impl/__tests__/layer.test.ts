@@ -1,6 +1,6 @@
 import { describe, expect, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { DateTime, Effect, Equal, Layer, Ref, Schema } from "effect";
+import { DateTime, Effect, Equal, Layer, Schema } from "effect";
 import { SecureRandom } from "effect/crypto";
 import { TestClock } from "effect/testing";
 
@@ -8,12 +8,12 @@ import { DatabaseTest } from "../../../../lib/database/testing.js";
 import { Database } from "../../../../lib/database/service.js";
 import { IdLayer } from "../../../../lib/id/service.js";
 import { authSessionsTable } from "../../../auth/contract/sql.js";
-import { EventId } from "../../../events/contract/schema.js";
-import { Events } from "../../../events/contract/service.js";
+import { EventsLayer } from "../../../events/impl/layer.js";
 import { eventsTable } from "../../../events/contract/sql.js";
 import { guestsTable } from "../../../guests/contract/sql.js";
 import { locationsTable } from "../../../locations/contract/sql.js";
 import { visitGuestsTable, visitsTable } from "../../../visits/contract/sql.js";
+import { VisitsLayer } from "../../../visits/impl/layer.js";
 import {
   UserAlreadyExists,
   UserArchived,
@@ -32,29 +32,16 @@ import { UsersLayer } from "../layer.js";
 const NOW = Date.UTC(2026, 0, 15, 12, 0, 0);
 const PAST_START = new Date(Date.UTC(2026, 0, 15, 11, 0, 0));
 const FUTURE_START = new Date(Date.UTC(2026, 0, 15, 13, 0, 0));
+const SOLO_START = new Date(Date.UTC(2026, 0, 15, 14, 0, 0));
 
 const uuid = (suffix: number) =>
   `00000000-0000-4000-8000-${suffix.toString(16).padStart(12, "0")}`;
 
-/** Event IDs given to `Events.cleanupEmptyImplicit`, across the whole block. */
-const cleanupCalls = Ref.makeUnsafe<readonly EventId[]>([]);
-
-const EventsTest = Layer.succeed(
-  Events,
-  Events.of({
-    get: () => Effect.die("Events.get is unused"),
-    listByLocation: () => Effect.die("Events.listByLocation is unused"),
-    ensureImplicit: () => Effect.die("Events.ensureImplicit is unused"),
-    cleanupEmptyImplicit: (eventIds) =>
-      Ref.update(cleanupCalls, (calls) => [...calls, ...eventIds]),
-  }),
-);
-
 const TestLayer = UsersLayer.pipe(
+  Layer.provideMerge(VisitsLayer),
+  Layer.provideMerge(EventsLayer),
+  Layer.provideMerge(IdLayer.pipe(Layer.provide(SecureRandom.layerWebCrypto))),
   Layer.provideMerge(DatabaseTest()),
-  Layer.provide(IdLayer),
-  Layer.provide(SecureRandom.layerWebCrypto),
-  Layer.provide(EventsTest),
 );
 
 const location = {
@@ -250,7 +237,6 @@ describe("Users", () => {
       "archive sets archivedAt, deletes sessions and future Visits only",
       () =>
         Effect.gen(function* () {
-          yield* Ref.set(cleanupCalls, []);
           yield* TestClock.setTime(NOW);
 
           const database = yield* Database;
@@ -260,9 +246,11 @@ describe("Users", () => {
           const otherUserId = uuid(202);
           const pastEventId = uuid(210);
           const futureEventId = uuid(211);
+          const soloEventId = uuid(212);
           const pastVisitId = uuid(220);
           const futureVisitId = uuid(221);
           const otherVisitId = uuid(222);
+          const soloVisitId = uuid(223);
           const guestId = uuid(230);
           const locationId = "archive-park";
 
@@ -316,6 +304,13 @@ describe("Users", () => {
               startsAt: FUTURE_START,
               details: { _tag: "implicit" },
             },
+            {
+              id: soloEventId,
+              _tag: "implicit",
+              locationId,
+              startsAt: SOLO_START,
+              details: { _tag: "implicit" },
+            },
           ]);
           yield* database.insert(guestsTable).values({
             id: guestId,
@@ -327,6 +322,7 @@ describe("Users", () => {
             { id: pastVisitId, eventId: pastEventId, userId },
             { id: futureVisitId, eventId: futureEventId, userId },
             { id: otherVisitId, eventId: futureEventId, userId: otherUserId },
+            { id: soloVisitId, eventId: soloEventId, userId },
           ]);
           yield* database.insert(visitGuestsTable).values([
             { visitId: pastVisitId, guestId, userId },
@@ -375,15 +371,21 @@ describe("Users", () => {
             .where(eq(visitsTable.userId, otherUserId));
           expect(otherVisits.map((visit) => visit.id)).toEqual([otherVisitId]);
 
-          expect(yield* Ref.get(cleanupCalls)).toEqual([
-            EventId.make(futureEventId),
+          // The implicit Event left empty is removed; one another User still
+          // attends survives.
+          const remainingEvents = yield* database
+            .select({ id: eventsTable.id })
+            .from(eventsTable)
+            .orderBy(eventsTable.startsAt);
+          expect(remainingEvents.map((event) => event.id)).toEqual([
+            pastEventId,
+            futureEventId,
           ]);
         }),
     );
 
     it.effect("archive is idempotent and keeps the original archivedAt", () =>
       Effect.gen(function* () {
-        yield* Ref.set(cleanupCalls, []);
         yield* TestClock.setTime(NOW);
 
         const database = yield* Database;
@@ -421,13 +423,11 @@ describe("Users", () => {
           .from(authSessionsTable)
           .where(eq(authSessionsTable.userId, userId));
         expect(sessions).toHaveLength(1);
-        expect(yield* Ref.get(cleanupCalls)).toEqual([]);
       }),
     );
 
     it.effect("archive fails with UserNotFound for a missing User", () =>
       Effect.gen(function* () {
-        yield* Ref.set(cleanupCalls, []);
         const users = yield* Users;
         const missingId = UserId.make(uuid(197));
 
@@ -440,7 +440,6 @@ describe("Users", () => {
             new UserNotFound({ key: "id", value: missingId }),
           ),
         ).toBe(true);
-        expect(yield* Ref.get(cleanupCalls)).toEqual([]);
       }),
     );
   });

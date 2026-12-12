@@ -1,26 +1,13 @@
-import {
-  and,
-  asc,
-  count,
-  eq,
-  gt,
-  inArray,
-  isNotNull,
-  isNull,
-  notExists,
-} from "drizzle-orm";
+import { and, asc, count, eq, isNotNull, isNull } from "drizzle-orm";
 import { DateTime, Effect, Layer, Schema } from "effect";
 
 import type { DatabaseError } from "../../../lib/database/errors.js";
 import { Database } from "../../../lib/database/service.js";
 import { Id } from "../../../lib/id/service.js";
 import { exactOptional } from "../../../lib/utils.js";
-import { EventId } from "../../events/contract/schema.js";
-import { eventsTable } from "../../events/contract/sql.js";
-import { Events } from "../../events/contract/service.js";
 import type { UserId } from "../../users/contract/schema.js";
 import { usersTable } from "../../users/contract/sql.js";
-import { visitGuestsTable, visitsTable } from "../../visits/contract/sql.js";
+import { Visits } from "../../visits/contract/service.js";
 import {
   GuestArchived,
   GuestLimitReached,
@@ -45,7 +32,7 @@ export const GuestsLayer = Layer.effect(
   Effect.gen(function* () {
     const database = yield* Database;
     const id = yield* Id;
-    const events = yield* Events;
+    const visits = yield* Visits;
 
     /** Owner-scoped list query shared by `listActive` and `listArchived`. */
     const listByArchiveState = (
@@ -217,55 +204,7 @@ export const GuestsLayer = Layer.effect(
           }
 
           // Visits for Events that already started are history and stay intact.
-          const futureVisits = yield* tx
-            .select({ visitId: visitsTable.id })
-            .from(visitGuestsTable)
-            .innerJoin(
-              visitsTable,
-              eq(visitGuestsTable.visitId, visitsTable.id),
-            )
-            .innerJoin(eventsTable, eq(visitsTable.eventId, eventsTable.id))
-            .where(
-              and(
-                eq(visitGuestsTable.guestId, guestId),
-                gt(eventsTable.startsAt, now),
-              ),
-            );
-
-          const emptiedEventIds = new Set<EventId>();
-          const futureVisitIds = futureVisits.map(({ visitId }) => visitId);
-
-          if (futureVisitIds.length > 0) {
-            yield* tx
-              .delete(visitGuestsTable)
-              .where(
-                and(
-                  eq(visitGuestsTable.guestId, guestId),
-                  inArray(visitGuestsTable.visitId, futureVisitIds),
-                ),
-              );
-
-            const emptiedVisits = yield* tx
-              .delete(visitsTable)
-              .where(
-                and(
-                  inArray(visitsTable.id, futureVisitIds),
-                  notExists(
-                    tx
-                      .select({ visitId: visitGuestsTable.visitId })
-                      .from(visitGuestsTable)
-                      .where(eq(visitGuestsTable.visitId, visitsTable.id)),
-                  ),
-                ),
-              )
-              .returning({ eventId: visitsTable.eventId });
-
-            for (const { eventId } of emptiedVisits) {
-              emptiedEventIds.add(EventId.make(eventId));
-            }
-          }
-
-          yield* events.cleanupEmptyImplicit([...emptiedEventIds]);
+          yield* visits.removeGuestFromFuture(userId, guestId);
 
           return yield* fromRow(archived);
         }),

@@ -1,6 +1,6 @@
 import { describe, expect, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { DateTime, Effect, Layer, Option, Ref, Schema } from "effect";
+import { DateTime, Effect, Layer, Option, Schema } from "effect";
 import { SecureRandom } from "effect/crypto";
 import { TestClock } from "effect/testing";
 
@@ -9,13 +9,13 @@ import { DatabaseTest } from "../../../../lib/database/testing.js";
 import { IdLayer } from "../../../../lib/id/service.js";
 import { PhotoUrl } from "../../../../lib/schema.js";
 import { exactOptional } from "../../../../lib/utils.js";
-import { EventId } from "../../../events/contract/schema.js";
 import { eventsTable } from "../../../events/contract/sql.js";
-import { Events } from "../../../events/contract/service.js";
+import { EventsLayer } from "../../../events/impl/layer.js";
 import { locationsTable } from "../../../locations/contract/sql.js";
 import { UserId } from "../../../users/contract/schema.js";
 import { usersTable } from "../../../users/contract/sql.js";
 import { visitGuestsTable, visitsTable } from "../../../visits/contract/sql.js";
+import { VisitsLayer } from "../../../visits/impl/layer.js";
 import {
   GuestArchived,
   GuestLimitReached,
@@ -37,23 +37,9 @@ const id = (value: number) =>
 const epochMillis = (dateTime: DateTime.Utc | null) =>
   DateTime.toEpochMillis(Option.getOrThrow(Option.fromNullishOr(dateTime)));
 
-const recordedEventIds = Ref.makeUnsafe<readonly EventId[]>([]);
-
-const EventsTest = Layer.succeed(
-  Events,
-  Events.of({
-    get: () => Effect.die("Events.get is not used by Guests"),
-    listByLocation: () =>
-      Effect.die("Events.listByLocation is not used by Guests"),
-    ensureImplicit: () =>
-      Effect.die("Events.ensureImplicit is not used by Guests"),
-    cleanupEmptyImplicit: (eventIds) =>
-      Ref.update(recordedEventIds, (recorded) => [...recorded, ...eventIds]),
-  }),
-);
-
 const TestLayer = GuestsLayer.pipe(
-  Layer.provideMerge(EventsTest),
+  Layer.provideMerge(VisitsLayer),
+  Layer.provideMerge(EventsLayer),
   Layer.provideMerge(IdLayer.pipe(Layer.provide(SecureRandom.layerWebCrypto))),
   Layer.provideMerge(DatabaseTest()),
 );
@@ -170,6 +156,18 @@ const visitExists = (visitId: string) =>
       .select({ id: visitsTable.id })
       .from(visitsTable)
       .where(eq(visitsTable.id, visitId));
+
+    return rows.length > 0;
+  });
+
+const eventExists = (eventId: string) =>
+  Effect.gen(function* () {
+    const database = yield* Database;
+
+    const rows = yield* database
+      .select({ id: eventsTable.id })
+      .from(eventsTable)
+      .where(eq(eventsTable.id, eventId));
 
     return rows.length > 0;
   });
@@ -333,7 +331,6 @@ describe("Guests", () => {
     it.effect("archives a Guest, pruning only future Visits", () =>
       Effect.gen(function* () {
         yield* TestClock.setTime(NOW);
-        yield* Ref.set(recordedEventIds, []);
         const guests = yield* Guests;
         const userId = UserId.make(id(7));
         const locationId = "park-guest07";
@@ -367,12 +364,11 @@ describe("Guests", () => {
         expect(archived.archivedAt).not.toBeNull();
         expect(epochMillis(archived.archivedAt)).toBe(NOW);
 
-        // The future Visit left with no Guests is deleted and its Event is
-        // handed to Events.cleanupEmptyImplicit.
+        // The future Visit left with no Guests is deleted, and so is its
+        // implicit Event once empty.
         expect(yield* visitExists(emptiedVisitId)).toBe(false);
-        expect(yield* Ref.get(recordedEventIds)).toEqual([
-          EventId.make(emptiedEventId),
-        ]);
+        expect(yield* eventExists(emptiedEventId)).toBe(false);
+        expect(yield* eventExists(sharedEventId)).toBe(true);
 
         // The future Visit with another Guest survives without the target.
         expect(yield* visitExists(sharedVisitId)).toBe(true);

@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, notExists } from "drizzle-orm";
 import { DateTime, Effect, Layer } from "effect";
 
 import { isConstraintViolation } from "../../../lib/database/constraints.js";
@@ -433,6 +433,85 @@ export const VisitsLayer = Layer.effect(
       );
     });
 
+    /** Deduplicated Event IDs of deleted Visits, for implicit Event cleanup. */
+    const eventIdsOf = (rows: readonly { readonly eventId: string }[]) =>
+      [...new Set(rows.map((row) => row.eventId))].map((eventId) =>
+        EventId.make(eventId),
+      );
+
+    /** IDs of the User's Visits whose Event has not started yet. */
+    const futureVisitIds = (tx: Querier, userId: UserId, now: Date) =>
+      tx
+        .select({ id: visitsTable.id })
+        .from(visitsTable)
+        .innerJoin(eventsTable, eq(visitsTable.eventId, eventsTable.id))
+        .where(
+          and(eq(visitsTable.userId, userId), gt(eventsTable.startsAt, now)),
+        );
+
+    const cancelFuture = Effect.fn("Visits.cancelFuture")(function* (
+      userId: UserId,
+    ) {
+      const now = DateTime.toDateUtc(yield* DateTime.now);
+
+      yield* database.transaction((tx) =>
+        Effect.gen(function* () {
+          // `visit_guests` cascade from their Visit.
+          const deleted = yield* tx
+            .delete(visitsTable)
+            .where(inArray(visitsTable.id, futureVisitIds(tx, userId, now)))
+            .returning({ eventId: visitsTable.eventId });
+
+          yield* events.cleanupEmptyImplicit(eventIdsOf(deleted));
+        }),
+      );
+    });
+
+    const removeGuestFromFuture = Effect.fn("Visits.removeGuestFromFuture")(
+      function* (userId: UserId, guestId: GuestId) {
+        const now = DateTime.toDateUtc(yield* DateTime.now);
+
+        yield* database.transaction((tx) =>
+          Effect.gen(function* () {
+            const removed = yield* tx
+              .delete(visitGuestsTable)
+              .where(
+                and(
+                  eq(visitGuestsTable.guestId, guestId),
+                  inArray(
+                    visitGuestsTable.visitId,
+                    futureVisitIds(tx, userId, now),
+                  ),
+                ),
+              )
+              .returning({ visitId: visitGuestsTable.visitId });
+
+            if (removed.length === 0) return;
+
+            const emptied = yield* tx
+              .delete(visitsTable)
+              .where(
+                and(
+                  inArray(
+                    visitsTable.id,
+                    removed.map((row) => row.visitId),
+                  ),
+                  notExists(
+                    tx
+                      .select({ visitId: visitGuestsTable.visitId })
+                      .from(visitGuestsTable)
+                      .where(eq(visitGuestsTable.visitId, visitsTable.id)),
+                  ),
+                ),
+              )
+              .returning({ eventId: visitsTable.eventId });
+
+            yield* events.cleanupEmptyImplicit(eventIdsOf(emptied));
+          }),
+        );
+      },
+    );
+
     return Visits.of({
       get,
       listUpcoming,
@@ -441,6 +520,8 @@ export const VisitsLayer = Layer.effect(
       updateGuests,
       reschedule,
       cancel,
+      cancelFuture,
+      removeGuestFromFuture,
     });
   }),
 );

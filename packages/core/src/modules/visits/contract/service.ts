@@ -2,6 +2,7 @@ import { Context, type Effect, type Schema } from "effect";
 
 import type { DatabaseError } from "../../../lib/database/errors.js";
 import type { EventNotFound } from "../../events/contract/errors.js";
+import type { GuestId } from "../../guests/contract/schema.js";
 import type { LocationNotFound } from "../../locations/contract/errors.js";
 import type { UserId } from "../../users/contract/schema.js";
 import type {
@@ -100,5 +101,22 @@ export class Visits extends Context.Service<
       void,
       VisitNotFound | VisitAlreadyPassed | DatabaseError | Schema.SchemaError
     >;
+    /**
+     * Deletes the User's Visits whose Event starts after now and removes
+     * implicit Events left empty. Visits to started Events are history and
+     * stay. Used by `Users.archive`; joins the caller's transaction.
+     */
+    readonly cancelFuture: (
+      userId: UserId,
+    ) => Effect.Effect<void, DatabaseError>;
+    /**
+     * Removes the Guest from the User's Visits whose Event starts after now,
+     * deletes those Visits left with no Guests, and removes implicit Events
+     * left empty. Used by `Guests.archive`; joins the caller's transaction.
+     */
+    readonly removeGuestFromFuture: (
+      userId: UserId,
+      guestId: GuestId,
+    ) => Effect.Effect<void, DatabaseError>;
   }
 >()("@pawtiful/core/Visits") {}
