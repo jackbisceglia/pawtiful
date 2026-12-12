@@ -55,7 +55,7 @@
       <div class="calbar__row">
         <div class="calbar__nav" id="day-nav"></div>
         <h2 class="calbar__title"><span id="schedule-title">Today</span> <span class="calbar__date" id="schedule-date"></span></h2>
-        <button class="btn btn--secondary btn--sm calbar__today" id="today-btn" type="button">Now</button>
+        <button class="btn btn--secondary btn--sm calbar__today" id="today-btn" type="button" hidden>Today</button>
         <span class="calbar__spacer"></span>
         <button class="calbar__bringing" id="bringing-btn" type="button" data-dialog-open="visits-dialog" aria-haspopup="dialog" aria-label="Your visits and who you're bringing"></button>
       </div>
@@ -116,6 +116,8 @@
 </dialog>
 
 <div class="popover" id="who-popover" role="dialog" aria-label="Who's going"></div>
+
+<div class="popover calpop" id="cal-pop" role="dialog" aria-label="Pick a day"></div>
 
 <!-- Prototype-only: compare palettes and day-picker styles -->
 <div class="popover proto-pop" id="proto-pop" role="dialog" aria-labelledby="proto-pop-title">

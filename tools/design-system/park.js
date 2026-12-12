@@ -435,7 +435,7 @@
    *   week    – Google Calendar-style 7-column week (rolling from today),
  *             arrows / swipe, busyness bars
    *   cards   – scrolling cards with how busy each day is
-   *   compact – one line (‹ Sat, Dec 12 ▾ ›) that drops down a month grid
+   *   compact – one line (‹ Today ▾ ›); the date opens a small calendar
    *   strip   – the original scrolling strip of dates */
   const DAY_STYLES = [
     { id: 'week', label: 'Week' },
@@ -446,7 +446,6 @@
   const STYLE_KEY = 'pawtiful-day-style';
   const readStyle = () => { try { return localStorage.getItem(STYLE_KEY); } catch { return null; } };
   state.dayStyle = [params.get('days'), readStyle()].find((v) => DAY_STYLES.some((s) => s.id === v)) || 'week';
-  state.monthOpen = false;
 
   const days = $('#days');
   const calbar = $('.calbar');
@@ -507,31 +506,19 @@
       const canPrev = inRange(indexOf(addDays(ws, -1)));
       const canNext = inRange(indexOf(addDays(ws, 7)));
       days.className = 'wk';
-      days.innerHTML = `<div class="wk__head"><span class="wk__month">${esc(MONTH_YEAR.format(addDays(ws, 3)))}</span>
+      days.innerHTML = `<div class="wk__head"><button class="wk__month" type="button" data-calpop aria-haspopup="dialog" aria-expanded="false">${esc(MONTH_YEAR.format(addDays(ws, 3)))}<i data-icon="chevron-down"></i></button><span class="wk__spacer"></span>
           <button class="btn btn--ghost btn--icon btn--sm" type="button" data-week="-1" aria-label="Previous week" ${canPrev ? '' : 'disabled'}><i data-icon="chevron-left"></i></button>
           <button class="btn btn--ghost btn--icon btn--sm" type="button" data-week="1" aria-label="Next week" ${canNext ? '' : 'disabled'}><i data-icon="chevron-right"></i></button></div>
         <div class="wk__grid">${cells.map((x) => `<div class="wk__col"><span class="wk__dow" aria-hidden="true">${esc(DOW_LETTER.format(x.d))}</span>${monthCell(x, max, 'wk__day')}</div>`).join('')}</div>`;
     } else {
-      // compact: the title row becomes ‹ date ▾ ›; the month grid drops down
+      // compact: the title row becomes ‹ date ▾ ›; tapping the date opens a small calendar
       const i = indexOf(state.day);
       nav.innerHTML = `<button class="btn btn--ghost btn--icon btn--sm" type="button" data-step="-1" aria-label="Previous day" ${i > 0 ? '' : 'disabled'}><i data-icon="chevron-left"></i></button>
-        <button class="cmp__title" type="button" aria-expanded="${state.monthOpen}" aria-controls="days">
+        <button class="cmp__title" type="button" data-calpop aria-haspopup="dialog" aria-expanded="false">
           <span class="cmp__label">${esc(dayLabel(state.day))}</span><span class="cmp__date">${esc(MONTH_DAY.format(state.day))}</span><i data-icon="chevron-down"></i></button>
         <button class="btn btn--ghost btn--icon btn--sm" type="button" data-step="1" aria-label="Next day" ${i < DAYS_AHEAD - 1 ? '' : 'disabled'}><i data-icon="chevron-right"></i></button>`;
-      const max = rangeMax();
-      // every month the planning window touches
-      const months = [];
-      for (let k = 0; k < DAYS_AHEAD; k++) { const d = addDays(t, k); const key = `${d.getFullYear()}-${d.getMonth()}`; if (!months.some((m) => m.key === key)) months.push({ key, first: new Date(d.getFullYear(), d.getMonth(), 1) }); }
       days.className = 'cmp';
-      days.dataset.open = String(state.monthOpen);
-      days.innerHTML = `<div class="cmp__panel"><div class="cmp__inner">${months.map(({ first }) => {
-        const lead = first.getDay();
-        const n = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
-        const head = Array.from({ length: 7 }, (_, k) => `<span class="cmp__dow">${esc(DOW_LETTER.format(addDays(weekStart(first), k)))}</span>`).join('');
-        const blanks = '<span></span>'.repeat(lead);
-        const cells = Array.from({ length: n }, (_, k) => monthCell(dayInfo(new Date(first.getFullYear(), first.getMonth(), k + 1)), max, 'cmp__day')).join('');
-        return `<p class="cmp__month">${esc(MONTH_YEAR.format(first))}</p><div class="cmp__grid">${head}${blanks}${cells}</div>`;
-      }).join('')}</div></div>`;
+      days.innerHTML = '';
     }
     Paw.hydrate(calbar);
     const sel = days.querySelector('[aria-pressed="true"]');
@@ -539,8 +526,7 @@
   }
   function setDayStyle(s) {
     state.dayStyle = s;
-    state.monthOpen = false;
-    try { localStorage.setItem(STYLE_KEY, s); } catch { /* storage unavailable */ }
+      try { localStorage.setItem(STYLE_KEY, s); } catch { /* storage unavailable */ }
     document.querySelectorAll('[data-day-style]').forEach((el) => { el.value = s; });
     renderDays();
     renderScheduleHead();
@@ -549,8 +535,7 @@
   function selectDay(d) {
     state.day = d;
     state.showEarlier = false;
-    state.monthOpen = false;
-    renderDays();
+      renderDays();
     renderSchedule();
     observeNow();
     // if you've scrolled into the calendar, start the new day at its top
@@ -563,7 +548,6 @@
     if (b) {
       const d = addDays(todayStart(), Number(b.dataset.day));
       if (!sameDay(d, state.day)) selectDay(d);
-      else if (state.monthOpen) { state.monthOpen = false; renderDays(); observeNow(); }
       return;
     }
     const w = e.target.closest('[data-week]');
@@ -575,13 +559,52 @@
     }
     const st = e.target.closest('[data-step]');
     if (st) { selectDay(addDays(state.day, Number(st.dataset.step))); return; }
-    if (e.target.closest('.cmp__title')) {
-      state.monthOpen = !state.monthOpen;
-      nav.querySelector('.cmp__title').setAttribute('aria-expanded', String(state.monthOpen));
-      days.dataset.open = String(state.monthOpen);
-      setTimeout(observeNow, 260);
-    }
+    const cp = e.target.closest('[data-calpop]');
+    if (cp) openCalPop(cp);
   });
+
+  /* ── small calendar popover: a traditional month grid. Your visits get a
+   * dot, today gets a highlight, the selected day is filled. ───────────── */
+  const calPop = $('#cal-pop');
+  let calMonth = null;
+  function renderCalPop() {
+    const first = calMonth;
+    const t = todayStart();
+    const last = addDays(t, DAYS_AHEAD - 1);
+    const canPrev = first > new Date(t.getFullYear(), t.getMonth(), 1);
+    const canNext = new Date(first.getFullYear(), first.getMonth() + 1, 1) <= last;
+    const lead = first.getDay();
+    const n = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+    const head = Array.from({ length: 7 }, (_, k) => `<span class="calpop__dow" aria-hidden="true">${esc(DOW_LETTER.format(addDays(weekStart(first), k)))}</span>`).join('');
+    const cells = Array.from({ length: n }, (_, k) => {
+      const x = dayInfo(new Date(first.getFullYear(), first.getMonth(), k + 1));
+      if (!x.ok) return `<span class="calpop__day" data-off="true" data-today="${x.today}">${k + 1}</span>`;
+      return `<button class="calpop__day" type="button" data-pick="${x.i}" aria-pressed="${x.sel}" data-today="${x.today}" data-has-visit="${x.has}" aria-label="${esc(label(x))}">${k + 1}</button>`;
+    }).join('');
+    calPop.innerHTML = `<div class="calpop__head">
+        <p class="calpop__title">${esc(MONTH_YEAR.format(first))}</p>
+        <button class="btn btn--ghost btn--icon btn--sm" type="button" data-month="-1" aria-label="Previous month" ${canPrev ? '' : 'disabled'}><i data-icon="chevron-left"></i></button>
+        <button class="btn btn--ghost btn--icon btn--sm" type="button" data-month="1" aria-label="Next month" ${canNext ? '' : 'disabled'}><i data-icon="chevron-right"></i></button>
+      </div>
+      <div class="calpop__grid">${head}${'<span></span>'.repeat(lead)}${cells}</div>
+      <p class="calpop__key"><span class="calpop__key-dot"></span>Your dogs are going</p>`;
+    Paw.hydrate(calPop);
+  }
+  function openCalPop(trigger) {
+    calMonth = new Date(state.day.getFullYear(), state.day.getMonth(), 1);
+    renderCalPop();
+    Paw.popover.open(trigger, calPop);
+  }
+  calPop.addEventListener('click', (e) => {
+    const m = e.target.closest('[data-month]');
+    if (m) { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + Number(m.dataset.month), 1); renderCalPop(); return; }
+    const d = e.target.closest('[data-pick]');
+    if (!d) return;
+    Paw.popover.close(false);
+    const day = addDays(todayStart(), Number(d.dataset.pick));
+    if (!sameDay(day, state.day)) selectDay(day);
+  });
+
   // swipe the week grid / compact title to change week / day (touch)
   let sx = null;
   calbar.addEventListener('touchstart', (e) => { sx = e.target.closest('.wk__grid, #day-nav') ? e.touches[0].clientX : null; }, { passive: true });
@@ -600,15 +623,16 @@
     sel.addEventListener('change', () => setDayStyle(sel.value));
   });
 
+  // on another day, "Today" brings you back (to now). On today the floating
+  // Now button at the bottom does the job, so the top one hides.
   $('#today-btn').addEventListener('click', () => {
-    if (!isToday()) { selectDay(todayStart()); requestAnimationFrame(() => scrollToNow()); }
-    else scrollToNow();
+    selectDay(todayStart());
+    requestAnimationFrame(() => scrollToNow());
   });
   function renderScheduleHead() {
     $('#schedule-title').textContent = dayLabel(state.day);
     $('#schedule-date').textContent = MONTH_DAY.format(state.day);
-    $('#today-btn').hidden = isToday() && !(nowMin() >= DAY_START && nowMin() < DAY_END);
-    $('#today-btn').textContent = isToday() ? 'Now' : 'Today';
+    $('#today-btn').hidden = isToday();
   }
 
   /* ── bringing + your visits (in a sheet) ──────────────────────────────── */
