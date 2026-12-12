@@ -603,6 +603,11 @@ img, svg { display: block; max-width: 100%; }
   bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
   display: grid; justify-items: center; gap: var(--space-2); pointer-events: none; padding: 0 var(--space-4);
 }
+/* inside an open dialog (transformed), fixed resolves against the dialog box */
+.dialog > .toaster { bottom: var(--space-4); }
+/* …and the dialog makes room so the toast never covers its content */
+.dialog:has(> .toaster .toast[data-state="open"]) .dialog__body { padding-bottom: calc(var(--space-6) + 72px); }
+.dialog__body { transition: padding-bottom var(--dur-base) var(--ease-out); }
 .toast {
   pointer-events: auto;
   display: flex; align-items: center; gap: var(--space-3);

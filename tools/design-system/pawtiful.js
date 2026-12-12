@@ -404,6 +404,8 @@
       if (!dlg.open || dlg.classList.contains('is-closing')) return;
       dlg.classList.add('is-closing');
       dlg.classList.remove('is-open');
+      // hand any toast back to the page so it outlives the dialog
+      if (toaster && dlg.contains(toaster)) document.body.appendChild(toaster);
       let done = false;
       const finish = () => {
         if (done) return;
@@ -468,6 +470,10 @@
       (description ? `<p class="toast__desc">${escapeHtml(description)}</p>` : '') + `</div>` +
       (action ? `<button class="btn btn--sm" type="button">${escapeHtml(action.label)}</button>` : '');
     if (action) t.querySelector('.btn').addEventListener('click', () => { action.onClick && action.onClick(); dismissToast(t); });
+    // A modal <dialog> makes the rest of the page inert, so a toast shown
+    // while one is open (Undo in the "Your visits" sheet) lives inside it.
+    const host = [...document.querySelectorAll('dialog[open]:not(.is-closing)')].pop() || document.body;
+    if (toaster.parentNode !== host) host.appendChild(toaster);
     toaster.appendChild(t);
     void t.offsetHeight;
     t.dataset.state = 'open';
