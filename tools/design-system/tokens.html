@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tokens · Pawtiful design system</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400..800;1,400..800&family=Nunito:wght@900&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<link rel="stylesheet" href="docs.css">
+<script src="assets/brand.js"></script>
+<script src="pawtiful.js"></script>
+<script src="docs.js"></script>
+</head>
+<body>
+<div class="docs">
+<nav class="docs-nav" data-docs-nav></nav>
+<main class="docs-main">
+<header class="docs-hero">
+  <p class="eyebrow">Foundations</p>
+  <h1 class="h1">Tokens</h1>
+  <p class="lead">Every value lives in <code>tokens.css</code> as a CSS custom property. Primitives (the raw palette) feed semantic tokens (what a value is for); components only read semantic tokens, and dark mode re-points them. Swatches below are read live from the stylesheet, so toggle the theme to see both.</p>
+</header>
+<section class="docs-section">
+  <h2 class="h3">Palettes</h2>
+  <p class="desc">Seven palettes share every component: a primary plus one contrasting accent (the accent drives “now”: the now line, “there now”, the toast icon and the logo’s clip). Every palette except Forest shares the same cool near-neutral surfaces, so only the two colours change. Click one to try it, use the switcher in the sidebar or park header, or press <kbd>[</kbd> / <kbd>]</kbd> on any page to cycle. <code>?palette=cobalt</code> in the URL also works.</p>
+  <div class="pal-grid"><button class="card card--interactive pal-card" type="button" data-use-palette="petrol">
+      <span class="pal-card__chips"><span style="background:#0C4A5C"></span><span style="background:#E8651E"></span></span>
+      <span class="pal-card__body"><span class="pal-card__name">Petrol <span class="muted">+ Tangerine</span> <span class="badge badge--brand">Chosen</span></span><span class="pal-card__desc">Deep blue-teal with orange: keeps the forest + clay contrast you liked without the green.</span>
+      <span class="pal-card__hex tabular">#0C4A5C · #E8651E</span></span></button><button class="card card--interactive pal-card" type="button" data-use-palette="ink">
+      <span class="pal-card__chips"><span style="background:#1F2A44"></span><span style="background:#E5542A"></span></span>
+      <span class="pal-card__body"><span class="pal-card__name">Ink <span class="muted">+ Persimmon</span></span><span class="pal-card__desc">Near-black navy with a hot orange accent. The most “tool”: serious first, warm second.</span>
+      <span class="pal-card__hex tabular">#1F2A44 · #E5542A</span></span></button><button class="card card--interactive pal-card" type="button" data-use-palette="cobalt">
+      <span class="pal-card__chips"><span style="background:#2B45D4"></span><span style="background:#EB4E3D"></span></span>
+      <span class="pal-card__body"><span class="pal-card__name">Cobalt <span class="muted">+ Coral</span></span><span class="pal-card__desc">Saturated blue with a red-orange accent. Bright and techy; the most energetic.</span>
+      <span class="pal-card__hex tabular">#2B45D4 · #EB4E3D</span></span></button><button class="card card--interactive pal-card" type="button" data-use-palette="plum">
+      <span class="pal-card__chips"><span style="background:#4A2366"></span><span style="background:#C27A00"></span></span>
+      <span class="pal-card__body"><span class="pal-card__name">Plum <span class="muted">+ Marigold</span></span><span class="pal-card__desc">Aubergine with a golden accent: the berry idea, grown up.</span>
+      <span class="pal-card__hex tabular">#4A2366 · #C27A00</span></span></button><button class="card card--interactive pal-card" type="button" data-use-palette="rose">
+      <span class="pal-card__chips"><span style="background:#A3174F"></span><span style="background:#0E8A87"></span></span>
+      <span class="pal-card__body"><span class="pal-card__name">Rose <span class="muted">+ Teal</span></span><span class="pal-card__desc">Raspberry with a cool teal accent: the pink, with real contrast instead of pink-on-pink.</span>
+      <span class="pal-card__hex tabular">#A3174F · #0E8A87</span></span></button><button class="card card--interactive pal-card" type="button" data-use-palette="berry">
+      <span class="pal-card__chips"><span style="background:#7A2448"></span><span style="background:#B8407C"></span></span>
+      <span class="pal-card__body"><span class="pal-card__name">Berry <span class="muted">+ Pink</span></span><span class="pal-card__desc">From the logo asset: berry, lavender and the pink leash clip.</span>
+      <span class="pal-card__hex tabular">#7A2448 · #B8407C</span></span></button><button class="card card--interactive pal-card" type="button" data-use-palette="forest">
+      <span class="pal-card__chips"><span style="background:#01542A"></span><span style="background:#D4683A"></span></span>
+      <span class="pal-card__body"><span class="pal-card__name">Forest <span class="muted">+ Clay</span></span><span class="pal-card__desc">The original prototype: forest green and cream with clay.</span>
+      <span class="pal-card__hex tabular">#01542A · #D4683A</span></span></button></div>
+  <style>
+    .pal-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:var(--space-3); }
+    .pal-card { display:flex; gap:var(--space-3); align-items:flex-start; text-align:left; border:0; font:inherit; color:inherit; padding:var(--space-4); }
+    .pal-card[aria-current="true"] { box-shadow:0 0 0 2px var(--color-brand), var(--shadow-1); }
+    .pal-card__chips { display:flex; flex:none; }
+    .pal-card__chips span { width:28px; height:28px; border-radius:50%; box-shadow:0 0 0 2px var(--color-surface); }
+    .pal-card__chips span + span { margin-left:-8px; }
+    .pal-card__body { display:grid; gap:2px; min-width:0; }
+    .pal-card__name { font-weight:var(--weight-bold); }
+    .pal-card__desc { font-size:var(--text-sm); line-height:var(--leading-sm); color:var(--color-text-muted); }
+    .pal-card__hex { font-size:var(--text-xs); color:var(--color-text-subtle); }
+  </style>
+  <script>
+    (function () {
+      const sync = () => document.querySelectorAll('[data-use-palette]').forEach((b) => b.setAttribute('aria-current', String(b.dataset.usePalette === document.documentElement.dataset.palette)));
+      document.addEventListener('click', (e) => { const b = e.target.closest('[data-use-palette]'); if (b) Paw.setPalette(b.dataset.usePalette); });
+      new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ['data-palette'] });
+      sync();
+    })();
+  </script>
+</section>
+<section class="docs-section">
+  <h2 class="h3">Berry primitives · logo colours</h2>
+  <p class="desc">From the logo asset: berry <code>#7A2448</code> for the mark, lavender <code>#F2F0FF</code> for the ground, and the pink <code>#F08ABB</code> of the leash clip for the one warm accent: now. Dark mode is plum with lavender as the primary.</p>
+  <div class="swatches" data-swatches="--berry-900 --berry-800 --berry-700 --berry-600 --berry-300 --berry-100 --lilac-50 --lilac-200 --lilac-300 --pink-600 --pink-500 --pink-100 --plum-900 --plum-800 --plum-600"></div>
+</section>
+<section class="docs-section">
+  <h2 class="h3">Forest primitives · original prototype</h2>
+  <p class="desc">The logo lab’s “Forest &amp; Cream” preset: forest green <code>#01542A</code> and cream <code>#FAEFDF</code>, with clay from “Forest &amp; Clay” for now.</p>
+  <div class="swatches" data-swatches="--forest-800 --forest-700 --forest-500 --forest-200 --forest-100 --cream-50 --cream-100 --cream-200 --cream-300 --clay-500 --clay-400 --clay-100"></div>
+</section>
+<section class="docs-section">
+  <h2 class="h3">Neutrals</h2>
+  <p class="desc">Stone is warm (a yellow-brown cast) so greys sit on cream without looking dirty. Night is the dark-mode ground from the logo lab.</p>
+  <div class="swatches" data-swatches="--stone-0 --stone-100 --stone-200 --stone-400 --stone-500 --stone-600 --stone-700 --stone-900 --night-950 --night-900 --night-800 --night-600"></div>
+</section>
+<section class="docs-section">
+  <h2 class="h3">Semantic colour</h2>
+  <p class="desc">What components actually use. These change with the theme and the palette.</p>
+  <div class="swatches" data-swatches="--color-bg --color-surface --color-surface-raised --color-surface-sunken --color-text --color-text-muted --color-text-subtle --color-brand --color-on-brand --color-brand-soft --color-brand-text --color-pill --color-pill-text --color-pill-text-hover --color-focus --color-now --color-success --color-warning --color-danger --color-info"></div>
+</section>
+<section class="docs-section">
+  <h2 class="h3">Type scale</h2>
+  <p class="desc">Plus Jakarta Sans for the interface: geometric and precise, with open shapes that keep it friendly. The wordmark alone stays in Nunito 900. Line heights sit on a 4px grid, and large sizes tighten their tracking.</p>
+  <div class="specimen"><table class="token-table"><thead><tr><th>Token</th><th>Size / leading</th><th>Sample</th></tr></thead><tbody><tr><td><code>--text-4xl</code></td><td class="tabular muted">48 / 52</td><td style="font-size:var(--text-4xl);line-height:var(--leading-4xl);font-weight:800">Griggs Park</td></tr><tr><td><code>--text-3xl</code></td><td class="tabular muted">36 / 42</td><td style="font-size:var(--text-3xl);line-height:var(--leading-3xl);font-weight:700">Griggs Park</td></tr><tr><td><code>--text-2xl</code></td><td class="tabular muted">28 / 34</td><td style="font-size:var(--text-2xl);line-height:var(--leading-2xl);font-weight:700">Today’s schedule</td></tr><tr><td><code>--text-xl</code></td><td class="tabular muted">22 / 28</td><td style="font-size:var(--text-xl);line-height:var(--leading-xl);font-weight:700">About Griggs Park</td></tr><tr><td><code>--text-lg</code></td><td class="tabular muted">18 / 26</td><td style="font-size:var(--text-lg);line-height:var(--leading-lg);font-weight:600">12 dogs visiting today</td></tr><tr><td><code>--text-md</code></td><td class="tabular muted">16 / 24</td><td style="font-size:var(--text-md);line-height:var(--leading-md);font-weight:400">Birdie and William are going at 5:00 PM.</td></tr><tr><td><code>--text-sm</code></td><td class="tabular muted">14 / 20</td><td style="font-size:var(--text-sm);line-height:var(--leading-sm);font-weight:600">Join · Details · 3 dogs</td></tr><tr><td><code>--text-xs</code></td><td class="tabular muted">12 / 16</td><td style="font-size:var(--text-xs);line-height:var(--leading-xs);font-weight:600">TODAY · CAPTION</td></tr></tbody></table></div>
+</section>
+<section class="docs-section">
+  <h2 class="h3">Spacing</h2>
+  <p class="desc">4px base. Use the steps; don’t invent values.</p>
+  <div class="specimen"><table class="token-table"><tbody><tr><td style="width:120px"><code>--space-1</code></td><td class="tabular muted" style="width:60px">4px</td><td><span style="display:block;height:12px;border-radius:3px;background:var(--color-brand-text);width:var(--space-1)"></span></td></tr><tr><td style="width:120px"><code>--space-2</code></td><td class="tabular muted" style="width:60px">8px</td><td><span style="display:block;height:12px;border-radius:3px;background:var(--color-brand-text);width:var(--space-2)"></span></td></tr><tr><td style="width:120px"><code>--space-3</code></td><td class="tabular muted" style="width:60px">12px</td><td><span style="display:block;height:12px;border-radius:3px;background:var(--color-brand-text);width:var(--space-3)"></span></td></tr><tr><td style="width:120px"><code>--space-4</code></td><td class="tabular muted" style="width:60px">16px</td><td><span style="display:block;height:12px;border-radius:3px;background:var(--color-brand-text);width:var(--space-4)"></span></td></tr><tr><td style="width:120px"><code>--space-5</code></td><td class="tabular muted" style="width:60px">20px</td><td><span style="display:block;height:12px;border-radius:3px;background:var(--color-brand-text);width:var(--space-5)"></span></td></tr><tr><td style="width:120px"><code>--space-6</code></td><td class="tabular muted" style="width:60px">24px</td><td><span style="display:block;height:12px;border-radius:3px;background:var(--color-brand-text);width:var(--space-6)"></span></td></tr><tr><td style="width:120px"><code>--space-8</code></td><td class="tabular muted" style="width:60px">32px</td><td><span style="display:block;height:12px;border-radius:3px;background:var(--color-brand-text);width:var(--space-8)"></span></td></tr><tr><td style="width:120px"><code>--space-10</code></td><td class="tabular muted" style="width:60px">40px</td><td><span style="display:block;height:12px;border-radius:3px;background:var(--color-brand-text);width:var(--space-10)"></span></td></tr><tr><td style="width:120px"><code>--space-12</code></td><td class="tabular muted" style="width:60px">48px</td><td><span style="display:block;height:12px;border-radius:3px;background:var(--color-brand-text);width:var(--space-12)"></span></td></tr><tr><td style="width:120px"><code>--space-16</code></td><td class="tabular muted" style="width:60px">64px</td><td><span style="display:block;height:12px;border-radius:3px;background:var(--color-brand-text);width:var(--space-16)"></span></td></tr><tr><td style="width:120px"><code>--space-20</code></td><td class="tabular muted" style="width:60px">80px</td><td><span style="display:block;height:12px;border-radius:3px;background:var(--color-brand-text);width:var(--space-20)"></span></td></tr></tbody></table></div>
+</section>
+<section class="docs-section">
+  <h2 class="h3">Radius</h2>
+  <p class="desc">Containers stay crisp: 8px for inputs and tiles, 12px for cards, 16px for sheets. Only controls (buttons, chips, the segmented thumb) and avatars go fully round, which is where the playfulness lives.</p>
+  <div class="specimen row" style="gap:var(--space-6)"><div style="display:grid;gap:8px;justify-items:center"><span style="width:72px;height:72px;background:var(--color-brand-soft);border:1.5px solid var(--color-brand-text);border-radius:var(--radius-xs)"></span><code>--radius-xs</code><span class="caption">4px</span></div><div style="display:grid;gap:8px;justify-items:center"><span style="width:72px;height:72px;background:var(--color-brand-soft);border:1.5px solid var(--color-brand-text);border-radius:var(--radius-sm)"></span><code>--radius-sm</code><span class="caption">6px</span></div><div style="display:grid;gap:8px;justify-items:center"><span style="width:72px;height:72px;background:var(--color-brand-soft);border:1.5px solid var(--color-brand-text);border-radius:var(--radius-md)"></span><code>--radius-md</code><span class="caption">8px</span></div><div style="display:grid;gap:8px;justify-items:center"><span style="width:72px;height:72px;background:var(--color-brand-soft);border:1.5px solid var(--color-brand-text);border-radius:var(--radius-lg)"></span><code>--radius-lg</code><span class="caption">12px</span></div><div style="display:grid;gap:8px;justify-items:center"><span style="width:72px;height:72px;background:var(--color-brand-soft);border:1.5px solid var(--color-brand-text);border-radius:var(--radius-xl)"></span><code>--radius-xl</code><span class="caption">16px</span></div><div style="display:grid;gap:8px;justify-items:center"><span style="width:72px;height:72px;background:var(--color-brand-soft);border:1.5px solid var(--color-brand-text);border-radius:var(--radius-control)"></span><code>--radius-control</code><span class="caption">10px · buttons</span></div><div style="display:grid;gap:8px;justify-items:center"><span style="width:72px;height:72px;background:var(--color-brand-soft);border:1.5px solid var(--color-brand-text);border-radius:var(--radius-pill)"></span><code>--radius-pill</code><span class="caption">999px</span></div></div>
+</section>
+<section class="docs-section">
+  <h2 class="h3">Elevation</h2>
+  <p class="desc">Two layers each: a tight contact shadow and a soft ambient one, tinted warm. The <code>-hover</code> levels are what the reference pill and cards deepen to; they fade in on a pseudo-element, so the hover is a cheap opacity change rather than a box-shadow repaint. In dark mode a hairline inner edge replaces what shadows can’t show.</p>
+  <div class="specimen specimen--tint row" style="gap:var(--space-6);padding:var(--space-10)"><div style="display:grid;gap:10px;justify-items:center"><span style="width:120px;height:80px;border-radius:var(--radius-lg);background:var(--color-surface);box-shadow:var(--shadow-1),var(--shadow-inset-edge)"></span><code>--shadow-1</code><span class="caption">buttons, inputs</span></div><div style="display:grid;gap:10px;justify-items:center"><span style="width:120px;height:80px;border-radius:var(--radius-lg);background:var(--color-surface);box-shadow:var(--shadow-1-hover),var(--shadow-inset-edge)"></span><code>--shadow-1-hover</code><span class="caption">button hover</span></div><div style="display:grid;gap:10px;justify-items:center"><span style="width:120px;height:80px;border-radius:var(--radius-lg);background:var(--color-surface);box-shadow:var(--shadow-2),var(--shadow-inset-edge)"></span><code>--shadow-2</code><span class="caption">cards</span></div><div style="display:grid;gap:10px;justify-items:center"><span style="width:120px;height:80px;border-radius:var(--radius-lg);background:var(--color-surface);box-shadow:var(--shadow-2-hover),var(--shadow-inset-edge)"></span><code>--shadow-2-hover</code><span class="caption">card hover</span></div><div style="display:grid;gap:10px;justify-items:center"><span style="width:120px;height:80px;border-radius:var(--radius-lg);background:var(--color-surface);box-shadow:var(--shadow-3),var(--shadow-inset-edge)"></span><code>--shadow-3</code><span class="caption">popovers, toasts</span></div><div style="display:grid;gap:10px;justify-items:center"><span style="width:120px;height:80px;border-radius:var(--radius-lg);background:var(--color-surface);box-shadow:var(--shadow-4),var(--shadow-inset-edge)"></span><code>--shadow-4</code><span class="caption">modals</span></div></div>
+</section>
+<section class="docs-section">
+  <h2 class="h3">Motion</h2>
+  <p class="desc">Curves from emil-design-eng. Use <b>ease-out</b> for things entering or leaving, <b>ease-in-out</b> for things moving on screen, plain <b>ease</b> for hover colour, and <b>never ease-in</b>. UI motion stays under 300ms; sheets and toasts are the exceptions. With reduced motion on, scale and distance tokens go to zero and only fades stay.</p>
+  <div class="specimen stack" id="motion-demos"></div>
+<div class="specimen" style="margin-top:var(--space-4)"><table class="token-table"><thead><tr><th>Token</th><th>Value</th><th>Used for</th></tr></thead><tbody><tr><td><code>--dur-press</code></td><td class="tabular">140ms</td><td class="muted">Button / chip press scale</td></tr><tr><td><code>--dur-hover</code></td><td class="tabular">160ms</td><td class="muted">Hover colour, shadow fade</td></tr><tr><td><code>--dur-fast</code></td><td class="tabular">180ms</td><td class="muted">Tooltip, popover, label crossfade</td></tr><tr><td><code>--dur-base</code></td><td class="tabular">220ms</td><td class="muted">Segmented indicator, row state</td></tr><tr><td><code>--dur-modal</code></td><td class="tabular">280ms</td><td class="muted">Centred modal</td></tr><tr><td><code>--dur-sheet</code></td><td class="tabular">420ms</td><td class="muted">Bottom sheet (drawer curve)</td></tr><tr><td><code>--dur-toast</code></td><td class="tabular">400ms</td><td class="muted">Toast (Sonner’s ease)</td></tr><tr><td><code>--press-scale</code></td><td class="tabular">0.97</td><td class="muted">:active scale (1 when reduced)</td></tr><tr><td><code>--enter-scale</code></td><td class="tabular">0.96</td><td class="muted">Popover / modal start scale (1 when reduced)</td></tr></tbody></table></div>
+</section>
+</main>
+</div>
+<script>
+(function () {
+  function paint() {
+    const cs = getComputedStyle(document.documentElement);
+    document.querySelectorAll('[data-swatches]').forEach((el) => {
+      el.innerHTML = el.dataset.swatches.split(' ').map((v) =>
+        `<div class="swatch"><div class="swatch__chip" style="background:var(${v})"></div><div class="swatch__meta"><span class="swatch__name">${v.replace(/^--(color-)?/, '')}</span><span class="swatch__val">${cs.getPropertyValue(v).trim()}</span></div></div>`).join('');
+    });
+  }
+  paint();
+  new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-palette'] });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paint);
+
+  const curves = [
+    ['--ease-out', 'cubic-bezier(0.23, 1, 0.32, 1)', 220, 'Enter / exit: popovers, avatars, toasts'],
+    ['--ease-in-out', 'cubic-bezier(0.77, 0, 0.175, 1)', 220, 'Moving on screen: segmented indicator'],
+    ['--ease-drawer', 'cubic-bezier(0.32, 0.72, 0, 1)', 420, 'Bottom sheet'],
+    ['ease (hover)', 'ease', 160, 'Colour and shadow on hover'],
+  ];
+  const box = document.getElementById('motion-demos');
+  box.innerHTML = curves.map(([n, c, d, u], i) => `
+    <div style="display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr) auto;gap:var(--space-4);align-items:center">
+      <div><code>${n}</code><div class="caption" style="margin-top:4px">${u} · ${d}ms</div></div>
+      <div style="position:relative;height:36px;border-radius:999px;background:var(--color-surface-sunken)"><span data-dot="${i}" style="position:absolute;left:4px;top:4px;width:28px;height:28px;border-radius:50%;background:var(--color-brand-text)"></span></div>
+      <button class="btn btn--pill btn--sm" type="button" data-play="${i}">Play</button>
+    </div>`).join('');
+  const state = {};
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-play]'); if (!b) return;
+    const i = b.dataset.play, dot = box.querySelector(`[data-dot="${i}"]`), [, c, d] = curves[i];
+    const dist = dot.parentElement.clientWidth - 36;
+    state[i] = !state[i];
+    const reduce = Paw.reduceMotion();
+    const from = state[i] ? 0 : dist, to = state[i] ? dist : 0;
+    dot.animate(reduce ? [{ opacity: 0.3, transform: `translateX(${to}px)` }, { opacity: 1, transform: `translateX(${to}px)` }]
+                      : [{ transform: `translateX(${from}px)` }, { transform: `translateX(${to}px)` }],
+      { duration: d * 2, easing: c, fill: 'forwards' });
+  });
+})();
+</script>
+</body>
+</html>

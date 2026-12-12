@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Card & highlights · Pawtiful design system</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400..800;1,400..800&family=Nunito:wght@900&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<link rel="stylesheet" href="docs.css">
+<script src="assets/brand.js"></script>
+<script src="pawtiful.js"></script>
+<script src="docs.js"></script>
+</head>
+<body>
+<div class="docs">
+<nav class="docs-nav" data-docs-nav></nav>
+<main class="docs-main">
+<header class="docs-hero">
+  <p class="eyebrow">Component</p>
+  <h1 class="h1">Card & highlights</h1>
+  <p class="lead">Cards are crisp (12px radius) with a hairline border and a tight shadow. Interactive cards use the same hover as the pill: the shadow deepens, and a pill inside darkens its label at the same time.</p>
+</header>
+<section class="docs-section">
+  <h2 class="h3">Card variants</h2>
+
+  <div class="specimen specimen--tint grid-2">
+  <div class="card"><p class="h4">Raised</p><p class="small muted">.card: default surface for grouped content.</p></div>
+  <div class="card card--flat"><p class="h4">Flat</p><p class="small muted">.card--flat: hairline border, no shadow, for cards nested inside other cards.</p></div>
+  <div class="card card--sunken"><p class="h4">Sunken</p><p class="small muted">.card--sunken: wells and empty states.</p></div>
+  <div class="card card--interactive is-hover"><p class="h4">Interactive · hover</p><p class="small muted">.card--interactive: the whole card is the target.</p></div>
+</div>
+</section>
+<section class="docs-section">
+  <h2 class="h3">Row card (the reference)</h2>
+  <p class="desc">Media, a title with an optional muted line, and a grey pill. The whole card is the button, and the pill is decoration (<code>aria-hidden</code>), so there’s never a button inside a button.</p>
+  <div class="specimen specimen--tint" id="promo-matrix"></div>
+</section>
+<section class="docs-section">
+  <h2 class="h3">Highlight rows (the listing reference)</h2>
+  <p class="desc">An icon, a bold title and a muted description. Used inside the park’s About modal. Icons sit in a soft brand tile so the column reads as a list, not decoration.</p>
+  <div class="specimen"><ul class="highlights" style="max-width:560px"><li class="highlight"><span class="highlight__icon"><i data-icon="fence"></i></span><div><p class="highlight__title">Fenced off-leash area</p><p class="highlight__desc">A fully enclosed lawn, so recall-in-progress pups can run without a leash.</p></div></li><li class="highlight"><span class="highlight__icon"><i data-icon="droplet"></i></span><div><p class="highlight__title">Water fountain</p><p class="highlight__desc">Dog-height bowl by the main gate. Turned off from November to April.</p></div></li><li class="highlight"><span class="highlight__icon"><i data-icon="busy"></i></span><div><p class="highlight__title">Busiest 5–7 PM</p><p class="highlight__desc">The after-work crowd peaks around 6. Mornings before 8 are calmer.</p></div></li></ul></div>
+</section>
+</main>
+</div>
+<script>
+const promo = (s) => `<button class="card card--interactive promo ${Docs.stateClass(s)}" type="button" style="width:300px;border:0;text-align:left;font:inherit;color:inherit;padding:var(--space-4)">
+  <span class="promo__media" style="background:var(--color-brand-soft);border-radius:var(--radius-md);color:var(--color-brand-soft-text)"><i data-icon="tree" style="width:26px;height:26px"></i></span>
+  <span class="promo__body"><span class="promo__title" style="display:block">About Griggs Park</span><span class="promo__desc" style="display:block">Fenced · busiest 5–7 PM</span></span>
+  <span class="btn btn--pill btn--sm" aria-hidden="true">Details</span></button>`;
+Docs.matrix(document.getElementById('promo-matrix'), ['default', 'hover', 'focus', 'active'], [{ label: 'Row card', html: promo }]);
+document.querySelectorAll('#promo-matrix .is-focus').forEach((e) => { e.style.outline = '2px solid var(--color-focus)'; e.style.outlineOffset = '3px'; });
+</script>
+</body>
+</html>

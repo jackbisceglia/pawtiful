@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Popover · Pawtiful design system</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400..800;1,400..800&family=Nunito:wght@900&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<link rel="stylesheet" href="docs.css">
+<script src="assets/brand.js"></script>
+<script src="pawtiful.js"></script>
+<script src="docs.js"></script>
+</head>
+<body>
+<div class="docs">
+<nav class="docs-nav" data-docs-nav></nav>
+<main class="docs-main">
+<header class="docs-hero">
+  <p class="eyebrow">Overlay</p>
+  <h1 class="h1">Popover</h1>
+  <p class="lead">Small, anchored and dismissible. It opens below its trigger (or above it when there’s no room) and scales from the trigger’s centre rather than its own, so it seems to come out of what you tapped: 180ms in, 120ms out, ease-out. Outside clicks, Esc and scrolling close it.</p>
+</header>
+<section class="docs-section">
+  <h2 class="h3">Anatomy</h2>
+
+  <div class="specimen specimen--tint specimen--center"><div class="popover popover--static" id="static-pop" style="width:300px"></div></div>
+</section>
+<section class="docs-section">
+  <h2 class="h3">Try it</h2>
+  <p class="desc">Tap the stack. Try one near the right edge too: the popover clamps to the viewport and its transform origin follows the trigger.</p>
+  <div class="specimen row" style="justify-content:space-between" id="triggers"></div><div class="popover" id="pop" role="dialog" aria-label="Who’s going" style="width:300px"></div>
+</section>
+</main>
+</div>
+<script src="data.js"></script>
+<script>
+const { guests: G, users: U } = PawData;
+const list = ['g_birdie', 'g_mochi', 'g_biscuit', 'g_william'];
+const body = (ids) => `<div class="popover__header"><p class="popover__title">5:00 PM · Today</p><p class="popover__sub">${ids.length} dogs going</p></div><ul class="popover__list">` +
+  ids.map((g) => `<li class="popover__item"><span class="avatar avatar--md">${Paw.dogAvatar(G[g])}</span><div style="min-width:0"><div class="popover__item-name">${G[g].name}</div><div class="popover__item-sub">with ${G[g].userId === 'u_me' ? 'you' : U[G[g].userId].displayName}</div></div>${G[g].userId === 'u_me' ? '<span class="badge badge--brand">You</span>' : ''}</li>`).join('') + '</ul>';
+document.getElementById('static-pop').innerHTML = body(list);
+const stack = (ids) => `<span class="avatar-stack">${ids.slice(0, 3).map((g, i) => `<span class="avatar avatar--sm" style="z-index:${5 - i}">${Paw.dogAvatar(G[g])}</span>`).join('')}</span>`;
+const tr = document.getElementById('triggers');
+tr.innerHTML = [0, 1].map((i) => `<button class="slot__who" type="button" aria-haspopup="dialog" aria-expanded="false" data-i="${i}">${stack(list)}<span class="slot__text"><span class="slot__names">Birdie, Mochi & 2 more</span><span class="slot__meta">4 dogs</span></span></button>`).join('');
+const pop = document.getElementById('pop');
+tr.addEventListener('click', (e) => { const b = e.target.closest('.slot__who'); if (!b) return; pop.innerHTML = body(list); Paw.popover.open(b, pop); });
+</script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tooltip · Pawtiful design system</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400..800;1,400..800&family=Nunito:wght@900&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<link rel="stylesheet" href="docs.css">
+<script src="assets/brand.js"></script>
+<script src="pawtiful.js"></script>
+<script src="docs.js"></script>
+</head>
+<body>
+<div class="docs">
+<nav class="docs-nav" data-docs-nav></nav>
+<main class="docs-main">
+<header class="docs-hero">
+  <p class="eyebrow">Overlay</p>
+  <h1 class="h1">Tooltip</h1>
+  <p class="lead">Short labels for icon-only controls and names in a stack. The first tooltip waits 450ms so you don’t trigger one just by passing over; after that, neighbouring tooltips open instantly with no animation while you scan. They only appear for mouse and keyboard focus. On touch screens they never appear, and anything important has to be visible without one.</p>
+</header>
+<section class="docs-section">
+  <h2 class="h3">Anatomy</h2>
+
+  <div class="specimen specimen--center"><span class="tooltip tooltip--static">Cancel visit</span></div>
+</section>
+<section class="docs-section">
+  <h2 class="h3">Try it</h2>
+  <p class="desc">Hover one, then slide along the row.</p>
+  <div class="specimen stack">
+  <div class="row">
+    <button class="btn btn--ghost btn--icon btn--md" type="button" aria-label="Share" data-tip="Share park"><i data-icon="share"></i></button>
+    <button class="btn btn--ghost btn--icon btn--md" type="button" aria-label="Directions" data-tip="Directions"><i data-icon="arrow"></i></button>
+    <button class="btn btn--ghost btn--icon btn--md" type="button" aria-label="Calendar" data-tip="Add to calendar"><i data-icon="calendar"></i></button>
+    <button class="btn btn--ghost btn--icon btn--md" type="button" aria-label="Cancel visit" data-tip="Cancel visit"><i data-icon="x"></i></button>
+    <button class="btn btn--ghost btn--icon btn--md" type="button" data-theme-toggle></button>
+  </div>
+  <div class="row" id="faces"></div>
+</div>
+</section>
+</main>
+</div>
+<script src="data.js"></script>
+<script>
+const G = PawData.guests;
+document.getElementById('faces').innerHTML = Object.keys(G).slice(0, 10).map((g) => `<span class="avatar avatar--md" tabindex="0" data-tip="${G[g].name}">${Paw.dogAvatar(G[g])}</span>`).join('');
+</script>
+</body>
+</html>
