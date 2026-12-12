@@ -1,6 +1,5 @@
 import { describe, expect, layer } from "@effect/vitest";
-import { eq } from "drizzle-orm";
-import { Effect, Schema } from "effect";
+import { Array, DateTime, Effect, Schema } from "effect";
 import { TestClock } from "effect/testing";
 
 import {
@@ -9,82 +8,36 @@ import {
   insertLocation,
   insertUsers,
   insertVisit,
-  testId as id,
+  setTime,
+  testId,
   TestLayer,
 } from "../../../../__tests__/fixtures.js";
 import { Database } from "../../../../lib/database/service.js";
 import { PhotoUrl } from "../../../../lib/schema.js";
-import { eventsTable } from "../../../events/contract/sql.js";
 import { UserId } from "../../../users/contract/schema.js";
-import { visitGuestsTable, visitsTable } from "../../../visits/contract/sql.js";
 import { CreateGuestInput, GuestId, GuestName } from "../../contract/schema.js";
 import { Guests } from "../../contract/service.js";
 
-const NOW = Date.parse("2026-12-10T12:00:00.000Z");
-const HOUR = 60 * 60 * 1000;
-const PHOTO = PhotoUrl.make("https://example.com/guest.png");
-
-const insertUser = (userId: string) => insertUsers([{ id: userId }]);
-const insertGuest = (
-  guestId: string,
-  userId: string,
-  options: { readonly name?: string; readonly archivedAt?: Date } = {},
-) => insertGuests([{ id: guestId, userId, photo: PHOTO, ...options }]);
-const insertEvent = (id: string, locationId: string, startsAt: Date) =>
-  insertEvents([{ id, locationId, startsAt }]);
-
-const guestIdsOfVisit = (visitId: string) =>
-  Effect.gen(function* () {
-    const database = yield* Database;
-
-    return yield* database
-      .select({ guestId: visitGuestsTable.guestId })
-      .from(visitGuestsTable)
-      .where(eq(visitGuestsTable.visitId, visitId));
-  });
-
-const visitExists = (visitId: string) =>
-  Effect.gen(function* () {
-    const database = yield* Database;
-
-    const rows = yield* database
-      .select({ id: visitsTable.id })
-      .from(visitsTable)
-      .where(eq(visitsTable.id, visitId));
-
-    return rows.length > 0;
-  });
-
-const eventExists = (eventId: string) =>
-  Effect.gen(function* () {
-    const database = yield* Database;
-
-    const rows = yield* database
-      .select({ id: eventsTable.id })
-      .from(eventsTable)
-      .where(eq(eventsTable.id, eventId));
-
-    return rows.length > 0;
-  });
-
-const decodeCreateInput = (name: string) =>
-  Schema.decodeEffect(CreateGuestInput)({ name, photo: PHOTO });
+const now = DateTime.makeUnsafe("2026-12-10T12:00:00Z");
+const photo = PhotoUrl.make("https://example.com/guest.png");
+const decodeCreateInput = Schema.decodeEffect(CreateGuestInput);
 
 describe("Guests", () => {
   layer(TestLayer, { timeout: "60 seconds" })("layer", (it) => {
     it.effect("creates an active Guest and lists it", () =>
       Effect.gen(function* () {
-        yield* TestClock.setTime(NOW);
+        yield* setTime(now);
+
         const guests = yield* Guests;
-        const userId = UserId.make(id(1));
-        yield* insertUser(userId);
+        const userId = UserId.make(testId(1));
+
+        yield* insertUsers([{ id: userId }]);
 
         const created = yield* guests.create(
           userId,
-          yield* decodeCreateInput("  Rex  "),
+          yield* decodeCreateInput({ name: "  Rex  ", photo }),
         );
 
-        // `CreateGuestInput` trims before the Guest reaches the database.
         expect(created.name).toBe("Rex");
         expect(created.archivedAt).toBeNull();
         expect(created.userId).toBe(userId);
@@ -98,20 +51,21 @@ describe("Guests", () => {
     it.effect("lists active Guests ordered by creation", () =>
       Effect.gen(function* () {
         const guests = yield* Guests;
-        const userId = UserId.make(id(2));
-        yield* insertUser(userId);
+        const userId = UserId.make(testId(2));
+
+        yield* insertUsers([{ id: userId }]);
         yield* insertGuests([
           {
-            id: id(201),
+            id: testId(201),
             userId,
             name: "Newer",
-            createdAt: new Date(NOW),
+            createdAt: now,
           },
           {
-            id: id(202),
+            id: testId(202),
             userId,
             name: "Older",
-            createdAt: new Date(NOW - HOUR),
+            createdAt: DateTime.subtract(now, { hours: 1 }),
           },
         ]);
 
@@ -123,28 +77,30 @@ describe("Guests", () => {
 
     it.effect("caps active Guests at the limit, ignoring archived ones", () =>
       Effect.gen(function* () {
-        yield* TestClock.setTime(NOW);
+        yield* setTime(now);
+
         const guests = yield* Guests;
-        const userId = UserId.make(id(3));
-        yield* insertUser(userId);
+        const userId = UserId.make(testId(3));
+
+        yield* insertUsers([{ id: userId }]);
         yield* insertGuests(
-          Array.from({ length: 9 }, (_, index) => ({
-            id: id(300 + index),
+          Array.makeBy(9, (index) => ({
+            id: testId(300 + index),
             userId,
           })),
         );
-        yield* insertGuest(id(309), userId, { archivedAt: new Date(NOW) });
+        yield* insertGuests([{ id: testId(309), userId, archivedAt: now }]);
 
         // Nine active plus one archived: the tenth active Guest still fits.
         const tenth = yield* guests.create(
           userId,
-          yield* decodeCreateInput("Tenth"),
+          yield* decodeCreateInput({ name: "Tenth", photo }),
         );
 
         expect(tenth.archivedAt).toBeNull();
 
         const error = yield* guests
-          .create(userId, yield* decodeCreateInput("Eleventh"))
+          .create(userId, yield* decodeCreateInput({ name: "Eleventh", photo }))
           .pipe(Effect.flip);
 
         expect(error).toMatchObject({ _tag: "GuestLimitReached", limit: 10 });
@@ -153,57 +109,55 @@ describe("Guests", () => {
 
     it.effect("updates only the provided fields", () =>
       Effect.gen(function* () {
-        yield* TestClock.setTime(NOW);
-        const guests = yield* Guests;
-        const userId = UserId.make(id(4));
-        yield* insertUser(userId);
-        yield* insertGuest(id(401), userId, { name: "Rex" });
+        yield* setTime(now);
 
-        const renamed = yield* guests.update(userId, GuestId.make(id(401)), {
+        const guests = yield* Guests;
+        const userId = UserId.make(testId(4));
+        const guestId = GuestId.make(testId(401));
+
+        yield* insertUsers([{ id: userId }]);
+        yield* insertGuests([{ id: guestId, userId, name: "Rex" }]);
+
+        const renamed = yield* guests.update(userId, guestId, {
           name: GuestName.make("Rexy"),
         });
 
         expect(renamed.name).toBe("Rexy");
-        expect(renamed.photo).toBe(PHOTO);
+        expect(renamed.photo).toBe(photo);
 
         const newPhoto = PhotoUrl.make("https://example.com/rexy.png");
-        const rephotographed = yield* guests.update(
-          userId,
-          GuestId.make(id(401)),
-          { photo: newPhoto },
-        );
+        const withNewPhoto = yield* guests.update(userId, guestId, {
+          photo: newPhoto,
+        });
 
-        expect(rephotographed.name).toBe("Rexy");
-        expect(rephotographed.photo).toBe(newPhoto);
+        expect(withNewPhoto.name).toBe("Rexy");
+        expect(withNewPhoto.photo).toBe(newPhoto);
 
-        const unchanged = yield* guests.update(
-          userId,
-          GuestId.make(id(401)),
-          {},
-        );
+        const unchanged = yield* guests.update(userId, guestId, {});
 
-        expect(unchanged).toEqual(rephotographed);
+        expect(unchanged).toEqual(withNewPhoto);
       }),
     );
 
     it.effect("reports another User's Guest as not found", () =>
       Effect.gen(function* () {
         const guests = yield* Guests;
-        const owner = UserId.make(id(5));
-        const other = UserId.make(id(51));
-        yield* insertUser(owner);
-        yield* insertUser(other);
-        yield* insertGuest(id(501), owner);
+        const owner = UserId.make(testId(5));
+        const guestId = GuestId.make(testId(501));
+        const other = UserId.make(testId(51));
+
+        yield* insertUsers([{ id: owner }, { id: other }]);
+        yield* insertGuests([{ id: guestId, userId: owner }]);
 
         const error = yield* guests
-          .update(other, GuestId.make(id(501)), {
+          .update(other, guestId, {
             name: GuestName.make("Hijacked"),
           })
           .pipe(Effect.flip);
 
         expect(error).toMatchObject({
           _tag: "GuestNotFound",
-          guestId: id(501),
+          guestId,
         });
       }),
     );
@@ -211,47 +165,64 @@ describe("Guests", () => {
     it.effect("rejects updating an archived Guest", () =>
       Effect.gen(function* () {
         const guests = yield* Guests;
-        const userId = UserId.make(id(6));
-        yield* insertUser(userId);
-        yield* insertGuest(id(601), userId, { archivedAt: new Date(NOW) });
+        const userId = UserId.make(testId(6));
+        const guestId = GuestId.make(testId(601));
+
+        yield* insertUsers([{ id: userId }]);
+        yield* insertGuests([{ id: guestId, userId, archivedAt: now }]);
 
         const error = yield* guests
-          .update(userId, GuestId.make(id(601)), {
+          .update(userId, guestId, {
             name: GuestName.make("Still here"),
           })
           .pipe(Effect.flip);
 
         expect(error).toMatchObject({
           _tag: "GuestArchived",
-          guestId: id(601),
+          guestId,
         });
       }),
     );
 
     it.effect("archives a Guest, pruning only future Visits", () =>
       Effect.gen(function* () {
-        yield* TestClock.setTime(NOW);
-        const guests = yield* Guests;
-        const userId = UserId.make(id(7));
-        const locationId = "park-guest07";
-        const guestId = id(701);
-        const otherGuestId = id(702);
-        const emptiedEventId = id(710);
-        const sharedEventId = id(711);
-        const pastEventId = id(712);
-        const emptiedVisitId = id(720);
-        const sharedVisitId = id(721);
-        const pastVisitId = id(722);
+        yield* setTime(now);
 
-        yield* insertUser(userId);
+        const guests = yield* Guests;
+        const userId = UserId.make(testId(7));
+        const locationId = "park-guest07";
+        const guestId = GuestId.make(testId(701));
+        const otherGuestId = GuestId.make(testId(702));
+        const emptiedEventId = testId(710);
+        const sharedEventId = testId(711);
+        const pastEventId = testId(712);
+        const emptiedVisitId = testId(720);
+        const sharedVisitId = testId(721);
+        const pastVisitId = testId(722);
+
+        yield* insertUsers([{ id: userId }]);
         yield* insertLocation(locationId);
         yield* insertGuests([
           { id: guestId, userId, name: "Target" },
           { id: otherGuestId, userId, name: "Other" },
         ]);
-        yield* insertEvent(emptiedEventId, locationId, new Date(NOW + HOUR));
-        yield* insertEvent(sharedEventId, locationId, new Date(NOW + 2 * HOUR));
-        yield* insertEvent(pastEventId, locationId, new Date(NOW - HOUR));
+        yield* insertEvents([
+          {
+            id: emptiedEventId,
+            locationId,
+            startsAt: DateTime.add(now, { hours: 1 }),
+          },
+          {
+            id: sharedEventId,
+            locationId,
+            startsAt: DateTime.add(now, { hours: 2 }),
+          },
+          {
+            id: pastEventId,
+            locationId,
+            startsAt: DateTime.subtract(now, { hours: 1 }),
+          },
+        ]);
         yield* insertVisit({
           id: emptiedVisitId,
           eventId: emptiedEventId,
@@ -271,68 +242,76 @@ describe("Guests", () => {
           guestIds: [guestId],
         });
 
-        const archived = yield* guests.archive(userId, GuestId.make(guestId));
+        const archived = yield* guests.archive(userId, guestId);
 
-        expect(archived.archivedAt?.epochMilliseconds).toBe(NOW);
+        expect(archived.archivedAt).toEqual(now);
 
-        // The future Visit left with no Guests is deleted, and so is its
-        // implicit Event once empty.
-        expect(yield* visitExists(emptiedVisitId)).toBe(false);
-        expect(yield* eventExists(emptiedEventId)).toBe(false);
-        expect(yield* eventExists(sharedEventId)).toBe(true);
-
-        // The future Visit with another Guest survives without the target.
-        expect(yield* visitExists(sharedVisitId)).toBe(true);
-        expect(yield* guestIdsOfVisit(sharedVisitId)).toEqual([
-          { guestId: otherGuestId },
+        const database = yield* Database;
+        const remainingEvents = yield* database.query.eventsTable.findMany({
+          where: { locationId },
+          columns: { id: true },
+          orderBy: { startsAt: "asc" },
+        });
+        expect(remainingEvents).toEqual([
+          { id: pastEventId },
+          { id: sharedEventId },
         ]);
 
-        // The past Visit is history and stays intact.
-        expect(yield* visitExists(pastVisitId)).toBe(true);
-        expect(yield* guestIdsOfVisit(pastVisitId)).toEqual([{ guestId }]);
-
-        expect((yield* guests.listActive(userId)).map((g) => g.id)).toEqual([
-          GuestId.make(otherGuestId),
+        const remainingVisits = yield* database.query.visitsTable.findMany({
+          where: { userId },
+          columns: { id: true },
+          with: { guests: { columns: { id: true } } },
+          orderBy: { id: "asc" },
+        });
+        expect(remainingVisits).toEqual([
+          { id: sharedVisitId, guests: [{ id: otherGuestId }] },
+          { id: pastVisitId, guests: [{ id: guestId }] },
         ]);
-        expect((yield* guests.listArchived(userId)).map((g) => g.id)).toEqual([
-          GuestId.make(guestId),
+
+        expect(yield* guests.listActive(userId)).toMatchObject([
+          { id: otherGuestId },
+        ]);
+        expect(yield* guests.listArchived(userId)).toMatchObject([
+          { id: guestId },
         ]);
       }),
     );
 
     it.effect("archives idempotently, preserving the original archivedAt", () =>
       Effect.gen(function* () {
-        yield* TestClock.setTime(NOW);
+        yield* setTime(now);
+
         const guests = yield* Guests;
-        const userId = UserId.make(id(8));
-        yield* insertUser(userId);
-        yield* insertGuest(id(801), userId);
+        const userId = UserId.make(testId(8));
+        const guestId = GuestId.make(testId(801));
 
-        const first = yield* guests.archive(userId, GuestId.make(id(801)));
-        yield* TestClock.setTime(NOW + HOUR);
-        const second = yield* guests.archive(userId, GuestId.make(id(801)));
+        yield* insertUsers([{ id: userId }]);
+        yield* insertGuests([{ id: guestId, userId }]);
 
-        expect(first.archivedAt?.epochMilliseconds).toBe(NOW);
-        expect(second.archivedAt?.epochMilliseconds).toBe(NOW);
+        const first = yield* guests.archive(userId, guestId);
+        yield* TestClock.adjust("1 hour");
+        const second = yield* guests.archive(userId, guestId);
+
+        expect(first.archivedAt).toEqual(now);
+        expect(second.archivedAt).toEqual(now);
       }),
     );
 
     it.effect("reports archiving another User's Guest as not found", () =>
       Effect.gen(function* () {
         const guests = yield* Guests;
-        const owner = UserId.make(id(9));
-        const other = UserId.make(id(91));
-        yield* insertUser(owner);
-        yield* insertUser(other);
-        yield* insertGuest(id(901), owner);
+        const owner = UserId.make(testId(9));
+        const guestId = GuestId.make(testId(901));
+        const other = UserId.make(testId(91));
 
-        const error = yield* guests
-          .archive(other, GuestId.make(id(901)))
-          .pipe(Effect.flip);
+        yield* insertUsers([{ id: owner }, { id: other }]);
+        yield* insertGuests([{ id: guestId, userId: owner }]);
+
+        const error = yield* guests.archive(other, guestId).pipe(Effect.flip);
 
         expect(error).toMatchObject({
           _tag: "GuestNotFound",
-          guestId: id(901),
+          guestId,
         });
       }),
     );

@@ -9,7 +9,7 @@ import { locationsTable } from "../../contract/sql.js";
 import { Locations } from "../../contract/service.js";
 import { GRIGGS_PARK, SEED_LOCATIONS, seedLocations } from "../seed.js";
 
-const BASE: Schema.Codec.Encoded<typeof LocationInsert> = {
+const BASE: typeof LocationInsert.Encoded = {
   id: "test-loc-001",
   title: "Test Park",
   address: null,
@@ -22,10 +22,10 @@ const BASE: Schema.Codec.Encoded<typeof LocationInsert> = {
   timezone: "America/New_York",
 };
 
+const decodeLocationInsert = Schema.decodeSync(LocationInsert);
 const makeLocation = (
-  overrides: Partial<Schema.Codec.Encoded<typeof LocationInsert>>,
-): LocationInsert =>
-  Schema.decodeSync(LocationInsert)({ ...BASE, ...overrides });
+  overrides: Partial<typeof LocationInsert.Encoded>,
+): LocationInsert => decodeLocationInsert({ ...BASE, ...overrides });
 
 const layerOptions = { timeout: "30 seconds" } as const;
 
@@ -78,19 +78,16 @@ describe("Locations", () => {
           const updated = yield* locations.upsert(
             makeLocation({ id, title: "Beta Park (Renamed)", zip: "02445" }),
           );
-          const rows = yield* database
-            .select()
-            .from(locationsTable)
-            .where(eq(locationsTable.id, id));
+          const rows = yield* database.query.locationsTable.findMany({
+            where: { id },
+            columns: { createdAt: true },
+          });
 
-          expect(rows).toHaveLength(1);
+          expect(rows).toEqual([{ createdAt }]);
           expect(updated.title).toBe("Beta Park (Renamed)");
           expect(updated.zip).toBe("02445");
           expect(DateTime.toEpochMillis(updated.createdAt)).toBe(
             createdAt.getTime(),
-          );
-          expect(rows[0]?.createdAt.toISOString()).toBe(
-            createdAt.toISOString(),
           );
           expect(DateTime.toEpochMillis(updated.updatedAt)).toBeGreaterThan(
             createdAt.getTime(),
@@ -134,13 +131,12 @@ describe("Locations", () => {
     it.effect("fails with LocationNotFound for a missing id", () =>
       Effect.gen(function* () {
         const locations = yield* Locations;
-        const error = yield* Effect.flip(
-          locations.get(LocationId.make("missing-id01")),
-        );
+        const locationId = LocationId.make("missing-id01");
+        const error = yield* locations.get(locationId).pipe(Effect.flip);
 
         expect(error).toMatchObject({
           _tag: "LocationNotFound",
-          locationId: "missing-id01",
+          locationId,
         });
       }),
     );
@@ -159,9 +155,9 @@ describe("Locations", () => {
           timezone: "Not/AZone",
         });
 
-        const error = yield* Effect.flip(
-          locations.get(LocationId.make("invalid-tz01")),
-        );
+        const error = yield* locations
+          .get(LocationId.make("invalid-tz01"))
+          .pipe(Effect.flip);
 
         expect(error).toMatchObject({ _tag: "SchemaError" });
       }),

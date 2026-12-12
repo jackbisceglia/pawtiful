@@ -1,5 +1,6 @@
-import { Effect, Layer } from "effect";
+import { Array, DateTime, Effect, Layer } from "effect";
 import { SecureRandom } from "effect/crypto";
+import { TestClock } from "effect/testing";
 
 import { Database } from "../lib/database/service.js";
 import { DatabaseTest } from "../lib/database/testing.js";
@@ -34,6 +35,9 @@ export const TestLayer = Layer.mergeAll(
 export const testId = (n: number) =>
   `00000000-0000-4000-8000-${n.toString(16).padStart(12, "0")}`;
 
+export const setTime = (instant: string | DateTime.Utc) =>
+  TestClock.setTime(DateTime.toEpochMillis(DateTime.makeUnsafe(instant)));
+
 /*
  * Row inserts for state the services cannot or should not create themselves:
  * archived rows, past Visits, fixed ids and timestamps.
@@ -45,15 +49,16 @@ export const insertUsers = Effect.fnUntraced(function* (
     readonly email?: string;
     readonly name?: string;
     readonly image?: string | null;
-    readonly archivedAt?: Date;
+    readonly archivedAt?: DateTime.Utc;
   }[],
 ) {
   const database = yield* Database;
   yield* database.insert(usersTable).values(
-    rows.map(({ id, email, name, ...rest }) => ({
+    rows.map(({ id, email, name, archivedAt, ...rest }) => ({
       id,
       email: email ?? `${id}@example.com`,
       name: name ?? "User",
+      archivedAt: archivedAt && DateTime.toDateUtc(archivedAt),
       ...rest,
     })),
   );
@@ -81,14 +86,16 @@ export const insertGuests = Effect.fnUntraced(function* (
     readonly userId: string;
     readonly name?: string;
     readonly photo?: string;
-    readonly archivedAt?: Date;
-    readonly createdAt?: Date;
+    readonly archivedAt?: DateTime.Utc;
+    readonly createdAt?: DateTime.Utc;
   }[],
 ) {
   const database = yield* Database;
   yield* database.insert(guestsTable).values(
-    rows.map(({ name, photo, ...rest }) => ({
+    rows.map(({ name, photo, archivedAt, createdAt, ...rest }) => ({
       name: name ?? "Guest",
+      archivedAt: archivedAt && DateTime.toDateUtc(archivedAt),
+      createdAt: createdAt && DateTime.toDateUtc(createdAt),
       photo: photo ?? "https://example.com/guest.png",
       ...rest,
     })),
@@ -100,15 +107,16 @@ export const insertEvents = Effect.fnUntraced(function* (
   rows: readonly {
     readonly id: string;
     readonly locationId: string;
-    readonly startsAt: Date;
+    readonly startsAt: DateTime.Utc;
   }[],
 ) {
   const database = yield* Database;
   yield* database.insert(eventsTable).values(
-    rows.map((row) => ({
+    rows.map(({ startsAt, ...row }): typeof eventsTable.$inferInsert => ({
       ...row,
-      _tag: "implicit" as const,
-      details: { _tag: "implicit" as const },
+      startsAt: DateTime.toDateUtc(startsAt),
+      _tag: "implicit",
+      details: { _tag: "implicit" },
     })),
   );
 });
@@ -121,8 +129,10 @@ export const insertVisit = Effect.fnUntraced(function* (row: {
 }) {
   const database = yield* Database;
   const { guestIds, ...visit } = row;
+
   yield* database.insert(visitsTable).values(visit);
-  if (guestIds.length > 0) {
+
+  if (Array.isReadonlyArrayNonEmpty(guestIds)) {
     yield* database.insert(visitGuestsTable).values(
       guestIds.map((guestId) => ({
         visitId: visit.id,

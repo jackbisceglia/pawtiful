@@ -7,7 +7,7 @@ import {
   User,
   UserId,
 } from "../../contract/schema.js";
-import { usersTable } from "../../contract/sql.js";
+import type { usersTable } from "../../contract/sql.js";
 import { fromRow, toInsert } from "../row.js";
 
 type UserRow = typeof usersTable.$inferSelect;
@@ -35,10 +35,10 @@ describe("users row codec", () => {
       expect(user.displayName).toBe("Ada");
       expect(user.photo).toBe("https://example.com/ada.png");
       expect(user.archivedAt).toBeNull();
-      expect(DateTime.toDateUtc(user.createdAt).toISOString()).toBe(
+      expect(DateTime.formatIso(user.createdAt)).toBe(
         "2026-01-01T00:00:00.000Z",
       );
-      expect(DateTime.toDateUtc(user.updatedAt).toISOString()).toBe(
+      expect(DateTime.formatIso(user.updatedAt)).toBe(
         "2026-01-02T00:00:00.000Z",
       );
     }),
@@ -54,11 +54,9 @@ describe("users row codec", () => {
       );
 
       expect(user.photo).toBeNull();
-      expect(
-        user.archivedAt === null
-          ? null
-          : DateTime.toDateUtc(user.archivedAt).toISOString(),
-      ).toBe("2026-01-03T00:00:00.000Z");
+      expect(user.archivedAt).toEqual(
+        DateTime.makeUnsafe("2026-01-03T00:00:00.000Z"),
+      );
     }),
   );
 
@@ -68,7 +66,7 @@ describe("users row codec", () => {
         row({ image: "http://example.com/ada.png" }),
       ).pipe(Effect.flip);
 
-      expect(error).toBeInstanceOf(Schema.SchemaError);
+      expect(error).toMatchObject({ _tag: "SchemaError" });
     }),
   );
 
@@ -80,13 +78,11 @@ describe("users row codec", () => {
         displayName: DisplayName.make("Ada"),
       });
 
-      expect(encoded).toEqual({
+      expect(encoded).toStrictEqual({
         id,
         email: "ada@example.com",
         name: "Ada",
       });
-      expect("emailVerified" in encoded).toBe(false);
-      expect("image" in encoded).toBe(false);
     }),
   );
 

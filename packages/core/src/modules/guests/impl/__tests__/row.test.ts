@@ -1,10 +1,10 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Effect, Schema } from "effect";
+import { DateTime, Effect } from "effect";
 
 import { PhotoUrl } from "../../../../lib/schema.js";
 import { UserId } from "../../../users/contract/schema.js";
-import { GuestId, GuestInsert, GuestName } from "../../contract/schema.js";
-import { guestsTable } from "../../contract/sql.js";
+import { GuestId, GuestName } from "../../contract/schema.js";
+import type { guestsTable } from "../../contract/sql.js";
 import { fromRow, toInsert } from "../row.js";
 
 const guestId = GuestId.make("00000000-0000-4000-8000-0000000000a1");
@@ -30,14 +30,14 @@ describe("guest row codec", () => {
       expect(guest.userId).toBe(userId);
       expect(guest.name).toBe("Rex");
       expect(guest.photo).toBe(photo);
-      expect(guest.archivedAt?.epochMilliseconds).toBe(
-        Date.parse("2026-12-09T12:00:00.000Z"),
+      expect(guest.archivedAt).toEqual(
+        DateTime.makeUnsafe("2026-12-09T12:00:00.000Z"),
       );
-      expect(guest.createdAt.epochMilliseconds).toBe(
-        Date.parse("2026-12-01T10:00:00.000Z"),
+      expect(guest.createdAt).toEqual(
+        DateTime.makeUnsafe("2026-12-01T10:00:00.000Z"),
       );
-      expect(guest.updatedAt.epochMilliseconds).toBe(
-        Date.parse("2026-12-02T11:00:00.000Z"),
+      expect(guest.updatedAt).toEqual(
+        DateTime.makeUnsafe("2026-12-02T11:00:00.000Z"),
       );
     }),
   );
@@ -56,20 +56,18 @@ describe("guest row codec", () => {
         Effect.flip,
       );
 
-      expect(Schema.isSchemaError(error)).toBe(true);
+      expect(error).toMatchObject({ _tag: "SchemaError" });
     }),
   );
 
   it.effect("encodes a GuestInsert into table values", () =>
     Effect.gen(function* () {
-      const insert = yield* toInsert(
-        GuestInsert.make({
-          id: guestId,
-          userId,
-          name: GuestName.make("Rex"),
-          photo,
-        }),
-      );
+      const insert = yield* toInsert({
+        id: guestId,
+        userId,
+        name: GuestName.make("Rex"),
+        photo,
+      });
 
       expect(insert).toEqual({ id: guestId, userId, name: "Rex", photo });
     }),

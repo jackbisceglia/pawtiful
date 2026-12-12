@@ -1,6 +1,5 @@
 import { describe, expect, layer } from "@effect/vitest";
-import { eq } from "drizzle-orm";
-import { Effect, Predicate, Schema, Tracer } from "effect";
+import { DateTime, Effect, Predicate, Schema, Tracer } from "effect";
 
 import {
   insertEvents,
@@ -18,42 +17,45 @@ import { UserId } from "../../../users/contract/schema.js";
 import { visitsTable } from "../../../visits/contract/sql.js";
 import { EventId, EventTimeRange } from "../../contract/schema.js";
 import { Events } from "../../contract/service.js";
-import { eventsTable } from "../../contract/sql.js";
 
 const slot = Schema.decodeUnknownSync(QuarterHourUtcFromString);
-const range = (from: string, to: string) =>
-  Schema.decodeSync(EventTimeRange)({ from, to });
+const range = Schema.decodeSync(EventTimeRange)({
+  from: "2026-02-01T10:00:00.000Z",
+  to: "2026-02-01T11:00:00.000Z",
+});
 
-const onFeb1 = (time: string) => new Date(`2026-02-01T${time}:00.000Z`);
+const onFeb1 = (time: string) => slot(`2026-02-01T${time}:00.000Z`);
 
-const eventIdsAt = (locationId: LocationId) =>
-  Effect.gen(function* () {
-    const database = yield* Database;
-    const rows = yield* database
-      .select({ id: eventsTable.id })
-      .from(eventsTable)
-      .where(eq(eventsTable.locationId, locationId))
-      .orderBy(eventsTable.startsAt);
-    return rows.map((row) => row.id);
+const eventIdsAt = Effect.fnUntraced(function* (locationId: LocationId) {
+  const database = yield* Database;
+  const rows = yield* database.query.eventsTable.findMany({
+    where: { locationId },
+    columns: { id: true },
+    orderBy: { startsAt: "asc" },
   });
 
-/** Runs `effect` and returns the SQL statements it sent, from its query spans. */
-const withStatements = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-  Effect.gen(function* () {
-    const spans: Tracer.NativeSpan[] = [];
-    const tracer = Tracer.make({
-      span(options) {
-        const span = new Tracer.NativeSpan(options);
-        spans.push(span);
-        return span;
-      },
-    });
-    const result = yield* effect.pipe(Effect.withTracer(tracer));
-    const statements = spans
-      .map((span) => span.attributes.get("db.query.text"))
-      .filter(Predicate.isString);
-    return { result, statements };
+  return rows.map((row) => row.id);
+});
+
+const withStatements = Effect.fnUntraced(function* <A, E, R>(
+  effect: Effect.Effect<A, E, R>,
+) {
+  const spans: Tracer.NativeSpan[] = [];
+  const tracer = Tracer.make({
+    span(options) {
+      const span = new Tracer.NativeSpan(options);
+      spans.push(span);
+      return span;
+    },
   });
+
+  const result = yield* effect.pipe(Effect.withTracer(tracer));
+  const statements = spans
+    .map((span) => span.attributes.get("db.query.text"))
+    .filter(Predicate.isString);
+
+  return { result, statements };
+});
 
 describe("Events", () => {
   layer(TestLayer, { timeout: "30 seconds" })("EventsLayer", (it) => {
@@ -63,7 +65,7 @@ describe("Events", () => {
         const locationId = LocationId.make("ensure-park1");
         yield* insertLocation(locationId);
 
-        const startsAt = slot("2026-02-01T10:00:00.000Z");
+        const startsAt = onFeb1("10:00");
         const first = yield* events.ensureImplicit(locationId, startsAt);
         const second = yield* events.ensureImplicit(locationId, startsAt);
 
@@ -84,7 +86,7 @@ describe("Events", () => {
         const locationId = LocationId.make("missing-park");
 
         const error = yield* events
-          .ensureImplicit(locationId, slot("2026-02-01T12:00:00.000Z"))
+          .ensureImplicit(locationId, onFeb1("12:00"))
           .pipe(Effect.flip);
 
         expect(error).toMatchObject({ _tag: "LocationNotFound", locationId });
@@ -108,7 +110,7 @@ describe("Events", () => {
         expect(yield* events.get(eventId)).toMatchObject({
           id: eventId,
           locationId,
-          startsAt: slot("2026-02-01T13:00:00.000Z"),
+          startsAt: onFeb1("13:00"),
         });
 
         const missing = EventId.make(testId(0xe099));
@@ -140,15 +142,15 @@ describe("Events", () => {
             userId,
             name: "Rex",
             photo: "https://example.com/rex.png",
-            archivedAt: new Date("2026-01-15T00:00:00.000Z"),
-            createdAt: new Date("2026-01-01T00:00:00.000Z"),
+            archivedAt: DateTime.makeUnsafe("2026-01-15T00:00:00.000Z"),
+            createdAt: DateTime.makeUnsafe("2026-01-01T00:00:00.000Z"),
           },
           {
             id: milo,
             userId,
             name: "Milo",
             photo: "https://example.com/milo.png",
-            createdAt: new Date("2026-01-01T00:00:01.000Z"),
+            createdAt: DateTime.makeUnsafe("2026-01-01T00:00:01.000Z"),
           },
         ]);
         yield* insertEvents([
@@ -164,10 +166,7 @@ describe("Events", () => {
           guestIds: [rex, milo],
         });
 
-        const schedule = yield* events.listByLocation(
-          locationId,
-          range("2026-02-01T10:00:00.000Z", "2026-02-01T11:00:00.000Z"),
-        );
+        const schedule = yield* events.listByLocation(locationId, range);
 
         expect(schedule.map((event) => event.id)).toEqual([firstId, secondId]);
         expect(schedule[1]?.visits).toEqual([]);
@@ -196,10 +195,7 @@ describe("Events", () => {
         yield* insertLocation(locationId);
 
         const { result, statements } = yield* withStatements(
-          events.listByLocation(
-            locationId,
-            range("2026-02-01T10:00:00.000Z", "2026-02-01T11:00:00.000Z"),
-          ),
+          events.listByLocation(locationId, range),
         );
 
         expect(result).toEqual([]);
@@ -213,10 +209,7 @@ describe("Events", () => {
         const locationId = LocationId.make("missing-lst0");
 
         const error = yield* events
-          .listByLocation(
-            locationId,
-            range("2026-02-01T10:00:00.000Z", "2026-02-01T11:00:00.000Z"),
-          )
+          .listByLocation(locationId, range)
           .pipe(Effect.flip);
 
         expect(error).toMatchObject({ _tag: "LocationNotFound", locationId });
@@ -270,11 +263,11 @@ describe("Events", () => {
             Effect.gen(function* () {
               const empty = yield* events.ensureImplicit(
                 locationId,
-                slot("2026-02-01T15:00:00.000Z"),
+                onFeb1("15:00"),
               );
               const occupied = yield* events.ensureImplicit(
                 locationId,
-                slot("2026-02-01T15:15:00.000Z"),
+                onFeb1("15:15"),
               );
               yield* database.insert(visitsTable).values({
                 id: testId(0xc301),
@@ -283,7 +276,7 @@ describe("Events", () => {
               });
               yield* events.cleanupEmptyImplicit([empty.id, occupied.id]);
 
-              return yield* Effect.fail("rollback" as const);
+              return yield* Effect.fail("rollback");
             }),
           )
           .pipe(Effect.flip);
