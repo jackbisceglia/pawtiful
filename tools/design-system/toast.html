@@ -45,7 +45,7 @@
 </div>
 <script>
 let n = 0;
-document.getElementById('t1').onclick = () => Paw.toast({ title: 'You’re going!', description: `Griggs Park · Today at ${['5:00', '5:15', '5:30', '5:45'][n++ % 4]} PM`, action: { label: 'Undo', onClick() { Paw.toast({ title: 'Undone', icon: 'x', tone: 'neutral', duration: 2000 }); } } });
+document.getElementById('t1').onclick = () => Paw.toast({ title: 'You’re going!', description: `Griggs Park · Today at ${['5:00', '5:30', '6:00', '6:30'][n++ % 4]} PM`, action: { label: 'Undo', onClick() { Paw.toast({ title: 'Undone', icon: 'x', tone: 'neutral', duration: 2000 }); } } });
 document.getElementById('t2').onclick = () => Paw.toast({ title: 'Visit canceled', description: 'Griggs Park · Tomorrow at 7:30 AM', icon: 'x', tone: 'neutral', action: { label: 'Undo', onClick() {} } });
 document.getElementById('t3').onclick = () => Paw.toast({ title: 'Couldn’t save your visit', description: 'Check your connection and try again.', icon: 'alert', tone: 'danger', action: { label: 'Retry', onClick() {} } });
 </script>

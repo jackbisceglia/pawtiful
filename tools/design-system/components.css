@@ -104,7 +104,7 @@ img, svg { display: block; max-width: 100%; }
   --_h: var(--control-md);
   --_px: 18px;
   --_fs: var(--text-sm);
-  --_radius: var(--radius-pill);
+  --_radius: var(--radius-control);
 
   position: relative; isolation: isolate;
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
@@ -680,7 +680,7 @@ img, svg { display: block; max-width: 100%; }
 }
 .slot__add-label { opacity: 0; transform: translateX(4px); transition: opacity var(--dur-hover) var(--ease-hover), transform var(--dur-base) var(--ease-out); }
 .slot__add-plus {
-  width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
+  width: 32px; height: 32px; border-radius: var(--radius-md); display: grid; place-items: center;
   border: 1.5px dashed var(--color-border-strong);
   transition: border-color var(--dur-hover) var(--ease-hover), background-color var(--dur-hover) var(--ease-hover), transform var(--dur-press) var(--ease-out);
 }

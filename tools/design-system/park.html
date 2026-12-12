@@ -20,7 +20,7 @@
     <span class="lockup__mark" data-paw-mark></span><span class="lockup__word">pawtiful</span>
   </a>
   <span class="appbar__spacer"></span>
-  <span data-palette-select></span>
+  <button class="btn btn--ghost btn--icon btn--sm" type="button" data-popover="proto-pop" aria-haspopup="dialog" aria-expanded="false" aria-label="Prototype options" data-tip="Prototype options"><i data-icon="sliders"></i></button>
   <button class="btn btn--ghost btn--icon btn--sm" type="button" data-theme-toggle></button>
   <span class="avatar avatar--sm" id="me-avatar"></span>
 </header>
@@ -53,6 +53,7 @@
     <div class="calbar">
       <div class="day-picker" id="days" role="group" aria-label="Pick a day"></div>
       <div class="calbar__row">
+        <div class="calbar__nav" id="day-nav"></div>
         <h2 class="calbar__title"><span id="schedule-title">Today</span> <span class="calbar__date" id="schedule-date"></span></h2>
         <button class="btn btn--secondary btn--sm calbar__today" id="today-btn" type="button">Now</button>
         <span class="calbar__spacer"></span>
@@ -115,6 +116,17 @@
 </dialog>
 
 <div class="popover" id="who-popover" role="dialog" aria-label="Who's going"></div>
+
+<!-- Prototype-only: compare palettes and day-picker styles -->
+<div class="popover proto-pop" id="proto-pop" role="dialog" aria-labelledby="proto-pop-title">
+  <p class="eyebrow" id="proto-pop-title">Prototype options</p>
+  <div class="proto-pop__row"><span class="proto-pop__label">Colours</span><span data-palette-select></span></div>
+  <div class="proto-pop__row">
+    <label class="proto-pop__label" for="day-style">Day picker</label>
+    <span class="select-wrap palette-select"><select class="select select--quiet" id="day-style" data-day-style></select><i class="select-chevron" data-icon="chevron-down"></i></span>
+  </div>
+  <p class="caption" style="margin:0">On a keyboard, <kbd>[</kbd> <kbd>]</kbd> cycle colours.</p>
+</div>
 
 <script src="data.js"></script>
 <script src="park.js"></script>

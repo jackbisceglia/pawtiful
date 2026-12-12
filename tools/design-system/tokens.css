@@ -158,7 +158,8 @@
   --radius-md: 8px;    /* inputs, tiles, rows */
   --radius-lg: 12px;   /* cards, banner */
   --radius-xl: 16px;   /* sheets, modals */
-  --radius-pill: 999px;
+  --radius-control: 10px; /* buttons: rounded rectangles, not pills */
+  --radius-pill: 999px;  /* chips, badges, avatars */
 
   /* Sizing */
   --control-sm: 32px;

@@ -14,9 +14,9 @@
   const $ = (s, r = document) => r.querySelector(s);
   const esc = Paw.esc;
 
-  const SLOT = 15;            // Event start times snap to 15 minutes
+  const SLOT = 30;            // Event start times snap to the hour or half hour
   const DAY_START = 6 * 60;   // first start time shown: 6:00 AM
-  const DAY_END = 22 * 60;    // last start time: 9:45 PM
+  const DAY_END = 22 * 60;    // last start time: 9:30 PM
   const ROW_H = 64;           // fixed row height – the now line maths and
                               // layout stability both depend on it
   const DAYS_AHEAD = 14;
@@ -90,7 +90,7 @@
       return { id: id('vis'), userId: u, guestIds: gs.length > 1 && r() < 0.5 ? gs.slice(0, 1) : gs };
     };
     for (let m = DAY_START; m < DAY_END; m += SLOT) {
-      const p = Math.min(0.8, (WEIGHT[Math.floor(m / 60)] || 0) * 0.1 * loc.busyness * (weekend ? 1.2 : 1));
+      const p = Math.min(0.85, (WEIGHT[Math.floor(m / 60)] || 0) * 0.17 * loc.busyness * (weekend ? 1.2 : 1));
       if (r() >= p) continue;
       const n = 1 + (r() < 0.45 ? 1 : 0) + (r() < 0.18 ? 1 : 0);
       const ev = { id: id('evt'), locationId: loc.id, startsAt: at(day, m), visits: [] };
@@ -126,7 +126,7 @@
       ev.visits.unshift({ id: id('vis'), userId: me, guestIds: gs });
     };
     add(locations[0], addDays(t, 1), 7 * 60 + 30, ['g_william']);
-    add(locations[0], addDays(t, 3), 17 * 60 + 15, ['g_william', 'g_pepper']);
+    add(locations[0], addDays(t, 3), 17 * 60 + 30, ['g_william', 'g_pepper']);
   }
 
   /* ── state ────────────────────────────────────────────────────────────── */
@@ -210,12 +210,13 @@
     li.dataset.mine = String(!!mineIn(ev));
   }
 
-  /* Today opens just before now (docs/plan.md: "two 15-min slots above"),
+  /* Today opens one half-hour slot above now (docs/plan.md asks for a little
+   * context above the current time),
    * so the page lands on the calendar without scrolling anything. Earlier
    * times are one tap away; later times are a normal page scroll. */
   function firstShown() {
     if (!isToday() || state.showEarlier) return DAY_START;
-    const n = Math.floor(nowMin() / SLOT) * SLOT - 2 * SLOT;
+    const n = Math.floor(nowMin() / SLOT) * SLOT - SLOT;
     return Math.min(Math.max(DAY_START, n), DAY_END - 4 * SLOT);
   }
 
@@ -298,20 +299,38 @@
       nowLine.setAttribute('aria-hidden', 'true');
       nowLine.innerHTML = '<span class="now-line__label"></span>';
     }
-    if (nowLine.parentNode !== row) {
-      row.appendChild(nowLine);
-      if (io) io.disconnect();
-      // the sticky calendar bar covers the top of the viewport
-      io = new IntersectionObserver(([e]) => {
-        if (e.isIntersecting) { jump.hidden = true; return; }
-        jump.dataset.dir = e.boundingClientRect.top < stickyBottom() ? 'up' : 'down';
-        jump.hidden = false;
-      }, { rootMargin: `-${Math.round(stickyBottom())}px 0px -8px 0px` });
-      io.observe(nowLine);
-    }
+    if (nowLine.parentNode !== row) { row.appendChild(nowLine); observeNow(); }
     row.dataset.now = 'true';
     nowLine.style.top = `${((n - slotMin) / SLOT) * 100}%`;
     nowLine.firstChild.textContent = fmtClock(now());
+  }
+  // the sticky bars cover the top of the viewport, so "visible" starts below them
+  function observeNow() {
+    if (io) io.disconnect();
+    if (!nowLine || !nowLine.isConnected) return;
+    io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) { jump.hidden = true; return; }
+      jump.dataset.dir = e.boundingClientRect.top < stickyBottom() ? 'up' : 'down';
+      jump.hidden = false;
+    }, { rootMargin: `-${Math.round(stickyBottom())}px 0px -8px 0px` });
+    io.observe(nowLine);
+  }
+  /* "Now" puts the now line in the middle of the calendar's visible area:
+   * between the bottom of the sticky bars and the bottom of the screen. */
+  function scrollToNow(smooth = true) {
+    if (!nowLine) return;
+    const H = window.innerHeight;
+    const L = window.scrollY + nowLine.getBoundingClientRect().top;          // line, page coords
+    const calTop = window.scrollY + $('#calendar').getBoundingClientRect().top;
+    const stickAt = calTop - $('.appbar').offsetHeight;                      // scrollY where the bar sticks
+    const sb = stickyBottom();
+    let y = L - (sb + (H - sb) / 2);                                         // bar stuck
+    if (y < stickAt) {
+      // bar not stuck yet: the calendar area starts at the bar's real bottom
+      const B = calTop + $('.calbar').offsetHeight;
+      y = Math.min(stickAt, 2 * L - B - H);
+    }
+    window.scrollTo({ top: Math.max(0, y), behavior: smooth && !Paw.reduceMotion() ? 'smooth' : 'auto' });
   }
   function scrollToMinute(m, smooth = true) {
     const row = list.querySelector(`.slot[data-min="${m}"]`);
@@ -319,7 +338,7 @@
     const top = window.scrollY + row.getBoundingClientRect().top - stickyBottom() - ROW_H;
     window.scrollTo({ top: Math.max(0, top), behavior: smooth && !Paw.reduceMotion() ? 'smooth' : 'auto' });
   }
-  jump.addEventListener('click', () => scrollToMinute(Math.floor(nowMin() / SLOT) * SLOT));
+  jump.addEventListener('click', () => scrollToNow());
 
   // keep the line honest; re-render when it crosses into a new slot
   let lastSlot = Math.floor(nowMin() / SLOT);
@@ -412,42 +431,178 @@
     else { nowEl.textContent = 'Quiet right now'; nowEl.classList.add('is-quiet'); }
   }
 
-  /* ── day strip ────────────────────────────────────────────────────────── */
+  /* ── day picker: four styles to compare (prototype option) ─────────────
+   *   week    – Google Calendar-style 7-column week (rolling from today),
+ *             arrows / swipe, busyness bars
+   *   cards   – scrolling cards with how busy each day is
+   *   compact – one line (‹ Sat, Dec 12 ▾ ›) that drops down a month grid
+   *   strip   – the original scrolling strip of dates */
+  const DAY_STYLES = [
+    { id: 'week', label: 'Week' },
+    { id: 'cards', label: 'Cards' },
+    { id: 'compact', label: 'Compact month' },
+    { id: 'strip', label: 'Strip' },
+  ];
+  const STYLE_KEY = 'pawtiful-day-style';
+  const readStyle = () => { try { return localStorage.getItem(STYLE_KEY); } catch { return null; } };
+  state.dayStyle = [params.get('days'), readStyle()].find((v) => DAY_STYLES.some((s) => s.id === v)) || 'week';
+  state.monthOpen = false;
+
   const days = $('#days');
+  const calbar = $('.calbar');
+  const nav = $('#day-nav');
+  const todayStart = () => startOfDay(now());
+  const indexOf = (d) => Math.round((startOfDay(d) - todayStart()) / 864e5);
+  const inRange = (i) => i >= 0 && i < DAYS_AHEAD;
+  const MONTH_YEAR = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' });
+  const DOW_LETTER = new Intl.DateTimeFormat(undefined, { weekday: 'narrow' });
+  function dayInfo(d) {
+    const i = indexOf(d);
+    const ok = inRange(i);
+    const evs = ok ? eventsFor(state.loc, d) : [];
+    return { d, i, ok, today: i === 0, sel: sameDay(d, state.day), has: evs.some(mineIn), count: new Set(evs.flatMap(guestIdsOf)).size };
+  }
+  const label = (x) => `${MONTH_DAY.format(x.d)}${x.today ? ', today' : ''}${x.has ? ', you have a visit' : ''}${x.ok ? `, ${dogs(x.count)}` : ', not open for planning yet'}`;
+  function rangeMax() {
+    let m = 1;
+    for (let i = 0; i < DAYS_AHEAD; i++) m = Math.max(m, dayInfo(addDays(todayStart(), i)).count);
+    return m;
+  }
+  const weekStart = (d) => addDays(startOfDay(d), -d.getDay());
+  function monthCell(x, max, cls) {
+    if (!x.ok) return `<span class="${cls}" data-off="true" aria-hidden="true"><span class="${cls}-num">${x.d.getDate()}</span></span>`;
+    return `<button class="${cls}" type="button" data-day="${x.i}" aria-pressed="${x.sel}" data-today="${x.today}" data-has-visit="${x.has}" aria-label="${esc(label(x))}" style="--busy:${(x.count / max).toFixed(2)}">
+      <span class="${cls}-num">${x.d.getDate()}</span><span class="${cls}-heat"></span></button>`;
+  }
+
   function renderDays() {
-    const t = startOfDay(now());
-    days.innerHTML = Array.from({ length: DAYS_AHEAD }, (_, i) => {
-      const d = addDays(t, i);
-      const has = eventsFor(state.loc, d).some(mineIn);
-      const sel = sameDay(d, state.day);
-      return `<button class="day" type="button" data-day="${i}" aria-pressed="${sel}" data-today="${i === 0}" data-has-visit="${has}"
-        aria-label="${esc(MONTH_DAY.format(d))}${i === 0 ? ', today' : ''}${has ? ', you have a visit' : ''}">
-        <span class="day__dow">${esc(DOW.format(d))}</span><span class="day__num">${d.getDate()}</span><span class="day__mark"></span></button>`;
-    }).join('');
+    const t = todayStart();
+    const style = state.dayStyle;
+    calbar.dataset.style = style;
+    nav.innerHTML = '';
+    if (style === 'strip') {
+      days.className = 'day-picker';
+      days.innerHTML = Array.from({ length: DAYS_AHEAD }, (_, i) => {
+        const x = dayInfo(addDays(t, i));
+        return `<button class="day" type="button" data-day="${i}" aria-pressed="${x.sel}" data-today="${x.today}" data-has-visit="${x.has}" aria-label="${esc(label(x))}">
+          <span class="day__dow">${esc(DOW.format(x.d))}</span><span class="day__num">${x.d.getDate()}</span><span class="day__mark"></span></button>`;
+      }).join('');
+    } else if (style === 'cards') {
+      const max = rangeMax();
+      days.className = 'daycards';
+      days.innerHTML = Array.from({ length: DAYS_AHEAD }, (_, i) => {
+        const x = dayInfo(addDays(t, i));
+        const name = i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : LONG_DOW.format(x.d);
+        return `<button class="daycard" type="button" data-day="${i}" aria-pressed="${x.sel}" data-today="${x.today}" aria-label="${esc(label(x))}" style="--busy:${(x.count / max).toFixed(2)}">
+          <span class="daycard__top"><span class="daycard__dow">${esc(name)}</span>${x.has ? '<span class="daycard__going"><i data-icon="check"></i></span>' : ''}</span>
+          <span class="daycard__date">${esc(new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(x.d))}</span>
+          <span class="daycard__meter"><span></span></span>
+          <span class="daycard__meta">${dogs(x.count)}</span></button>`;
+      }).join('');
+    } else if (style === 'week') {
+      const max = rangeMax();
+      // rolling weeks from today, so no cell is ever a day you can't plan
+      const ws = addDays(todayStart(), 7 * Math.floor(indexOf(state.day) / 7));
+      const cells = Array.from({ length: 7 }, (_, k) => dayInfo(addDays(ws, k)));
+      const canPrev = inRange(indexOf(addDays(ws, -1)));
+      const canNext = inRange(indexOf(addDays(ws, 7)));
+      days.className = 'wk';
+      days.innerHTML = `<div class="wk__head"><span class="wk__month">${esc(MONTH_YEAR.format(addDays(ws, 3)))}</span>
+          <button class="btn btn--ghost btn--icon btn--sm" type="button" data-week="-1" aria-label="Previous week" ${canPrev ? '' : 'disabled'}><i data-icon="chevron-left"></i></button>
+          <button class="btn btn--ghost btn--icon btn--sm" type="button" data-week="1" aria-label="Next week" ${canNext ? '' : 'disabled'}><i data-icon="chevron-right"></i></button></div>
+        <div class="wk__grid">${cells.map((x) => `<div class="wk__col"><span class="wk__dow" aria-hidden="true">${esc(DOW_LETTER.format(x.d))}</span>${monthCell(x, max, 'wk__day')}</div>`).join('')}</div>`;
+    } else {
+      // compact: the title row becomes ‹ date ▾ ›; the month grid drops down
+      const i = indexOf(state.day);
+      nav.innerHTML = `<button class="btn btn--ghost btn--icon btn--sm" type="button" data-step="-1" aria-label="Previous day" ${i > 0 ? '' : 'disabled'}><i data-icon="chevron-left"></i></button>
+        <button class="cmp__title" type="button" aria-expanded="${state.monthOpen}" aria-controls="days">
+          <span class="cmp__label">${esc(dayLabel(state.day))}</span><span class="cmp__date">${esc(MONTH_DAY.format(state.day))}</span><i data-icon="chevron-down"></i></button>
+        <button class="btn btn--ghost btn--icon btn--sm" type="button" data-step="1" aria-label="Next day" ${i < DAYS_AHEAD - 1 ? '' : 'disabled'}><i data-icon="chevron-right"></i></button>`;
+      const max = rangeMax();
+      // every month the planning window touches
+      const months = [];
+      for (let k = 0; k < DAYS_AHEAD; k++) { const d = addDays(t, k); const key = `${d.getFullYear()}-${d.getMonth()}`; if (!months.some((m) => m.key === key)) months.push({ key, first: new Date(d.getFullYear(), d.getMonth(), 1) }); }
+      days.className = 'cmp';
+      days.dataset.open = String(state.monthOpen);
+      days.innerHTML = `<div class="cmp__panel"><div class="cmp__inner">${months.map(({ first }) => {
+        const lead = first.getDay();
+        const n = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+        const head = Array.from({ length: 7 }, (_, k) => `<span class="cmp__dow">${esc(DOW_LETTER.format(addDays(weekStart(first), k)))}</span>`).join('');
+        const blanks = '<span></span>'.repeat(lead);
+        const cells = Array.from({ length: n }, (_, k) => monthCell(dayInfo(new Date(first.getFullYear(), first.getMonth(), k + 1)), max, 'cmp__day')).join('');
+        return `<p class="cmp__month">${esc(MONTH_YEAR.format(first))}</p><div class="cmp__grid">${head}${blanks}${cells}</div>`;
+      }).join('')}</div></div>`;
+    }
+    Paw.hydrate(calbar);
+    const sel = days.querySelector('[aria-pressed="true"]');
+    if (sel && (style === 'strip' || style === 'cards')) sel.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+  function setDayStyle(s) {
+    state.dayStyle = s;
+    state.monthOpen = false;
+    try { localStorage.setItem(STYLE_KEY, s); } catch { /* storage unavailable */ }
+    document.querySelectorAll('[data-day-style]').forEach((el) => { el.value = s; });
+    renderDays();
+    renderScheduleHead();
+    observeNow();
   }
   function selectDay(d) {
     state.day = d;
     state.showEarlier = false;
-    days.querySelectorAll('.day').forEach((x) => {
-      const on = sameDay(addDays(startOfDay(now()), Number(x.dataset.day)), d);
-      x.setAttribute('aria-pressed', String(on));
-      if (on) x.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    });
+    state.monthOpen = false;
+    renderDays();
     renderSchedule();
+    observeNow();
     // if you've scrolled into the calendar, start the new day at its top
     const cal = $('#calendar');
     const calTop = window.scrollY + cal.getBoundingClientRect().top - $('.appbar').offsetHeight;
     if (window.scrollY > calTop) window.scrollTo({ top: calTop });
   }
-  days.addEventListener('click', (e) => {
-    const b = e.target.closest('.day');
-    if (!b) return;
-    const d = addDays(startOfDay(now()), Number(b.dataset.day));
-    if (!sameDay(d, state.day)) selectDay(d);
+  calbar.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-day]');
+    if (b) {
+      const d = addDays(todayStart(), Number(b.dataset.day));
+      if (!sameDay(d, state.day)) selectDay(d);
+      else if (state.monthOpen) { state.monthOpen = false; renderDays(); observeNow(); }
+      return;
+    }
+    const w = e.target.closest('[data-week]');
+    if (w) {
+      // land on the same weekday, clamped to the planning window
+      const i = Math.min(DAYS_AHEAD - 1, Math.max(0, indexOf(state.day) + 7 * Number(w.dataset.week)));
+      selectDay(addDays(todayStart(), i));
+      return;
+    }
+    const st = e.target.closest('[data-step]');
+    if (st) { selectDay(addDays(state.day, Number(st.dataset.step))); return; }
+    if (e.target.closest('.cmp__title')) {
+      state.monthOpen = !state.monthOpen;
+      nav.querySelector('.cmp__title').setAttribute('aria-expanded', String(state.monthOpen));
+      days.dataset.open = String(state.monthOpen);
+      setTimeout(observeNow, 260);
+    }
   });
+  // swipe the week grid / compact title to change week / day (touch)
+  let sx = null;
+  calbar.addEventListener('touchstart', (e) => { sx = e.target.closest('.wk__grid, #day-nav') ? e.touches[0].clientX : null; }, { passive: true });
+  calbar.addEventListener('touchend', (e) => {
+    if (sx == null) return;
+    const dx = e.changedTouches[0].clientX - sx; sx = null;
+    if (Math.abs(dx) < 50) return;
+    const dir = dx < 0 ? 1 : -1;
+    const step = state.dayStyle === 'week' ? 7 : 1;
+    const i = Math.min(DAYS_AHEAD - 1, Math.max(0, indexOf(state.day) + dir * step));
+    if (i !== indexOf(state.day)) selectDay(addDays(todayStart(), i));
+  });
+  document.querySelectorAll('[data-day-style]').forEach((sel) => {
+    sel.innerHTML = DAY_STYLES.map((s) => `<option value="${s.id}">${s.label}</option>`).join('');
+    sel.value = state.dayStyle;
+    sel.addEventListener('change', () => setDayStyle(sel.value));
+  });
+
   $('#today-btn').addEventListener('click', () => {
-    if (!isToday()) selectDay(startOfDay(now()));
-    else scrollToMinute(Math.floor(nowMin() / SLOT) * SLOT);
+    if (!isToday()) { selectDay(todayStart()); requestAnimationFrame(() => scrollToNow()); }
+    else scrollToNow();
   });
   function renderScheduleHead() {
     $('#schedule-title').textContent = dayLabel(state.day);

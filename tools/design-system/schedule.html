@@ -22,7 +22,7 @@
 <header class="docs-hero">
   <p class="eyebrow">Component</p>
   <h1 class="h1">Day picker & slot</h1>
-  <p class="lead">The scheduling primitives. An implicit Event is a 15-minute start time; each row is one start time, always 64px tall, so the schedule never shifts and the now line’s position is simple maths.</p>
+  <p class="lead">The scheduling primitives. An implicit Event is a start time on the hour or half hour (30-minute slots); each row is one start time, always 64px tall, so the schedule never shifts and the now line’s position is simple maths.</p>
 </header>
 <section class="docs-section">
   <h2 class="h3">Day picker</h2>
@@ -36,13 +36,13 @@
 </section>
 <section class="docs-section">
   <h2 class="h3">Slot rows</h2>
-  <p class="desc">Empty rows are one big button that stays quiet until hovered or focused, then shows “Join at 5:15”. Rows with an Event show the stack and names (the stack opens a who’s-going popover) and a pill to join. Your rows get a forest edge and a soft wash. Past rows recede.</p>
+  <p class="desc">Empty rows are one big button that stays quiet until hovered or focused, then shows “Join at 5:30”. Rows with an Event show the stack and names (the stack opens a who’s-going popover) and a pill to join. Your rows get a forest edge and a soft wash. Past rows recede.</p>
   <div class="specimen" style="padding:0;overflow:hidden"><ol class="schedule__list" id="slots" style="list-style:none;margin:0;padding:0"></ol></div>
 </section>
 <section class="docs-section">
   <h2 class="h3">Loading</h2>
   <p class="desc">A skeleton row is the real row with bars in it, so swapping in content can’t change its height.</p>
-  <div class="specimen" style="padding:0"><div class="slot"><span class="slot__time"><span class="skeleton skeleton--text" style="width:28px"></span></span><div class="slot__main"><span class="skeleton skeleton--circle" style="width:32px;height:32px"></span><div style="display:grid;width:160px"><span class="skeleton skeleton--text" style="width:120px"></span><span class="skeleton skeleton--text" style="width:60px"></span></div></div><span class="skeleton" style="width:76px;height:32px;border-radius:999px"></span></div></div>
+  <div class="specimen" style="padding:0"><div class="slot"><span class="slot__time"><span class="skeleton skeleton--text" style="width:28px"></span></span><div class="slot__main"><span class="skeleton skeleton--circle" style="width:32px;height:32px"></span><div style="display:grid;width:160px"><span class="skeleton skeleton--text" style="width:120px"></span><span class="skeleton skeleton--text" style="width:60px"></span></div></div><span class="skeleton" style="width:76px;height:32px;border-radius:var(--radius-control)"></span></div></div>
 </section>
 </main>
 </div>
@@ -68,12 +68,12 @@ const join = (mine) => `<div class="slot__action"><button class="btn btn--sm ${m
 const add = (time, s = '') => `<div class="slot__main"></div><button class="slot__add ${s}" type="button"><span class="slot__add-label">Join at ${time}</span><span class="slot__add-plus"><i data-icon="plus"></i></span></button>`;
 const tag = (txt) => `<span class="badge slot-label">${txt}</span>`;
 const rows = [
-  ['4:30', 'false', 'true', `<div class="slot__main">${who(['g_hazel'], '1 dog')}</div>`, 'Past'],
-  ['4:45', 'false', 'false', `<div class="slot__main">${who(['g_birdie', 'g_mochi'], '2 dogs · here now')}</div>${join(false)}`, 'Here now'],
-  ['5 PM', 'false', 'false', `<div class="slot__main">${who(['g_birdie', 'g_biscuit', 'g_otis'], '3 dogs')}</div>${join(false)}<div class="now-line" style="top:33%"><span class="now-line__label">5:05</span></div>`, 'With now line', true, true],
-  ['5:15', 'true', 'false', `<div class="slot__main">${who(['g_william', 'g_ziggy'], "2 dogs · you're going")}</div>${join(true)}`, 'Yours'],
+  ['3:30', 'false', 'true', `<div class="slot__main">${who(['g_hazel'], '1 dog')}</div>`, 'Past'],
+  ['4 PM', 'false', 'false', `<div class="slot__main">${who(['g_birdie', 'g_mochi'], '2 dogs · here now')}</div>${join(false)}`, 'Here now', true],
+  ['4:30', 'false', 'false', `<div class="slot__main">${who(['g_birdie', 'g_biscuit', 'g_otis'], '3 dogs')}</div>${join(false)}<div class="now-line" style="top:83%"><span class="now-line__label">4:55</span></div>`, 'With now line', false, true],
+  ['5 PM', 'true', 'false', `<div class="slot__main">${who(['g_william', 'g_ziggy'], "2 dogs · you're going")}</div>${join(true)}`, 'Yours', true],
   ['5:30', 'false', 'false', add('5:30'), 'Empty'],
-  ['5:45', 'false', 'false', add('5:45', 'is-hover'), 'Empty · hover'],
+  ['6 PM', 'false', 'false', add('6:00', 'is-hover'), 'Empty · hover', true],
 ];
 document.getElementById('slots').innerHTML = rows.map(([time, mine, past, inner, label, hour, now]) =>
   `<li class="slot${hour ? ' slot--hour' : ''}" data-mine="${mine}" data-past="${past}"${now ? ' data-now="true"' : ''} style="position:relative">${now ? '<span class="slot__time" style="visibility:hidden">5 PM</span>' : `<span class="slot__time">${time}</span>`}${inner}${tag(label)}</li>`).join('');
