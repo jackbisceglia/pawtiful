@@ -64,12 +64,18 @@ export const EventsLayer = Layer.effect(
     const database = yield* Database;
     const id = yield* Id;
 
-    const get = Effect.fn("Events.get")(function* (eventId: EventId) {
-      const rows = yield* database
+    const get = Effect.fn("Events.get")(function* (
+      eventId: EventId,
+      options?: { readonly lock?: "share" },
+    ) {
+      const query = database
         .select()
         .from(eventsTable)
         .where(eq(eventsTable.id, eventId))
         .limit(1);
+      const rows = yield* options?.lock === "share"
+        ? query.for("share")
+        : query;
 
       const row = rows[0];
       if (row === undefined) return yield* new EventNotFound({ eventId });

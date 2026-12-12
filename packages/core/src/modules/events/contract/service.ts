@@ -10,8 +10,14 @@ import type { Event, EventId } from "./schema.js";
 export class Events extends Context.Service<
   Events,
   {
+    /**
+     * Reads one Event. Pass `lock: "share"` inside a transaction to keep the
+     * Event from being deleted (for example by `cleanupEmptyImplicit`) until
+     * the transaction ends.
+     */
     readonly get: (
       eventId: EventId,
+      options?: { readonly lock?: "share" },
     ) => Effect.Effect<
       Event,
       EventNotFound | DatabaseError | Schema.SchemaError

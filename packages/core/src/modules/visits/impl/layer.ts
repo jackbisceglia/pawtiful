@@ -12,7 +12,6 @@ import {
   floorToQuarterHour,
   type QuarterHourUtc,
 } from "../../../lib/schema.js";
-import { EventNotFound } from "../../events/contract/errors.js";
 import { EventId } from "../../events/contract/schema.js";
 import { eventsTable } from "../../events/contract/sql.js";
 import { Events } from "../../events/contract/service.js";
@@ -153,23 +152,11 @@ export const VisitsLayer = Layer.effect(
       return rows.map((row) => row.id);
     });
 
-    const readEventStartsAt = Effect.fn("Visits.readEventStartsAt")(function* (
-      tx: Transaction,
-      eventId: string,
-    ) {
-      const [eventRow] = yield* tx
-        .select({ startsAt: eventsTable.startsAt })
-        .from(eventsTable)
-        .where(eq(eventsTable.id, eventId));
-
-      if (eventRow === undefined) {
-        return yield* Effect.die(
-          `Visits: event ${eventId} referenced by a visit is missing`,
-        );
-      }
-
-      return DateTime.fromDateUnsafe(eventRow.startsAt);
-    });
+    /** The Visit's Event; the `visits.event_id` foreign key guarantees it exists. */
+    const eventOf = (eventId: string) =>
+      events
+        .get(EventId.make(eventId))
+        .pipe(Effect.catchTag("EventNotFound", (error) => Effect.die(error)));
 
     const hasPassed = (startsAt: QuarterHourUtc, earliest: DateTime.Utc) =>
       DateTime.toEpochMillis(startsAt) < DateTime.toEpochMillis(earliest);
@@ -258,21 +245,13 @@ export const VisitsLayer = Layer.effect(
     ) {
       return yield* database.transaction((tx) =>
         Effect.gen(function* () {
-          const [eventRow] = yield* tx
-            .select({ startsAt: eventsTable.startsAt })
-            .from(eventsTable)
-            .where(eq(eventsTable.id, input.eventId))
-            .for("share");
-
-          if (eventRow === undefined) {
-            return yield* new EventNotFound({ eventId: input.eventId });
-          }
-
-          const startsAt = DateTime.fromDateUnsafe(eventRow.startsAt);
+          // FOR SHARE keeps a concurrent cleanup from deleting the Event
+          // before the Visit is inserted.
+          const event = yield* events.get(input.eventId, { lock: "share" });
           const earliest = floorToQuarterHour(yield* DateTime.now);
 
-          if (hasPassed(startsAt, earliest)) {
-            return yield* new VisitAlreadyPassed({ startsAt });
+          if (hasPassed(event.startsAt, earliest)) {
+            return yield* new VisitAlreadyPassed({ startsAt: event.startsAt });
           }
 
           yield* assertActiveOwnedGuests(tx, userId, input.guestIds);
@@ -307,7 +286,7 @@ export const VisitsLayer = Layer.effect(
             return yield* new VisitNotFound({ visitId });
           }
 
-          const startsAt = yield* readEventStartsAt(tx, visitRow.eventId);
+          const { startsAt } = yield* eventOf(visitRow.eventId);
 
           if (hasPassed(startsAt, floorToQuarterHour(now))) {
             return yield* new VisitAlreadyPassed({ startsAt });
@@ -359,8 +338,7 @@ export const VisitsLayer = Layer.effect(
           }
 
           const earliest = floorToQuarterHour(now);
-          const currentStartsAt = yield* readEventStartsAt(
-            tx,
+          const { startsAt: currentStartsAt } = yield* eventOf(
             visitRow.eventId,
           );
 
@@ -420,7 +398,7 @@ export const VisitsLayer = Layer.effect(
             return yield* new VisitNotFound({ visitId });
           }
 
-          const startsAt = yield* readEventStartsAt(tx, visitRow.eventId);
+          const { startsAt } = yield* eventOf(visitRow.eventId);
 
           if (hasPassed(startsAt, floorToQuarterHour(yield* DateTime.now))) {
             return yield* new VisitAlreadyPassed({ startsAt });
