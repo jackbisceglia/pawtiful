@@ -2,7 +2,6 @@ import { fileURLToPath } from "node:url";
 
 import { defineConfig } from "oxlint";
 
-// Converted from ESLint recommended + typescript-eslint strict/stylisticTypeChecked.
 // Keep rules explicit so tool upgrades do not silently change repository policy.
 export default defineConfig({
   options: { typeAware: true },
@@ -197,7 +196,6 @@ export default defineConfig({
     "typescript/prefer-regexp-exec": "error",
     "typescript/prefer-string-starts-ends-with": "error",
     "oxc/no-accumulating-spread": "error",
-    // Module conventions from ADR 0003 (tooling/oxlint-plugins/pawtiful).
     "pawtiful/type-before-value": "error",
     "pawtiful/module-structure": "error",
     "pawtiful/contract-imports": "error",

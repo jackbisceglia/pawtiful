@@ -14,16 +14,6 @@ function exportedDeclaration(statement: Node): Node | null {
   return (statement as ExportNamedDeclaration).declaration;
 }
 
-/**
- * Require the companion type alias of an exported value to be declared first.
- *
- * The repository convention is:
- *
- * ```ts
- * export type UserId = typeof UserId.Type;
- * export const UserId = Id.SchemaBranded("UserId");
- * ```
- */
 export const typeBeforeValueRule = {
   meta: {
     type: "problem",

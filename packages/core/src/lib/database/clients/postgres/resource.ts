@@ -11,21 +11,9 @@ export const database = {
   branches: {
     production: "production",
   },
-  /**
-   * Committed `drizzle-kit generate` output (`pnpm db:generate`), relative to
-   * the repository root where `alchemy` runs.
-   */
   migrations: "./packages/core/migrations",
 } as const;
 
-/**
- * One PlanetScale PostgreSQL database is owned by the production stage.
- * Every other stage references that database and owns an isolated branch.
- *
- * The database (production) or branch (other stages) applies pending
- * committed migrations on deploy, tracked in Alchemy's `__alchemy_migrations`
- * table. Deploys never generate migrations.
- */
 export const Planetscale = Effect.gen(function* () {
   const stack = yield* Stack;
   const stage = stack.stage;
@@ -67,7 +55,6 @@ export const Planetscale = Effect.gen(function* () {
   return { database: databaseResource, role };
 });
 
-/** Cloudflare Hyperdrive connection used by Workers. */
 export const DatabaseHyperdrive = Effect.gen(function* () {
   const planetscale = yield* Planetscale;
 

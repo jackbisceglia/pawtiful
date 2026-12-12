@@ -9,8 +9,6 @@ import { postgresTable } from "../drizzle/index.js";
 import { Database } from "../service.js";
 import { DatabaseTest } from "../testing.js";
 
-// Test-only table. Its DDL in `fixtures/migrations` was generated from this
-// definition by `drizzle-kit generate`.
 const probeTable = postgresTable("probe", {
   id: text().primaryKey(),
   displayName: text(),
