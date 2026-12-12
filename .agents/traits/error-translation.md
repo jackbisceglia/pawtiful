@@ -13,7 +13,7 @@ applicability: An error raised inside a named `Effect.fn` span already names its
 purpose: Callers get errors they can act on, operators can trace any failure
   back to its origin, and infrastructure details stay out of domain contracts.
 ---
-Expected condition, domain error: a unique violation on `users_email_idx` becomes `UserAlreadyExists({ email })`, and a foreign key violation on `location_id` becomes `LocationNotFound`. Use `isConstraintViolation` from `packages/core/src/lib/database/errors.ts` to recognize them.
+Expected condition, domain error: a unique violation on `users_email_idx` becomes `UserAlreadyExists({ email })`, and a foreign key violation on `location_id` becomes `LocationNotFound`. Use `isConstraintViolation` from `packages/core/src/lib/database/constraints.ts` to recognize them.
 
 Unexpected failure: let `EffectDrizzleQueryError` out of `Effect.fn("Visits.get")` unchanged, or wrap it as `{ operation: "Visits.get", cause }`.
 
