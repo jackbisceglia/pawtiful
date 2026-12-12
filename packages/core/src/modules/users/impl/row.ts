@@ -4,15 +4,8 @@ import { exactOptional } from "../../../lib/utils.js";
 import { User, UserInsert } from "../contract/schema.js";
 import type { usersTable } from "../contract/sql.js";
 
-const decodeUser = Schema.decodeEffect(User);
-const encodeUserInsert = Schema.encodeEffect(UserInsert);
-
-/**
- * Decodes a `users` row into a `User`, mapping Better Auth's `name` / `image`
- * columns to `displayName` / `photo`.
- */
 export const fromRow = (row: typeof usersTable.$inferSelect) =>
-  decodeUser({
+  Schema.decodeEffect(User)({
     id: row.id,
     email: row.email,
     emailVerified: row.emailVerified,
@@ -26,7 +19,7 @@ export const fromRow = (row: typeof usersTable.$inferSelect) =>
 export const toInsert = (
   input: UserInsert,
 ): Effect.Effect<typeof usersTable.$inferInsert, Schema.SchemaError> =>
-  encodeUserInsert(input).pipe(
+  Schema.encodeEffect(UserInsert)(input).pipe(
     Effect.map((encoded) => ({
       id: encoded.id,
       email: encoded.email,

@@ -150,8 +150,6 @@ describe("Locations", () => {
           ...BASE,
           id: "invalid-tz01",
           title: "Invalid Timezone Park",
-          // The DDL does not constrain timezone, so a bad write is only caught
-          // by the validated row codec on read.
           timezone: "Not/AZone",
         });
 

@@ -15,7 +15,7 @@ import { setTime, TestLayer } from "./fixtures.js";
 const decodeUser = Schema.decodeEffect(CreateUserInput);
 const decodeGuest = Schema.decodeEffect(CreateGuestInput);
 const decodeSlot = Schema.decodeSync(QuarterHourUtcFromString);
-const fivePm = decodeSlot("2026-12-05T22:00:00.000Z"); // 5:00 PM in Brookline
+const fivePm = decodeSlot("2026-12-05T22:00:00.000Z");
 const range = Schema.decodeSync(EventTimeRange)({
   from: "2026-12-05T05:00:00.000Z",
   to: "2026-12-06T05:00:00.000Z",
@@ -88,7 +88,6 @@ describe("schedule", () => {
           photo: you.photo,
         });
 
-        // Archiving Birdie cancels the neighbor's now-empty Visit only.
         yield* guests.archive(neighbor.id, birdie.id);
         const afterGuestArchive = yield* events.listByLocation(
           GRIGGS_PARK.id,
@@ -98,7 +97,6 @@ describe("schedule", () => {
           { visits: [{ visitId: yourVisit.id }] },
         ]);
 
-        // Archiving you removes the last Visit and its implicit Event.
         yield* users.archive(you.id);
         expect(yield* events.listByLocation(GRIGGS_PARK.id, range)).toEqual([]);
         expect(

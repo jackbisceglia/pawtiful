@@ -19,7 +19,6 @@ import {
 } from "../modules/visits/contract/sql.js";
 import { VisitsLayer } from "../modules/visits/impl/layer.js";
 
-/** Every core module on one fresh in-memory database. */
 export const TestLayer = Layer.mergeAll(
   UsersLayer,
   GuestsLayer,
@@ -31,17 +30,11 @@ export const TestLayer = Layer.mergeAll(
   Layer.provideMerge(DatabaseTest()),
 );
 
-/** A distinct, valid UUIDv4 for seeded rows. */
 export const testId = (n: number) =>
   `00000000-0000-4000-8000-${n.toString(16).padStart(12, "0")}`;
 
 export const setTime = (instant: string | DateTime.Utc) =>
   TestClock.setTime(DateTime.toEpochMillis(DateTime.makeUnsafe(instant)));
-
-/*
- * Row inserts for state the services cannot or should not create themselves:
- * archived rows, past Visits, fixed ids and timestamps.
- */
 
 export const insertUsers = Effect.fnUntraced(function* (
   rows: readonly {
@@ -102,7 +95,6 @@ export const insertGuests = Effect.fnUntraced(function* (
   );
 });
 
-/** Implicit Events at fixed instants. */
 export const insertEvents = Effect.fnUntraced(function* (
   rows: readonly {
     readonly id: string;

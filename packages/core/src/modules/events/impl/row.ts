@@ -1,28 +1,20 @@
 import { Effect, Schema } from "effect";
 
+import type { guestsTable } from "../../guests/contract/sql.js";
+import type { usersTable } from "../../users/contract/sql.js";
+import type { visitsTable } from "../../visits/contract/sql.js";
 import { EventWithVisits } from "../../visits/contract/schema.js";
 import { Event, EventInsert } from "../contract/schema.js";
 import type { eventsTable } from "../contract/sql.js";
 
-const decodeEvent = Schema.decodeEffect(Event);
-const encodeEventInsert = Schema.encodeEffect(EventInsert);
-const decodeEventWithVisits = Schema.decodeEffect(EventWithVisits);
-
 type EventRow = typeof eventsTable.$inferSelect;
 
-type VisitRow = {
-  readonly id: string;
-  readonly createdAt: Date;
-  readonly user: {
-    readonly id: string;
-    readonly name: string;
-    readonly image: string | null;
-  };
-  readonly guests: readonly {
-    readonly id: string;
-    readonly name: string;
-    readonly photo: string;
-  }[];
+type VisitRow = Pick<typeof visitsTable.$inferSelect, "id" | "createdAt"> & {
+  readonly user: Pick<typeof usersTable.$inferSelect, "id" | "name" | "image">;
+  readonly guests: readonly Pick<
+    typeof guestsTable.$inferSelect,
+    "id" | "name" | "photo"
+  >[];
 };
 
 type EventWithVisitsRow = EventRow & {
@@ -39,21 +31,21 @@ const toEncoded = (row: EventRow): typeof Event.Encoded => ({
   updatedAt: row.updatedAt.toISOString(),
 });
 
-export const fromRow = (row: EventRow) => decodeEvent(toEncoded(row));
+export const fromRow = (row: EventRow) =>
+  Schema.decodeEffect(Event)(toEncoded(row));
 
 export const toInsert = (
   input: EventInsert,
 ): Effect.Effect<typeof eventsTable.$inferInsert, Schema.SchemaError> =>
-  encodeEventInsert(input).pipe(
+  Schema.encodeEffect(EventInsert)(input).pipe(
     Effect.map((encoded) => ({
       ...encoded,
       startsAt: new Date(encoded.startsAt),
     })),
   );
 
-/** Decodes one schedule row, mapping Better Auth's `name` / `image` columns. */
-export const fromScheduleRow = (row: EventWithVisitsRow) =>
-  decodeEventWithVisits({
+const fromScheduleRow = (row: EventWithVisitsRow) =>
+  Schema.decodeEffect(EventWithVisits)({
     ...toEncoded(row),
     visits: row.visits.map((visit) => ({
       visitId: visit.id,
@@ -66,3 +58,6 @@ export const fromScheduleRow = (row: EventWithVisitsRow) =>
       createdAt: visit.createdAt.toISOString(),
     })),
   });
+
+export const fromScheduleRows = (rows: readonly EventWithVisitsRow[]) =>
+  Effect.forEach(rows, fromScheduleRow);

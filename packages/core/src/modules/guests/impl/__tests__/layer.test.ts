@@ -91,7 +91,6 @@ describe("Guests", () => {
         );
         yield* insertGuests([{ id: testId(309), userId, archivedAt: now }]);
 
-        // Nine active plus one archived: the tenth active Guest still fits.
         const tenth = yield* guests.create(
           userId,
           yield* decodeCreateInput({ name: "Tenth", photo }),

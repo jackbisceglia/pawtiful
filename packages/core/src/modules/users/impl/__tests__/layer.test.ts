@@ -113,8 +113,6 @@ describe("Users", () => {
     );
 
     it.effect("create passes other unique violations through", () => {
-      // Pin the generated id to an existing User's, so the insert hits the
-      // primary key rather than the email index.
       const takenId = UserId.make(testId(105));
       const PinnedId = Layer.mock(Id, {
         makeFromBrandedSchema: (schema) => Effect.succeed(schema.make(takenId)),
@@ -366,7 +364,6 @@ describe("Users", () => {
         const first = yield* users.archive(userId);
         yield* TestClock.adjust("1 hour");
 
-        // Rows created after the first archive must survive the second call.
         yield* database.insert(authSessionsTable).values({
           id: testId(243),
           token: "archive-token-late",

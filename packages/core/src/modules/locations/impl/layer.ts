@@ -4,38 +4,37 @@ import { Database } from "../../../lib/database/service.js";
 import { LocationNotFound } from "../contract/errors.js";
 import { locationsTable } from "../contract/sql.js";
 import { Locations } from "../contract/service.js";
-import { fromRow, toInsert } from "./row.js";
+import { fromRow, fromRows, toInsert } from "./row.js";
 
 export const LocationsLayer = Layer.effect(
   Locations,
   Effect.gen(function* () {
     const database = yield* Database;
 
-    const get: Locations["Service"]["get"] = Effect.fn("Locations.get")(
-      function* (locationId) {
-        const row = yield* database.query.locationsTable.findFirst({
-          where: { id: locationId },
-        });
+    type Get = Locations["Service"]["get"];
+    const get: Get = Effect.fn("Locations.get")(function* (locationId) {
+      const row = yield* database.query.locationsTable.findFirst({
+        where: { id: locationId },
+      });
 
-        if (!row) {
-          return yield* new LocationNotFound({ locationId });
-        }
+      if (!row) {
+        return yield* new LocationNotFound({ locationId });
+      }
 
-        return yield* fromRow(row);
-      },
-    );
+      return yield* fromRow(row);
+    });
 
-    const list: Locations["Service"]["list"] = Effect.gen(function* () {
+    type List = Locations["Service"]["list"];
+    const list: List = Effect.gen(function* () {
       const rows = yield* database.query.locationsTable.findMany({
         orderBy: { title: "asc", id: "asc" },
       });
 
-      return yield* Effect.forEach(rows, fromRow);
+      return yield* fromRows(rows);
     }).pipe(Effect.withSpan("Locations.list"));
 
-    const upsert: Locations["Service"]["upsert"] = Effect.fn(
-      "Locations.upsert",
-    )(function* (input) {
+    type Upsert = Locations["Service"]["upsert"];
+    const upsert: Upsert = Effect.fn("Locations.upsert")(function* (input) {
       const values = yield* toInsert(input);
 
       const row = Array.head(

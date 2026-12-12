@@ -41,44 +41,45 @@ export const UsersLayer = Layer.effect(
       return current.value;
     });
 
-    const get: Users["Service"]["get"] = Effect.fn("Users.get")(
-      function* (userId) {
+    type Get = Users["Service"]["get"];
+    const get: Get = Effect.fn("Users.get")(function* (userId) {
+      const row = yield* database.query.usersTable.findFirst({
+        where: { id: userId },
+      });
+
+      if (!row) {
+        return yield* new UserNotFound({ key: "id", value: userId });
+      }
+
+      return yield* fromRow(row);
+    });
+
+    type GetByEmail = Users["Service"]["getByEmail"];
+    const getByEmail: GetByEmail = Effect.fn("Users.getByEmail")(
+      function* (email) {
         const row = yield* database.query.usersTable.findFirst({
-          where: { id: userId },
+          where: { email },
         });
 
         if (!row) {
-          return yield* new UserNotFound({ key: "id", value: userId });
+          return yield* new UserNotFound({ key: "email", value: email });
         }
 
         return yield* fromRow(row);
       },
     );
 
-    const getByEmail: Users["Service"]["getByEmail"] = Effect.fn(
-      "Users.getByEmail",
-    )(function* (email) {
-      const row = yield* database.query.usersTable.findFirst({
-        where: { email },
-      });
-
-      if (!row) {
-        return yield* new UserNotFound({ key: "email", value: email });
-      }
-
-      return yield* fromRow(row);
-    });
-
-    const create: Users["Service"]["create"] = Effect.fn("Users.create")(
-      function* (input) {
-        const userId = yield* id.makeFromBrandedSchema(UserId);
-        const values = yield* toInsert({ ...input, id: userId });
-        const rows = yield* database
-          .insert(usersTable)
-          .values(values)
-          .returning()
-          .pipe(
-            Effect.mapError((error) =>
+    type Create = Users["Service"]["create"];
+    const create: Create = Effect.fn("Users.create")(function* (input) {
+      const userId = yield* id.makeFromBrandedSchema(UserId);
+      const values = yield* toInsert({ ...input, id: userId });
+      const rows = yield* database
+        .insert(usersTable)
+        .values(values)
+        .returning()
+        .pipe(
+          Effect.catchTag("EffectDrizzleQueryError", (error) =>
+            Effect.fail(
               isConstraintViolation(
                 error,
                 PostgresErrorCode.UniqueViolation,
@@ -87,19 +88,20 @@ export const UsersLayer = Layer.effect(
                 ? new UserAlreadyExists({ email: input.email })
                 : error,
             ),
-          );
+          ),
+        );
 
-        const row = Array.head(rows);
+      const row = Array.head(rows);
 
-        if (Option.isNone(row)) {
-          return yield* Effect.die("Users.create: insert returned no row");
-        }
+      if (Option.isNone(row)) {
+        return yield* Effect.die("Users.create: insert returned no row");
+      }
 
-        return yield* fromRow(row.value);
-      },
-    );
+      return yield* fromRow(row.value);
+    });
 
-    const update: Users["Service"]["update"] = Effect.fn("Users.update")(
+    type Update = Users["Service"]["update"];
+    const update: Update = Effect.fn("Users.update")(
       function* (userId, input) {
         const current = yield* lockUser(userId);
 
@@ -133,42 +135,40 @@ export const UsersLayer = Layer.effect(
       (effect) => database.transaction(() => effect),
     );
 
-    const archive: Users["Service"]["archive"] = Effect.fn("Users.archive")(
-      function* (userId) {
-        const now = yield* DateTime.now;
+    type Archive = Users["Service"]["archive"];
+    const archive: Archive = Effect.fn("Users.archive")(function* (userId) {
+      const now = yield* DateTime.now;
 
-        return yield* database.transaction(() =>
-          Effect.gen(function* () {
-            const current = yield* lockUser(userId);
+      return yield* database.transaction(() =>
+        Effect.gen(function* () {
+          const current = yield* lockUser(userId);
 
-            // Idempotent: keep the original `archivedAt` and touch nothing else.
-            if (current.archivedAt !== null) {
-              return yield* fromRow(current);
-            }
+          if (current.archivedAt !== null) {
+            return yield* fromRow(current);
+          }
 
-            const row = Array.head(
-              yield* database
-                .update(usersTable)
-                .set({ archivedAt: DateTime.toDateUtc(now) })
-                .where(eq(usersTable.id, userId))
-                .returning(),
-            );
-
-            if (Option.isNone(row)) {
-              return yield* Effect.die("Users.archive: update returned no row");
-            }
-
+          const row = Array.head(
             yield* database
-              .delete(authSessionsTable)
-              .where(eq(authSessionsTable.userId, userId));
+              .update(usersTable)
+              .set({ archivedAt: DateTime.toDateUtc(now) })
+              .where(eq(usersTable.id, userId))
+              .returning(),
+          );
 
-            yield* visits.cancelFuture(userId);
+          if (Option.isNone(row)) {
+            return yield* Effect.die("Users.archive: update returned no row");
+          }
 
-            return yield* fromRow(row.value);
-          }),
-        );
-      },
-    );
+          yield* database
+            .delete(authSessionsTable)
+            .where(eq(authSessionsTable.userId, userId));
+
+          yield* visits.cancelFuture(userId);
+
+          return yield* fromRow(row.value);
+        }),
+      );
+    });
 
     return Users.of({ get, getByEmail, create, update, archive });
   }),

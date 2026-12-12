@@ -66,8 +66,8 @@ describe("Events", () => {
         yield* insertLocation(locationId);
 
         const startsAt = onFeb1("10:00");
-        const first = yield* events.ensureImplicit(locationId, startsAt);
-        const second = yield* events.ensureImplicit(locationId, startsAt);
+        const first = yield* events.getOrCreateImplicit(locationId, startsAt);
+        const second = yield* events.getOrCreateImplicit(locationId, startsAt);
 
         expect(second.id).toBe(first.id);
         expect(first).toMatchObject({
@@ -86,7 +86,7 @@ describe("Events", () => {
         const locationId = LocationId.make("missing-park");
 
         const error = yield* events
-          .ensureImplicit(locationId, onFeb1("12:00"))
+          .getOrCreateImplicit(locationId, onFeb1("12:00"))
           .pipe(Effect.flip);
 
         expect(error).toMatchObject({ _tag: "LocationNotFound", locationId });
@@ -179,7 +179,6 @@ describe("Events", () => {
             ],
           },
         ]);
-        // Only the public profile: no email or other private User fields.
         expect(schedule[0]?.visits[0]?.user).toEqual({
           id: userId,
           displayName: "Alice",
@@ -261,11 +260,11 @@ describe("Events", () => {
         const error = yield* database
           .transaction(() =>
             Effect.gen(function* () {
-              const empty = yield* events.ensureImplicit(
+              const empty = yield* events.getOrCreateImplicit(
                 locationId,
                 onFeb1("15:00"),
               );
-              const occupied = yield* events.ensureImplicit(
+              const occupied = yield* events.getOrCreateImplicit(
                 locationId,
                 onFeb1("15:15"),
               );

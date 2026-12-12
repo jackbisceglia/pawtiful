@@ -15,7 +15,7 @@ import {
 import { GuestId, MAX_ACTIVE_GUESTS_PER_USER } from "../contract/schema.js";
 import { guestsTable } from "../contract/sql.js";
 import { Guests } from "../contract/service.js";
-import { fromRow, toInsert } from "./row.js";
+import { fromRow, fromRows, toInsert } from "./row.js";
 
 export const GuestsLayer = Layer.effect(
   Guests,
@@ -36,7 +36,7 @@ export const GuestsLayer = Layer.effect(
         orderBy: { createdAt: "asc", id: "asc" },
       });
 
-      return yield* Effect.forEach(rows, fromRow);
+      return yield* fromRows(rows);
     });
 
     const lockOwnedGuest = Effect.fnUntraced(function* (
@@ -60,17 +60,19 @@ export const GuestsLayer = Layer.effect(
       return row.value;
     });
 
-    const listActive: Guests["Service"]["listActive"] = Effect.fn(
-      "Guests.listActive",
-    )((userId) => listByArchiveState(userId, false));
+    type ListActive = Guests["Service"]["listActive"];
+    const listActive: ListActive = Effect.fn("Guests.listActive")((userId) =>
+      listByArchiveState(userId, false),
+    );
 
-    const listArchived: Guests["Service"]["listArchived"] = Effect.fn(
-      "Guests.listArchived",
-    )((userId) => listByArchiveState(userId, true));
+    type ListArchived = Guests["Service"]["listArchived"];
+    const listArchived: ListArchived = Effect.fn("Guests.listArchived")(
+      (userId) => listByArchiveState(userId, true),
+    );
 
-    const create: Guests["Service"]["create"] = Effect.fn("Guests.create")(
+    type Create = Guests["Service"]["create"];
+    const create: Create = Effect.fn("Guests.create")(
       function* (userId, input) {
-        // Serializes concurrent creates for one User so the active cap holds.
         yield* database
           .select({ id: usersTable.id })
           .from(usersTable)
@@ -108,7 +110,8 @@ export const GuestsLayer = Layer.effect(
       (effect) => database.transaction(() => effect),
     );
 
-    const update: Guests["Service"]["update"] = Effect.fn("Guests.update")(
+    type Update = Guests["Service"]["update"];
+    const update: Update = Effect.fn("Guests.update")(
       function* (userId, guestId, input) {
         const existing = yield* lockOwnedGuest(userId, guestId);
 
@@ -140,12 +143,12 @@ export const GuestsLayer = Layer.effect(
       (effect) => database.transaction(() => effect),
     );
 
-    const archive: Guests["Service"]["archive"] = Effect.fn("Guests.archive")(
+    type Archive = Guests["Service"]["archive"];
+    const archive: Archive = Effect.fn("Guests.archive")(
       function* (userId, guestId) {
         const now = yield* DateTime.now;
         const existing = yield* lockOwnedGuest(userId, guestId);
 
-        // Idempotent: keep the original `archivedAt`.
         if (existing.archivedAt !== null) {
           return yield* fromRow(existing);
         }
@@ -162,7 +165,6 @@ export const GuestsLayer = Layer.effect(
           return yield* Effect.die("Guests.archive: update returned no row");
         }
 
-        // Visits for Events that already started are history and stay intact.
         yield* visits.removeGuestFromFuture(userId, guestId);
 
         return yield* fromRow(row.value);

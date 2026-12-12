@@ -3,13 +3,7 @@ import { Effect, Schema } from "effect";
 import { LocationInsert } from "../contract/schema.js";
 import { Locations } from "../contract/service.js";
 
-/**
- * Griggs Park, Brookline, MA — the MVP's seeded `Location`.
- *
- * The id is a committed 12-character `DisplayId` so park URLs and QR codes stay
- * stable across environments and reseeds. Coordinates are the park's centre
- * (33 Griggs Rd, Brookline, MA 02446).
- */
+// Keep this ID stable across reseeds so printed QR codes still work.
 export const GRIGGS_PARK: LocationInsert = Schema.decodeSync(LocationInsert)({
   id: "griggs-park1",
   title: "Griggs Park",
