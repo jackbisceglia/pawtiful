@@ -13,14 +13,15 @@ import { Events } from "../contract/service.js";
 import { eventsTable } from "../contract/sql.js";
 import { fromRow, fromRowsWithVisits, toInsert } from "./row.js";
 
+type Service = Events["Service"];
+
 export const EventsLayer = Layer.effect(
   Events,
   Effect.gen(function* () {
     const database = yield* Database;
     const id = yield* Id;
 
-    type Get = Events["Service"]["get"];
-    const get: Get = Effect.fn("Events.get")(function* (eventId) {
+    const get: Service["get"] = Effect.fn("Events.get")(function* (eventId) {
       const row = yield* database.query.eventsTable.findFirst({
         where: { id: eventId },
       });
@@ -32,47 +33,45 @@ export const EventsLayer = Layer.effect(
       return yield* fromRow(row);
     });
 
-    type ListByLocation = Events["Service"]["listByLocation"];
-    const listByLocation: ListByLocation = Effect.fn("Events.listByLocation")(
-      function* (locationId, range) {
-        const row = yield* database.query.locationsTable.findFirst({
-          where: { id: locationId },
-          columns: { id: true },
-          with: {
-            events: {
-              where: {
-                startsAt: {
-                  gte: DateTime.toDateUtc(range.from),
-                  lt: DateTime.toDateUtc(range.to),
-                },
+    const listByLocation: Service["listByLocation"] = Effect.fn(
+      "Events.listByLocation",
+    )(function* (locationId, range) {
+      const row = yield* database.query.locationsTable.findFirst({
+        where: { id: locationId },
+        columns: { id: true },
+        with: {
+          events: {
+            where: {
+              startsAt: {
+                gte: DateTime.toDateUtc(range.from),
+                lt: DateTime.toDateUtc(range.to),
               },
-              orderBy: { startsAt: "asc", id: "asc" },
-              with: {
-                visits: {
-                  orderBy: { createdAt: "asc", id: "asc" },
-                  with: {
-                    user: { columns: { id: true, name: true, image: true } },
-                    guests: {
-                      columns: { id: true, name: true, photo: true },
-                      orderBy: { createdAt: "asc", id: "asc" },
-                    },
+            },
+            orderBy: { startsAt: "asc", id: "asc" },
+            with: {
+              visits: {
+                orderBy: { createdAt: "asc", id: "asc" },
+                with: {
+                  user: { columns: { id: true, name: true, image: true } },
+                  guests: {
+                    columns: { id: true, name: true, photo: true },
+                    orderBy: { createdAt: "asc", id: "asc" },
                   },
                 },
               },
             },
           },
-        });
+        },
+      });
 
-        if (!row) {
-          return yield* new LocationNotFound({ locationId });
-        }
+      if (!row) {
+        return yield* new LocationNotFound({ locationId });
+      }
 
-        return yield* fromRowsWithVisits(row.events);
-      },
-    );
+      return yield* fromRowsWithVisits(row.events);
+    });
 
-    type GetOrCreateImplicit = Events["Service"]["getOrCreateImplicit"];
-    const getOrCreateImplicit: GetOrCreateImplicit = Effect.fn(
+    const getOrCreateImplicit: Service["getOrCreateImplicit"] = Effect.fn(
       "Events.getOrCreateImplicit",
     )(function* (locationId, startsAt) {
       const eventId = yield* id.makeFromBrandedSchema(EventId);
@@ -128,8 +127,7 @@ export const EventsLayer = Layer.effect(
       return yield* fromRow(row.value);
     });
 
-    type CleanupEmptyImplicit = Events["Service"]["cleanupEmptyImplicit"];
-    const cleanupEmptyImplicit: CleanupEmptyImplicit = Effect.fn(
+    const cleanupEmptyImplicit: Service["cleanupEmptyImplicit"] = Effect.fn(
       "Events.cleanupEmptyImplicit",
     )(function* (eventIds) {
       if (Array.isReadonlyArrayEmpty(eventIds)) return;

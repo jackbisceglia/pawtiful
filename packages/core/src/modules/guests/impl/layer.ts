@@ -17,6 +17,8 @@ import { guestsTable } from "../contract/sql.js";
 import { Guests } from "../contract/service.js";
 import { fromRow, fromRows, toInsert } from "./row.js";
 
+type Service = Guests["Service"];
+
 export const GuestsLayer = Layer.effect(
   Guests,
   Effect.gen(function* () {
@@ -60,18 +62,15 @@ export const GuestsLayer = Layer.effect(
       return row.value;
     });
 
-    type ListActive = Guests["Service"]["listActive"];
-    const listActive: ListActive = Effect.fn("Guests.listActive")((userId) =>
-      listByArchiveState(userId, false),
+    const listActive: Service["listActive"] = Effect.fn("Guests.listActive")(
+      (userId) => listByArchiveState(userId, false),
     );
 
-    type ListArchived = Guests["Service"]["listArchived"];
-    const listArchived: ListArchived = Effect.fn("Guests.listArchived")(
-      (userId) => listByArchiveState(userId, true),
-    );
+    const listArchived: Service["listArchived"] = Effect.fn(
+      "Guests.listArchived",
+    )((userId) => listByArchiveState(userId, true));
 
-    type Create = Guests["Service"]["create"];
-    const create: Create = Effect.fn("Guests.create")(
+    const create: Service["create"] = Effect.fn("Guests.create")(
       function* (userId, input) {
         yield* database
           .select({ id: usersTable.id })
@@ -110,8 +109,7 @@ export const GuestsLayer = Layer.effect(
       (effect) => database.transaction(() => effect),
     );
 
-    type Update = Guests["Service"]["update"];
-    const update: Update = Effect.fn("Guests.update")(
+    const update: Service["update"] = Effect.fn("Guests.update")(
       function* (userId, guestId, input) {
         const existing = yield* lockOwnedGuest(userId, guestId);
 
@@ -143,8 +141,7 @@ export const GuestsLayer = Layer.effect(
       (effect) => database.transaction(() => effect),
     );
 
-    type Archive = Guests["Service"]["archive"];
-    const archive: Archive = Effect.fn("Guests.archive")(
+    const archive: Service["archive"] = Effect.fn("Guests.archive")(
       function* (userId, guestId) {
         const now = yield* DateTime.now;
         const existing = yield* lockOwnedGuest(userId, guestId);

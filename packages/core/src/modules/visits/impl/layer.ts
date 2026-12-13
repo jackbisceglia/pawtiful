@@ -31,6 +31,8 @@ import {
 } from "../contract/sql.js";
 import { fromRow, fromRowWithGuests, fromRowsWithGuests } from "./row.js";
 
+type Service = Visits["Service"];
+
 const duplicateVisit =
   (eventId: EventId, userId: UserId) => (error: EffectDrizzleQueryError) =>
     Effect.fail(
@@ -151,48 +153,47 @@ export const VisitsLayer = Layer.effect(
       return visit.value;
     });
 
-    type Get = Visits["Service"]["get"];
-    const get: Get = Effect.fn("Visits.get")(function* (userId, visitId) {
-      const row = yield* database.query.visitsTable.findFirst({
-        where: { id: visitId, userId },
-        with: { guests: { columns: { id: true }, orderBy: { id: "asc" } } },
-      });
-
-      if (!row) {
-        return yield* new VisitNotFound({ visitId });
-      }
-
-      return yield* fromRowWithGuests(row);
-    });
-
-    type ListUpcoming = Visits["Service"]["listUpcoming"];
-    const listUpcoming: ListUpcoming = Effect.fn("Visits.listUpcoming")(
-      function* (userId) {
-        const earliest = floorToQuarterHour(yield* DateTime.now);
-
-        const rows = yield* database.query.visitsTable.findMany({
-          where: {
-            userId,
-            event: { startsAt: { gte: DateTime.toDateUtc(earliest) } },
-          },
-          with: {
-            event: { columns: { startsAt: true } },
-            guests: { columns: { id: true }, orderBy: { id: "asc" } },
-          },
+    const get: Service["get"] = Effect.fn("Visits.get")(
+      function* (userId, visitId) {
+        const row = yield* database.query.visitsTable.findFirst({
+          where: { id: visitId, userId },
+          with: { guests: { columns: { id: true }, orderBy: { id: "asc" } } },
         });
 
-        const sorted = rows.toSorted(
-          (left, right) =>
-            left.event.startsAt.getTime() - right.event.startsAt.getTime() ||
-            left.id.localeCompare(right.id),
-        );
+        if (!row) {
+          return yield* new VisitNotFound({ visitId });
+        }
 
-        return yield* fromRowsWithGuests(sorted);
+        return yield* fromRowWithGuests(row);
       },
     );
 
-    type Schedule = Visits["Service"]["schedule"];
-    const schedule: Schedule = Effect.fn("Visits.schedule")(
+    const listUpcoming: Service["listUpcoming"] = Effect.fn(
+      "Visits.listUpcoming",
+    )(function* (userId) {
+      const earliest = floorToQuarterHour(yield* DateTime.now);
+
+      const rows = yield* database.query.visitsTable.findMany({
+        where: {
+          userId,
+          event: { startsAt: { gte: DateTime.toDateUtc(earliest) } },
+        },
+        with: {
+          event: { columns: { startsAt: true } },
+          guests: { columns: { id: true }, orderBy: { id: "asc" } },
+        },
+      });
+
+      const sorted = rows.toSorted(
+        (left, right) =>
+          left.event.startsAt.getTime() - right.event.startsAt.getTime() ||
+          left.id.localeCompare(right.id),
+      );
+
+      return yield* fromRowsWithGuests(sorted);
+    });
+
+    const schedule: Service["schedule"] = Effect.fn("Visits.schedule")(
       function* (userId, input) {
         const earliest = floorToQuarterHour(yield* DateTime.now);
 
@@ -212,8 +213,7 @@ export const VisitsLayer = Layer.effect(
       (effect) => database.transaction(() => effect),
     );
 
-    type JoinEvent = Visits["Service"]["joinEvent"];
-    const joinEvent: JoinEvent = Effect.fn("Visits.joinEvent")(
+    const joinEvent: Service["joinEvent"] = Effect.fn("Visits.joinEvent")(
       function* (userId, input) {
         const event = yield* events.get(input.eventId);
         const earliest = floorToQuarterHour(yield* DateTime.now);
@@ -241,8 +241,9 @@ export const VisitsLayer = Layer.effect(
       (effect) => database.transaction(() => effect),
     );
 
-    type UpdateGuests = Visits["Service"]["updateGuests"];
-    const updateGuests: UpdateGuests = Effect.fn("Visits.updateGuests")(
+    const updateGuests: Service["updateGuests"] = Effect.fn(
+      "Visits.updateGuests",
+    )(
       function* (userId, visitId, guestIds) {
         const now = yield* DateTime.now;
 
@@ -274,8 +275,7 @@ export const VisitsLayer = Layer.effect(
       (effect) => database.transaction(() => effect),
     );
 
-    type Reschedule = Visits["Service"]["reschedule"];
-    const reschedule: Reschedule = Effect.fn("Visits.reschedule")(
+    const reschedule: Service["reschedule"] = Effect.fn("Visits.reschedule")(
       function* (userId, visitId, input) {
         const now = yield* DateTime.now;
         const visit = yield* lockEditableVisit(userId, visitId, now);
@@ -309,8 +309,7 @@ export const VisitsLayer = Layer.effect(
       (effect) => database.transaction(() => effect),
     );
 
-    type Cancel = Visits["Service"]["cancel"];
-    const cancel: Cancel = Effect.fn("Visits.cancel")(
+    const cancel: Service["cancel"] = Effect.fn("Visits.cancel")(
       function* (userId, visitId) {
         const visit = yield* lockEditableVisit(
           userId,
@@ -337,26 +336,24 @@ export const VisitsLayer = Layer.effect(
           ),
         );
 
-    type CancelFuture = Visits["Service"]["cancelFuture"];
-    const cancelFuture: CancelFuture = Effect.fn("Visits.cancelFuture")(
-      function* (userId) {
-        const now = yield* DateTime.now;
+    const cancelFuture: Service["cancelFuture"] = Effect.fn(
+      "Visits.cancelFuture",
+    )(function* (userId) {
+      const now = yield* DateTime.now;
 
-        yield* database.transaction(() =>
-          Effect.gen(function* () {
-            const deleted = yield* database
-              .delete(visitsTable)
-              .where(inArray(visitsTable.id, futureVisitIds(userId, now)))
-              .returning({ eventId: visitsTable.eventId });
+      yield* database.transaction(() =>
+        Effect.gen(function* () {
+          const deleted = yield* database
+            .delete(visitsTable)
+            .where(inArray(visitsTable.id, futureVisitIds(userId, now)))
+            .returning({ eventId: visitsTable.eventId });
 
-            yield* events.cleanupEmptyImplicit(eventIdsOf(deleted));
-          }),
-        );
-      },
-    );
+          yield* events.cleanupEmptyImplicit(eventIdsOf(deleted));
+        }),
+      );
+    });
 
-    type RemoveGuestFromFuture = Visits["Service"]["removeGuestFromFuture"];
-    const removeGuestFromFuture: RemoveGuestFromFuture = Effect.fn(
+    const removeGuestFromFuture: Service["removeGuestFromFuture"] = Effect.fn(
       "Visits.removeGuestFromFuture",
     )(function* (userId, guestId) {
       const now = yield* DateTime.now;
