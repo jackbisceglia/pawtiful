@@ -14,8 +14,8 @@ const migrationsFolder = fileURLToPath(
 const startPostgres = Effect.acquireRelease(
   Effect.promise(async () => {
     const db = await PGlite.create();
-    // Room for a closing pool and the next one to overlap.
-    const server = new PGLiteSocketServer({ db, port: 0, maxConnections: 4 });
+    // Each test opens its own pool while previous sockets can still be closing.
+    const server = new PGLiteSocketServer({ db, port: 0, maxConnections: 32 });
     await server.start();
     return { db, server };
   }),
