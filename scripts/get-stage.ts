@@ -11,12 +11,7 @@ import {
 } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
-/**
- * Normalizes a username or worktree directory into an Alchemy stage component.
- * Alchemy accepts letters, numbers, hyphens, and underscores, with no length
- * limit. Normalization is followed by a non-empty check so unusable identities
- * fail instead of selecting a shared stage.
- */
+// Reject empty identities so unrelated worktrees cannot share a fallback stage.
 const StageComponent = Schema.String.pipe(
   Schema.decodeTo(
     Schema.NonEmptyString.annotate({

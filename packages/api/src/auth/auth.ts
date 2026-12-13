@@ -72,14 +72,7 @@ export const makeAuthInstance = Effect.fn("Auth.makeInstance")(function* (
 
 type AuthInstance = Effect.Success<ReturnType<typeof makeAuthInstance>>;
 
-/**
- * Execution-scoped Auth service.
- *
- * Defers Hyperdrive credential resolution and Better Auth / pg Pool creation
- * until the first auth operation in a Worker invocation via `makeExecutionMemo`,
- * reusing that instance within the execution and closing its one-connection
- * pool when the execution scope exits.
- *
+/** Provides the current Worker request’s Better Auth client and session lookup.
  * @effect-expect-leaking RuntimeContext
  */
 export class Auth extends Context.Service<

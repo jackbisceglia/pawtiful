@@ -196,6 +196,8 @@ export default defineConfig({
     "typescript/prefer-regexp-exec": "error",
     "typescript/prefer-string-starts-ends-with": "error",
     "oxc/no-accumulating-spread": "error",
+    "pawtiful/comments-stay-brief": "error",
+    "pawtiful/service-method-types": "warn",
     "pawtiful/type-before-value": "error",
     "pawtiful/module-structure": "error",
     "pawtiful/contract-imports": "error",
