@@ -8,6 +8,9 @@ const DISPLAY_ID_ALPHABET =
 const DISPLAY_ID_LENGTH = 12;
 const DISPLAY_ID_PATTERN = /^[A-Za-z0-9_-]{12}$/;
 
+/**
+ * Short, URL-safe IDs for public-facing entities (e.g., Location URLs and QR codes).
+ */
 export class DisplayId extends Context.Service<
   DisplayId,
   {
