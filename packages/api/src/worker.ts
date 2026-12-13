@@ -28,7 +28,7 @@ export default class ApiWorker extends Cloudflare.Worker<ApiWorker>()(
 
     yield* AuthConfig;
 
-    // The Stack binds the Web URL after the API Worker is declared.
+    // Defer handler setup because the Web URL is unavailable during planning.
     if ((yield* ALCHEMY_PHASE) === "plan") {
       return { fetch: Effect.succeed(HttpServerResponse.empty()) };
     }

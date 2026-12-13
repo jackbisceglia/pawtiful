@@ -14,7 +14,6 @@ const isDriverError = (link: object): link is { readonly code: string } =>
   Predicate.isString(link.code) &&
   SQLSTATE_PATTERN.test(link.code);
 
-// The driver reports the constraint name several causes below the Drizzle error.
 export const constraintViolation = (
   error: EffectDrizzleQueryError,
 ): Option.Option<ConstraintViolation> =>

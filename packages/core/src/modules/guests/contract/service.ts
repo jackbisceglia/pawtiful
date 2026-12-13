@@ -14,7 +14,7 @@ import type {
   UpdateGuestInput,
 } from "./schema.js";
 
-// Hide ownership by returning GuestNotFound for another User's Guest.
+/** Another User's Guest returns GuestNotFound to keep ownership private. */
 export class Guests extends Context.Service<
   Guests,
   {

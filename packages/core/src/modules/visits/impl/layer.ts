@@ -246,7 +246,7 @@ export const VisitsLayer = Layer.effect(
       function* (userId, visitId, guestIds) {
         const now = yield* DateTime.now;
 
-        // Match the Guest-before-Visit lock order in Guests.archive.
+        // Lock Guests before Visits to avoid deadlocks with Guests.archive.
         yield* assertActiveOwnedGuests(userId, guestIds);
         yield* lockEditableVisit(userId, visitId, now);
 
