@@ -14,7 +14,7 @@ import type {
   UpdateGuestInput,
 } from "./schema.js";
 
-/** Another User's Guest returns GuestNotFound to keep ownership private. */
+/** Manages the Guests a User can bring on Visits. */
 export class Guests extends Context.Service<
   Guests,
   {

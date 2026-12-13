@@ -21,6 +21,7 @@ export class VisitGuestsInvalid extends Schema.TaggedError<
   { readonly brand: unique symbol }
 >()("VisitGuestsInvalid", { guestIds: Schema.Array(GuestId) }) {}
 
+/** A Visit counts as past only after its 15-minute start window ends. */
 export class VisitAlreadyPassed extends Schema.TaggedError<
   VisitAlreadyPassed,
   { readonly brand: unique symbol }
