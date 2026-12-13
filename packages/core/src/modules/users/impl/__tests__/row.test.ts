@@ -7,10 +7,8 @@ import {
   User,
   UserId,
 } from "../../contract/schema.js";
-import type { usersTable } from "../../contract/sql.js";
+import type { UserRow } from "../../contract/sql.js";
 import { fromRow, toInsert } from "../row.js";
-
-type UserRow = typeof usersTable.$inferSelect;
 
 const id = UserId.make("00000000-0000-4000-8000-000000000001");
 

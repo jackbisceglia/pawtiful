@@ -27,3 +27,6 @@ export const guestsTable = postgresTable(
     index("guests_user_id_idx").on(table.userId),
   ],
 );
+
+export type GuestRow = typeof guestsTable.$inferSelect;
+export type GuestInsertRow = typeof guestsTable.$inferInsert;

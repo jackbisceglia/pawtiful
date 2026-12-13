@@ -4,14 +4,14 @@ import { DateTime, Effect } from "effect";
 import { PhotoUrl } from "../../../../lib/schema.js";
 import { UserId } from "../../../users/contract/schema.js";
 import { GuestId, GuestName } from "../../contract/schema.js";
-import type { guestsTable } from "../../contract/sql.js";
+import type { GuestRow } from "../../contract/sql.js";
 import { fromRow, toInsert } from "../row.js";
 
 const guestId = GuestId.make("00000000-0000-4000-8000-0000000000a1");
 const userId = UserId.make("00000000-0000-4000-8000-0000000000b1");
 const photo = PhotoUrl.make("https://example.com/rex.png");
 
-const row: typeof guestsTable.$inferSelect = {
+const row: GuestRow = {
   id: guestId,
   userId,
   name: "Rex",

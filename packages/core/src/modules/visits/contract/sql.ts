@@ -10,9 +10,9 @@ import {
   postgresTable,
   timestamps,
 } from "../../../lib/database/drizzle/index.js";
-import { eventsTable } from "../../events/contract/sql.js";
-import { guestsTable } from "../../guests/contract/sql.js";
-import { usersTable } from "../../users/contract/sql.js";
+import { eventsTable, type EventRow } from "../../events/contract/sql.js";
+import { guestsTable, type GuestRow } from "../../guests/contract/sql.js";
+import { usersTable, type UserRow } from "../../users/contract/sql.js";
 
 export const visitsTable = postgresTable(
   "visits",
@@ -56,3 +56,21 @@ export const visitGuestsTable = postgresTable(
     }).onDelete("restrict"),
   ],
 );
+
+export type VisitRow = typeof visitsTable.$inferSelect;
+export type VisitInsertRow = typeof visitsTable.$inferInsert;
+
+export type VisitGuestInsertRow = typeof visitGuestsTable.$inferInsert;
+
+export type VisitWithGuestsRow = VisitRow & {
+  readonly guests: readonly Pick<GuestRow, "id">[];
+};
+
+export type VisitAttendeeRow = Pick<VisitRow, "id" | "createdAt"> & {
+  readonly user: Pick<UserRow, "id" | "name" | "image">;
+  readonly guests: readonly Pick<GuestRow, "id" | "name" | "photo">[];
+};
+
+export type EventWithVisitsRow = EventRow & {
+  readonly visits: readonly VisitAttendeeRow[];
+};

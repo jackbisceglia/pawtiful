@@ -40,7 +40,6 @@ export const DatabaseTest = (options: DatabaseTestOptions = {}) =>
 
       return Database.layer(Effect.succeed(url), {
         prepare: false,
-        // PGlite supports one session per database.
         maxConnections: 1,
       }).pipe(
         Layer.tap((context) =>

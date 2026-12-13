@@ -48,3 +48,6 @@ export const eventsTable = postgresTable(
     ),
   ],
 );
+
+export type EventRow = typeof eventsTable.$inferSelect;
+export type EventInsertRow = typeof eventsTable.$inferInsert;

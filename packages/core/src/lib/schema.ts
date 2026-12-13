@@ -12,10 +12,10 @@ export const fromTrimmedString = <S extends Schema.Codec<string, string>>(
 const HTTPS_URL_PATTERN = /^https:\/\/\S+$/i;
 const BASE64_IMAGE_DATA_URI_PATTERN =
   /^data:image\/(?:png|jpeg|jpg|webp|avif);base64,[A-Za-z0-9+/]+={0,2}$/;
-// Allow roughly 1 MB of image data after base64 decoding.
 const MAX_PHOTO_LENGTH = 1_500_000;
 
 export type PhotoUrl = typeof PhotoUrl.Type;
+/** Accepts HTTPS URLs or inline images up to roughly 1 MB after base64 decoding. */
 export const PhotoUrl = Schema.String.check(
   Schema.isMaxLength(MAX_PHOTO_LENGTH),
   Schema.makeFilter(

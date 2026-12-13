@@ -4,7 +4,6 @@ import type { SqlError } from "effect/sql/SqlError";
 export type { EffectDrizzleQueryError } from "drizzle-orm/effect-core";
 export type { SqlError } from "effect/sql/SqlError";
 
-// Transaction control can fail with SqlError even when all queries succeed.
 export type DatabaseError = EffectDrizzleQueryError | SqlError;
 
 export type PostgresErrorCode =

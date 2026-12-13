@@ -24,7 +24,11 @@ import {
 } from "../contract/errors.js";
 import { VisitId } from "../contract/schema.js";
 import { Visits } from "../contract/service.js";
-import { visitGuestsTable, visitsTable } from "../contract/sql.js";
+import {
+  visitGuestsTable,
+  visitsTable,
+  type VisitRow,
+} from "../contract/sql.js";
 import { fromRow, fromRowWithGuests, fromRowsWithGuests } from "./row.js";
 
 const duplicateVisit =
@@ -39,9 +43,7 @@ const duplicateVisit =
         : error,
     );
 
-const eventIdsOf = (
-  rows: readonly Pick<typeof visitsTable.$inferSelect, "eventId">[],
-) =>
+const eventIdsOf = (rows: readonly Pick<VisitRow, "eventId">[]) =>
   Array.dedupe(rows.map((row) => row.eventId)).map((eventId) =>
     EventId.make(eventId),
   );

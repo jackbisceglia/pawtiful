@@ -1,10 +1,7 @@
 import { Effect, Schema } from "effect";
 
-import type { guestsTable } from "../../guests/contract/sql.js";
 import { Visit } from "../contract/schema.js";
-import type { visitsTable } from "../contract/sql.js";
-
-type VisitRow = typeof visitsTable.$inferSelect;
+import type { VisitRow, VisitWithGuestsRow } from "../contract/sql.js";
 
 export const fromRow = (row: VisitRow, guestIds: readonly string[]) =>
   Schema.decodeEffect(Visit)({
@@ -15,10 +12,6 @@ export const fromRow = (row: VisitRow, guestIds: readonly string[]) =>
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   });
-
-type VisitWithGuestsRow = VisitRow & {
-  readonly guests: readonly Pick<typeof guestsTable.$inferSelect, "id">[];
-};
 
 export const fromRowWithGuests = (row: VisitWithGuestsRow) =>
   fromRow(

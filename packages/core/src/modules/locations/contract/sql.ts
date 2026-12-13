@@ -34,3 +34,6 @@ export const locationsTable = postgresTable(
     ),
   ],
 );
+
+export type LocationRow = typeof locationsTable.$inferSelect;
+export type LocationInsertRow = typeof locationsTable.$inferInsert;

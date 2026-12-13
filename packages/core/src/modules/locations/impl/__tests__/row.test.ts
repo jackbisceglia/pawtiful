@@ -2,7 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { DateTime, Effect, Schema } from "effect";
 
 import { LocationInsert } from "../../contract/schema.js";
-import type { locationsTable } from "../../contract/sql.js";
+import type { LocationRow } from "../../contract/sql.js";
 import { fromRow, toInsert } from "../row.js";
 import { GRIGGS_PARK } from "../seed.js";
 
@@ -21,7 +21,7 @@ const valid: typeof LocationInsert.Encoded = {
 
 const decodeLocationInsert = Schema.decodeEffect(LocationInsert);
 
-const row: typeof locationsTable.$inferSelect = {
+const row: LocationRow = {
   ...valid,
   id: "row-test-001",
   title: "Row Test Park",

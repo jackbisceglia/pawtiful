@@ -1,25 +1,9 @@
 import { Effect, Schema } from "effect";
 
-import type { guestsTable } from "../../guests/contract/sql.js";
-import type { usersTable } from "../../users/contract/sql.js";
-import type { visitsTable } from "../../visits/contract/sql.js";
 import { EventWithVisits } from "../../visits/contract/schema.js";
+import type { EventWithVisitsRow } from "../../visits/contract/sql.js";
 import { Event, EventInsert } from "../contract/schema.js";
-import type { eventsTable } from "../contract/sql.js";
-
-type EventRow = typeof eventsTable.$inferSelect;
-
-type VisitRow = Pick<typeof visitsTable.$inferSelect, "id" | "createdAt"> & {
-  readonly user: Pick<typeof usersTable.$inferSelect, "id" | "name" | "image">;
-  readonly guests: readonly Pick<
-    typeof guestsTable.$inferSelect,
-    "id" | "name" | "photo"
-  >[];
-};
-
-type EventWithVisitsRow = EventRow & {
-  readonly visits: readonly VisitRow[];
-};
+import type { EventInsertRow, EventRow } from "../contract/sql.js";
 
 const toEncoded = (row: EventRow): typeof Event.Encoded => ({
   id: row.id,
@@ -36,7 +20,7 @@ export const fromRow = (row: EventRow) =>
 
 export const toInsert = (
   input: EventInsert,
-): Effect.Effect<typeof eventsTable.$inferInsert, Schema.SchemaError> =>
+): Effect.Effect<EventInsertRow, Schema.SchemaError> =>
   Schema.encodeEffect(EventInsert)(input).pipe(
     Effect.map((encoded) => ({
       ...encoded,

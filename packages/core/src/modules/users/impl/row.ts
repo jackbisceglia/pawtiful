@@ -2,9 +2,9 @@ import { Effect, Schema } from "effect";
 
 import { exactOptional } from "../../../lib/utils.js";
 import { User, UserInsert } from "../contract/schema.js";
-import type { usersTable } from "../contract/sql.js";
+import type { UserInsertRow, UserRow } from "../contract/sql.js";
 
-export const fromRow = (row: typeof usersTable.$inferSelect) =>
+export const fromRow = (row: UserRow) =>
   Schema.decodeEffect(User)({
     id: row.id,
     email: row.email,
@@ -18,7 +18,7 @@ export const fromRow = (row: typeof usersTable.$inferSelect) =>
 
 export const toInsert = (
   input: UserInsert,
-): Effect.Effect<typeof usersTable.$inferInsert, Schema.SchemaError> =>
+): Effect.Effect<UserInsertRow, Schema.SchemaError> =>
   Schema.encodeEffect(UserInsert)(input).pipe(
     Effect.map((encoded) => ({
       id: encoded.id,

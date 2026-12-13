@@ -31,3 +31,6 @@ export const usersTable = postgresTable(
     ),
   ],
 );
+
+export type UserRow = typeof usersTable.$inferSelect;
+export type UserInsertRow = typeof usersTable.$inferInsert;

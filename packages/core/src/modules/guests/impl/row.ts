@@ -1,11 +1,11 @@
 import { Effect, Schema } from "effect";
 
 import { Guest, GuestInsert } from "../contract/schema.js";
-import type { guestsTable } from "../contract/sql.js";
+import type { GuestRow } from "../contract/sql.js";
 
 export const toInsert = Schema.encodeEffect(GuestInsert);
 
-export const fromRow = (row: typeof guestsTable.$inferSelect) =>
+export const fromRow = (row: GuestRow) =>
   Schema.decodeEffect(Guest)({
     ...row,
     archivedAt: row.archivedAt?.toISOString() ?? null,
@@ -13,5 +13,5 @@ export const fromRow = (row: typeof guestsTable.$inferSelect) =>
     updatedAt: row.updatedAt.toISOString(),
   });
 
-export const fromRows = (rows: readonly (typeof guestsTable.$inferSelect)[]) =>
+export const fromRows = (rows: readonly GuestRow[]) =>
   Effect.forEach(rows, fromRow);

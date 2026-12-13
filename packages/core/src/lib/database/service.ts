@@ -14,6 +14,7 @@ export class Database extends Context.Service<
   Database,
   EffectPgDatabase<typeof relations>
 >()("@pawtiful/core/Database") {
+  /** Opens the pool on first use and closes it when the scope ends. */
   static layer<E, R>(
     url: Effect.Effect<Redacted.Redacted, E, R>,
     client: DatabaseClientOptions = {},
@@ -21,8 +22,8 @@ export class Database extends Context.Service<
     return Layer.effect(Database, Postgres(url, { relations, client }));
   }
 
+  /** Resolves the Hyperdrive connection string on the first query of each request. */
   static layerHyperdrive(hyperdrive: Cloudflare.Hyperdrive.ConnectClient) {
-    // Hyperdrive can switch backend sessions between transactions, losing prepared statements.
     return Database.layer(hyperdrive.connectionString, { prepare: false });
   }
 }
