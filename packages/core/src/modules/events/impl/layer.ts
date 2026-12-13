@@ -137,26 +137,30 @@ export const EventsLayer = Layer.effect(
         eq(eventsTable._tag, "implicit"),
       );
 
-      // Block new Visits until the empty Event check and delete finish.
-      yield* database
-        .select({ id: eventsTable.id })
-        .from(eventsTable)
-        .where(candidates)
-        .for("update");
+      yield* database.transaction(() =>
+        Effect.gen(function* () {
+          // Block new Visits until the empty Event check and delete finish.
+          yield* database
+            .select({ id: eventsTable.id })
+            .from(eventsTable)
+            .where(candidates)
+            .for("update");
 
-      yield* database
-        .delete(eventsTable)
-        .where(
-          and(
-            candidates,
-            notExists(
-              database
-                .select({ id: visitsTable.id })
-                .from(visitsTable)
-                .where(eq(visitsTable.eventId, eventsTable.id)),
-            ),
-          ),
-        );
+          yield* database
+            .delete(eventsTable)
+            .where(
+              and(
+                candidates,
+                notExists(
+                  database
+                    .select({ id: visitsTable.id })
+                    .from(visitsTable)
+                    .where(eq(visitsTable.eventId, eventsTable.id)),
+                ),
+              ),
+            );
+        }),
+      );
     });
 
     return Events.of({

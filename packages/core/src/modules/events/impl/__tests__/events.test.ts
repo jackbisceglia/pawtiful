@@ -37,7 +37,7 @@ const eventIdsAt = Effect.fnUntraced(function* (locationId: LocationId) {
   return rows.map((row) => row.id);
 });
 
-const withStatements = Effect.fnUntraced(function* <A, E, R>(
+const withDatabaseOperations = Effect.fnUntraced(function* <A, E, R>(
   effect: Effect.Effect<A, E, R>,
 ) {
   const spans: Tracer.NativeSpan[] = [];
@@ -50,11 +50,15 @@ const withStatements = Effect.fnUntraced(function* <A, E, R>(
   });
 
   const result = yield* effect.pipe(Effect.withTracer(tracer));
-  const statements = spans
-    .map((span) => span.attributes.get("db.query.text"))
+  const operations = spans
+    .map(
+      (span) =>
+        span.attributes.get("db.query.text") ??
+        span.attributes.get("db.operation.name"),
+    )
     .filter(Predicate.isString);
 
-  return { result, statements };
+  return { result, operations };
 });
 
 describe("Events", () => {
@@ -193,12 +197,12 @@ describe("Events", () => {
         const locationId = LocationId.make("one-stmt-prk");
         yield* insertLocation(locationId);
 
-        const { result, statements } = yield* withStatements(
+        const { result, operations } = yield* withDatabaseOperations(
           events.listByLocation(locationId, range),
         );
 
         expect(result).toEqual([]);
-        expect(statements).toHaveLength(1);
+        expect(operations).toHaveLength(1);
       }),
     );
 
@@ -215,37 +219,48 @@ describe("Events", () => {
       }),
     );
 
-    it.effect("deletes only empty implicit Events", () =>
-      Effect.gen(function* () {
-        const events = yield* Events;
-        const locationId = LocationId.make("cleanup-park");
-        const userId = testId(0xa201);
-        const emptyId = EventId.make(testId(0xe201));
-        const occupiedId = EventId.make(testId(0xe202));
-        const untargetedId = EventId.make(testId(0xe203));
+    it.effect(
+      "locks and deletes empty implicit Events in one standalone transaction",
+      () =>
+        Effect.gen(function* () {
+          const events = yield* Events;
+          const locationId = LocationId.make("cleanup-park");
+          const userId = testId(0xa201);
+          const emptyId = EventId.make(testId(0xe201));
+          const occupiedId = EventId.make(testId(0xe202));
+          const untargetedId = EventId.make(testId(0xe203));
 
-        yield* insertLocation(locationId);
-        yield* insertUsers([{ id: userId }]);
-        yield* insertEvents([
-          { id: emptyId, locationId, startsAt: onFeb1("14:00") },
-          { id: occupiedId, locationId, startsAt: onFeb1("14:15") },
-          { id: untargetedId, locationId, startsAt: onFeb1("14:30") },
-        ]);
-        yield* insertVisit({
-          id: testId(0xc201),
-          eventId: occupiedId,
-          userId,
-          guestIds: [],
-        });
+          yield* insertLocation(locationId);
+          yield* insertUsers([{ id: userId }]);
+          yield* insertEvents([
+            { id: emptyId, locationId, startsAt: onFeb1("14:00") },
+            { id: occupiedId, locationId, startsAt: onFeb1("14:15") },
+            { id: untargetedId, locationId, startsAt: onFeb1("14:30") },
+          ]);
+          yield* insertVisit({
+            id: testId(0xc201),
+            eventId: occupiedId,
+            userId,
+            guestIds: [],
+          });
 
-        yield* events.cleanupEmptyImplicit([]);
-        yield* events.cleanupEmptyImplicit([emptyId, occupiedId]);
+          yield* events.cleanupEmptyImplicit([]);
+          const { operations } = yield* withDatabaseOperations(
+            events.cleanupEmptyImplicit([emptyId, occupiedId]),
+          );
 
-        expect(yield* eventIdsAt(locationId)).toEqual([
-          occupiedId,
-          untargetedId,
-        ]);
-      }),
+          expect(operations).toEqual([
+            "BEGIN",
+            expect.stringMatching(/select .*for update/i),
+            expect.stringMatching(/delete from/i),
+            "COMMIT",
+          ]);
+
+          expect(yield* eventIdsAt(locationId)).toEqual([
+            occupiedId,
+            untargetedId,
+          ]);
+        }),
     );
 
     it.effect("rolls back with the caller's transaction", () =>
@@ -257,13 +272,14 @@ describe("Events", () => {
         yield* insertLocation(locationId);
         yield* insertUsers([{ id: userId }]);
 
+        const empty = yield* events.getOrCreateImplicit(
+          locationId,
+          onFeb1("15:00"),
+        );
+
         const error = yield* database
           .transaction(() =>
             Effect.gen(function* () {
-              const empty = yield* events.getOrCreateImplicit(
-                locationId,
-                onFeb1("15:00"),
-              );
               const occupied = yield* events.getOrCreateImplicit(
                 locationId,
                 onFeb1("15:15"),
@@ -275,13 +291,14 @@ describe("Events", () => {
               });
               yield* events.cleanupEmptyImplicit([empty.id, occupied.id]);
 
+              expect(yield* eventIdsAt(locationId)).toEqual([occupied.id]);
               return yield* Effect.fail("rollback");
             }),
           )
           .pipe(Effect.flip);
 
         expect(error).toBe("rollback");
-        expect(yield* eventIdsAt(locationId)).toEqual([]);
+        expect(yield* eventIdsAt(locationId)).toEqual([empty.id]);
       }),
     );
   });
