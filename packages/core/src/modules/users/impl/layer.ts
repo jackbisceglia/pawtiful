@@ -103,36 +103,39 @@ export const UsersLayer = Layer.effect(
 
     const update: Service["update"] = Effect.fn("Users.update")(
       function* (userId, input) {
-        const current = yield* lockUser(userId);
+        return yield* database.transaction(() =>
+          Effect.gen(function* () {
+            const current = yield* lockUser(userId);
 
-        if (current.archivedAt !== null) {
-          return yield* new UserArchived({ userId });
-        }
+            if (current.archivedAt !== null) {
+              return yield* new UserArchived({ userId });
+            }
 
-        if (input.displayName === undefined && input.photo === undefined) {
-          return yield* fromRow(current);
-        }
+            if (input.displayName === undefined && input.photo === undefined) {
+              return yield* fromRow(current);
+            }
 
-        const row = Array.head(
-          yield* database
-            .update(usersTable)
-            .set({
-              ...exactOptional(input.displayName, (displayName) => ({
-                name: displayName,
-              })),
-              ...exactOptional(input.photo, (photo) => ({ image: photo })),
-            })
-            .where(eq(usersTable.id, userId))
-            .returning(),
+            const row = Array.head(
+              yield* database
+                .update(usersTable)
+                .set({
+                  ...exactOptional(input.displayName, (displayName) => ({
+                    name: displayName,
+                  })),
+                  ...exactOptional(input.photo, (photo) => ({ image: photo })),
+                })
+                .where(eq(usersTable.id, userId))
+                .returning(),
+            );
+
+            if (Option.isNone(row)) {
+              return yield* Effect.die("Users.update: update returned no row");
+            }
+
+            return yield* fromRow(row.value);
+          }),
         );
-
-        if (Option.isNone(row)) {
-          return yield* Effect.die("Users.update: update returned no row");
-        }
-
-        return yield* fromRow(row.value);
       },
-      (effect) => database.transaction(() => effect),
     );
 
     const archive: Service["archive"] = Effect.fn("Users.archive")(

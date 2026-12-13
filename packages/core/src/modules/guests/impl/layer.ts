@@ -72,101 +72,115 @@ export const GuestsLayer = Layer.effect(
 
     const create: Service["create"] = Effect.fn("Guests.create")(
       function* (userId, input) {
-        yield* database
-          .select({ id: usersTable.id })
-          .from(usersTable)
-          .where(eq(usersTable.id, userId))
-          .for("update");
+        return yield* database.transaction(() =>
+          Effect.gen(function* () {
+            yield* database
+              .select({ id: usersTable.id })
+              .from(usersTable)
+              .where(eq(usersTable.id, userId))
+              .for("update");
 
-        const activeCount = yield* database.$count(
-          guestsTable,
-          and(eq(guestsTable.userId, userId), isNull(guestsTable.archivedAt)),
+            const activeCount = yield* database.$count(
+              guestsTable,
+              and(
+                eq(guestsTable.userId, userId),
+                isNull(guestsTable.archivedAt),
+              ),
+            );
+
+            if (activeCount >= MAX_ACTIVE_GUESTS_PER_USER) {
+              return yield* new GuestLimitReached({
+                limit: MAX_ACTIVE_GUESTS_PER_USER,
+              });
+            }
+
+            const values = yield* toInsert({
+              id: yield* id.makeFromBrandedSchema(GuestId),
+              userId,
+              name: input.name,
+              photo: input.photo,
+            });
+
+            const row = Array.head(
+              yield* database.insert(guestsTable).values(values).returning(),
+            );
+
+            if (Option.isNone(row)) {
+              return yield* Effect.die("Guests.create: insert returned no row");
+            }
+
+            return yield* fromRow(row.value);
+          }),
         );
-
-        if (activeCount >= MAX_ACTIVE_GUESTS_PER_USER) {
-          return yield* new GuestLimitReached({
-            limit: MAX_ACTIVE_GUESTS_PER_USER,
-          });
-        }
-
-        const values = yield* toInsert({
-          id: yield* id.makeFromBrandedSchema(GuestId),
-          userId,
-          name: input.name,
-          photo: input.photo,
-        });
-
-        const row = Array.head(
-          yield* database.insert(guestsTable).values(values).returning(),
-        );
-
-        if (Option.isNone(row)) {
-          return yield* Effect.die("Guests.create: insert returned no row");
-        }
-
-        return yield* fromRow(row.value);
       },
-      (effect) => database.transaction(() => effect),
     );
 
     const update: Service["update"] = Effect.fn("Guests.update")(
       function* (userId, guestId, input) {
-        const existing = yield* lockOwnedGuest(userId, guestId);
+        return yield* database.transaction(() =>
+          Effect.gen(function* () {
+            const existing = yield* lockOwnedGuest(userId, guestId);
 
-        if (existing.archivedAt !== null) {
-          return yield* new GuestArchived({ guestId });
-        }
+            if (existing.archivedAt !== null) {
+              return yield* new GuestArchived({ guestId });
+            }
 
-        if (input.name === undefined && input.photo === undefined) {
-          return yield* fromRow(existing);
-        }
+            if (input.name === undefined && input.photo === undefined) {
+              return yield* fromRow(existing);
+            }
 
-        const row = Array.head(
-          yield* database
-            .update(guestsTable)
-            .set({
-              ...exactOptional(input.name, (name) => ({ name })),
-              ...exactOptional(input.photo, (photo) => ({ photo })),
-            })
-            .where(eq(guestsTable.id, guestId))
-            .returning(),
+            const row = Array.head(
+              yield* database
+                .update(guestsTable)
+                .set({
+                  ...exactOptional(input.name, (name) => ({ name })),
+                  ...exactOptional(input.photo, (photo) => ({ photo })),
+                })
+                .where(eq(guestsTable.id, guestId))
+                .returning(),
+            );
+
+            if (Option.isNone(row)) {
+              return yield* Effect.die("Guests.update: update returned no row");
+            }
+
+            return yield* fromRow(row.value);
+          }),
         );
-
-        if (Option.isNone(row)) {
-          return yield* Effect.die("Guests.update: update returned no row");
-        }
-
-        return yield* fromRow(row.value);
       },
-      (effect) => database.transaction(() => effect),
     );
 
     const archive: Service["archive"] = Effect.fn("Guests.archive")(
       function* (userId, guestId) {
-        const now = yield* DateTime.now;
-        const existing = yield* lockOwnedGuest(userId, guestId);
+        return yield* database.transaction(() =>
+          Effect.gen(function* () {
+            const now = yield* DateTime.now;
+            const existing = yield* lockOwnedGuest(userId, guestId);
 
-        if (existing.archivedAt !== null) {
-          return yield* fromRow(existing);
-        }
+            if (existing.archivedAt !== null) {
+              return yield* fromRow(existing);
+            }
 
-        const row = Array.head(
-          yield* database
-            .update(guestsTable)
-            .set({ archivedAt: DateTime.toDateUtc(now) })
-            .where(eq(guestsTable.id, guestId))
-            .returning(),
+            const row = Array.head(
+              yield* database
+                .update(guestsTable)
+                .set({ archivedAt: DateTime.toDateUtc(now) })
+                .where(eq(guestsTable.id, guestId))
+                .returning(),
+            );
+
+            if (Option.isNone(row)) {
+              return yield* Effect.die(
+                "Guests.archive: update returned no row",
+              );
+            }
+
+            yield* visits.removeGuestFromFuture(userId, guestId);
+
+            return yield* fromRow(row.value);
+          }),
         );
-
-        if (Option.isNone(row)) {
-          return yield* Effect.die("Guests.archive: update returned no row");
-        }
-
-        yield* visits.removeGuestFromFuture(userId, guestId);
-
-        return yield* fromRow(row.value);
       },
-      (effect) => database.transaction(() => effect),
     );
 
     return Guests.of({ listActive, listArchived, create, update, archive });
