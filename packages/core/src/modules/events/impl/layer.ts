@@ -11,7 +11,7 @@ import { EventNotFound } from "../contract/errors.js";
 import { EventId } from "../contract/schema.js";
 import { Events } from "../contract/service.js";
 import { eventsTable } from "../contract/sql.js";
-import { fromRow, fromScheduleRows, toInsert } from "./row.js";
+import { fromRow, fromRowsWithVisits, toInsert } from "./row.js";
 
 export const EventsLayer = Layer.effect(
   Events,
@@ -67,7 +67,7 @@ export const EventsLayer = Layer.effect(
           return yield* new LocationNotFound({ locationId });
         }
 
-        return yield* fromScheduleRows(row.events);
+        return yield* fromRowsWithVisits(row.events);
       },
     );
 

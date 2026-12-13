@@ -28,7 +28,7 @@ export const toInsert = (
     })),
   );
 
-const fromScheduleRow = (row: EventWithVisitsRow) =>
+const fromRowWithVisits = (row: EventWithVisitsRow) =>
   Schema.decodeEffect(EventWithVisits)({
     ...toEncoded(row),
     visits: row.visits.map((visit) => ({
@@ -43,5 +43,5 @@ const fromScheduleRow = (row: EventWithVisitsRow) =>
     })),
   });
 
-export const fromScheduleRows = (rows: readonly EventWithVisitsRow[]) =>
-  Effect.forEach(rows, fromScheduleRow);
+export const fromRowsWithVisits = (rows: readonly EventWithVisitsRow[]) =>
+  Effect.forEach(rows, fromRowWithVisits);
