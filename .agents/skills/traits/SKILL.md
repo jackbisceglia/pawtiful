@@ -16,22 +16,39 @@ tool descriptions and returned errors provide operation-specific details.
 
 ## Capture a preference
 
-Before completing a response to a correction, reusable preference, approved
-alternative idiom, or request to remember a convention, evaluate the whole
-exchange across turns for durable guidance. Approval of a better idiom can
-establish a preference without the words “always” or “trait.” Err on the side of
-proposing a concise trait; skip only clearly one-off decisions, transient facts,
-or preferences verified as already covered in full.
+Fix and review the concrete example first. Before responding to a correction,
+approved idiom or request to remember a convention, read the relevant traits
+and identify why the problem passed review.
 
-Read existing traits before drafting. Reuse a trait only when its complete rule
-and scope clearly cover the preference. If coverage is uncertain, call
-`derive_trait` with the specific rule or a complete clarification; related broad
-guidance or a combination of general traits is not sufficient reason to skip.
-Let the tool assess coverage. Apply and review requested code changes before
-proposing persistence, then call `derive_trait` before the final response.
-Merely considering capture or mentioning a possible trait is not completion.
-Preference capture is a separate responsibility: do not stop after implementing
-the idiom and running code checks. Saving still requires the approval below.
+- If a check already flagged it, correct the review decision.
+- If a rule missed it, compare the finding with the full declaration and its
+  context. Refine that rule if its wording caused the miss.
+- Prefer a test for observable behavior and a lint rule for deterministic syntax.
+  Leave one-off readability edits to code review.
+- Propose a new trait only for a distinct, reusable judgment that existing
+  guidance cannot express.
+
+An approved idiom can establish a preference without an explicit request to
+save it. For durable guidance requiring capture, call `derive_trait` before the
+final response. When coverage is uncertain, submit the specific rule or a
+complete clarification for assessment. Follow the server's capture and approval
+requirements. A correction alone does not authorize saving a rule.
+
+### Check a proposed change
+
+Compare the existing and candidate checks against the same known violations
+and valid examples, in their original files and in isolation. Preserve enough
+context to identify the declaration. Record misses, false positives and
+inconclusive results separately. Check inconsistent results manually.
+
+For example, a service summary about a single ownership error should fail.
+The same detail on the error should pass, as should an undocumented service.
+For transactions, compare an unprotected locking read followed by a delete
+with the same sequence in a transaction and a single atomic SQL statement.
+
+Before retiring a check, verify its replacement catches the original cases
+and accepts the controls. For lint replacements, include passing and failing
+fixtures. After saving, verify the final trait names and references.
 
 Traits live in `.agents/traits/<name>.md`. The unique kebab-case `name` is the
 canonical identity; use exact names in tool selections and ignore directives,
