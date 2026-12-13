@@ -11,6 +11,7 @@ import {
   setTime,
   testId,
   TestLayer,
+  withDatabaseOperations,
 } from "../../../../__tests__/fixtures.js";
 import { Database } from "../../../../lib/database/service.js";
 import { QuarterHourUtcFromString } from "../../../../lib/schema.js";
@@ -40,7 +41,6 @@ const at = Schema.decodeUnknownSync(QuarterHourUtcFromString);
 
 const VisitsTestLayer = Layer.effectDiscard(
   Effect.gen(function* () {
-    // Set the clock before opening the pool so its TTL timer starts on the test day.
     yield* setTime("2026-12-05T22:07:00.000Z");
     yield* insertUsers([{ id: USER_A }, { id: USER_B }]);
     yield* insertGuests([
@@ -112,11 +112,14 @@ describe("Visits", () => {
         yield* setTime("2026-12-05T22:07:00.000Z");
 
         const visits = yield* Visits;
-        const visit = yield* visits.schedule(USER_A, {
-          locationId: LOCATION,
-          startsAt: at("2026-12-05T22:15:00.000Z"),
-          guestIds: [GUEST_A1, GUEST_A2],
-        });
+        const { result: visit, operations } = yield* withDatabaseOperations(
+          visits.schedule(USER_A, {
+            locationId: LOCATION,
+            startsAt: at("2026-12-05T22:15:00.000Z"),
+            guestIds: [GUEST_A1, GUEST_A2],
+          }),
+        );
+        expect(operations).toHaveLength(5);
 
         expect(visit.userId).toBe(USER_A);
         expect(visit.guestIds).toEqual([GUEST_A1, GUEST_A2]);
@@ -137,11 +140,14 @@ describe("Visits", () => {
           startsAt: at("2026-12-05T22:30:00.000Z"),
           guestIds: [GUEST_A1],
         });
-        const second = yield* visits.schedule(USER_B, {
-          locationId: LOCATION,
-          startsAt: at("2026-12-05T22:30:00.000Z"),
-          guestIds: [GUEST_B1],
-        });
+        const { result: second, operations } = yield* withDatabaseOperations(
+          visits.schedule(USER_B, {
+            locationId: LOCATION,
+            startsAt: at("2026-12-05T22:30:00.000Z"),
+            guestIds: [GUEST_B1],
+          }),
+        );
+        expect(operations).toHaveLength(6);
 
         expect(second.eventId).toBe(first.eventId);
         expect(
@@ -265,10 +271,13 @@ describe("Visits", () => {
           guestIds: [GUEST_A1],
         });
 
-        const joined = yield* visits.joinEvent(USER_B, {
-          eventId: host.eventId,
-          guestIds: [GUEST_B1],
-        });
+        const { result: joined, operations } = yield* withDatabaseOperations(
+          visits.joinEvent(USER_B, {
+            eventId: host.eventId,
+            guestIds: [GUEST_B1],
+          }),
+        );
+        expect(operations).toHaveLength(5);
         expect(joined.eventId).toBe(host.eventId);
         expect(joined.userId).toBe(USER_B);
         expect(joined.guestIds).toEqual([GUEST_B1]);
@@ -297,12 +306,18 @@ describe("Visits", () => {
           const visit = yield* visits.schedule(USER_A, {
             locationId: LOCATION,
             startsAt: at("2026-12-05T23:45:00.000Z"),
-            guestIds: [GUEST_A1],
+            guestIds: [GUEST_A1, GUEST_A2],
           });
 
-          const updated = yield* visits.updateGuests(USER_A, visit.id, [
-            GUEST_A2,
-          ]);
+          const { result: updated, operations } = yield* withDatabaseOperations(
+            visits.updateGuests(USER_A, visit.id, [GUEST_A2]),
+          );
+          expect(operations).toHaveLength(7);
+          expect(operations).toContainEqual(
+            expect.stringMatching(
+              /insert into "visit_guests".*update "visits"/i,
+            ),
+          );
           expect(updated.guestIds).toEqual([GUEST_A2]);
           expect(yield* visitGuestIds(visit.id)).toEqual([GUEST_A2]);
 
@@ -322,6 +337,26 @@ describe("Visits", () => {
             _tag: "VisitNotFound",
             visitId: visit.id,
           });
+        }),
+    );
+
+    it.effect(
+      "updateGuests restores the old links when replacement fails",
+      () =>
+        Effect.gen(function* () {
+          yield* setTime("2026-12-05T23:38:00.000Z");
+          const visits = yield* Visits;
+          const visit = yield* visits.schedule(USER_A, {
+            locationId: LOCATION_2,
+            startsAt: at("2026-12-05T23:30:00.000Z"),
+            guestIds: [GUEST_A1],
+          });
+
+          const error = yield* visits
+            .updateGuests(USER_A, visit.id, [GUEST_A2, GUEST_A2])
+            .pipe(Effect.flip);
+          expect(error._tag).toBe("EffectDrizzleQueryError");
+          expect(yield* visitGuestIds(visit.id)).toEqual([GUEST_A1]);
         }),
     );
 

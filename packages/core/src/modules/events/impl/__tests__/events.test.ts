@@ -1,5 +1,5 @@
 import { describe, expect, layer } from "@effect/vitest";
-import { DateTime, Effect, Predicate, Schema, Tracer } from "effect";
+import { DateTime, Effect, Schema } from "effect";
 
 import {
   insertEvents,
@@ -9,6 +9,7 @@ import {
   insertVisit,
   testId,
   TestLayer,
+  withDatabaseOperations,
 } from "../../../../__tests__/fixtures.js";
 import { Database } from "../../../../lib/database/service.js";
 import { QuarterHourUtcFromString } from "../../../../lib/schema.js";
@@ -37,30 +38,6 @@ const eventIdsAt = Effect.fnUntraced(function* (locationId: LocationId) {
   return rows.map((row) => row.id);
 });
 
-const withDatabaseOperations = Effect.fnUntraced(function* <A, E, R>(
-  effect: Effect.Effect<A, E, R>,
-) {
-  const spans: Tracer.NativeSpan[] = [];
-  const tracer = Tracer.make({
-    span(options) {
-      const span = new Tracer.NativeSpan(options);
-      spans.push(span);
-      return span;
-    },
-  });
-
-  const result = yield* effect.pipe(Effect.withTracer(tracer));
-  const operations = spans
-    .map(
-      (span) =>
-        span.attributes.get("db.query.text") ??
-        span.attributes.get("db.operation.name"),
-    )
-    .filter(Predicate.isString);
-
-  return { result, operations };
-});
-
 describe("Events", () => {
   layer(TestLayer, { timeout: "30 seconds" })("EventsLayer", (it) => {
     it.effect("creates the implicit Event once and returns it on repeat", () =>
@@ -70,8 +47,21 @@ describe("Events", () => {
         yield* insertLocation(locationId);
 
         const startsAt = onFeb1("10:00");
-        const first = yield* events.getOrCreateImplicit(locationId, startsAt);
-        const second = yield* events.getOrCreateImplicit(locationId, startsAt);
+        const { result: first, operations: created } =
+          yield* withDatabaseOperations(
+            events.getOrCreateImplicit(locationId, startsAt),
+          );
+        const { result: second, operations: reused } =
+          yield* withDatabaseOperations(
+            events.getOrCreateImplicit(locationId, startsAt),
+          );
+        expect(created).toEqual([
+          expect.stringMatching(/insert into "events".*returning/i),
+        ]);
+        expect(reused).toEqual([
+          expect.stringMatching(/insert into "events"/i),
+          expect.stringMatching(/select .*for share/i),
+        ]);
 
         expect(second.id).toBe(first.id);
         expect(first).toMatchObject({

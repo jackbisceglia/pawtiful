@@ -1,4 +1,4 @@
-import { Array, DateTime, Effect, Layer } from "effect";
+import { Array, DateTime, Effect, Layer, Predicate, Tracer } from "effect";
 import { SecureRandom } from "effect/crypto";
 import { TestClock } from "effect/testing";
 
@@ -135,15 +135,42 @@ export const insertVisit = Effect.fnUntraced(function* (row: VisitFixture) {
   const database = yield* Database;
   const { guestIds, ...visit } = row;
 
-  yield* database.insert(visitsTable).values(visit);
-
-  if (Array.isReadonlyArrayNonEmpty(guestIds)) {
-    yield* database.insert(visitGuestsTable).values(
+  if (Array.isReadonlyArrayEmpty(guestIds)) {
+    yield* database.insert(visitsTable).values(visit);
+    return;
+  }
+  const guests = database.$with("guests").as(
+    database.insert(visitGuestsTable).values(
       guestIds.map((guestId) => ({
         visitId: visit.id,
         guestId,
         userId: visit.userId,
       })),
-    );
-  }
+    ),
+  );
+  yield* database.with(guests).insert(visitsTable).values(visit);
+});
+
+export const withDatabaseOperations = Effect.fnUntraced(function* <A, E, R>(
+  effect: Effect.Effect<A, E, R>,
+) {
+  const spans: Tracer.NativeSpan[] = [];
+  const tracer = Tracer.make({
+    span(options) {
+      const span = new Tracer.NativeSpan(options);
+      spans.push(span);
+      return span;
+    },
+  });
+
+  const result = yield* effect.pipe(Effect.withTracer(tracer));
+  const operations = spans
+    .map(
+      (span) =>
+        span.attributes.get("db.query.text") ??
+        span.attributes.get("db.operation.name"),
+    )
+    .filter(Predicate.isString);
+
+  return { result, operations };
 });

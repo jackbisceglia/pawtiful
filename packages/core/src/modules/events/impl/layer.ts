@@ -83,13 +83,14 @@ export const EventsLayer = Layer.effect(
         details: { _tag: "implicit" },
       });
 
-      yield* database
+      const inserted = yield* database
         .insert(eventsTable)
         .values(values)
         .onConflictDoNothing({
           target: [eventsTable.locationId, eventsTable.startsAt],
           where: sql`${eventsTable._tag} = 'implicit'`,
         })
+        .returning()
         .pipe(
           Effect.catchTag("EffectDrizzleQueryError", (error) =>
             Effect.fail(
@@ -103,6 +104,10 @@ export const EventsLayer = Layer.effect(
             ),
           ),
         );
+
+      if (Array.isReadonlyArrayNonEmpty(inserted)) {
+        return yield* fromRow(inserted[0]);
+      }
 
       const row = Array.head(
         yield* database

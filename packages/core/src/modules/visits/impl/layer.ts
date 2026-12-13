@@ -88,8 +88,12 @@ export const VisitsLayer = Layer.effect(
       guestIds: readonly GuestId[],
     ) =>
       database
-        .insert(visitGuestsTable)
-        .values(guestIds.map((guestId) => ({ visitId, guestId, userId })));
+        .$with("guests")
+        .as(
+          database
+            .insert(visitGuestsTable)
+            .values(guestIds.map((guestId) => ({ visitId, guestId, userId }))),
+        );
 
     const insertVisit = Effect.fn("Visits.insert")(function* (
       userId: UserId,
@@ -100,6 +104,7 @@ export const VisitsLayer = Layer.effect(
 
       const row = Array.head(
         yield* database
+          .with(insertVisitGuests(visitId, userId, guestIds))
           .insert(visitsTable)
           .values({ id: visitId, eventId, userId })
           .returning()
@@ -114,8 +119,6 @@ export const VisitsLayer = Layer.effect(
       if (Option.isNone(row)) {
         return yield* Effect.die("Visits.insert: insert returned no row");
       }
-
-      yield* insertVisitGuests(visitId, userId, guestIds);
 
       return yield* fromRow(row.value, guestIds);
     });
@@ -269,10 +272,10 @@ export const VisitsLayer = Layer.effect(
           yield* database
             .delete(visitGuestsTable)
             .where(eq(visitGuestsTable.visitId, visitId));
-          yield* insertVisitGuests(visitId, userId, guestIds);
 
           const row = Array.head(
             yield* database
+              .with(insertVisitGuests(visitId, userId, guestIds))
               .update(visitsTable)
               .set({ updatedAt: DateTime.toDateUtc(now) })
               .where(eq(visitsTable.id, visitId))

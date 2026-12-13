@@ -150,8 +150,16 @@ export const UsersLayer = Layer.effect(
               return yield* fromRow(current);
             }
 
+            const revokeSessions = database
+              .$with("revoked_sessions")
+              .as(
+                database
+                  .delete(authSessionsTable)
+                  .where(eq(authSessionsTable.userId, userId)),
+              );
             const row = Array.head(
               yield* database
+                .with(revokeSessions)
                 .update(usersTable)
                 .set({ archivedAt: DateTime.toDateUtc(now) })
                 .where(eq(usersTable.id, userId))
@@ -161,10 +169,6 @@ export const UsersLayer = Layer.effect(
             if (Option.isNone(row)) {
               return yield* Effect.die("Users.archive: update returned no row");
             }
-
-            yield* database
-              .delete(authSessionsTable)
-              .where(eq(authSessionsTable.userId, userId));
 
             yield* visits.cancelFuture(userId);
 

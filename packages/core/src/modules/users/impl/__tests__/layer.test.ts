@@ -11,6 +11,7 @@ import {
   setTime,
   testId,
   TestLayer,
+  withDatabaseOperations,
 } from "../../../../__tests__/fixtures.js";
 import { Database } from "../../../../lib/database/service.js";
 import { Id } from "../../../../lib/id/service.js";
@@ -302,7 +303,13 @@ describe("Users", () => {
             guestIds: [guestId],
           });
 
-          const archived = yield* users.archive(userId);
+          const { result: archived, operations } =
+            yield* withDatabaseOperations(users.archive(userId));
+          expect(operations).toContainEqual(
+            expect.stringMatching(
+              /delete from "auth_sessions".*update "users"/i,
+            ),
+          );
 
           expect(archived.archivedAt).toEqual(now);
 
