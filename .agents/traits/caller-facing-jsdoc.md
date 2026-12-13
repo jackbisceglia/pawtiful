@@ -1,10 +1,15 @@
 ---
 name: caller-facing-jsdoc
-subject: Documentation for exported values and class methods.
-requirement: Prefer concise JSDoc on the declaration callers use when a limit,
-  side effect or lifecycle matters to them. Keep implementation details and
-  instructions specific to one caller out of API documentation. Enforce
-  constraints in code instead of relying on comments.
-purpose: Expose useful behavior in editor hovers without repeating signatures or
-  narrating implementation details.
+subject: Existing JSDoc on declarations in source code.
+requirement: Check each comment against the exact declaration it annotates.
+  A service summary must describe the service's overall responsibility.
+  Flag a service summary about one error, operation or deadline even if true.
+  Document side effects on the method, limits on the field and error semantics
+  on the error. Remove restatements of names, signatures and validation code.
+  Keep implementation rationale beside the code it explains.
+applicability: Ignore absent JSDoc, license notices and tooling directives.
+purpose: Make editor hovers useful at the point of use.
 ---
+
+An error can explain a time boundary or ownership policy that triggers it. A summary of
+the service can explain which resources it manages and for whom.
