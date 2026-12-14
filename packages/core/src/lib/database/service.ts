@@ -25,7 +25,6 @@ export class Database extends Context.Service<
 
   /** Builds a PostgreSQL layer from a Worker’s Hyperdrive binding. */
   static layerHyperdrive(hyperdrive: Cloudflare.Hyperdrive.ConnectClient) {
-    // Named prepared statements cannot be reused if Hyperdrive switches sessions.
     return Database.layer(hyperdrive.connectionString, { prepare: false });
   }
 }

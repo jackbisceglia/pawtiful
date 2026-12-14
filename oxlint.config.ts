@@ -2,7 +2,6 @@ import { fileURLToPath } from "node:url";
 
 import { defineConfig } from "oxlint";
 
-// Keep rules explicit so tool upgrades do not silently change repository policy.
 export default defineConfig({
   options: { typeAware: true },
   plugins: ["typescript", "oxc"],
