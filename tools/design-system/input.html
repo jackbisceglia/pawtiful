@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Input · Pawtiful design system</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400..800;1,400..800&family=Nunito:wght@900&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<link rel="stylesheet" href="docs.css">
+<script src="assets/brand.js"></script>
+<script src="pawtiful.js"></script>
+<script src="docs.js"></script>
+</head>
+<body>
+<div class="docs">
+<nav class="docs-nav" data-docs-nav></nav>
+<main class="docs-main">
+<header class="docs-hero">
+  <p class="eyebrow">Component</p>
+  <h1 class="h1">Input</h1>
+  <p class="lead">A 48px field with a label above, an optional hint below, and an error that replaces the hint. Text is 16px so iOS doesn’t zoom on focus. Focus shows a soft forest ring; error turns the border and ring red and puts the message next to an icon, not in colour alone.</p>
+</header>
+<section class="docs-section">
+  <h2 class="h3">States</h2>
+
+  <div class="specimen" id="input-matrix"></div>
+</section>
+<section class="docs-section">
+  <h2 class="h3">With an icon and sizes</h2>
+
+  <div class="specimen grid-2">
+  <div class="field"><label class="label" for="email">Email <span class="optional">· we’ll send a code</span></label><div class="input-wrap"><i data-icon="leash"></i><input class="input" id="email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com"></div></div>
+  <div class="field"><label class="label" for="small">Small (40px)</label><input class="input input--sm" id="small" placeholder="Search parks"></div>
+</div>
+</section>
+<section class="docs-section">
+  <h2 class="h3">Try it</h2>
+  <p class="desc">Add a Guest. The name is required and checked when you leave the field or submit.</p>
+  <form class="specimen stack" id="guest-form" novalidate style="max-width:440px">
+  <div class="field"><label class="label" for="g-name">Dog’s name</label><input class="input" id="g-name" autocomplete="off" placeholder="e.g. Pepper" aria-describedby="g-name-msg"><p class="hint" id="g-name-msg">Shown on the schedule.</p></div>
+  <div class="field"><label class="label" for="g-breed">Breed <span class="optional">· optional</span></label><input class="input" id="g-breed" placeholder="e.g. Border collie mix"></div>
+  <div class="row"><button class="btn btn--primary btn--md" type="submit"><span>Add dog</span><span class="spinner"></span></button></div>
+</form>
+</section>
+</main>
+</div>
+<script>
+Docs.matrix(document.getElementById('input-matrix'), ['default', 'hover', 'focus', 'disabled', 'error'], [
+  { label: 'Text input', html: (s) => `<div class="field"><label class="label" for="i-${s}">Dog’s name</label>
+  <input class="input ${Docs.stateClass(s)}" id="i-${s}" placeholder="e.g. William" ${s === 'disabled' ? 'disabled' : ''} ${s === 'error' ? 'aria-invalid="true" aria-describedby="e-${s}"' : ''} value="${s === 'focus' || s === 'error' ? (s === 'error' ? '' : 'Pepp') : ''}">
+  ${s === 'error' ? `<p class="field-error" id="e-${s}"><i data-icon="alert"></i>Add a name so neighbours know who’s coming.</p>` : '<p class="hint">Shown on the schedule.</p>'}</div>` },
+]);
+const f = document.getElementById('guest-form'), n = document.getElementById('g-name'), msg = document.getElementById('g-name-msg');
+function check() {
+  const bad = !n.value.trim();
+  n.setAttribute('aria-invalid', bad);
+  msg.className = bad ? 'field-error' : 'hint';
+  msg.innerHTML = bad ? '<i data-icon="alert"></i>Add a name so neighbours know who’s coming.' : 'Shown on the schedule.';
+  Paw.hydrate(msg);
+  return !bad;
+}
+n.addEventListener('blur', () => { if (n.value || n.getAttribute('aria-invalid')) check(); });
+n.addEventListener('input', () => { if (n.getAttribute('aria-invalid') === 'true') check(); });
+f.addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (!check()) { n.focus(); return; }
+  const b = f.querySelector('button'); b.setAttribute('aria-busy', 'true');
+  setTimeout(() => { b.removeAttribute('aria-busy'); Paw.toast({ title: n.value.trim() + ' added', description: 'Ready to bring on a visit' }); f.reset(); n.removeAttribute('aria-invalid'); }, 900);
+});
+</script>
+</body>
+</html>

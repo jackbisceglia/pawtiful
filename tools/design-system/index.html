@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Overview · Pawtiful design system</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400..800;1,400..800&family=Nunito:wght@900&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<link rel="stylesheet" href="docs.css">
+<script src="assets/brand.js"></script>
+<script src="pawtiful.js"></script>
+<script src="docs.js"></script>
+</head>
+<body>
+<div class="docs">
+<nav class="docs-nav" data-docs-nav></nav>
+<main class="docs-main">
+<header class="docs-hero">
+  <p class="eyebrow">Pawtiful · design system</p>
+  <h1 class="h1">Friendly, calm, and quick to say yes</h1>
+  <p class="lead">Tokens, components and a park-page prototype for Pawtiful: neighbours scheduling dog-park Visits. Modern and precise, with a little play: crisp 12px cards on hairline borders, Plus Jakarta Sans for the interface, and rounded-rectangle buttons (10px) whose shadow and label deepen on hover. Seven palettes, each a primary plus one contrasting accent. <b>Petrol + Tangerine</b> is the chosen one; the others stay for comparison: <b>Ink + Persimmon</b>, <b>Cobalt + Coral</b>, <b>Plum + Marigold</b>, <b>Rose + Teal</b>, <b>Berry + Pink</b> (the logo) and <b>Forest + Clay</b> (the original). Switch with the palette menu in the sidebar or press <kbd>[</kbd> / <kbd>]</kbd> to cycle; it and the light/dark choice stick as you move between pages.</p>
+</header>
+
+<a class="card card--interactive promo" href="park.html" style="text-decoration:none;color:inherit;padding:var(--space-5)">
+  <span class="promo__media" style="width:56px;height:56px;border-radius:var(--radius-md);background:var(--color-brand);color:var(--color-on-brand)"><span data-paw-mark style="width:34px;height:34px;display:block"></span></span>
+  <span class="promo__body">
+    <span class="promo__title" style="display:block;font-size:var(--text-lg)">Park page prototype</span>
+    <span class="promo__desc" style="display:block">Griggs Park’s Location page: today’s schedule, a now line, and one-tap Visits.</span>
+  </span>
+  <span class="btn btn--pill btn--md" aria-hidden="true">Open</span>
+</a>
+<section class="docs-section">
+  <h2 class="h3">Pages</h2>
+  <p class="desc">Each page shows every variant and state, pinned side by side (hover, focus-visible and active are forced with classes so you can compare them without a mouse). Live versions sit underneath.</p>
+
+<div class="page-cards">
+  <a class="card card--interactive page-card" href="tokens.html"><span class="promo__media"><i data-icon="droplet"></i></span><span class="promo__body"><span class="promo__title" style="display:block">Tokens</span><span class="promo__desc" style="display:block">Colour, type, space, radius, elevation, motion</span></span><span class="btn btn--pill btn--sm" aria-hidden="true">View</span></a>
+  <a class="card card--interactive page-card" href="typography.html"><span class="promo__media"><i data-icon="info"></i></span><span class="promo__body"><span class="promo__title" style="display:block">Typography</span><span class="promo__desc" style="display:block">Headings, body, muted, caption, link</span></span><span class="btn btn--pill btn--sm" aria-hidden="true">View</span></a>
+  <a class="card card--interactive page-card" href="button.html"><span class="promo__media"><i data-icon="plus"></i></span><span class="promo__body"><span class="promo__title" style="display:block">Button</span><span class="promo__desc" style="display:block">Primary, secondary, pill, ghost, icon</span></span><span class="btn btn--pill btn--sm" aria-hidden="true">View</span></a>
+  <a class="card card--interactive page-card" href="input.html"><span class="promo__media"><i data-icon="leash"></i></span><span class="promo__body"><span class="promo__title" style="display:block">Input</span><span class="promo__desc" style="display:block">Label, hint, error</span></span><span class="btn btn--pill btn--sm" aria-hidden="true">View</span></a>
+  <a class="card card--interactive page-card" href="select.html"><span class="promo__media"><i data-icon="chevron-down"></i></span><span class="promo__body"><span class="promo__title" style="display:block">Native select</span><span class="promo__desc" style="display:block">Picking a park</span></span><span class="btn btn--pill btn--sm" aria-hidden="true">View</span></a>
+  <a class="card card--interactive page-card" href="avatar.html"><span class="promo__media"><i data-icon="paw"></i></span><span class="promo__body"><span class="promo__title" style="display:block">Avatar & stack</span><span class="promo__desc" style="display:block">Guests, fallbacks, overflow</span></span><span class="btn btn--pill btn--sm" aria-hidden="true">View</span></a>
+  <a class="card card--interactive page-card" href="card.html"><span class="promo__media"><i data-icon="tree"></i></span><span class="promo__body"><span class="promo__title" style="display:block">Card & highlights</span><span class="promo__desc" style="display:block">Soft cards, highlight rows</span></span><span class="btn btn--pill btn--sm" aria-hidden="true">View</span></a>
+  <a class="card card--interactive page-card" href="badge.html"><span class="promo__media"><i data-icon="dot"></i></span><span class="promo__body"><span class="promo__title" style="display:block">Badge & chip</span><span class="promo__desc" style="display:block">Status, live dot, Guest picker</span></span><span class="btn btn--pill btn--sm" aria-hidden="true">View</span></a>
+  <a class="card card--interactive page-card" href="segmented.html"><span class="promo__media"><i data-icon="busy"></i></span><span class="promo__body"><span class="promo__title" style="display:block">Segmented & tabs</span><span class="promo__desc" style="display:block">Switching views</span></span><span class="btn btn--pill btn--sm" aria-hidden="true">View</span></a>
+  <a class="card card--interactive page-card" href="schedule.html"><span class="promo__media"><i data-icon="calendar"></i></span><span class="promo__body"><span class="promo__title" style="display:block">Day picker & slot</span><span class="promo__desc" style="display:block">The scheduling primitives</span></span><span class="btn btn--pill btn--sm" aria-hidden="true">View</span></a>
+  <a class="card card--interactive page-card" href="dialog.html"><span class="promo__media"><i data-icon="share"></i></span><span class="promo__body"><span class="promo__title" style="display:block">Modal & sheet</span><span class="promo__desc" style="display:block">Centred on desktop, sheet on phones</span></span><span class="btn btn--pill btn--sm" aria-hidden="true">View</span></a>
+  <a class="card card--interactive page-card" href="popover.html"><span class="promo__media"><i data-icon="chevron-down"></i></span><span class="promo__body"><span class="promo__title" style="display:block">Popover</span><span class="promo__desc" style="display:block">Who’s going</span></span><span class="btn btn--pill btn--sm" aria-hidden="true">View</span></a>
+  <a class="card card--interactive page-card" href="tooltip.html"><span class="promo__media"><i data-icon="info"></i></span><span class="promo__body"><span class="promo__title" style="display:block">Tooltip</span><span class="promo__desc" style="display:block">Delay once, instant after</span></span><span class="btn btn--pill btn--sm" aria-hidden="true">View</span></a>
+  <a class="card card--interactive page-card" href="toast.html"><span class="promo__media"><i data-icon="check"></i></span><span class="promo__body"><span class="promo__title" style="display:block">Toast</span><span class="promo__desc" style="display:block">Confirmations with Undo</span></span><span class="btn btn--pill btn--sm" aria-hidden="true">View</span></a>
+</div>
+</section>
+<section class="docs-section">
+  <h2 class="h3">Principles</h2>
+
+  <ul class="notes"><li><i data-icon="check"></i><span><b>The schedule is the product.</b> Everything else on a park page supports one question: who’s going, and when should I go?</span></li><li><i data-icon="check"></i><span><b>Yes in one tap.</b> Joining a time is optimistic and instant: the button morphs to “Going”, your dog joins the stack, and a toast offers Undo instead of a confirm dialog.</span></li><li><i data-icon="check"></i><span><b>Warm, not loud.</b> A pale ground (lavender or cream), one strong brand colour, and a single accent kept for “now” (pink or clay). Shadows are tinted and soft; borders are hairlines.</span></li><li><i data-icon="check"></i><span><b>Motion explains, never decorates.</b> Presses scale, popovers grow from their trigger, sheets slide from the edge they live on. Things you do dozens of times a day barely move.</span></li><li><i data-icon="check"></i><span><b>Nothing jumps.</b> Fixed row heights, stacked button labels, reserved icon boxes, tabular numbers, a metric-matched font fallback.</span></li></ul>
+</section>
+<section class="docs-section">
+  <h2 class="h3">Skills that shaped this</h2>
+  <p class="desc">The design skills vendored in <code>.agents/skills/</code> (from emilkowalski/skills), and where each one changed a decision.</p>
+  <ul class="notes"><li><i data-icon="sparkle"></i><span><span class="skill">emil-design-eng</span> Custom curves (<code>--ease-out</code>, <code>--ease-in-out</code>, <code>--ease-drawer</code>), <code>scale(0.97)</code> on press, hover gated to fine pointers, origin-aware popovers but centred modals, tooltips that skip their delay once one is open, and Sonner-style toasts that pause on hover and while the tab is hidden.</span></li><li><i data-icon="sparkle"></i><span><span class="skill">animate</span> / <span class="skill">review-animations</span> Every motion went through the frequency gate. Day switching and segmented clicks happen tens of times a session, so they only crossfade colour or slide an indicator (220ms). The Join confirmation is rarer and gets the most choreography: label crossfade with 3px blur, a drawn check, an avatar scaling in from 0.6 (never 0), and a toast. Exits are faster than entrances.</span></li><li><i data-icon="sparkle"></i><span><span class="skill">animation-vocabulary</span> Used to name each effect precisely in code comments and here: <i>origin-aware</i> popover, <i>crossfade</i> + blur on the button, <i>scale-in</i> avatar, <i>slide-in</i> sheet, <i>stagger</i> rejected.</span></li><li><i data-icon="sparkle"></i><span><span class="skill">fix-layout-shift</span> Schedule rows are a fixed 64px (the now line is maths, not measurement); the Join/Going labels share one grid cell so the button never resizes; icons get their box before the SVG arrives; counts use <code>tabular-nums</code>; the font has a metric-adjusted fallback.</span></li><li><i data-icon="sparkle"></i><span><span class="skill">break-ui</span> The prototype takes <code>?data=worst</code>: a 60-character park name, a 40-character dog name, a missing photo, 20-plus dogs in one slot, and counts of exactly 1. It led to <code>minmax(0,1fr)</code> grid tracks, truncation on names (full list in the popover), grapheme-aware initials, <code>Intl.PluralRules</code>, and shorter hour labels.</span></li><li><i data-icon="sparkle"></i><span><span class="skill">pick-ui-library</span> The curated picks (Base UI, Sonner, Motion) are React libraries. This is a no-build static prototype that will move to Effect UI, so I followed their behaviour (native <code>&lt;dialog&gt;</code> for focus and Esc, Sonner’s timing) without the dependencies. Revisit at integration time.</span></li><li><i data-icon="sparkle"></i><span><span class="skill">prototype</span> I took its craft bar and its isolation rule (everything lives in <code>tools/</code>, nothing imports into <code>packages/web</code>). The brief asked for one direction, so there’s no variant picker. A good next step is running it on the slot row.</span></li><li><i data-icon="sparkle"></i><span><span class="skill">learn-taste</span> Nothing has been corrected yet, so there are no rules to record. Your two reference picks are built into components: the pill’s hover (darker shadow, darker label) is the base <code>.btn</code> behaviour, and the listing’s highlight row is <code>.highlight</code>. After you review, run <code>/learn-taste</code> to turn your feedback into DESIGN.md rules.</span></li></ul>
+</section>
+</main>
+</div>
+
+</body>
+</html>

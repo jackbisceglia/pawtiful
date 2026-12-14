@@ -1,0 +1,691 @@
+/* ──────────────────────────────────────────────────────────────────────────
+ * Pawtiful design tokens
+ *
+ * One file, three layers:
+ *   1. Primitives  – raw palette, type, spacing, radius values (never used
+ *                    directly by components).
+ *   2. Semantic    – what a value is *for* (surface, text-muted, brand…).
+ *                    Components only read this layer.
+ *   3. Themes      – dark mode re-points the semantic layer. It follows the
+ *                    OS by default; [data-theme="light|dark"] on <html> forces it.
+ *
+ * Palette starts from the logo lab's "Forest & Cream" preset
+ * (tools/logo/presets.js): mark #01542A on cream #FAEFDF, dark mode cream on
+ * #0F1A14, with clay #D4683A as the warm second colour.
+ * ────────────────────────────────────────────────────────────────────────── */
+
+:root {
+  /* ── 1. Primitives ─────────────────────────────────────────────────────── */
+
+  /* Forest – the brand green, from the logo mark */
+  --forest-950: #00261A;
+  --forest-900: #013A1D;
+  --forest-800: #01542A; /* logo mark */
+  --forest-700: #0E6B3A;
+  --forest-600: #22814F;
+  --forest-500: #3F9A68;
+  --forest-400: #6DB78C;
+  --forest-300: #9DD0AF;
+  --forest-200: #C9E5D2;
+  --forest-100: #E2F0E6;
+  --forest-50:  #F0F7F2;
+
+  /* Cream – the logo background and its warm neighbours */
+  --cream-50:  #FFFCF7;
+  --cream-100: #FCF6EC;
+  --cream-200: #FAEFDF; /* logo background */
+  --cream-300: #F2E2C9;
+  --cream-400: #E6CFAB;
+
+  /* Stone – warm neutrals (yellow-brown cast so greys sit well on cream) */
+  --stone-0:   #FFFFFF;
+  --stone-50:  #F8F5F0;
+  --stone-100: #F0ECE5;
+  --stone-150: #E8E3DA;
+  --stone-200: #DDD7CC;
+  --stone-300: #C6BFB2;
+  --stone-400: #A39C8F;
+  --stone-500: #7D776C;
+  --stone-600: #5F5A51;
+  --stone-700: #45413A;
+  --stone-800: #2D2A25;
+  --stone-900: #1D1B18;
+  --stone-950: #12110F;
+
+  /* Night – dark-mode surfaces, from the logo lab's dark background */
+  --night-950: #0A120E;
+  --night-900: #0F1A14; /* logo dark background */
+  --night-850: #132019;
+  --night-800: #18271F;
+  --night-700: #213328;
+  --night-600: #2C4034;
+  --night-500: #3B5245;
+
+  /* Clay – warm accent, the "now" colour */
+  --clay-700: #9C4320;
+  --clay-600: #B9542A;
+  --clay-500: #D4683A;
+  --clay-400: #EE8A5C;
+  --clay-100: #FBE7DC;
+
+  /* Berry – the logo asset's palette (tools/logo/assets/pawtiful-original-lockup.png):
+   * mark #7A2448 on lavender #F2F0FF, with a pink #F08ABB clip. */
+  --berry-950: #2E0B1A;
+  --berry-900: #4A1229;
+  --berry-800: #7A2448; /* logo mark */
+  --berry-700: #8E2C55;
+  --berry-600: #A6466F;
+  --berry-500: #C0668C;
+  --berry-300: #E6B3C8;
+  --berry-100: #F8E6EE;
+  --lilac-50:  #FBFAFF;
+  --lilac-100: #F7F5FF;
+  --lilac-200: #F2F0FF; /* logo background */
+  --lilac-300: #E9E5F8;
+  --lilac-400: #DCD6EA;
+  --pink-600:  #B8407C;
+  --pink-500:  #F08ABB; /* logo clip */
+  --pink-400:  #F5A3CA;
+  --pink-100:  #FCE4F0;
+  --plum-950:  #120A0E;
+  --plum-900:  #1A0F14; /* logo lab dark background */
+  --plum-850:  #21131A;
+  --plum-800:  #2A1A22;
+  --plum-700:  #36212C;
+  --plum-600:  #4A2E3C;
+  --plum-500:  #5E3D4E;
+
+  /* Semantic hues */
+  --amber-700: #8A5A0B;
+  --amber-500: #D69A2D;
+  --amber-100: #FBF0D6;
+  --red-700:   #A8301F;
+  --red-500:   #D2493A;
+  --red-100:   #FBE3DE;
+  --blue-700:  #22577F;
+  --blue-500:  #3D7DB0;
+  --blue-100:  #E1ECF5;
+
+  /* Type – Plus Jakarta Sans for the interface: geometric and precise, with
+   * open, slightly quirky shapes (the playful part). Nunito 900 is kept
+   * for the wordmark only. */
+  --font-sans: "Plus Jakarta Sans", "Jakarta Fallback", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-brand: "Nunito", ui-rounded, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, monospace;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --weight-black: 800;
+
+  /* Type scale – 1.2 minor-third-ish, rounded to whole pixels, with line
+   * heights on a 4px grid so text boxes never land on half pixels. */
+  --text-xs:   0.75rem;   --leading-xs:   1rem;      /* 12 / 16 caption, badge */
+  --text-sm:   0.875rem;  --leading-sm:   1.25rem;   /* 14 / 20 secondary, buttons */
+  --text-md:   1rem;      --leading-md:   1.5rem;    /* 16 / 24 body */
+  --text-lg:   1.125rem;  --leading-lg:   1.625rem;  /* 18 / 26 lead */
+  --text-xl:   1.375rem;  --leading-xl:   1.75rem;   /* 22 / 28 h3 */
+  --text-2xl:  1.75rem;   --leading-2xl:  2.125rem;  /* 28 / 34 h2 */
+  --text-3xl:  2.25rem;   --leading-3xl:  2.625rem;  /* 36 / 42 h1 */
+  --text-4xl:  3rem;      --leading-4xl:  3.25rem;   /* 48 / 52 display */
+
+  --tracking-tight: -0.03em;
+  --tracking-snug: -0.015em;
+  --tracking-wide: 0.04em;
+
+  /* Spacing – 4px base */
+  --space-0: 0;
+  --space-px: 1px;
+  --space-0-5: 2px;
+  --space-1: 4px;
+  --space-1-5: 6px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+
+  /* Radius – containers stay crisp (cards 12px), controls go fully round.
+   * Structure reads "tool"; the pills and avatars carry the playfulness. */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;    /* inputs, tiles, rows */
+  --radius-lg: 12px;   /* cards, banner */
+  --radius-xl: 16px;   /* sheets, modals */
+  --radius-control: 10px; /* buttons: rounded rectangles, not pills */
+  --radius-pill: 999px;  /* chips, badges, avatars */
+
+  /* Sizing */
+  --control-sm: 32px;
+  --control-md: 40px;
+  --control-lg: 48px;
+  --tap-min: 44px;
+
+  /* Motion – curves from emil-design-eng; never ease-in on UI. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);      /* enter / exit */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);  /* on-screen movement */
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);   /* sheets */
+  --ease-hover: ease;                              /* colour & shadow */
+
+  --dur-instant: 0ms;
+  --dur-press: 140ms;   /* button press scale */
+  --dur-hover: 160ms;   /* hover colour/shadow */
+  --dur-fast: 180ms;    /* tooltips, popovers */
+  --dur-base: 220ms;    /* segmented indicator, row state */
+  --dur-modal: 280ms;   /* centred modal */
+  --dur-sheet: 420ms;   /* bottom sheet (documented >300ms exception) */
+  --dur-toast: 400ms;   /* Sonner's toast timing */
+
+  --press-scale: 0.97;
+  --enter-scale: 0.96;
+  --enter-distance: 6px;
+
+  /* Layering */
+  --z-sticky: 10;
+  --z-popover: 40;
+  --z-modal: 50;
+  --z-toast: 60;
+  --z-tooltip: 70;
+
+  /* ── 2. Semantic (light) ───────────────────────────────────────────────── */
+  color-scheme: light;
+
+  --color-bg: var(--cream-100);
+  --color-bg-tint: var(--cream-200);
+  --color-surface: var(--cream-50);        /* cards */
+  --color-surface-raised: var(--stone-0);  /* popovers, modals */
+  --color-surface-sunken: #F6EEE1;         /* wells, hover rows */
+  --color-overlay: rgb(29 27 24 / 0.38);
+
+  --color-text: var(--stone-900);
+  --color-text-muted: var(--stone-600);    /* 6.3:1 on cream-100 */
+  --color-text-subtle: var(--stone-500);   /* 4.4:1 – captions, large text */
+  --color-text-disabled: var(--stone-400);
+  --color-text-inverse: var(--cream-50);
+
+  --color-border: rgb(69 52 25 / 0.12);
+  --color-border-strong: rgb(69 52 25 / 0.22);
+  --color-divider: rgb(69 52 25 / 0.08);
+
+  --color-brand: var(--forest-800);
+  --color-brand-hover: var(--forest-900);
+  --color-brand-press: var(--forest-950);
+  --color-on-brand: var(--cream-200);
+  --color-brand-soft: var(--forest-100);
+  --color-brand-soft-text: var(--forest-800);
+  --color-brand-text: var(--forest-700);   /* links, brand-coloured text */
+
+  /* The grey pill from the reference cards */
+  --color-pill: var(--stone-100);
+  --color-pill-text: var(--stone-700);
+  --color-pill-text-hover: var(--stone-950);
+
+  --color-ghost-hover: rgb(69 52 25 / 0.06);
+  --color-ghost-press: rgb(69 52 25 / 0.1);
+
+  --color-input: var(--stone-0);
+  --color-input-border: var(--stone-200);
+  --color-input-border-hover: var(--stone-300);
+
+  --color-focus: var(--forest-600);
+  --color-now: var(--clay-500);
+  --color-now-soft: var(--clay-100);
+  --color-on-now: #FFFFFF;
+
+  /* inverse surfaces: tooltips and toasts */
+  --color-inverse: var(--stone-900);
+  --color-inverse-text: var(--cream-100);
+  --color-inverse-muted: var(--stone-300);
+  --color-toast-icon: var(--forest-500);
+  --color-toast-icon-text: var(--stone-950);
+
+  --color-selection: var(--forest-200);
+  --color-selection-text: var(--forest-950);
+
+  /* logo hardware (buckle + clip); currentColor in the forest palette */
+  --mark-hardware: currentColor;
+
+  --color-success: var(--forest-700);
+  --color-success-soft: var(--forest-100);
+  --color-warning: var(--amber-700);
+  --color-warning-soft: var(--amber-100);
+  --color-danger: var(--red-700);
+  --color-danger-solid: var(--red-500);
+  --color-danger-soft: var(--red-100);
+  --color-info: var(--blue-700);
+  --color-info-soft: var(--blue-100);
+
+  /* Elevation – warm, two-layer shadows (tight contact + soft ambient).
+   * "hover" levels are only ever faded in via a pseudo-element's opacity,
+   * so the darker shadow costs a composite, not a repaint per frame. */
+  --shadow-color: 41 31 12;
+  --shadow-0: 0 0 0 0 transparent;
+  --shadow-1: 0 1px 1px rgb(var(--shadow-color) / 0.04), 0 1px 3px rgb(var(--shadow-color) / 0.06);
+  --shadow-1-hover: 0 1px 2px rgb(var(--shadow-color) / 0.1), 0 4px 10px rgb(var(--shadow-color) / 0.14);
+  --shadow-2: 0 1px 2px rgb(var(--shadow-color) / 0.04), 0 6px 16px rgb(var(--shadow-color) / 0.08);
+  --shadow-2-hover: 0 2px 4px rgb(var(--shadow-color) / 0.07), 0 10px 24px rgb(var(--shadow-color) / 0.15);
+  --shadow-3: 0 2px 6px rgb(var(--shadow-color) / 0.08), 0 12px 32px rgb(var(--shadow-color) / 0.16);
+  --shadow-4: 0 4px 12px rgb(var(--shadow-color) / 0.1), 0 24px 64px rgb(var(--shadow-color) / 0.24);
+  --shadow-inset-edge: inset 0 0 0 1px transparent;
+}
+
+/* ── 3. Dark theme ─────────────────────────────────────────────────────────
+ * Same block twice: once for "follow the OS", once for an explicit choice. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --color-bg: var(--night-900);
+    --color-bg-tint: var(--night-850);
+    --color-surface: var(--night-850);
+    --color-surface-raised: var(--night-800);
+    --color-surface-sunken: var(--night-950);
+    --color-overlay: rgb(5 10 7 / 0.6);
+    --color-text: #F4EBDC;
+    --color-text-muted: #B3B6A8;
+    --color-text-subtle: #8D9286;
+    --color-text-disabled: #5E665D;
+    --color-text-inverse: var(--night-900);
+    --color-border: rgb(244 235 220 / 0.1);
+    --color-border-strong: rgb(244 235 220 / 0.18);
+    --color-divider: rgb(244 235 220 / 0.07);
+    --color-brand: var(--cream-200);
+    --color-brand-hover: #FFF7EA;
+    --color-brand-press: var(--cream-300);
+    --color-on-brand: var(--forest-900);
+    --color-brand-soft: rgb(109 183 140 / 0.16);
+    --color-brand-soft-text: var(--forest-300);
+    --color-brand-text: var(--forest-300);
+    --color-pill: var(--night-700);
+    --color-pill-text: #D5D3C6;
+    --color-pill-text-hover: #FFFAF0;
+    --color-ghost-hover: rgb(244 235 220 / 0.07);
+    --color-ghost-press: rgb(244 235 220 / 0.11);
+    --color-input: var(--night-950);
+    --color-input-border: var(--night-600);
+    --color-input-border-hover: var(--night-500);
+    --color-focus: var(--forest-400);
+    --color-now: var(--clay-400);
+    --color-now-soft: rgb(238 138 92 / 0.16);
+    --color-on-now: var(--night-900);
+    --color-inverse: var(--cream-100);
+    --color-inverse-text: var(--stone-900);
+    --color-inverse-muted: var(--stone-600);
+    --color-success: var(--forest-300);
+    --color-success-soft: rgb(109 183 140 / 0.16);
+    --color-warning: #F0C060;
+    --color-warning-soft: rgb(214 154 45 / 0.16);
+    --color-danger: #F49484;
+    --color-danger-solid: #D9553F;
+    --color-danger-soft: rgb(210 73 58 / 0.18);
+    --color-info: #8DBCE3;
+    --color-info-soft: rgb(61 125 176 / 0.2);
+    --shadow-color: 0 0 0;
+    --shadow-1: 0 1px 1px rgb(0 0 0 / 0.2), 0 1px 3px rgb(0 0 0 / 0.24);
+    --shadow-1-hover: 0 1px 2px rgb(0 0 0 / 0.32), 0 4px 12px rgb(0 0 0 / 0.4);
+    --shadow-2: 0 1px 2px rgb(0 0 0 / 0.2), 0 6px 16px rgb(0 0 0 / 0.28);
+    --shadow-2-hover: 0 2px 4px rgb(0 0 0 / 0.3), 0 10px 28px rgb(0 0 0 / 0.45);
+    --shadow-3: 0 2px 6px rgb(0 0 0 / 0.3), 0 12px 32px rgb(0 0 0 / 0.45);
+    --shadow-4: 0 4px 12px rgb(0 0 0 / 0.35), 0 24px 64px rgb(0 0 0 / 0.55);
+    /* Shadows vanish on dark grounds; a hairline top light keeps the edge. */
+    --shadow-inset-edge: inset 0 1px 0 rgb(255 255 255 / 0.05), inset 0 0 0 1px rgb(244 235 220 / 0.06);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: var(--night-900);
+  --color-bg-tint: var(--night-850);
+  --color-surface: var(--night-850);
+  --color-surface-raised: var(--night-800);
+  --color-surface-sunken: var(--night-950);
+  --color-overlay: rgb(5 10 7 / 0.6);
+  --color-text: #F4EBDC;
+  --color-text-muted: #B3B6A8;
+  --color-text-subtle: #8D9286;
+  --color-text-disabled: #5E665D;
+  --color-text-inverse: var(--night-900);
+  --color-border: rgb(244 235 220 / 0.1);
+  --color-border-strong: rgb(244 235 220 / 0.18);
+  --color-divider: rgb(244 235 220 / 0.07);
+  --color-brand: var(--cream-200);
+  --color-brand-hover: #FFF7EA;
+  --color-brand-press: var(--cream-300);
+  --color-on-brand: var(--forest-900);
+  --color-brand-soft: rgb(109 183 140 / 0.16);
+  --color-brand-soft-text: var(--forest-300);
+  --color-brand-text: var(--forest-300);
+  --color-pill: var(--night-700);
+  --color-pill-text: #D5D3C6;
+  --color-pill-text-hover: #FFFAF0;
+  --color-ghost-hover: rgb(244 235 220 / 0.07);
+  --color-ghost-press: rgb(244 235 220 / 0.11);
+  --color-input: var(--night-950);
+  --color-input-border: var(--night-600);
+  --color-input-border-hover: var(--night-500);
+  --color-focus: var(--forest-400);
+  --color-now: var(--clay-400);
+  --color-now-soft: rgb(238 138 92 / 0.16);
+  --color-on-now: var(--night-900);
+  --color-inverse: var(--cream-100);
+  --color-inverse-text: var(--stone-900);
+  --color-inverse-muted: var(--stone-600);
+  --color-success: var(--forest-300);
+  --color-success-soft: rgb(109 183 140 / 0.16);
+  --color-warning: #F0C060;
+  --color-warning-soft: rgb(214 154 45 / 0.16);
+  --color-danger: #F49484;
+  --color-danger-solid: #D9553F;
+  --color-danger-soft: rgb(210 73 58 / 0.18);
+  --color-info: #8DBCE3;
+  --color-info-soft: rgb(61 125 176 / 0.2);
+  --shadow-color: 0 0 0;
+  --shadow-1: 0 1px 1px rgb(0 0 0 / 0.2), 0 1px 3px rgb(0 0 0 / 0.24);
+  --shadow-1-hover: 0 1px 2px rgb(0 0 0 / 0.32), 0 4px 12px rgb(0 0 0 / 0.4);
+  --shadow-2: 0 1px 2px rgb(0 0 0 / 0.2), 0 6px 16px rgb(0 0 0 / 0.28);
+  --shadow-2-hover: 0 2px 4px rgb(0 0 0 / 0.3), 0 10px 28px rgb(0 0 0 / 0.45);
+  --shadow-3: 0 2px 6px rgb(0 0 0 / 0.3), 0 12px 32px rgb(0 0 0 / 0.45);
+  --shadow-4: 0 4px 12px rgb(0 0 0 / 0.35), 0 24px 64px rgb(0 0 0 / 0.55);
+  --shadow-inset-edge: inset 0 1px 0 rgb(255 255 255 / 0.05), inset 0 0 0 1px rgb(244 235 220 / 0.06);
+}
+
+/* ── Palettes ───────────────────────────────────────────────────────────────
+ * data-palette on <html> swaps the brand. "forest" (the original, defined
+ * above) keeps its own warm neutrals; every other palette shares one set of
+ * cool, near-neutral surfaces and changes only a primary + a contrasting
+ * accent. The accent is --color-now: the now line, "there now", the toast
+ * icon and the logo's clip. Only semantic tokens change, so every component
+ * follows without edits. --brand-deep/--brand-deeper feed the banner art. */
+:root[data-palette]:not([data-palette="forest"]) {
+  --color-bg: #F6F5F9;
+  --color-bg-tint: #EEECF3;
+  --color-surface: #FFFFFF;
+  --color-surface-raised: #FFFFFF;
+  --color-surface-sunken: #F1EFF5;
+  --color-overlay: rgb(18 14 22 / 0.42);
+  --color-text: #17141B;
+  --color-text-muted: #59545F;
+  --color-text-subtle: #77727E;
+  --color-text-disabled: #A7A2AE;
+  --color-text-inverse: #FFFFFF;
+  --color-border: rgb(28 20 40 / 0.1);
+  --color-border-strong: rgb(28 20 40 / 0.18);
+  --color-divider: rgb(28 20 40 / 0.07);
+  --color-pill: #EDEBF1;
+  --color-pill-text: #3D3844;
+  --color-pill-text-hover: #120F15;
+  --color-ghost-hover: rgb(28 20 40 / 0.05);
+  --color-ghost-press: rgb(28 20 40 / 0.09);
+  --color-input: #FFFFFF;
+  --color-input-border: #DAD7E0;
+  --color-input-border-hover: #C3BFCB;
+  --color-inverse: #1C1820;
+  --color-inverse-text: #F7F6FA;
+  --color-inverse-muted: #ADA8B4;
+  --shadow-color: 28 20 40;
+}
+:root[data-palette]:not([data-palette="forest"])[data-theme="dark"] {
+  --color-bg: #121014;
+  --color-bg-tint: #18151B;
+  --color-surface: #19161C;
+  --color-surface-raised: #221E26;
+  --color-surface-sunken: #0C0A0E;
+  --color-overlay: rgb(8 3 6 / 0.62);
+  --color-text: #F4F2F7;
+  --color-text-muted: #B2ADBA;
+  --color-text-subtle: #8E8996;
+  --color-text-disabled: #5E5966;
+  --color-text-inverse: #121014;
+  --color-border: rgb(242 240 255 / 0.1);
+  --color-border-strong: rgb(242 240 255 / 0.18);
+  --color-divider: rgb(242 240 255 / 0.07);
+  --color-pill: #2A2630;
+  --color-pill-text: #D6D2DC;
+  --color-pill-text-hover: #FFFFFF;
+  --color-ghost-hover: rgb(242 240 255 / 0.07);
+  --color-ghost-press: rgb(242 240 255 / 0.11);
+  --color-input: #0C0A0E;
+  --color-input-border: #3A3540;
+  --color-input-border-hover: #4C4654;
+  --color-inverse: #F4F2F7;
+  --color-inverse-text: #17141B;
+  --color-inverse-muted: #59545F;
+  --shadow-inset-edge: inset 0 1px 0 rgb(255 255 255 / 0.05), inset 0 0 0 1px rgb(242 240 255 / 0.06);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-palette]:not([data-palette="forest"]):not([data-theme="light"]) {
+    --color-bg: #121014;
+    --color-bg-tint: #18151B;
+    --color-surface: #19161C;
+    --color-surface-raised: #221E26;
+    --color-surface-sunken: #0C0A0E;
+    --color-overlay: rgb(8 3 6 / 0.62);
+    --color-text: #F4F2F7;
+    --color-text-muted: #B2ADBA;
+    --color-text-subtle: #8E8996;
+    --color-text-disabled: #5E5966;
+    --color-text-inverse: #121014;
+    --color-border: rgb(242 240 255 / 0.1);
+    --color-border-strong: rgb(242 240 255 / 0.18);
+    --color-divider: rgb(242 240 255 / 0.07);
+    --color-pill: #2A2630;
+    --color-pill-text: #D6D2DC;
+    --color-pill-text-hover: #FFFFFF;
+    --color-ghost-hover: rgb(242 240 255 / 0.07);
+    --color-ghost-press: rgb(242 240 255 / 0.11);
+    --color-input: #0C0A0E;
+    --color-input-border: #3A3540;
+    --color-input-border-hover: #4C4654;
+    --color-inverse: #F4F2F7;
+    --color-inverse-text: #17141B;
+    --color-inverse-muted: #59545F;
+    --shadow-inset-edge: inset 0 1px 0 rgb(255 255 255 / 0.05), inset 0 0 0 1px rgb(242 240 255 / 0.06);
+  }
+}
+
+/* Berry: from the logo asset (berry, lavender, the pink leash clip) */
+:root[data-palette="berry"] {
+  --color-brand: var(--berry-800);
+  --color-brand-hover: #63193A;
+  --color-brand-press: var(--berry-900);
+  --color-on-brand: #FFFFFF;
+  --color-brand-soft: #F4EEF3;
+  --color-brand-soft-text: var(--berry-800);
+  --color-brand-text: var(--berry-700);
+  --color-focus: var(--berry-600);
+  --color-now: var(--pink-600);
+  --color-now-soft: var(--pink-100);
+  --color-on-now: #FFFFFF;
+  --color-toast-icon: var(--pink-500);
+  --color-toast-icon-text: var(--berry-950);
+  --color-selection: var(--berry-100);
+  --color-selection-text: var(--berry-950);
+  --mark-hardware: var(--pink-500);
+  --brand-deep: var(--berry-800); --brand-deeper: #5E1A37;
+}
+:root[data-palette="berry"][data-theme="dark"] {
+  --color-brand: var(--lilac-200);
+  --color-brand-hover: #FFFFFF;
+  --color-brand-press: var(--lilac-300);
+  --color-on-brand: var(--berry-900);
+  --color-brand-soft: rgb(242 240 255 / 0.08);
+  --color-brand-soft-text: #EBC6DA;
+  --color-brand-text: #F2A8CB;
+  --color-focus: var(--pink-500);
+  --color-now: var(--pink-500);
+  --color-now-soft: rgb(240 138 187 / 0.16);
+  --color-on-now: var(--plum-900);
+  --color-toast-icon: var(--pink-500);
+  --color-toast-icon-text: var(--berry-950);
+  --color-selection: rgb(240 138 187 / 0.35);
+  --color-selection-text: #FFFFFF;
+  --mark-hardware: var(--pink-500);
+}
+
+/* Ink + persimmon: near-black navy, a hot orange accent. The most "tool". */
+:root[data-palette="ink"] {
+  --color-brand: #1F2A44; --color-brand-hover: #18213A; --color-brand-press: #111829; --color-on-brand: #FFFFFF;
+  --color-brand-soft: #ECEEF4; --color-brand-soft-text: #1F2A44; --color-brand-text: #33477A; --color-focus: #3D5A9E;
+  --color-now: #E5542A; --color-now-soft: #FCE5DC; --color-on-now: #FFFFFF;
+  --color-toast-icon: #E5542A; --color-toast-icon-text: #FFFFFF;
+  --color-selection: color-mix(in srgb, #1F2A44 16%, #fff); --color-selection-text: var(--color-text);
+  --mark-hardware: #E5542A; --brand-deep: #1F2A44; --brand-deeper: #141C30;
+}
+:root[data-palette="ink"][data-theme="dark"] {
+  --color-brand: #E3E8F5; --color-brand-hover: #FFFFFF; --color-brand-press: #C9D1E6; --color-on-brand: #111829;
+  --color-brand-soft: rgb(227 232 245 / 0.08); --color-brand-soft-text: #C9D3EE; --color-brand-text: #A8BAE8; --color-focus: #FF7A4D;
+  --color-now: #FF7A4D; --color-now-soft: rgb(255 122 77 / 0.16); --color-on-now: #2A0E04;
+  --color-toast-icon: #FF7A4D; --color-toast-icon-text: #2A0E04;
+  --color-selection: rgb(255 122 77 / 0.35); --color-selection-text: #FFFFFF; --mark-hardware: #FF7A4D;
+}
+
+/* Cobalt + coral: saturated blue, warm red-orange accent. Bright, techy. */
+:root[data-palette="cobalt"] {
+  --color-brand: #2B45D4; --color-brand-hover: #2339B5; --color-brand-press: #1B2D92; --color-on-brand: #FFFFFF;
+  --color-brand-soft: #ECEFFD; --color-brand-soft-text: #2339B5; --color-brand-text: #2B45D4; --color-focus: #2B45D4;
+  --color-now: #EB4E3D; --color-now-soft: #FDE4E0; --color-on-now: #FFFFFF;
+  --color-toast-icon: #EB4E3D; --color-toast-icon-text: #FFFFFF;
+  --color-selection: color-mix(in srgb, #2B45D4 16%, #fff); --color-selection-text: var(--color-text);
+  --mark-hardware: #EB4E3D; --brand-deep: #2B45D4; --brand-deeper: #1B2D92;
+}
+:root[data-palette="cobalt"][data-theme="dark"] {
+  --color-brand: #9AABFF; --color-brand-hover: #B8C4FF; --color-brand-press: #7F93F5; --color-on-brand: #0B1240;
+  --color-brand-soft: rgb(154 171 255 / 0.12); --color-brand-soft-text: #C3CDFF; --color-brand-text: #A9B8FF; --color-focus: #9AABFF;
+  --color-now: #FF7466; --color-now-soft: rgb(255 116 102 / 0.16); --color-on-now: #3A0904;
+  --color-toast-icon: #FF7466; --color-toast-icon-text: #3A0904;
+  --color-selection: rgb(255 116 102 / 0.35); --color-selection-text: #FFFFFF; --mark-hardware: #FF7466;
+}
+
+/* Petrol + tangerine: deep blue-teal with orange; the closest cousin of forest + clay. */
+:root[data-palette="petrol"] {
+  --color-brand: #0C4A5C; --color-brand-hover: #093B4A; --color-brand-press: #062D39; --color-on-brand: #FFFFFF;
+  --color-brand-soft: #E5EFF2; --color-brand-soft-text: #0C4A5C; --color-brand-text: #0E6178; --color-focus: #0E6178;
+  --color-now: #E8651E; --color-now-soft: #FCE8DA; --color-on-now: #FFFFFF;
+  --color-toast-icon: #E8651E; --color-toast-icon-text: #FFFFFF;
+  --color-selection: color-mix(in srgb, #0C4A5C 16%, #fff); --color-selection-text: var(--color-text);
+  --mark-hardware: #E8651E; --brand-deep: #0C4A5C; --brand-deeper: #062D39;
+}
+:root[data-palette="petrol"][data-theme="dark"] {
+  --color-brand: #A6D8E4; --color-brand-hover: #C8E8F0; --color-brand-press: #8CC6D4; --color-on-brand: #04252F;
+  --color-brand-soft: rgb(166 216 228 / 0.1); --color-brand-soft-text: #BFE3EC; --color-brand-text: #8FD0E0; --color-focus: #FF8C4A;
+  --color-now: #FF8C4A; --color-now-soft: rgb(255 140 74 / 0.16); --color-on-now: #2E1203;
+  --color-toast-icon: #FF8C4A; --color-toast-icon-text: #2E1203;
+  --color-selection: rgb(255 140 74 / 0.35); --color-selection-text: #FFFFFF; --mark-hardware: #FF8C4A;
+}
+
+/* Plum + marigold: aubergine with a golden accent; berry grown up. */
+:root[data-palette="plum"] {
+  --color-brand: #4A2366; --color-brand-hover: #3C1B53; --color-brand-press: #2E1441; --color-on-brand: #FFFFFF;
+  --color-brand-soft: #F1ECF5; --color-brand-soft-text: #4A2366; --color-brand-text: #6A3590; --color-focus: #6A3590;
+  --color-now: #C27A00; --color-now-soft: #FCEFD6; --color-on-now: #1E1206;
+  --color-toast-icon: #C27A00; --color-toast-icon-text: #1E1206;
+  --color-selection: color-mix(in srgb, #4A2366 16%, #fff); --color-selection-text: var(--color-text);
+  --mark-hardware: #C27A00; --brand-deep: #4A2366; --brand-deeper: #2E1441;
+}
+:root[data-palette="plum"][data-theme="dark"] {
+  --color-brand: #DCC8EC; --color-brand-hover: #EEE3F7; --color-brand-press: #C6AEDB; --color-on-brand: #2A1240;
+  --color-brand-soft: rgb(220 200 236 / 0.1); --color-brand-soft-text: #E2D2F0; --color-brand-text: #D2B5EA; --color-focus: #FFB940;
+  --color-now: #FFB940; --color-now-soft: rgb(255 185 64 / 0.16); --color-on-now: #2A1A00;
+  --color-toast-icon: #FFB940; --color-toast-icon-text: #2A1A00;
+  --color-selection: rgb(255 185 64 / 0.35); --color-selection-text: #FFFFFF; --mark-hardware: #FFB940;
+}
+
+/* Rose + teal: raspberry with a cool teal accent; the pink, with real contrast. */
+:root[data-palette="rose"] {
+  --color-brand: #A3174F; --color-brand-hover: #87123F; --color-brand-press: #6C0E33; --color-on-brand: #FFFFFF;
+  --color-brand-soft: #F8EAF0; --color-brand-soft-text: #87123F; --color-brand-text: #A3174F; --color-focus: #A3174F;
+  --color-now: #0E8A87; --color-now-soft: #DDF2F1; --color-on-now: #FFFFFF;
+  --color-toast-icon: #0E8A87; --color-toast-icon-text: #FFFFFF;
+  --color-selection: color-mix(in srgb, #A3174F 16%, #fff); --color-selection-text: var(--color-text);
+  --mark-hardware: #0E8A87; --brand-deep: #A3174F; --brand-deeper: #6C0E33;
+}
+:root[data-palette="rose"][data-theme="dark"] {
+  --color-brand: #F4AFC9; --color-brand-hover: #F9CBDC; --color-brand-press: #E995B5; --color-on-brand: #3A0A1D;
+  --color-brand-soft: rgb(244 175 201 / 0.1); --color-brand-soft-text: #F6C3D6; --color-brand-text: #F4AFC9; --color-focus: #43CFCB;
+  --color-now: #43CFCB; --color-now-soft: rgb(67 207 203 / 0.16); --color-on-now: #032E2D;
+  --color-toast-icon: #43CFCB; --color-toast-icon-text: #032E2D;
+  --color-selection: rgb(67 207 203 / 0.35); --color-selection-text: #FFFFFF; --mark-hardware: #43CFCB;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-palette="berry"]:not([data-theme="light"]) {
+    --color-brand: var(--lilac-200);
+    --color-brand-hover: #FFFFFF;
+    --color-brand-press: var(--lilac-300);
+    --color-on-brand: var(--berry-900);
+    --color-brand-soft: rgb(242 240 255 / 0.08);
+    --color-brand-soft-text: #EBC6DA;
+    --color-brand-text: #F2A8CB;
+    --color-focus: var(--pink-500);
+    --color-now: var(--pink-500);
+    --color-now-soft: rgb(240 138 187 / 0.16);
+    --color-on-now: var(--plum-900);
+    --color-toast-icon: var(--pink-500);
+    --color-toast-icon-text: var(--berry-950);
+    --color-selection: rgb(240 138 187 / 0.35);
+    --color-selection-text: #FFFFFF;
+    --mark-hardware: var(--pink-500);
+  }
+  :root[data-palette="ink"]:not([data-theme="light"]) {
+    --color-brand: #E3E8F5; --color-brand-hover: #FFFFFF; --color-brand-press: #C9D1E6; --color-on-brand: #111829;
+    --color-brand-soft: rgb(227 232 245 / 0.08); --color-brand-soft-text: #C9D3EE; --color-brand-text: #A8BAE8; --color-focus: #FF7A4D;
+    --color-now: #FF7A4D; --color-now-soft: rgb(255 122 77 / 0.16); --color-on-now: #2A0E04;
+    --color-toast-icon: #FF7A4D; --color-toast-icon-text: #2A0E04;
+    --color-selection: rgb(255 122 77 / 0.35); --color-selection-text: #FFFFFF; --mark-hardware: #FF7A4D;
+  }
+  :root[data-palette="cobalt"]:not([data-theme="light"]) {
+    --color-brand: #9AABFF; --color-brand-hover: #B8C4FF; --color-brand-press: #7F93F5; --color-on-brand: #0B1240;
+    --color-brand-soft: rgb(154 171 255 / 0.12); --color-brand-soft-text: #C3CDFF; --color-brand-text: #A9B8FF; --color-focus: #9AABFF;
+    --color-now: #FF7466; --color-now-soft: rgb(255 116 102 / 0.16); --color-on-now: #3A0904;
+    --color-toast-icon: #FF7466; --color-toast-icon-text: #3A0904;
+    --color-selection: rgb(255 116 102 / 0.35); --color-selection-text: #FFFFFF; --mark-hardware: #FF7466;
+  }
+  :root[data-palette="petrol"]:not([data-theme="light"]) {
+    --color-brand: #A6D8E4; --color-brand-hover: #C8E8F0; --color-brand-press: #8CC6D4; --color-on-brand: #04252F;
+    --color-brand-soft: rgb(166 216 228 / 0.1); --color-brand-soft-text: #BFE3EC; --color-brand-text: #8FD0E0; --color-focus: #FF8C4A;
+    --color-now: #FF8C4A; --color-now-soft: rgb(255 140 74 / 0.16); --color-on-now: #2E1203;
+    --color-toast-icon: #FF8C4A; --color-toast-icon-text: #2E1203;
+    --color-selection: rgb(255 140 74 / 0.35); --color-selection-text: #FFFFFF; --mark-hardware: #FF8C4A;
+  }
+  :root[data-palette="plum"]:not([data-theme="light"]) {
+    --color-brand: #DCC8EC; --color-brand-hover: #EEE3F7; --color-brand-press: #C6AEDB; --color-on-brand: #2A1240;
+    --color-brand-soft: rgb(220 200 236 / 0.1); --color-brand-soft-text: #E2D2F0; --color-brand-text: #D2B5EA; --color-focus: #FFB940;
+    --color-now: #FFB940; --color-now-soft: rgb(255 185 64 / 0.16); --color-on-now: #2A1A00;
+    --color-toast-icon: #FFB940; --color-toast-icon-text: #2A1A00;
+    --color-selection: rgb(255 185 64 / 0.35); --color-selection-text: #FFFFFF; --mark-hardware: #FFB940;
+  }
+  :root[data-palette="rose"]:not([data-theme="light"]) {
+    --color-brand: #F4AFC9; --color-brand-hover: #F9CBDC; --color-brand-press: #E995B5; --color-on-brand: #3A0A1D;
+    --color-brand-soft: rgb(244 175 201 / 0.1); --color-brand-soft-text: #F6C3D6; --color-brand-text: #F4AFC9; --color-focus: #43CFCB;
+    --color-now: #43CFCB; --color-now-soft: rgb(67 207 203 / 0.16); --color-on-now: #032E2D;
+    --color-toast-icon: #43CFCB; --color-toast-icon-text: #032E2D;
+    --color-selection: rgb(67 207 203 / 0.35); --color-selection-text: #FFFFFF; --mark-hardware: #43CFCB;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --press-scale: 1;
+    --enter-scale: 1;
+    --enter-distance: 0px;
+    --dur-sheet: 200ms;
+    --dur-modal: 200ms;
+    --dur-toast: 200ms;
+  }
+}
+
+/* Fallback tuned toward Plus Jakarta Sans so the web-font swap moves text
+ * less (fix-layout-shift). Values are approximate.
+ * TODO when integrating into packages/web: regenerate with fontaine or
+ * Capsize from the shipped font file. */
+@font-face {
+  font-family: "Jakarta Fallback";
+  src: local("Arial"), local("Helvetica Neue"), local("Helvetica");
+  size-adjust: 104%;
+  ascent-override: 98%;
+  descent-override: 21%;
+  line-gap-override: 0%;
+}
