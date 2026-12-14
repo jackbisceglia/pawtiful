@@ -6,6 +6,7 @@ import type { LocationNotFound } from "./errors.js";
 import type { LocationWithSchedule } from "./schedule.js";
 import type { Location, LocationId, LocationInsert } from "./schema.js";
 
+/** Manages the Location directory and provides public schedules. */
 export class Locations extends Context.Service<
   Locations,
   {
@@ -15,7 +16,7 @@ export class Locations extends Context.Service<
       Location,
       LocationNotFound | DatabaseError | Schema.SchemaError
     >;
-    /** Returns the Location and its public schedule in start-time order for [from, to). */
+    /** Returns the Location and its public schedule, ordered by Event start time in `[from, to)`. */
     readonly getWithSchedule: (
       locationId: LocationId,
       range: EventTimeRange,

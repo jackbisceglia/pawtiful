@@ -106,7 +106,7 @@ export const EventsLayer = Layer.effect(
 
       yield* database.transaction(() =>
         Effect.gen(function* () {
-          // Block new Visits until the empty Event check and delete finish.
+          // Without the lock, a concurrent Visit could be deleted with its Event.
           yield* database
             .select({ id: eventsTable.id })
             .from(eventsTable)

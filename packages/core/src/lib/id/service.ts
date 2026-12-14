@@ -5,6 +5,7 @@ export type BrandedIdSchema<A> = {
   readonly make: (value: string) => A;
 };
 
+/** Generates UUIDv4 identifiers for entity and authentication records. */
 export class Id extends Context.Service<
   Id,
   {

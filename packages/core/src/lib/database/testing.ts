@@ -14,7 +14,7 @@ const migrationsFolder = fileURLToPath(
 const startPostgres = Effect.acquireRelease(
   Effect.promise(async () => {
     const db = await PGlite.create();
-    // Each test opens its own pool while previous sockets can still be closing.
+    // Allow new pools to connect while sockets from earlier tests are still closing.
     const server = new PGLiteSocketServer({ db, port: 0, maxConnections: 32 });
     await server.start();
     return { db, server };
@@ -30,6 +30,7 @@ export type DatabaseTestOptions = {
   readonly migrationsFolder?: string;
 };
 
+/** Provides an isolated PGlite database with the project migrations applied by default. */
 export const DatabaseTest = (options: DatabaseTestOptions = {}) =>
   Layer.unwrap(
     Effect.gen(function* () {

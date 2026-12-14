@@ -33,7 +33,6 @@ export const visitsTable = postgresTable(
   ],
 );
 
-// Sharing user_id across both foreign keys prevents cross-User Guest assignments.
 export const visitGuestsTable = postgresTable(
   "visit_guests",
   {

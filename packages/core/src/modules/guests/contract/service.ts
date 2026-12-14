@@ -39,7 +39,7 @@ export class Guests extends Context.Service<
       Guest,
       GuestNotFound | GuestArchived | DatabaseError | Schema.SchemaError
     >;
-    /** Archiving cancels future Visits that lose their last Guest. */
+    /** Archives the Guest and removes them from future Visits, canceling any left empty. */
     readonly archive: (
       userId: UserId,
       guestId: GuestId,

@@ -10,11 +10,12 @@ import { relations } from "./definitions/relations.js";
 
 export type DatabaseClientOptions = Omit<PgPoolConfig, "url">;
 
+/** Provides Drizzle queries and transactions over PostgreSQL. */
 export class Database extends Context.Service<
   Database,
   EffectPgDatabase<typeof relations>
 >()("@pawtiful/core/Database") {
-  /** Opens the pool on first use and closes it when the scope ends. */
+  /** Builds a PostgreSQL layer from a connection URL. Each scope opens its pool on demand. */
   static layer<E, R>(
     url: Effect.Effect<Redacted.Redacted, E, R>,
     client: DatabaseClientOptions = {},
@@ -22,8 +23,9 @@ export class Database extends Context.Service<
     return Layer.effect(Database, Postgres(url, { relations, client }));
   }
 
-  /** Resolves the Hyperdrive connection string on the first query of each request. */
+  /** Builds a PostgreSQL layer from a Worker’s Hyperdrive binding. */
   static layerHyperdrive(hyperdrive: Cloudflare.Hyperdrive.ConnectClient) {
+    // Named prepared statements cannot be reused if Hyperdrive switches sessions.
     return Database.layer(hyperdrive.connectionString, { prepare: false });
   }
 }

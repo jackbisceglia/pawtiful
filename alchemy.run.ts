@@ -26,7 +26,6 @@ export default Alchemy.Stack(
     const web = yield* Web;
     const apiWorker = yield* ApiWorker;
 
-    // Website.Vite requires both resources to exist before binding their URLs.
     yield* bindApiUrl(apiWorker, apiWorker);
     yield* bindWebUrl(apiWorker, web);
 
