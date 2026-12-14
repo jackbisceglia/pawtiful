@@ -1,5 +1,3 @@
-// The single schema entrypoint for `drizzle-kit` (see the root
-// `drizzle.config.ts`) and `./relations.ts`: every module's `*Table`.
 export {
   authAccountsTable,
   authSessionsTable,

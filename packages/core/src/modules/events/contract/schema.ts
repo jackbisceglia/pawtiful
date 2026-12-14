@@ -9,7 +9,6 @@ import { QuarterHourUtcFromString } from "../../../lib/schema.js";
 import { LocationId } from "../../locations/contract/schema.js";
 import { ImplicitEventDetails } from "./variants/implicit.js";
 
-/** Widest `EventTimeRange` a schedule query may request. */
 export const MAX_EVENT_WINDOW_DAYS = 31;
 
 export type EventId = typeof EventId.Type;
@@ -41,7 +40,6 @@ export const EventInsert = Schema.Struct(eventFields).check(
   hasMatchingDetailsTag,
 );
 
-/** Half-open `[from, to)` window, at most `MAX_EVENT_WINDOW_DAYS` long. */
 export type EventTimeRange = typeof EventTimeRange.Type;
 export const EventTimeRange = Schema.Struct({
   from: Schema.DateTimeUtcFromString,

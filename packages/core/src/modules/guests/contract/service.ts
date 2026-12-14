@@ -14,10 +14,6 @@ import type {
   UpdateGuestInput,
 } from "./schema.js";
 
-/**
- * A User's own Guests. Every method is scoped by `userId`; another User's
- * Guest is reported as `GuestNotFound` to avoid id enumeration.
- */
 export class Guests extends Context.Service<
   Guests,
   {
@@ -27,7 +23,6 @@ export class Guests extends Context.Service<
     readonly listArchived: (
       userId: UserId,
     ) => Effect.Effect<readonly Guest[], DatabaseError | Schema.SchemaError>;
-    /** Fails with `GuestLimitReached` at `MAX_ACTIVE_GUESTS_PER_USER` active Guests. */
     readonly create: (
       userId: UserId,
       input: CreateGuestInput,
@@ -43,11 +38,7 @@ export class Guests extends Context.Service<
       Guest,
       GuestNotFound | GuestArchived | DatabaseError | Schema.SchemaError
     >;
-    /**
-     * Idempotent soft delete. In one transaction: sets `archivedAt`, removes the
-     * Guest from future Visits, deletes future Visits left with no Guests, and
-     * removes implicit Events left empty. Historical Visits are kept.
-     */
+    /** Archives the Guest and removes them from future Visits, canceling any left empty. */
     readonly archive: (
       userId: UserId,
       guestId: GuestId,

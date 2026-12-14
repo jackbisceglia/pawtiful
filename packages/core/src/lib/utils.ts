@@ -2,11 +2,7 @@ import { Option, Schema } from "effect";
 
 const decodeString = Schema.decodeUnknownOption(Schema.String);
 
-/**
- * Naively serializes a value for diagnostics and falls back when JSON stringification fails.
- *
- * This is intended for logs and debug strings, not serious over-the-wire data transfer.
- */
+/** Formats a value for diagnostics, using a fallback if it cannot be represented as JSON. */
 export const serialize = (value: unknown, fallback?: string): string => {
   const fallbackValue = fallback ?? "<unserializable>";
 

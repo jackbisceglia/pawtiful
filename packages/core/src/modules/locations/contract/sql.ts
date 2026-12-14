@@ -9,7 +9,6 @@ import {
 export const locationsTable = postgresTable(
   "locations",
   {
-    // 12-char DisplayId (NanoID) used in public URLs and QR codes.
     id: text().primaryKey(),
     title: text().notNull(),
     address: text(),
@@ -35,3 +34,6 @@ export const locationsTable = postgresTable(
     ),
   ],
 );
+
+export type LocationRow = typeof locationsTable.$inferSelect;
+export type LocationInsertRow = typeof locationsTable.$inferInsert;

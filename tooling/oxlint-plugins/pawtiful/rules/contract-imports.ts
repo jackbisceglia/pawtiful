@@ -20,10 +20,6 @@ import type {
   StringLiteral,
 } from "../shared/types.ts";
 
-/**
- * Keep browser-safe contracts free of Drizzle/SQL/impl dependencies and keep
- * each module's `impl/` private to that module (ADR 0003).
- */
 export const contractImportsRule = {
   meta: {
     type: "problem",

@@ -7,20 +7,15 @@ import { Context, Effect, Layer, Redacted } from "effect";
 
 import { Database } from "./service.js";
 
-/** The checked-in migrations, resolved from `src/` or `dist/`. */
 const migrationsFolder = fileURLToPath(
   new URL("../../../migrations", import.meta.url),
 );
 
-/**
- * In-memory PostgreSQL (PGlite) served over the Postgres wire protocol, so
- * tests use the same `@effect/sql-pg` driver as production.
- */
 const startPostgres = Effect.acquireRelease(
   Effect.promise(async () => {
     const db = await PGlite.create();
-    // Room for a closing pool and the next one to overlap.
-    const server = new PGLiteSocketServer({ db, port: 0, maxConnections: 4 });
+    // Allow new pools to connect while sockets from earlier tests are still closing.
+    const server = new PGLiteSocketServer({ db, port: 0, maxConnections: 32 });
     await server.start();
     return { db, server };
   }),
@@ -31,18 +26,16 @@ const startPostgres = Effect.acquireRelease(
     }),
 );
 
+export class DatabaseTestUrl extends Context.Service<
+  DatabaseTestUrl,
+  Redacted.Redacted
+>()("@pawtiful/core/DatabaseTestUrl") {}
+
 export type DatabaseTestOptions = {
-  /** Migrations to apply. Defaults to `packages/core/migrations`. */
   readonly migrationsFolder?: string;
 };
 
-/**
- * A `Database` backed by a fresh in-memory PostgreSQL with migrations applied.
- *
- * Built through `Database.layer` with the Hyperdrive client settings, so it
- * exercises the production layer. Each pool holds one connection because
- * PGlite is a single session.
- */
+/** Provides an isolated PGlite database with the project migrations applied by default. */
 export const DatabaseTest = (options: DatabaseTestOptions = {}) =>
   Layer.unwrap(
     Effect.gen(function* () {
@@ -55,6 +48,7 @@ export const DatabaseTest = (options: DatabaseTestOptions = {}) =>
         prepare: false,
         maxConnections: 1,
       }).pipe(
+        Layer.merge(Layer.succeed(DatabaseTestUrl, url)),
         Layer.tap((context) =>
           migrate(Context.get(context, Database), {
             migrationsFolder: options.migrationsFolder ?? migrationsFolder,

@@ -8,13 +8,6 @@ import {
 
 import type { Node, Rule, RuleContext } from "../shared/types.ts";
 
-/**
- * Enforce the `contract/` + `impl/` layout from ADR 0003 for
- * `packages/core/src/modules/<module>/`.
- *
- * A file-based rule cannot see empty directories, so a module containing any
- * other top-level directory is reported through the files inside it.
- */
 export const moduleStructureRule = {
   meta: {
     type: "problem",

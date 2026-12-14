@@ -6,11 +6,6 @@ import {
 } from "../../../lib/database/drizzle/index.js";
 import { usersTable } from "../../users/contract/sql.js";
 
-/*
- * Better Auth tables. The runtime (Better Auth's Drizzle adapter) lives in
- * `packages/api`; core only owns the DDL so one migration covers every table.
- */
-
 export const authSessionsTable = postgresTable(
   "auth_sessions",
   {

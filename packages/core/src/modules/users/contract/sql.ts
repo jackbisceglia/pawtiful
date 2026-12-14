@@ -12,8 +12,6 @@ export const usersTable = postgresTable(
     id: text().primaryKey(),
     email: text().notNull(),
     emailVerified: boolean().default(false).notNull(),
-    // Better Auth's native `name` / `image` columns; impl/row.ts maps them to
-    // `User.displayName` / `User.photo`.
     name: text().notNull(),
     image: text(),
     ...timestamps,
@@ -26,3 +24,6 @@ export const usersTable = postgresTable(
     ),
   ],
 );
+
+export type UserRow = typeof usersTable.$inferSelect;
+export type UserInsertRow = typeof usersTable.$inferInsert;

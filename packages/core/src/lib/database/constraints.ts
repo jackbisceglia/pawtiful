@@ -14,13 +14,6 @@ const isDriverError = (link: object): link is { readonly code: string } =>
   Predicate.isString(link.code) &&
   SQLSTATE_PATTERN.test(link.code);
 
-/**
- * Finds the PostgreSQL driver error beneath a failed query and returns its
- * SQLSTATE `code` and violated `constraint` name.
- *
- * The chain is `EffectDrizzleQueryError` -> Effect `Cause` -> `SqlError` ->
- * reason (e.g. `UniqueViolation`) -> driver error carrying `code`.
- */
 export const constraintViolation = (
   error: EffectDrizzleQueryError,
 ): Option.Option<ConstraintViolation> =>
@@ -33,7 +26,6 @@ export const constraintViolation = (
         : undefined,
   }));
 
-/** True when `error` violated the named constraint with the given SQLSTATE. */
 export const isConstraintViolation = (
   error: EffectDrizzleQueryError,
   code: PostgresErrorCode,

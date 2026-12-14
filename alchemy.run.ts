@@ -26,8 +26,6 @@ export default Alchemy.Stack(
     const web = yield* Web;
     const apiWorker = yield* ApiWorker;
 
-    // Move these reverse dependencies into Worker props once Website.Vite
-    // supports separate definition and implementation declarations.
     yield* bindApiUrl(apiWorker, apiWorker);
     yield* bindWebUrl(apiWorker, web);
 

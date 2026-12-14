@@ -10,9 +10,9 @@ import {
   postgresTable,
   timestamps,
 } from "../../../lib/database/drizzle/index.js";
-import { eventsTable } from "../../events/contract/sql.js";
-import { guestsTable } from "../../guests/contract/sql.js";
-import { usersTable } from "../../users/contract/sql.js";
+import { eventsTable, type EventRow } from "../../events/contract/sql.js";
+import { guestsTable, type GuestRow } from "../../guests/contract/sql.js";
+import { usersTable, type UserRow } from "../../users/contract/sql.js";
 
 export const visitsTable = postgresTable(
   "visits",
@@ -27,18 +27,12 @@ export const visitsTable = postgresTable(
     ...timestamps,
   },
   (table) => [
-    // At most one Visit per (eventId, userId).
     uniqueIndex("visits_event_id_user_id_uidx").on(table.eventId, table.userId),
     index("visits_user_id_idx").on(table.userId),
-    // Target of the composite ownership FK from visit_guests.
     uniqueIndex("visits_id_user_id_uidx").on(table.id, table.userId),
   ],
 );
 
-/**
- * A Visit's Guests. Both composite FKs carry `user_id`, so PostgreSQL rejects
- * a Guest owned by anyone but the Visit's User.
- */
 export const visitGuestsTable = postgresTable(
   "visit_guests",
   {
@@ -64,3 +58,21 @@ export const visitGuestsTable = postgresTable(
     }).onDelete("restrict"),
   ],
 );
+
+export type VisitRow = typeof visitsTable.$inferSelect;
+export type VisitInsertRow = typeof visitsTable.$inferInsert;
+
+export type VisitGuestInsertRow = typeof visitGuestsTable.$inferInsert;
+
+export type VisitWithGuestsRow = VisitRow & {
+  readonly guests: readonly Pick<GuestRow, "id">[];
+};
+
+export type VisitAttendeeRow = Pick<VisitRow, "id" | "createdAt"> & {
+  readonly user: Pick<UserRow, "id" | "name" | "image">;
+  readonly guests: readonly Pick<GuestRow, "id" | "name" | "photo">[];
+};
+
+export type EventWithVisitsRow = EventRow & {
+  readonly visits: readonly VisitAttendeeRow[];
+};

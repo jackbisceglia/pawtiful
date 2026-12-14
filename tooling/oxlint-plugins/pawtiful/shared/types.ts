@@ -1,12 +1,3 @@
-/**
- * Minimal structural types for the ESTree nodes the `pawtiful` rules inspect.
- *
- * `@oxlint/plugins` is not a dependency of this repository, so the plugin cannot
- * import Oxlint's rich AST types. These shapes deliberately model only the
- * properties each rule reads; every rule narrows the generic `Node` it receives
- * through a cast at the visitor boundary.
- */
-
 export interface Node {
   readonly type: string;
 }
@@ -69,16 +60,11 @@ export interface ReportDiagnostic {
   readonly data?: Readonly<Record<string, string>>;
 }
 
-/** The subset of Oxlint's rule context the `pawtiful` rules depend on. */
 export interface RuleContext {
   readonly filename: string;
   report(diagnostic: ReportDiagnostic): void;
 }
 
-/**
- * Visitor functions the rules implement. Typing each node as the structural
- * `Node` keeps the object assignable to Oxlint's stricter `VisitorObject`.
- */
 export interface Visitor {
   Program?: (node: Node) => void;
   ImportDeclaration?: (node: Node) => void;

@@ -1,11 +1,3 @@
-/**
- * Path helpers shared by the module-structure and contract-imports rules.
- *
- * Rules receive absolute filenames from Oxlint but must also work in tests with
- * repository-relative names, so every helper normalizes separators and matches
- * a `packages/core/src/modules` suffix rather than an absolute prefix.
- */
-
 const MODULE_PATH_PATTERN =
   /(?:^|\/)packages\/core\/src\/modules\/([^/]+)\/(.+)$/;
 const IMPL_PATH_PATTERN = /(?:^|\/)modules\/([^/]+)\/impl(?:\/|$)/;
@@ -34,7 +26,6 @@ export function pathSegments(path: string): readonly string[] {
     .filter((segment) => segment !== "" && segment !== ".");
 }
 
-/** The module name and module-relative path for a file inside `modules/`. */
 export function modulePathOf(filename: string): ModulePath | null {
   const match = MODULE_PATH_PATTERN.exec(toPosixPath(filename));
   if (match === null) return null;
@@ -67,7 +58,6 @@ function dirname(path: string): string {
   return separator <= 0 ? "/" : path.slice(0, separator);
 }
 
-/** Normalize `.` and `..` segments without depending on a specific runtime. */
 export function normalizePath(path: string): string {
   const normalized = toPosixPath(path);
   const absolute = normalized.startsWith("/");
@@ -91,13 +81,11 @@ export function normalizePath(path: string): string {
   return joined === "" ? "." : joined;
 }
 
-/** Resolve a relative specifier against the importing file; bare specifiers pass through. */
 export function resolveImport(filename: string, specifier: string): string {
   if (!specifier.startsWith(".")) return specifier;
   return normalizePath(`${dirname(toPosixPath(filename))}/${specifier}`);
 }
 
-/** True when a module specifier names a local SQL module (`sql`, `sql.js`, `.../sql`). */
 export function isSqlModuleSpecifier(specifier: string): boolean {
   const basename = pathSegments(specifier).at(-1);
   if (basename === undefined) return false;
@@ -112,10 +100,6 @@ export function containsImplSegment(path: string): boolean {
   return pathSegments(path).includes("impl");
 }
 
-/**
- * The module owning an `impl/` path. Relative paths are resolved before this is
- * called; package specifiers are matched on their `modules/<name>/impl` shape.
- */
 export function implModuleOf(path: string): string | null {
   const modulePath = modulePathOf(path);
   if (modulePath !== null && isUnderImpl(modulePath.rest))
@@ -123,10 +107,6 @@ export function implModuleOf(path: string): string | null {
   return IMPL_PATH_PATTERN.exec(toPosixPath(path))?.[1] ?? null;
 }
 
-/**
- * Browser-safe contract locations from ADR 0003: a contract's `schema.ts` and
- * `errors.ts`, every `contract/variants/` file, and all `modules/api/contract`.
- */
 export function isRestrictedContractFile(filename: string): boolean {
   const path = toPosixPath(filename);
   return (

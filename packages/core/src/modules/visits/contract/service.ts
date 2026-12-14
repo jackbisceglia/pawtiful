@@ -21,7 +21,6 @@ import type {
   VisitWithEvent,
 } from "./schema.js";
 
-/** Schedules and manages a User’s participation in Events with their Guests. */
 export class Visits extends Context.Service<
   Visits,
   {
@@ -32,6 +31,7 @@ export class Visits extends Context.Service<
       Visit,
       VisitNotFound | DatabaseError | Schema.SchemaError
     >;
+    /** Lists Visits in start-time order, including the current 15-minute slot. */
     readonly listUpcoming: (
       userId: UserId,
     ) => Effect.Effect<
@@ -74,6 +74,7 @@ export class Visits extends Context.Service<
       | DatabaseError
       | Schema.SchemaError
     >;
+    /** Moves the Visit to a new slot or Location and keeps its Guests. */
     readonly reschedule: (
       userId: UserId,
       visitId: VisitId,
@@ -94,7 +95,7 @@ export class Visits extends Context.Service<
       void,
       VisitNotFound | VisitAlreadyPassed | DatabaseError | Schema.SchemaError
     >;
-    /** Cancels only Visits whose Events start strictly after the current time. */
+    /** Cancels the User’s future Visits, leaving the current slot intact. */
     readonly cancelFuture: (
       userId: UserId,
     ) => Effect.Effect<void, DatabaseError>;

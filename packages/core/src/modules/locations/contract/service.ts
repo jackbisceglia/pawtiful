@@ -15,7 +15,7 @@ export class Locations extends Context.Service<
       Location,
       LocationNotFound | DatabaseError | Schema.SchemaError
     >;
-    /** Returns the Location and its public schedule in start-time order for [from, to). */
+    /** Returns the Location and its public schedule, ordered by Event start time in `[from, to)`. */
     readonly getWithSchedule: (
       locationId: LocationId,
       range: EventTimeRange,
