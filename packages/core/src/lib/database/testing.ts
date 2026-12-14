@@ -26,6 +26,11 @@ const startPostgres = Effect.acquireRelease(
     }),
 );
 
+export class DatabaseTestUrl extends Context.Service<
+  DatabaseTestUrl,
+  Redacted.Redacted
+>()("@pawtiful/core/DatabaseTestUrl") {}
+
 export type DatabaseTestOptions = {
   readonly migrationsFolder?: string;
 };
@@ -43,6 +48,7 @@ export const DatabaseTest = (options: DatabaseTestOptions = {}) =>
         prepare: false,
         maxConnections: 1,
       }).pipe(
+        Layer.merge(Layer.succeed(DatabaseTestUrl, url)),
         Layer.tap((context) =>
           migrate(Context.get(context, Database), {
             migrationsFolder: options.migrationsFolder ?? migrationsFolder,

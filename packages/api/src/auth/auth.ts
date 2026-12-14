@@ -8,16 +8,26 @@ import {
   usersTable,
 } from "@pawtiful/core/lib/database/definitions/schema";
 import { Id } from "@pawtiful/core/lib/id/service";
+import { User } from "@pawtiful/core/modules/users/contract/schema";
 import { makeExecutionMemo } from "alchemy/Runtime/ExecutionMemo";
 import type { RuntimeContext } from "alchemy/RuntimeContext";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { APIError } from "better-auth/api";
 import { drizzle } from "drizzle-orm/node-postgres";
-import { Context, Effect, Layer, Redacted, Schema } from "effect";
+import { Context, Effect, Layer, Option, Redacted, Schema } from "effect";
 import type { Headers } from "effect/http/Headers";
 import { Pool } from "pg";
 
 import { AuthConfig } from "./config.js";
+
+const CreateUser = Schema.Struct({
+  email: User.fields.email,
+  name: User.fields.displayName,
+  image: User.fields.photo,
+});
+
+const decodeCreateUser = Schema.decodeUnknownOption(CreateUser);
 
 const createAuthPool = (connectionString: string) =>
   Effect.acquireRelease(
@@ -60,6 +70,27 @@ export const makeAuthInstance = Effect.fn("Auth.makeInstance")(function* (
         verification: authVerificationsTable,
       },
     }),
+    databaseHooks: {
+      user: {
+        create: {
+          before: (user) => {
+            const result = decodeCreateUser({
+              ...user,
+              name: user.name.trim(),
+              image: user.image ?? null,
+            });
+
+            if (Option.isNone(result)) {
+              throw new APIError("BAD_REQUEST", {
+                message: "Invalid user profile.",
+              });
+            }
+
+            return Promise.resolve({ data: result.value });
+          },
+        },
+      },
+    },
     advanced: {
       disableOriginCheck: false,
       useSecureCookies: apiUrl.protocol === "https:",
