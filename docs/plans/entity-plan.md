@@ -22,7 +22,7 @@ Implementation plan for `@pawtiful/core`. Start with the shared module patterns,
 - **Where the implementation intentionally differs from the specs below:**
   - Service error channels use `DatabaseError` (`EffectDrizzleQueryError | SqlError`, `lib/database/errors.ts`) instead of `DatabaseReadError` / `DatabaseWriteError` / `DatabaseTransactionError`; constraint names are matched with `isConstraintViolation`.
   - Error classes carry the `{ readonly brand: unique symbol }` type argument, matching existing `Schema.TaggedError` usage.
-  - Better Auth owns registration. Users manages profile updates and archival. The Better Auth profile update endpoint is disabled.
+  - Better Auth owns registration. Users manages profile updates and account deletion. The Better Auth profile update endpoint is disabled.
   - `Locations.list` is an `Effect` value rather than a zero-argument function.
   - `Visits` inputs are named schemas in `visits/contract/schema.ts` (`ScheduleVisitInput`, `JoinEventInput`, `RescheduleVisitInput`).
   - `events_starts_at_quarter_hour_chk` is `EXTRACT(EPOCH FROM starts_at) % 900 = 0`, which also rejects sub-second values.
@@ -164,10 +164,10 @@ export const QuarterHourUtcFromString = Schema.DateTimeUtcFromString.check(
 
 #### Schema & Error Naming Conventions
 - **Generic CRUD vs. handler-specific schemas:** Core entity schemas, `Public*` projections, and generic CRUD input/insert schemas (`User`, `PublicUser`, `UpdateUserInput`, etc.) live in `modules/<entity>/contract/schema.ts`. Endpoint/handler-specific request & response DTOs live in `modules/api/contract/`.
-- **Error naming (`<Entity><Condition>`):** Domain errors in `contract/errors.ts` always start with the canonical entity name and omit the `Error` suffix (`UserNotFound`, `UserArchived`, `GuestNotFound`, `GuestArchived`, `GuestLimitReached`, `LocationNotFound`, `EventNotFound`, `VisitNotFound`, `VisitAlreadyExists`, `VisitGuestsInvalid`, `VisitAlreadyPassed`). Infrastructure errors keep the `Error` suffix (`DatabaseReadError`, `AuthRequestError`).
+- **Error naming (`<Entity><Condition>`):** Domain errors in `contract/errors.ts` always start with the canonical entity name and omit the `Error` suffix (`UserNotFound`, `GuestNotFound`, `GuestArchived`, `GuestLimitReached`, `LocationNotFound`, `EventNotFound`, `VisitNotFound`, `VisitAlreadyExists`, `VisitGuestsInvalid`, `VisitAlreadyPassed`). Infrastructure errors keep the `Error` suffix (`DatabaseReadError`, `AuthRequestError`).
 - **Service method naming:** Keep method names concise—avoid redundant entity/user suffixes like `ForUser` (`Guests.listActive(userId)`, `Guests.listArchived(userId)`, `Visits.listUpcoming(userId)`).
-- **Soft deletes (`archivedAt`):** `User` and `Guest` use nullable `archivedAt: timestamp({ withTimezone: true, mode: "date" })` (`null` = active) rather than hard deletes or boolean flags, preserving historical `Visit` records while pruning future `Visit`s and any emptied implicit `Event`s inside a single DB transaction.
-- **Idempotent archiving:** Archiving an already-archived entity returns it unchanged (preserving original `archivedAt`); updating an archived entity fails with `<Entity>Archived`.
+- **Account deletion:** Removing a User permanently deletes their Guests and Visits. Archiving an individual Guest preserves past attendance.
+- **Guest archival:** Repeated archival preserves the original `archivedAt`. Updating an archived Guest fails with `GuestArchived`.
 - **Private resource ownership:** Attempting to mutate another user's private resource returns `<Entity>NotFound` (404) rather than `*Forbidden` (403), avoiding ID enumeration.
 
 - **Cross-service transactions:** `drizzle-orm/effect-postgres`'s `db.transaction(...)` uses `@effect/sql`'s `client.withTransaction(...)`, which automatically propagates the active transaction via Effect Fiber context to any service sharing `Database`. Services can therefore call sibling services (e.g., `Events.getOrCreateImplicit`, `Events.cleanupEmptyImplicit`) inside a transaction without duplicating table SQL.
@@ -193,9 +193,9 @@ Implementation spec for `packages/core/src/modules/users/` and `packages/core/sr
    - Because signup is explicit, `users.name` (`User.displayName`) is **`NOT NULL`**.
    - *(Note: update `docs/plan.md` §3 from "passwordless-only" to "explicit password signup + password or email OTP login".)*
 3. **Better Auth column compatibility:** `usersTable` uses Better Auth's native `name` and `image` columns (zero custom field-mapping config), while `impl/row.ts` maps them cleanly to `User.displayName` and `User.photo`.
-4. **Public read projection:** `PublicUser` (`{ id, displayName, photo }`) is declared immediately after `User` in `contract/schema.ts` for unauthenticated schedule views (omitting `email`, `emailVerified`, `archivedAt`, and timestamps).
+4. **Public read projection:** `PublicUser` (`{ id, displayName, photo }`) is declared immediately after `User` in `contract/schema.ts` for unauthenticated schedule views (omitting `email`, `emailVerified`, and timestamps).
 5. **Photo format:** `User.photo` is optional (`PhotoUrl | null`), accepting either `https://...` or `data:image/(png|jpeg|jpg|webp|avif);base64,...` (defined in `packages/core/src/lib/schema.ts`).
-6. **Soft delete:** `users.archivedAt` (`timestamptz`, nullable). `Users.archive(userId)` is idempotent and runs in a transaction: sets `archived_at = now`, deletes active `auth_sessions`, deletes future `visits` (`events.starts_at > now`), and cleans up any emptied implicit `events`. Historical visits remain intact. `users_email_idx` stays unique across all rows so Better Auth's `findUserByEmail` always resolves unambiguously.
+6. **Account deletion:** `Users.remove(userId)` deletes the User, sessions, authentication accounts, Guests and all Visits in one transaction. It removes implicit Events left empty and frees the email address for registration.
 
 ---
 
@@ -245,7 +245,6 @@ export const User = Schema.Struct({
   emailVerified: Schema.Boolean,
   displayName: DisplayName,
   photo: Schema.NullOr(PhotoUrl),
-  archivedAt: Schema.NullOr(Schema.DateTimeUtcFromString),
   createdAt: Schema.DateTimeUtcFromString,
   updatedAt: Schema.DateTimeUtcFromString,
 });
@@ -276,11 +275,6 @@ export class UserNotFound extends Schema.TaggedError<UserNotFound>()(
     userId: UserId,
   },
 ) {}
-
-export class UserArchived extends Schema.TaggedError<UserArchived>()(
-  "UserArchived",
-  { userId: UserId },
-) {}
 ```
 
 #### `packages/core/src/modules/users/contract/service.ts`
@@ -294,7 +288,6 @@ import type {
   DatabaseWriteError,
 } from "../../../lib/database/errors.js";
 import type {
-  UserArchived,
   UserNotFound,
 } from "./errors.js";
 import type {
@@ -318,15 +311,14 @@ export class Users extends Context.Service<
     ) => Effect.Effect<
       User,
       | UserNotFound
-      | UserArchived
       | DatabaseReadError
       | DatabaseWriteError
       | Schema.SchemaError
     >;
-    readonly archive: (
+    readonly remove: (
       userId: UserId,
     ) => Effect.Effect<
-      User,
+      void,
       | UserNotFound
       | DatabaseTransactionError
       | DatabaseWriteError
@@ -362,7 +354,6 @@ export const usersTable = postgresTable(
     // Native Better Auth column names (`name`, `image`) mapped via impl/row.ts
     name: text().notNull(),
     image: text(),
-    archivedAt: timestamp({ withTimezone: true, mode: "date" }),
     ...timestamps,
   },
   (table) => [
@@ -449,7 +440,7 @@ export const authVerificationsTable = postgresTable(
 ### Implementation Notes (`impl/`)
 
 - **`impl/row.ts`**: `fromRow(row: typeof usersTable.$inferSelect)` decodes via `Schema.decodeEffect(User)` mapping `name -> displayName` and `image -> photo`.
-- **`impl/layer.ts`**: Implements `UsersLayer` (`get`, `update` rejecting archived users with `UserArchived`, and transactional idempotent `archive` revoking sessions and calling `Visits.cancelFuture(userId)` to prune future visits and emptied implicit events).
+- **`impl/layer.ts`**: Implements `get`, `update` and `remove`. Removal captures affected Event IDs before cascading the deletion and calls `Events.cleanupEmptyImplicit` in the same transaction.
 
 ---
 
@@ -959,7 +950,7 @@ Implementation spec for `packages/core/src/modules/events/`. Read [patterns.md](
 4. **Partial unique index for implicit events:**
    - `uniqueIndex("events_implicit_location_starts_at_uidx").on(table.locationId, table.startsAt).where(sql\`${table._tag} = 'implicit'\`)` guarantees at most one implicit `Event` per `(locationId, startsAt)` while allowing multiple future explicit hosted `Event`s at the same slot.
 5. **Server-managed implicit `Event` lifecycle via `Events` service:**
-   - Because `drizzle-orm/effect-postgres` wraps `@effect/sql`'s `client.withTransaction(...)` (propagating active transactions via Effect Fiber context), `Visits` calls `Events.getOrCreateImplicit(...)` and `Events.cleanupEmptyImplicit(...)` directly inside its transactions—keeping all `eventsTable` SQL in `modules/events/`. Likewise `Users.archive` and `Guests.archive` call `Visits.cancelFuture(...)` / `Visits.removeGuestFromFuture(...)` inside theirs, so all `visits`/`visit_guests` writes stay in `modules/visits/`.
+   - Because `drizzle-orm/effect-postgres` wraps `@effect/sql`'s `client.withTransaction(...)` (propagating active transactions via Effect Fiber context), `Visits` calls `Events.getOrCreateImplicit(...)` and `Events.cleanupEmptyImplicit(...)` directly inside its transactions—keeping all `eventsTable` SQL in `modules/events/`. `Users.remove` calls `Events.cleanupEmptyImplicit` after deletion. `Guests.archive` calls `Visits.removeGuestFromFuture`.
    - No `joined.ts` file: `EventWithVisits` lives in `modules/visits/contract/schema.ts` (avoiding circular imports since `visits` already depends on `events`, `users`, and `guests`).
 
 ---
@@ -1185,6 +1176,7 @@ Implementation spec for `packages/core/src/modules/visits/`. Read [patterns.md](
 2. **Guest cardinality & ownership:**
    - **1–10** unique active `Guest`s per `Visit` (`MAX_GUESTS_PER_VISIT = 10`, matching `MAX_ACTIVE_GUESTS_PER_USER = 10`).
    - Normalized join table `visit_guests (visit_id, guest_id, user_id)` with **composite FKs** `(visit_id, user_id) -> visits(id, user_id)` (`onDelete: "cascade"`) and `(guest_id, user_id) -> guests(id, user_id)` (`onDelete: "restrict"`), enforcing guest ownership at the PostgreSQL level.
+   - A direct cascade from Users to `visit_guests` removes links before the Guest ownership restriction is checked. Direct deletion of a referenced Guest remains blocked.
    - Reverse index `visit_guests_guest_id_idx` supports fast lookup during `Guests.archive`.
 3. **Uniqueness:** `uniqueIndex("visits_event_id_user_id_uidx").on(table.eventId, table.userId)` enforces at most **one `Visit` per `(eventId, userId)`** (`VisitAlreadyExists`).
 4. **Current/past slot policy (`VisitAlreadyPassed`):**
@@ -1451,10 +1443,13 @@ export const visitGuestsTable = postgresTable(
   {
     visitId: text().notNull(),
     guestId: text().notNull(),
-    userId: text().notNull(),
+    userId: text()
+      .notNull()
+      .references(() => usersTable.id, { onDelete: "cascade" }),
   },
   (table) => [
     primaryKey({ columns: [table.visitId, table.guestId] }),
+    index("visit_guests_user_id_idx").on(table.userId),
     index("visit_guests_guest_id_idx").on(table.guestId),
     foreignKey({
       name: "visit_guests_visit_owner_fk",

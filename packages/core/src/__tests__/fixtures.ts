@@ -51,20 +51,17 @@ export const setTime = (instant: string | DateTime.Utc) =>
   TestClock.setTime(DateTime.toEpochMillis(DateTime.makeUnsafe(instant)));
 
 type UserFixture = Pick<UserInsertRow, "id"> &
-  Partial<Pick<UserInsertRow, "email" | "name" | "image">> & {
-    readonly archivedAt?: DateTime.Utc;
-  };
+  Partial<Pick<UserInsertRow, "email" | "name" | "image">>;
 
 export const insertUsers = Effect.fnUntraced(function* (
   rows: readonly UserFixture[],
 ) {
   const database = yield* Database;
   yield* database.insert(usersTable).values(
-    rows.map(({ id, email, name, archivedAt, ...rest }) => ({
+    rows.map(({ id, email, name, ...rest }) => ({
       id,
       email: email ?? `${id}@example.com`,
       name: name ?? "User",
-      archivedAt: archivedAt && DateTime.toDateUtc(archivedAt),
       ...rest,
     })),
   );

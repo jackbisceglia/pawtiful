@@ -13,7 +13,6 @@ const row = (overrides: Partial<UserRow> = {}): UserRow => ({
   emailVerified: true,
   name: "Ada",
   image: "https://example.com/ada.png",
-  archivedAt: null,
   createdAt: new Date("2026-01-01T00:00:00.000Z"),
   updatedAt: new Date("2026-01-02T00:00:00.000Z"),
   ...overrides,
@@ -27,7 +26,6 @@ describe("users row codec", () => {
       expect(Schema.is(User)(user)).toBe(true);
       expect(user.displayName).toBe("Ada");
       expect(user.photo).toBe("https://example.com/ada.png");
-      expect(user.archivedAt).toBeNull();
       expect(DateTime.formatIso(user.createdAt)).toBe(
         "2026-01-01T00:00:00.000Z",
       );
@@ -37,19 +35,10 @@ describe("users row codec", () => {
     }),
   );
 
-  it.effect("decodes nullable photo and archivedAt", () =>
+  it.effect("decodes a null photo", () =>
     Effect.gen(function* () {
-      const user = yield* fromRow(
-        row({
-          image: null,
-          archivedAt: new Date("2026-01-03T00:00:00.000Z"),
-        }),
-      );
-
+      const user = yield* fromRow(row({ image: null }));
       expect(user.photo).toBeNull();
-      expect(user.archivedAt).toEqual(
-        DateTime.makeUnsafe("2026-01-03T00:00:00.000Z"),
-      );
     }),
   );
 

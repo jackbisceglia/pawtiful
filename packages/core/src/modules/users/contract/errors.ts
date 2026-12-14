@@ -8,8 +8,3 @@ export class UserNotFound extends Schema.TaggedError<
 >()("UserNotFound", {
   userId: UserId,
 }) {}
-
-export class UserArchived extends Schema.TaggedError<
-  UserArchived,
-  { readonly brand: unique symbol }
->()("UserArchived", { userId: UserId }) {}

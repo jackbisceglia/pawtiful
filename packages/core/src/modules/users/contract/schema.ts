@@ -28,7 +28,6 @@ export const User = Schema.Struct({
   emailVerified: Schema.Boolean,
   displayName: DisplayName,
   photo: Schema.NullOr(PhotoUrl),
-  archivedAt: Schema.NullOr(Schema.DateTimeUtcFromString),
   createdAt: Schema.DateTimeUtcFromString,
   updatedAt: Schema.DateTimeUtcFromString,
 });

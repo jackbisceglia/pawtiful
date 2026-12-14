@@ -1,13 +1,12 @@
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Effect, Layer, Option } from "effect";
+import { Array, Effect, Layer, Option, Schema } from "effect";
 
 import { Database } from "../../../lib/database/service.js";
-
 import { exactOptional } from "../../../lib/utils.js";
-import { authSessionsTable } from "../../auth/contract/sql.js";
-import { Visits } from "../../visits/contract/service.js";
-import { UserArchived, UserNotFound } from "../contract/errors.js";
-import type { UserId } from "../contract/schema.js";
+import { EventId } from "../../events/contract/schema.js";
+import { Events } from "../../events/contract/service.js";
+import { visitsTable } from "../../visits/contract/sql.js";
+import { UserNotFound } from "../contract/errors.js";
 import { Users } from "../contract/service.js";
 import { usersTable } from "../contract/sql.js";
 import { fromRow } from "./row.js";
@@ -18,24 +17,7 @@ export const UsersLayer = Layer.effect(
   Users,
   Effect.gen(function* () {
     const database = yield* Database;
-
-    const visits = yield* Visits;
-
-    const lockUser = Effect.fnUntraced(function* (userId: UserId) {
-      const current = Array.head(
-        yield* database
-          .select()
-          .from(usersTable)
-          .where(eq(usersTable.id, userId))
-          .for("update"),
-      );
-
-      if (Option.isNone(current)) {
-        return yield* new UserNotFound({ userId });
-      }
-
-      return current.value;
-    });
+    const events = yield* Events;
 
     const get: Service["get"] = Effect.fn("Users.get")(function* (userId) {
       const row = yield* database.query.usersTable.findFirst({
@@ -51,18 +33,12 @@ export const UsersLayer = Layer.effect(
 
     const update: Service["update"] = Effect.fn("Users.update")(
       function* (userId, input) {
+        if (input.displayName === undefined && input.photo === undefined) {
+          return yield* get(userId);
+        }
+
         return yield* database.transaction(() =>
           Effect.gen(function* () {
-            const current = yield* lockUser(userId);
-
-            if (current.archivedAt !== null) {
-              return yield* new UserArchived({ userId });
-            }
-
-            if (input.displayName === undefined && input.photo === undefined) {
-              return yield* fromRow(current);
-            }
-
             const row = Array.head(
               yield* database
                 .update(usersTable)
@@ -77,7 +53,7 @@ export const UsersLayer = Layer.effect(
             );
 
             if (Option.isNone(row)) {
-              return yield* Effect.die("Users.update: update returned no row");
+              return yield* new UserNotFound({ userId });
             }
 
             return yield* fromRow(row.value);
@@ -86,46 +62,36 @@ export const UsersLayer = Layer.effect(
       },
     );
 
-    const archive: Service["archive"] = Effect.fn("Users.archive")(
+    const remove: Service["remove"] = Effect.fn("Users.remove")(
       function* (userId) {
-        const now = yield* DateTime.now;
-
-        return yield* database.transaction(() =>
+        yield* database.transaction(() =>
           Effect.gen(function* () {
-            const current = yield* lockUser(userId);
+            const user = yield* database
+              .select({ id: usersTable.id })
+              .from(usersTable)
+              .where(eq(usersTable.id, userId))
+              .for("update");
 
-            if (current.archivedAt !== null) {
-              return yield* fromRow(current);
+            if (Array.isReadonlyArrayEmpty(user)) {
+              return yield* new UserNotFound({ userId });
             }
 
-            const revokeSessions = database
-              .$with("revoked_sessions")
-              .as(
-                database
-                  .delete(authSessionsTable)
-                  .where(eq(authSessionsTable.userId, userId)),
-              );
-            const row = Array.head(
-              yield* database
-                .with(revokeSessions)
-                .update(usersTable)
-                .set({ archivedAt: DateTime.toDateUtc(now) })
-                .where(eq(usersTable.id, userId))
-                .returning(),
+            const visits = yield* database
+              .select({ eventId: visitsTable.eventId })
+              .from(visitsTable)
+              .where(eq(visitsTable.userId, userId))
+              .for("update");
+            const eventIds = yield* Schema.decodeEffect(Schema.Array(EventId))(
+              visits.map((visit) => visit.eventId),
             );
 
-            if (Option.isNone(row)) {
-              return yield* Effect.die("Users.archive: update returned no row");
-            }
-
-            yield* visits.cancelFuture(userId);
-
-            return yield* fromRow(row.value);
+            yield* database.delete(usersTable).where(eq(usersTable.id, userId));
+            yield* events.cleanupEmptyImplicit(eventIds);
           }),
         );
       },
     );
 
-    return Users.of({ get, update, archive });
+    return Users.of({ get, update, remove });
   }),
 );

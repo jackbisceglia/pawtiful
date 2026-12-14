@@ -36,11 +36,11 @@ The MVP is **location-centric** and seeded with **Griggs Park** (Brookline, MA),
 All entities use generic domain names so the baseline model extends naturally beyond dog parks (see [ADR 0001](./adr/0001-generic-domain-entities.md)).
 
 ### `User`
-- **Fields:** `id` (UUID), `email` (unique, stored lowercase), `emailVerified`, `displayName` (required), `photo` (optional), `archivedAt` (soft delete), `createdAt`.
+- **Fields:** `id` (UUID), `email` (unique, stored lowercase), `emailVerified`, `displayName` (required), `photo` (optional), `createdAt`.
 - **Invariants:**
   - A `User` can exist with **0 `Guest`s** (signup is not blocked on creating a `Guest`, and users retain their account/history if all `Guest`s are archived).
   - A `User` must have at least 1 active (non-archived) `Guest` to create a `Visit`.
-  - Archiving a `User` is a soft delete: it signs them out everywhere and cancels their future `Visit`s (removing implicit `Event`s left empty) while keeping historical `Visit`s.
+  - Deleting a `User` permanently removes their credentials, sessions, `Guest`s and all past and future `Visit`s. Only implicit `Event`s left empty are removed.
 
 ### `Guest`
 - **Fields:** `id` (UUID), `userId` (owner), `name` (required), `photo` (required), `archivedAt` (soft delete), `createdAt`.

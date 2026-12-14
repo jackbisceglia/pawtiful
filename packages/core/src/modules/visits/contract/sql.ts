@@ -38,10 +38,13 @@ export const visitGuestsTable = postgresTable(
   {
     visitId: text().notNull(),
     guestId: text().notNull(),
-    userId: text().notNull(),
+    userId: text()
+      .notNull()
+      .references(() => usersTable.id, { onDelete: "cascade" }),
   },
   (table) => [
     primaryKey({ columns: [table.visitId, table.guestId] }),
+    index("visit_guests_user_id_idx").on(table.userId),
     index("visit_guests_guest_id_idx").on(table.guestId),
     foreignKey({
       name: "visit_guests_visit_owner_fk",

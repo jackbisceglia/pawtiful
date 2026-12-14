@@ -24,7 +24,7 @@ const photo = "https://example.com/dog.png";
 
 describe("schedule", () => {
   layer(TestLayer, { timeout: "30 seconds" })("MVP stories", (it) => {
-    it.effect("schedules, shows Guests, and prunes on archive", () =>
+    it.effect("schedules Visits, archives a Guest and deletes a User", () =>
       Effect.gen(function* () {
         yield* setTime("2026-12-05T15:00:00.000Z");
         const users = yield* Users;
@@ -92,7 +92,7 @@ describe("schedule", () => {
           { visits: [{ visitId: yourVisit.id }] },
         ]);
 
-        yield* users.archive(you.id);
+        yield* users.remove(you.id);
         expect(
           (yield* locations.getWithSchedule(GRIGGS_PARK.id, range)).schedule,
         ).toEqual([]);

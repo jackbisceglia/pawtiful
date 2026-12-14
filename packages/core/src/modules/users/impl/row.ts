@@ -10,7 +10,6 @@ export const fromRow = (row: UserRow) =>
     emailVerified: row.emailVerified,
     displayName: row.name,
     photo: row.image,
-    archivedAt: row.archivedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   });
