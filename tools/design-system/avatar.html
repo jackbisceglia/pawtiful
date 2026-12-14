@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Avatar & stack · Pawtiful design system</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400..800;1,400..800&family=Nunito:wght@900&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<link rel="stylesheet" href="docs.css">
+<script src="assets/brand.js"></script>
+<script src="pawtiful.js"></script>
+<script src="docs.js"></script>
+</head>
+<body>
+<div class="docs">
+<nav class="docs-nav" data-docs-nav></nav>
+<main class="docs-main">
+<header class="docs-hero">
+  <p class="eyebrow">Component</p>
+  <h1 class="h1">Avatar & stack</h1>
+  <p class="lead">Guests always have photos in the product. Until real ones exist, the prototype draws them: eight coats and three ear shapes. If a photo is missing, the avatar falls back to grapheme-aware initials in the same box.</p>
+</header>
+<section class="docs-section">
+  <h2 class="h3">Sizes</h2>
+  <p class="desc">24 · 32 · 40 · 56 · 80. The wrapper sets the size, so the fallback takes exactly the same space.</p>
+  <div class="specimen row" id="sizes" style="gap:var(--space-5)"></div>
+</section>
+<section class="docs-section">
+  <h2 class="h3">Guests</h2>
+
+  <div class="specimen row" id="gallery" style="gap:var(--space-4)"></div>
+</section>
+<section class="docs-section">
+  <h2 class="h3">Fallbacks</h2>
+
+  <div class="specimen row" id="fallbacks" style="gap:var(--space-5)"></div>
+</section>
+<section class="docs-section">
+  <h2 class="h3">Stack</h2>
+  <p class="desc">Up to four faces; past that, three faces and a “+N” count. Each face has a 2px ring in the surface colour, and the first face sits on top, so your own dog leads when you join.</p>
+  <div class="specimen stack" id="stacks"></div>
+</section>
+<section class="docs-section">
+  <h2 class="h3">Joining a stack</h2>
+  <p class="desc">A new face scales in from 0.6 (never from 0) over 260ms with ease-out. With reduced motion it only fades.</p>
+  <div class="specimen row"><span id="live-stack"></span><button class="btn btn--pill btn--sm" type="button" id="add">Add William</button></div>
+</section>
+</main>
+</div>
+<script src="data.js"></script>
+<script>
+const G = PawData.guests, av = (g, size = 'md', extra = '') => `<span class="avatar avatar--${size} ${extra}" data-tip="${G[g].name}">${Paw.dogAvatar(G[g])}</span>`;
+document.getElementById('sizes').innerHTML = ['xs', 'sm', 'md', 'lg', 'xl'].map((s) => `<div style="display:grid;gap:8px;justify-items:center">${av('g_birdie', s)}<code>.avatar--${s}</code></div>`).join('');
+document.getElementById('gallery').innerHTML = Object.keys(G).map((g) => `<div style="display:grid;gap:6px;justify-items:center;width:64px">${av(g, 'lg')}<span class="caption">${G[g].name}</span></div>`).join('');
+document.getElementById('fallbacks').innerHTML = [
+  ['<span class="avatar avatar--lg avatar--initials">ZM</span>', 'Missing photo: “Zoë-Mae”'],
+  [`<span class="avatar avatar--lg avatar--initials">${Paw.initials('Sir Reginald Barksworth III')}</span>`, 'Skips the suffix: “… III”'],
+  ['<span class="avatar avatar--lg avatar--empty"><i data-icon="plus"></i></span>', 'Empty: add a Guest'],
+  ['<span class="avatar avatar--lg"><span class="skeleton skeleton--circle" style="width:100%;height:100%"></span></span>', 'Loading'],
+].map(([h, c]) => `<div style="display:grid;gap:8px;justify-items:center;max-width:140px;text-align:center">${h}<span class="caption">${c}</span></div>`).join('');
+const stack = (ids, size = 'sm') => { const show = ids.length > 4 ? ids.slice(0, 3) : ids; const extra = ids.length - show.length;
+  return `<span class="avatar-stack">${show.map((g, i) => `<span class="avatar avatar--${size}" style="z-index:${9 - i}" data-tip="${G[g].name}">${Paw.dogAvatar(G[g])}</span>`).join('')}${extra ? `<span class="avatar avatar--${size} avatar--more">+${extra}</span>` : ''}</span>`; };
+const ids = Object.keys(G);
+document.getElementById('stacks').innerHTML = [[1, 'sm'], [2, 'sm'], [4, 'sm'], [9, 'sm'], [27, 'sm'], [5, 'md'], [3, 'xs']].map(([n, s]) =>
+  `<div class="row" style="gap:var(--space-4)"><span style="width:200px">${stack(Array.from({ length: n }, (_, i) => ids[i % ids.length]), s)}</span><span class="caption">${n} ${n === 1 ? 'guest' : 'guests'} · ${s}</span></div>`).join('');
+let live = ['g_birdie', 'g_mochi'];
+const ls = document.getElementById('live-stack'); ls.innerHTML = stack(live, 'md');
+document.getElementById('add').addEventListener('click', (e) => {
+  const has = live.includes('g_william');
+  live = has ? live.filter((g) => g !== 'g_william') : ['g_william', ...live];
+  ls.innerHTML = stack(live, 'md');
+  if (!has) ls.querySelector('.avatar').classList.add('is-entering');
+  e.target.textContent = has ? 'Add William' : 'Remove William';
+});
+Paw.hydrate();
+</script>
+</body>
+</html>
