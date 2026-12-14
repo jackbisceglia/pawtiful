@@ -115,7 +115,7 @@ describe("Locations", () => {
           makeLocation({ id: "list-same-01", title: "Tiebreak Park" }),
         );
 
-        const all = yield* locations.list;
+        const all = yield* locations.list();
         const titles = all.map((location) => location.title);
 
         expect(all.length).toBeGreaterThanOrEqual(5);
@@ -170,7 +170,7 @@ describe("Locations", () => {
         yield* seedLocations;
         yield* seedLocations;
 
-        const all = yield* locations.list;
+        const all = yield* locations.list();
         expect(all).toHaveLength(SEED_LOCATIONS.length);
         expect(all.map(({ id, title }) => ({ id, title }))).toEqual([
           { id: GRIGGS_PARK.id, title: "Griggs Park" },

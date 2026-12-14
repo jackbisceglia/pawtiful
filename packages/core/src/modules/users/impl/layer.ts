@@ -1,22 +1,16 @@
 import { eq } from "drizzle-orm";
 import { Array, DateTime, Effect, Layer, Option } from "effect";
 
-import { isConstraintViolation } from "../../../lib/database/constraints.js";
-import { PostgresErrorCode } from "../../../lib/database/errors.js";
 import { Database } from "../../../lib/database/service.js";
-import { Id } from "../../../lib/id/service.js";
+
 import { exactOptional } from "../../../lib/utils.js";
 import { authSessionsTable } from "../../auth/contract/sql.js";
 import { Visits } from "../../visits/contract/service.js";
-import {
-  UserAlreadyExists,
-  UserArchived,
-  UserNotFound,
-} from "../contract/errors.js";
-import { UserId } from "../contract/schema.js";
+import { UserArchived, UserNotFound } from "../contract/errors.js";
+import type { UserId } from "../contract/schema.js";
 import { Users } from "../contract/service.js";
 import { usersTable } from "../contract/sql.js";
-import { fromRow, toInsert } from "./row.js";
+import { fromRow } from "./row.js";
 
 type Service = Users["Service"];
 
@@ -24,7 +18,7 @@ export const UsersLayer = Layer.effect(
   Users,
   Effect.gen(function* () {
     const database = yield* Database;
-    const id = yield* Id;
+
     const visits = yield* Visits;
 
     const lockUser = Effect.fnUntraced(function* (userId: UserId) {
@@ -37,7 +31,7 @@ export const UsersLayer = Layer.effect(
       );
 
       if (Option.isNone(current)) {
-        return yield* new UserNotFound({ key: "id", value: userId });
+        return yield* new UserNotFound({ userId });
       }
 
       return current.value;
@@ -49,57 +43,11 @@ export const UsersLayer = Layer.effect(
       });
 
       if (!row) {
-        return yield* new UserNotFound({ key: "id", value: userId });
+        return yield* new UserNotFound({ userId });
       }
 
       return yield* fromRow(row);
     });
-
-    const getByEmail: Service["getByEmail"] = Effect.fn("Users.getByEmail")(
-      function* (email) {
-        const row = yield* database.query.usersTable.findFirst({
-          where: { email },
-        });
-
-        if (!row) {
-          return yield* new UserNotFound({ key: "email", value: email });
-        }
-
-        return yield* fromRow(row);
-      },
-    );
-
-    const create: Service["create"] = Effect.fn("Users.create")(
-      function* (input) {
-        const userId = yield* id.makeFromBrandedSchema(UserId);
-        const values = yield* toInsert({ ...input, id: userId });
-        const rows = yield* database
-          .insert(usersTable)
-          .values(values)
-          .returning()
-          .pipe(
-            Effect.catchTag("EffectDrizzleQueryError", (error) =>
-              Effect.fail(
-                isConstraintViolation(
-                  error,
-                  PostgresErrorCode.UniqueViolation,
-                  "users_email_idx",
-                )
-                  ? new UserAlreadyExists({ email: input.email })
-                  : error,
-              ),
-            ),
-          );
-
-        const row = Array.head(rows);
-
-        if (Option.isNone(row)) {
-          return yield* Effect.die("Users.create: insert returned no row");
-        }
-
-        return yield* fromRow(row.value);
-      },
-    );
 
     const update: Service["update"] = Effect.fn("Users.update")(
       function* (userId, input) {
@@ -178,6 +126,6 @@ export const UsersLayer = Layer.effect(
       },
     );
 
-    return Users.of({ get, getByEmail, create, update, archive });
+    return Users.of({ get, update, archive });
   }),
 );

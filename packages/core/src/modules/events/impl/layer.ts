@@ -1,5 +1,5 @@
 import { and, eq, inArray, notExists, sql } from "drizzle-orm";
-import { Array, DateTime, Effect, Layer, Option } from "effect";
+import { Array, Effect, Layer, Option } from "effect";
 
 import { isConstraintViolation } from "../../../lib/database/constraints.js";
 import { PostgresErrorCode } from "../../../lib/database/errors.js";
@@ -11,7 +11,7 @@ import { EventNotFound } from "../contract/errors.js";
 import { EventId } from "../contract/schema.js";
 import { Events } from "../contract/service.js";
 import { eventsTable } from "../contract/sql.js";
-import { fromRow, fromRowsWithVisits, toInsert } from "./row.js";
+import { fromRow, toInsert } from "./row.js";
 
 type Service = Events["Service"];
 
@@ -31,44 +31,6 @@ export const EventsLayer = Layer.effect(
       }
 
       return yield* fromRow(row);
-    });
-
-    const listByLocation: Service["listByLocation"] = Effect.fn(
-      "Events.listByLocation",
-    )(function* (locationId, range) {
-      const row = yield* database.query.locationsTable.findFirst({
-        where: { id: locationId },
-        columns: { id: true },
-        with: {
-          events: {
-            where: {
-              startsAt: {
-                gte: DateTime.toDateUtc(range.from),
-                lt: DateTime.toDateUtc(range.to),
-              },
-            },
-            orderBy: { startsAt: "asc", id: "asc" },
-            with: {
-              visits: {
-                orderBy: { createdAt: "asc", id: "asc" },
-                with: {
-                  user: { columns: { id: true, name: true, image: true } },
-                  guests: {
-                    columns: { id: true, name: true, photo: true },
-                    orderBy: { createdAt: "asc", id: "asc" },
-                  },
-                },
-              },
-            },
-          },
-        },
-      });
-
-      if (!row) {
-        return yield* new LocationNotFound({ locationId });
-      }
-
-      return yield* fromRowsWithVisits(row.events);
     });
 
     const getOrCreateImplicit: Service["getOrCreateImplicit"] = Effect.fn(
@@ -170,7 +132,7 @@ export const EventsLayer = Layer.effect(
 
     return Events.of({
       get,
-      listByLocation,
+
       getOrCreateImplicit,
       cleanupEmptyImplicit,
     });

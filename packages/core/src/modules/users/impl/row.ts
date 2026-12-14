@@ -1,8 +1,7 @@
-import { Effect, Schema } from "effect";
+import { Schema } from "effect";
 
-import { exactOptional } from "../../../lib/utils.js";
-import { User, UserInsert } from "../contract/schema.js";
-import type { UserInsertRow, UserRow } from "../contract/sql.js";
+import { User } from "../contract/schema.js";
+import type { UserRow } from "../contract/sql.js";
 
 export const fromRow = (row: UserRow) =>
   Schema.decodeEffect(User)({
@@ -15,18 +14,3 @@ export const fromRow = (row: UserRow) =>
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   });
-
-export const toInsert = (
-  input: UserInsert,
-): Effect.Effect<UserInsertRow, Schema.SchemaError> =>
-  Schema.encodeEffect(UserInsert)(input).pipe(
-    Effect.map((encoded) => ({
-      id: encoded.id,
-      email: encoded.email,
-      name: encoded.displayName,
-      ...exactOptional(encoded.emailVerified, (emailVerified) => ({
-        emailVerified,
-      })),
-      ...exactOptional(encoded.photo, (photo) => ({ image: photo })),
-    })),
-  );

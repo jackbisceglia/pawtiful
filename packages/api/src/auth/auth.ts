@@ -1,6 +1,12 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import { ApiUrl } from "@pawtiful/core/lib/config/api";
 import { WebUrl } from "@pawtiful/core/lib/config/web";
+import {
+  authAccountsTable,
+  authSessionsTable,
+  authVerificationsTable,
+  usersTable,
+} from "@pawtiful/core/lib/database/definitions/schema";
 import { Id } from "@pawtiful/core/lib/id/service";
 import { makeExecutionMemo } from "alchemy/Runtime/ExecutionMemo";
 import type { RuntimeContext } from "alchemy/RuntimeContext";
@@ -40,12 +46,19 @@ export const makeAuthInstance = Effect.fn("Auth.makeInstance")(function* (
     baseURL: apiUrl.origin,
     secret: Redacted.value(config.secret),
     trustedOrigins: [apiUrl.origin, webUrl.origin],
+    disabledPaths: ["/update-user"],
     emailAndPassword: {
       enabled: true,
     },
     database: drizzleAdapter(drizzle({ client: pool }), {
       provider: "pg",
       transaction: true,
+      schema: {
+        user: usersTable,
+        session: authSessionsTable,
+        account: authAccountsTable,
+        verification: authVerificationsTable,
+      },
     }),
     advanced: {
       disableOriginCheck: false,

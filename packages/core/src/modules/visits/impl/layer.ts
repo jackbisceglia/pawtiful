@@ -29,7 +29,7 @@ import {
   visitsTable,
   type VisitRow,
 } from "../contract/sql.js";
-import { fromRow, fromRowWithGuests, fromRowsWithGuests } from "./row.js";
+import { fromRow, fromRowWithGuests, fromRowsWithEvent } from "./row.js";
 
 type Service = Visits["Service"];
 
@@ -182,7 +182,7 @@ export const VisitsLayer = Layer.effect(
           event: { startsAt: { gte: DateTime.toDateUtc(earliest) } },
         },
         with: {
-          event: { columns: { startsAt: true } },
+          event: { with: { location: true } },
           guests: { columns: { id: true }, orderBy: { id: "asc" } },
         },
       });
@@ -193,7 +193,7 @@ export const VisitsLayer = Layer.effect(
           left.id.localeCompare(right.id),
       );
 
-      return yield* fromRowsWithGuests(sorted);
+      return yield* fromRowsWithEvent(sorted);
     });
 
     const schedule: Service["schedule"] = Effect.fn("Visits.schedule")(

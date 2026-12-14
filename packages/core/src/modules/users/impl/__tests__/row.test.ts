@@ -1,14 +1,9 @@
 import { describe, expect, it } from "@effect/vitest";
 import { DateTime, Effect, Schema } from "effect";
 
-import {
-  DisplayName,
-  EmailAddress,
-  User,
-  UserId,
-} from "../../contract/schema.js";
+import { User, UserId } from "../../contract/schema.js";
 import type { UserRow } from "../../contract/sql.js";
-import { fromRow, toInsert } from "../row.js";
+import { fromRow } from "../row.js";
 
 const id = UserId.make("00000000-0000-4000-8000-000000000001");
 
@@ -65,42 +60,6 @@ describe("users row codec", () => {
       ).pipe(Effect.flip);
 
       expect(error).toMatchObject({ _tag: "SchemaError" });
-    }),
-  );
-
-  it.effect("encodes a minimal insert without optional columns", () =>
-    Effect.gen(function* () {
-      const encoded = yield* toInsert({
-        id,
-        email: EmailAddress.make("ada@example.com"),
-        displayName: DisplayName.make("Ada"),
-      });
-
-      expect(encoded).toStrictEqual({
-        id,
-        email: "ada@example.com",
-        name: "Ada",
-      });
-    }),
-  );
-
-  it.effect("encodes optional columns and a null photo", () =>
-    Effect.gen(function* () {
-      const encoded = yield* toInsert({
-        id,
-        email: EmailAddress.make("ada@example.com"),
-        displayName: DisplayName.make("Ada"),
-        emailVerified: false,
-        photo: null,
-      });
-
-      expect(encoded).toEqual({
-        id,
-        email: "ada@example.com",
-        name: "Ada",
-        emailVerified: false,
-        image: null,
-      });
     }),
   );
 });

@@ -1,7 +1,5 @@
 import { Effect, Schema } from "effect";
 
-import { EventWithVisits } from "../../visits/contract/schema.js";
-import type { EventWithVisitsRow } from "../../visits/contract/sql.js";
 import { Event, EventInsert } from "../contract/schema.js";
 import type { EventInsertRow, EventRow } from "../contract/sql.js";
 
@@ -27,21 +25,3 @@ export const toInsert = (
       startsAt: new Date(encoded.startsAt),
     })),
   );
-
-const fromRowWithVisits = (row: EventWithVisitsRow) =>
-  Schema.decodeEffect(EventWithVisits)({
-    ...toEncoded(row),
-    visits: row.visits.map((visit) => ({
-      visitId: visit.id,
-      user: {
-        id: visit.user.id,
-        displayName: visit.user.name,
-        photo: visit.user.image,
-      },
-      guests: visit.guests,
-      createdAt: visit.createdAt.toISOString(),
-    })),
-  });
-
-export const fromRowsWithVisits = (rows: readonly EventWithVisitsRow[]) =>
-  Effect.forEach(rows, fromRowWithVisits);

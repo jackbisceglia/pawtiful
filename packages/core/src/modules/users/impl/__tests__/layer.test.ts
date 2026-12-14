@@ -1,5 +1,5 @@
 import { describe, expect, layer } from "@effect/vitest";
-import { DateTime, Effect, Layer, Schema } from "effect";
+import { DateTime, Effect, Schema } from "effect";
 import { TestClock } from "effect/testing";
 
 import {
@@ -14,16 +14,10 @@ import {
   withDatabaseOperations,
 } from "../../../../__tests__/fixtures.js";
 import { Database } from "../../../../lib/database/service.js";
-import { Id } from "../../../../lib/id/service.js";
+
 import { authSessionsTable } from "../../../auth/contract/sql.js";
-import {
-  DisplayName,
-  EmailAddress,
-  User,
-  UserId,
-} from "../../contract/schema.js";
+import { DisplayName, User, UserId } from "../../contract/schema.js";
 import { Users } from "../../contract/service.js";
-import { UsersLayer } from "../layer.js";
 
 const now = DateTime.makeUnsafe("2026-01-15T12:00:00Z");
 const expiresAt = DateTime.toDateUtc(DateTime.add(now, { days: 1 }));
@@ -49,92 +43,10 @@ describe("Users", () => {
 
         expect(error).toMatchObject({
           _tag: "UserNotFound",
-          key: "id",
-          value: missingId,
+          userId: missingId,
         });
       }),
     );
-
-    it.effect("getByEmail finds a User and fails with UserNotFound", () =>
-      Effect.gen(function* () {
-        const users = yield* Users;
-        const userId = UserId.make(testId(102));
-        const email = EmailAddress.make("get-by-email@example.com");
-
-        yield* insertUsers([{ id: userId, email, name: "Emailed" }]);
-
-        const user = yield* users.getByEmail(email);
-
-        expect(user.id).toBe(userId);
-
-        const missingEmail = EmailAddress.make("missing@example.com");
-        const error = yield* users.getByEmail(missingEmail).pipe(Effect.flip);
-
-        expect(error).toMatchObject({
-          _tag: "UserNotFound",
-          key: "email",
-          value: missingEmail,
-        });
-      }),
-    );
-
-    it.effect("create inserts a User and rejects a duplicate email", () =>
-      Effect.gen(function* () {
-        const database = yield* Database;
-        const users = yield* Users;
-        const email = EmailAddress.make("create@example.com");
-
-        const created = yield* users.create({
-          email,
-          displayName: DisplayName.make("Created"),
-        });
-
-        expect(Schema.is(User)(created)).toBe(true);
-        expect(created.id).toMatch(
-          /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
-        );
-        expect(created.emailVerified).toBe(false);
-        expect(created.photo).toBeNull();
-
-        const row = yield* database.query.usersTable.findFirst({
-          where: { id: created.id },
-          columns: { name: true },
-        });
-        expect(row).toEqual({ name: "Created" });
-
-        const error = yield* users
-          .create({
-            email,
-            displayName: DisplayName.make("Duplicate"),
-          })
-          .pipe(Effect.flip);
-
-        expect(error).toMatchObject({ _tag: "UserAlreadyExists", email });
-      }),
-    );
-
-    it.effect("create passes other unique violations through", () => {
-      const takenId = UserId.make(testId(105));
-      const PinnedId = Layer.mock(Id, {
-        makeFromBrandedSchema: (schema) => Effect.succeed(schema.make(takenId)),
-      });
-
-      return Effect.gen(function* () {
-        const users = yield* Users;
-        yield* insertUsers([{ id: takenId }]);
-
-        const error = yield* users
-          .create({
-            email: EmailAddress.make("fresh@example.com"),
-            displayName: DisplayName.make("Fresh"),
-          })
-          .pipe(Effect.flip);
-
-        expect(error).toMatchObject({ _tag: "EffectDrizzleQueryError" });
-      }).pipe(
-        Effect.provide(Layer.fresh(UsersLayer).pipe(Layer.provide(PinnedId))),
-      );
-    });
 
     it.effect("update changes only the provided fields", () =>
       Effect.gen(function* () {
@@ -178,8 +90,7 @@ describe("Users", () => {
 
         expect(missingError).toMatchObject({
           _tag: "UserNotFound",
-          key: "id",
-          value: missingId,
+          userId: missingId,
         });
       }),
     );
@@ -400,8 +311,7 @@ describe("Users", () => {
 
         expect(error).toMatchObject({
           _tag: "UserNotFound",
-          key: "id",
-          value: missingId,
+          userId: missingId,
         });
       }),
     );

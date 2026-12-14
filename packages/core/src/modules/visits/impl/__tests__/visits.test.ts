@@ -576,7 +576,15 @@ describe("Visits", () => {
             startsAt: "2026-12-06T04:45:00.000Z",
           });
 
-          const list = yield* visits.listUpcoming(USER_A);
+          const { result: list, operations } = yield* withDatabaseOperations(
+            visits.listUpcoming(USER_A),
+          );
+          expect(operations).toHaveLength(1);
+          expect(list[0]?.event).toMatchObject({
+            id: current.eventId,
+            startsAt: at("2026-12-06T05:00:00.000Z"),
+            location: { id: LOCATION, title: `Park ${LOCATION}` },
+          });
 
           expect(list.map((visit) => visit.id)).toEqual([
             current.id,
