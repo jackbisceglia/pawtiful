@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Segmented & tabs · Pawtiful design system</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400..800;1,400..800&family=Nunito:wght@900&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<link rel="stylesheet" href="docs.css">
+<script src="assets/brand.js"></script>
+<script src="pawtiful.js"></script>
+<script src="docs.js"></script>
+</head>
+<body>
+<div class="docs">
+<nav class="docs-nav" data-docs-nav></nav>
+<main class="docs-main">
+<header class="docs-hero">
+  <p class="eyebrow">Component</p>
+  <h1 class="h1">Segmented control & tabs</h1>
+  <p class="lead">A segmented control switches between a few views of the same thing. The white thumb slides with ease-in-out (it’s moving on screen) in 220ms, and arrow keys move it. Tabs switch between sections; the underline grows from 40% width.</p>
+</header>
+<section class="docs-section">
+  <h2 class="h3">Segmented control</h2>
+
+  <div class="specimen stack"><div class="segmented" data-segmented role="radiogroup" aria-label="View"><button class="segmented__item" type="button" role="radio" data-value="Schedule" aria-checked="true">Schedule</button><button class="segmented__item" type="button" role="radio" data-value="Who’s going" aria-checked="false">Who’s going</button><button class="segmented__item" type="button" role="radio" data-value="About" aria-checked="false">About</button></div><div class="segmented" data-segmented role="radiogroup" aria-label="Range"><button class="segmented__item" type="button" role="radio" data-value="Morning" aria-checked="false">Morning</button><button class="segmented__item" type="button" role="radio" data-value="Afternoon" aria-checked="false">Afternoon</button><button class="segmented__item" type="button" role="radio" data-value="Evening" aria-checked="true">Evening</button></div></div>
+</section>
+<section class="docs-section">
+  <h2 class="h3">Segment states</h2>
+
+  <div class="specimen" id="seg-matrix"></div>
+</section>
+<section class="docs-section">
+  <h2 class="h3">Tabs</h2>
+
+  <div class="specimen"><div class="tabs" role="tablist" id="tabs">
+  <button class="tabs__item" role="tab" aria-selected="true" type="button">Schedule</button><button class="tabs__item" role="tab" aria-selected="false" type="button">Your visits</button><button class="tabs__item" role="tab" aria-selected="false" type="button">About</button>
+</div></div>
+</section>
+<section class="docs-section">
+  <h2 class="h3">Tab states</h2>
+
+  <div class="specimen" id="tab-matrix"></div>
+</section>
+</main>
+</div>
+<script>
+Docs.matrix(document.getElementById('seg-matrix'), ['default', 'hover', 'focus', 'disabled'], [
+  { label: 'Unselected', html: (s) => `<div class="segmented"><button class="segmented__item ${Docs.stateClass(s)}" type="button" aria-checked="false"${s === 'disabled' ? ' disabled' : ''}>Week</button></div>` },
+  { label: 'Selected', html: (s) => s === 'disabled' ? '' : `<div class="segmented"><button class="segmented__item ${Docs.stateClass(s)}" type="button" aria-checked="true">Day</button></div>` },
+]);
+Docs.matrix(document.getElementById('tab-matrix'), ['default', 'hover', 'focus'], [
+  { label: 'Unselected', html: (s) => `<button class="tabs__item ${Docs.stateClass(s)}" aria-selected="false" type="button">About</button>` },
+  { label: 'Selected', html: (s) => `<button class="tabs__item ${Docs.stateClass(s)}" aria-selected="true" type="button">Schedule</button>` },
+]);
+document.getElementById('tabs').addEventListener('click', (e) => {
+  const t = e.target.closest('.tabs__item'); if (!t) return;
+  t.parentElement.querySelectorAll('.tabs__item').forEach((x) => x.setAttribute('aria-selected', x === t));
+});
+</script>
+</body>
+</html>

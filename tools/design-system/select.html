@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Native select · Pawtiful design system</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400..800;1,400..800&family=Nunito:wght@900&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<link rel="stylesheet" href="docs.css">
+<script src="assets/brand.js"></script>
+<script src="pawtiful.js"></script>
+<script src="docs.js"></script>
+</head>
+<body>
+<div class="docs">
+<nav class="docs-nav" data-docs-nav></nav>
+<main class="docs-main">
+<header class="docs-hero">
+  <p class="eyebrow">Component</p>
+  <h1 class="h1">Native select</h1>
+  <p class="lead">A real <code>&lt;select&gt;</code>, so phones open their own picker and keyboards and screen readers work as expected. Only the closed control is styled: <code>appearance: none</code> plus a chevron drawn on top. The quiet pill version is the park switcher in the page header.</p>
+</header>
+<section class="docs-section">
+  <h2 class="h3">States</h2>
+
+  <div class="specimen" id="select-matrix"></div>
+</section>
+<section class="docs-section">
+  <h2 class="h3">Try it</h2>
+
+  <div class="specimen grid-2">
+  <div class="field"><label class="label" for="park">Park</label><div class="select-wrap"><select class="select" id="park"><option>Griggs Park</option><option>Larkspur Commons</option><option>Hollis Meadow</option></select><i class="select-chevron" data-icon="chevron-down"></i></div><p class="hint" id="park-hint">Showing Griggs Park’s schedule.</p></div>
+  <div class="field"><span class="label">Header switcher</span><div class="select-wrap" style="justify-self:start"><label class="sr-only" for="park2">Park</label><i class="select-lead" data-icon="map-pin"></i><select class="select select--quiet" id="park2" style="width:auto"><option>Griggs Park</option><option>Larkspur Commons</option><option>Hollis Meadow</option></select><i class="select-chevron" data-icon="chevron-down"></i></div></div>
+</div>
+</section>
+</main>
+</div>
+<script>
+const OPTS = `<option>Griggs Park</option><option>Larkspur Commons</option><option>Hollis Meadow</option>`;
+const sel = (s, quiet) => `<div class="field"><span class="label">Park</span><div class="select-wrap"${quiet ? ' style="justify-self:start"' : ''}>${quiet ? '<i class="select-lead" data-icon="map-pin"></i>' : ''}<select class="select${quiet ? ' select--quiet' : ''} ${Docs.stateClass(s)}"${s === 'disabled' ? ' disabled' : ''}${s === 'error' ? ' aria-invalid="true"' : ''}${quiet ? ' style="width:auto"' : ''}>${s === 'error' ? '<option>Pick a park</option>' : ''}${OPTS}</select><i class="select-chevron" data-icon="chevron-down"></i></div>${s === 'error' && !quiet ? '<p class="field-error"><i data-icon="alert"></i>Pick where you’re going.</p>' : ''}</div>`;
+Docs.matrix(document.getElementById('select-matrix'), ['default', 'hover', 'focus', 'disabled', 'error'], [
+  { label: 'Default', sub: '.select', html: (s) => sel(s) },
+  { label: 'Quiet', sub: '.select--quiet', html: (s) => s === 'error' ? '' : sel(s, true) },
+]);
+document.getElementById('park').addEventListener('change', (e) => { document.getElementById('park-hint').textContent = `Showing ${e.target.value}’s schedule.`; });
+</script>
+</body>
+</html>

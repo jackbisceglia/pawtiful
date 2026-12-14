@@ -3,5 +3,10 @@
   "compilerOptions": {
     "types": ["bun"]
   },
-  "include": ["alchemy.run.ts", "drizzle.config.ts", "scripts/get-stage.ts"]
+  "include": [
+    "alchemy.run.ts",
+    "drizzle.config.ts",
+    "scripts/get-stage.ts",
+    "traits.ts"
+  ]
 }

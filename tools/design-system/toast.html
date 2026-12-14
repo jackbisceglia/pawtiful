@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Toast · Pawtiful design system</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400..800;1,400..800&family=Nunito:wght@900&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<link rel="stylesheet" href="docs.css">
+<script src="assets/brand.js"></script>
+<script src="pawtiful.js"></script>
+<script src="docs.js"></script>
+</head>
+<body>
+<div class="docs">
+<nav class="docs-nav" data-docs-nav></nav>
+<main class="docs-main">
+<header class="docs-hero">
+  <p class="eyebrow">Overlay</p>
+  <h1 class="h1">Toast</h1>
+  <p class="lead">The confirmation for anything you can undo, which makes most confirm dialogs unnecessary. Modelled on Sonner: it slides up from the bottom and leaves the same way, using 400ms <code>ease</code> transitions (not keyframes) so a new toast can interrupt the old one cleanly. The timer pauses while you hover and while the tab is hidden. Dark on light, light on dark.</p>
+</header>
+<section class="docs-section">
+  <h2 class="h3">Anatomy</h2>
+
+  <div class="specimen stack" style="justify-items:center">
+  <div class="toast" data-state="open" style="position:relative"><span class="toast__icon"><i data-icon="check"></i></span><div class="toast__body"><p class="toast__title">You’re going!</p><p class="toast__desc">Griggs Park · Today at 5:00 PM</p></div><button class="btn btn--sm" type="button" tabindex="-1">Undo</button></div>
+  <div class="toast toast--neutral" data-state="open" style="position:relative"><span class="toast__icon"><i data-icon="x"></i></span><div class="toast__body"><p class="toast__title">Visit canceled</p><p class="toast__desc">Griggs Park · Tomorrow at 7:30 AM</p></div><button class="btn btn--sm" type="button" tabindex="-1">Undo</button></div>
+  <div class="toast toast--danger" data-state="open" style="position:relative"><span class="toast__icon"><i data-icon="alert"></i></span><div class="toast__body"><p class="toast__title">Couldn’t save your visit</p><p class="toast__desc">Check your connection and try again.</p></div><button class="btn btn--sm" type="button" tabindex="-1">Retry</button></div>
+</div>
+</section>
+<section class="docs-section">
+  <h2 class="h3">Try it</h2>
+  <p class="desc">Tap quickly a few times: each new toast replaces the last without a jump.</p>
+  <div class="specimen row">
+  <button class="btn btn--primary btn--md" type="button" id="t1">Join 5:00 PM</button>
+  <button class="btn btn--pill btn--md" type="button" id="t2">Cancel a visit</button>
+  <button class="btn btn--danger btn--md" type="button" id="t3">Fail to save</button>
+</div>
+</section>
+</main>
+</div>
+<script>
+let n = 0;
+document.getElementById('t1').onclick = () => Paw.toast({ title: 'You’re going!', description: `Griggs Park · Today at ${['5:00', '5:30', '6:00', '6:30'][n++ % 4]} PM`, action: { label: 'Undo', onClick() { Paw.toast({ title: 'Undone', icon: 'x', tone: 'neutral', duration: 2000 }); } } });
+document.getElementById('t2').onclick = () => Paw.toast({ title: 'Visit canceled', description: 'Griggs Park · Tomorrow at 7:30 AM', icon: 'x', tone: 'neutral', action: { label: 'Undo', onClick() {} } });
+document.getElementById('t3').onclick = () => Paw.toast({ title: 'Couldn’t save your visit', description: 'Check your connection and try again.', icon: 'alert', tone: 'danger', action: { label: 'Retry', onClick() {} } });
+</script>
+</body>
+</html>
