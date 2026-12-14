@@ -6,7 +6,6 @@ import type { LocationNotFound } from "./errors.js";
 import type { LocationWithSchedule } from "./schedule.js";
 import type { Location, LocationId, LocationInsert } from "./schema.js";
 
-/** Manages the Location directory and provides public schedules. */
 export class Locations extends Context.Service<
   Locations,
   {

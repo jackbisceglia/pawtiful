@@ -7,7 +7,6 @@ import type { LocationId } from "../../locations/contract/schema.js";
 import type { EventNotFound } from "./errors.js";
 import type { Event, EventId } from "./schema.js";
 
-/** Manages Events that group Visits at the same Location and start time. */
 export class Events extends Context.Service<
   Events,
   {

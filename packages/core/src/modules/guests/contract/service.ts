@@ -14,7 +14,6 @@ import type {
   UpdateGuestInput,
 } from "./schema.js";
 
-/** Manages the Guests a User can bring on Visits. */
 export class Guests extends Context.Service<
   Guests,
   {

@@ -21,7 +21,6 @@ import type {
   VisitWithEvent,
 } from "./schema.js";
 
-/** Schedules and manages a User’s participation in Events with their Guests. */
 export class Visits extends Context.Service<
   Visits,
   {

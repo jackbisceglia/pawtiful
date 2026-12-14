@@ -10,7 +10,6 @@ import { relations } from "./definitions/relations.js";
 
 export type DatabaseClientOptions = Omit<PgPoolConfig, "url">;
 
-/** Provides Drizzle queries and transactions over PostgreSQL. */
 export class Database extends Context.Service<
   Database,
   EffectPgDatabase<typeof relations>
@@ -23,7 +22,6 @@ export class Database extends Context.Service<
     return Layer.effect(Database, Postgres(url, { relations, client }));
   }
 
-  /** Builds a PostgreSQL layer from a Worker’s Hyperdrive binding. */
   static layerHyperdrive(hyperdrive: Cloudflare.Hyperdrive.ConnectClient) {
     return Database.layer(hyperdrive.connectionString, { prepare: false });
   }

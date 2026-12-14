@@ -4,7 +4,6 @@ import type { DatabaseError } from "../../../lib/database/errors.js";
 import type { UserArchived, UserNotFound } from "./errors.js";
 import type { UpdateUserInput, User, UserId } from "./schema.js";
 
-/** Manages User profiles and archives accounts. */
 export class Users extends Context.Service<
   Users,
   {
