@@ -1,6 +1,6 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import { DatabaseHyperdrive } from "@pawtiful/core/lib/database/clients/postgres/resource";
-import { createDatabaseLayerFromHyperdriveResource } from "@pawtiful/core/lib/database/service";
+import { Database } from "@pawtiful/core/lib/database/service";
 import { IdLayer } from "@pawtiful/core/lib/id/service";
 import { ALCHEMY_PHASE } from "alchemy";
 import { Platform } from "alchemy/Http";
@@ -33,7 +33,7 @@ export default class ApiWorker extends Cloudflare.Worker<ApiWorker>()(
       return { fetch: Effect.succeed(HttpServerResponse.empty()) };
     }
 
-    const DatabaseLayer = createDatabaseLayerFromHyperdriveResource(hyperdrive);
+    const DatabaseLayer = Database.layerHyperdrive(hyperdrive);
     const AuthLayer = createAuthLayerFromHyperdriveResource(hyperdrive);
     const ApiServicesLayer = AuthLayer.pipe(
       Layer.provideMerge(ApiBaseLayer.pipe(Layer.provideMerge(DatabaseLayer))),
