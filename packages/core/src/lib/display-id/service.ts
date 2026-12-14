@@ -5,8 +5,8 @@ import type { BrandedIdSchema } from "../id/service.js";
 
 const DISPLAY_ID_ALPHABET =
   "useandom-26T198340PX75pxJACKVERYMINDBUSHWOLF_GQZbfghjklqvwyzrict";
-const DISPLAY_ID_LENGTH = 21;
-const DISPLAY_ID_PATTERN = /^[A-Za-z0-9_-]{21}$/;
+const DISPLAY_ID_LENGTH = 12;
+const DISPLAY_ID_PATTERN = /^[A-Za-z0-9_-]{12}$/;
 
 /**
  * Short, URL-safe IDs for public-facing entities (e.g., Location URLs and QR codes).

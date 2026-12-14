@@ -5,6 +5,9 @@ requirement: >
   Validate and decode stored records before returning them as domain values.
   Keep conversion between storage and domain representations at the
   persistence boundary.
+applicability: Column type labels in table definitions (`$type<...>`) are
+  exempt. They only describe the stored shape; rows are always decoded into
+  the domain model by the row codec.
 purpose: Enforce domain invariants and convert persisted representations in one place.
 ---
 

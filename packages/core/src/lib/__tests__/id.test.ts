@@ -2,8 +2,8 @@ import { describe, expect, it } from "@effect/vitest";
 import { Effect, Layer, Schema } from "effect";
 import { SecureRandom } from "effect/crypto";
 
-import { LocationId } from "../../modules/locations/schema.js";
-import { UserId } from "../../modules/users/schema.js";
+import { LocationId } from "../../modules/locations/contract/schema.js";
+import { UserId } from "../../modules/users/contract/schema.js";
 import { DisplayId, DisplayIdLayer } from "../display-id/service.js";
 import { Id, IdLayer } from "../id/service.js";
 
@@ -32,12 +32,12 @@ describe("Id", () => {
 });
 
 describe("DisplayId", () => {
-  it.effect("generates valid 21-character URL-safe display IDs", () =>
+  it.effect("generates valid 12-character URL-safe display IDs", () =>
     Effect.gen(function* () {
       const displayId = yield* DisplayId;
       const value = yield* displayId.generate;
 
-      expect(value).toMatch(/^[A-Za-z0-9_-]{21}$/);
+      expect(value).toMatch(/^[A-Za-z0-9_-]{12}$/);
     }).pipe(Effect.provide(TestIdLayer)),
   );
 
