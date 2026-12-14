@@ -1,11 +1,5 @@
 import { sql } from "drizzle-orm";
-import {
-  boolean,
-  check,
-  text,
-  timestamp,
-  uniqueIndex,
-} from "drizzle-orm/pg-core";
+import { boolean, check, text, uniqueIndex } from "drizzle-orm/pg-core";
 
 import {
   postgresTable,
@@ -22,7 +16,6 @@ export const usersTable = postgresTable(
     // `User.displayName` / `User.photo`.
     name: text().notNull(),
     image: text(),
-    archivedAt: timestamp({ withTimezone: true, mode: "date" }),
     ...timestamps,
   },
   (table) => [

@@ -2,7 +2,7 @@
   "type": "base",
   "version": "9",
   "dialect": "postgres",
-  "id": "d5bf1505-b81b-4ad7-af18-816a59b77561",
+  "id": "648e1ec3-d59e-4769-ac22-d158ec42e61b",
   "prevIds": [
     "00000000-0000-0000-0000-000000000000"
   ],
@@ -449,6 +449,26 @@
         "index",
         "public",
         "visit_guests",
+        "visit_guests_user_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.visit_guests_user_id_idx",
+        "n|idx|public.visit_guests_user_id_idx",
+        "e|idx|public.visit_guests_user_id_idx",
+        "n|rel|public.visit_guests_user_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.visit_guests",
+        "n|sch|public",
+        "n|col|public.visit_guests.user_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "visit_guests",
         "visit_guests_guest_id_idx"
       ],
       "writes": [
@@ -613,6 +633,29 @@
         "n|tbl|public.users",
         "n|sch|public",
         "n|col|public.guests.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "visit_guests"
+      ],
+      "writes": [
+        "s|fk|public.visit_guests.visit_guests_user_id_users_id_fkey",
+        "n|fk|public.visit_guests.visit_guests_user_id_users_id_fkey",
+        "e|fk|public.visit_guests.visit_guests_user_id_users_id_fkey",
+        "n|con|public.visit_guests.visit_guests_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.visit_guests",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.visit_guests.user_id",
         "n|col|public.users.id",
         "e|uniqueness|public.users.id"
       ]
@@ -1526,19 +1569,6 @@
     {
       "schema": "public",
       "table": "users",
-      "name": "archived_at",
-      "type": "timestamp with time zone",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "entityType": "columns"
-    },
-    {
-      "schema": "public",
-      "table": "users",
       "name": "created_at",
       "type": "timestamp with time zone",
       "typeSchema": null,
@@ -1977,6 +2007,27 @@
     {
       "schema": "public",
       "table": "visit_guests",
+      "name": "visit_guests_user_id_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "user_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "visit_guests",
       "name": "visit_guests_guest_id_idx",
       "nameExplicit": true,
       "columns": [
@@ -2127,6 +2178,23 @@
       "schema": "public",
       "table": "guests",
       "name": "guests_user_id_users_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "user_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "users",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "visit_guests",
+      "name": "visit_guests_user_id_users_id_fkey",
       "nameExplicit": false,
       "columns": [
         "user_id"

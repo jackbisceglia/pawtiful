@@ -79,7 +79,6 @@ CREATE TABLE "users" (
 	"email_verified" boolean DEFAULT false NOT NULL,
 	"name" text NOT NULL,
 	"image" text,
-	"archived_at" timestamp with time zone,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "users_email_lowercase_chk" CHECK ("email" = lower("email"))
@@ -113,6 +112,7 @@ CREATE INDEX "guests_user_id_idx" ON "guests" ("user_id");--> statement-breakpoi
 CREATE INDEX "locations_zip_idx" ON "locations" ("zip");--> statement-breakpoint
 CREATE INDEX "locations_city_region_idx" ON "locations" ("city","region");--> statement-breakpoint
 CREATE UNIQUE INDEX "users_email_idx" ON "users" ("email");--> statement-breakpoint
+CREATE INDEX "visit_guests_user_id_idx" ON "visit_guests" ("user_id");--> statement-breakpoint
 CREATE INDEX "visit_guests_guest_id_idx" ON "visit_guests" ("guest_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "visits_event_id_user_id_uidx" ON "visits" ("event_id","user_id");--> statement-breakpoint
 CREATE INDEX "visits_user_id_idx" ON "visits" ("user_id");--> statement-breakpoint
@@ -121,6 +121,7 @@ ALTER TABLE "auth_accounts" ADD CONSTRAINT "auth_accounts_user_id_users_id_fkey"
 ALTER TABLE "auth_sessions" ADD CONSTRAINT "auth_sessions_user_id_users_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "events" ADD CONSTRAINT "events_location_id_locations_id_fkey" FOREIGN KEY ("location_id") REFERENCES "locations"("id") ON DELETE RESTRICT;--> statement-breakpoint
 ALTER TABLE "guests" ADD CONSTRAINT "guests_user_id_users_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "visit_guests" ADD CONSTRAINT "visit_guests_user_id_users_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "visit_guests" ADD CONSTRAINT "visit_guests_visit_owner_fk" FOREIGN KEY ("visit_id","user_id") REFERENCES "visits"("id","user_id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "visit_guests" ADD CONSTRAINT "visit_guests_guest_owner_fk" FOREIGN KEY ("guest_id","user_id") REFERENCES "guests"("id","user_id") ON DELETE RESTRICT;--> statement-breakpoint
 ALTER TABLE "visits" ADD CONSTRAINT "visits_event_id_events_id_fkey" FOREIGN KEY ("event_id") REFERENCES "events"("id") ON DELETE CASCADE;--> statement-breakpoint

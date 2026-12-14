@@ -1,4 +1,5 @@
 import { describe, expect, layer } from "@effect/vitest";
+import { eq } from "drizzle-orm";
 import { Effect, Option } from "effect";
 
 import { eventsTable } from "../../../modules/events/contract/sql.js";
@@ -165,6 +166,38 @@ describe("entity schema migration", () => {
           constraint: "users_email_lowercase_chk",
         });
       }),
+    );
+
+    it.effect(
+      "protects referenced Guests but cascades deletion of their User",
+      () =>
+        Effect.gen(function* () {
+          const database = yield* Database;
+          const visitId = "00000000-0000-4000-8000-0000000000b2";
+          yield* database
+            .insert(visitsTable)
+            .values({ id: visitId, eventId, userId: userB });
+          yield* database
+            .insert(visitGuestsTable)
+            .values({ visitId, guestId: guestOfB, userId: userB });
+          const violation = yield* violationOf(
+            database.delete(guestsTable).where(eq(guestsTable.id, guestOfB)),
+          );
+          expect(violation.constraint).toBe("visit_guests_guest_owner_fk");
+          yield* database.delete(usersTable).where(eq(usersTable.id, userB));
+          expect(
+            yield* database.$count(guestsTable, eq(guestsTable.userId, userB)),
+          ).toBe(0);
+          expect(
+            yield* database.$count(visitsTable, eq(visitsTable.userId, userB)),
+          ).toBe(0);
+          expect(
+            yield* database.$count(
+              visitGuestsTable,
+              eq(visitGuestsTable.userId, userB),
+            ),
+          ).toBe(0);
+        }),
     );
   });
 });
