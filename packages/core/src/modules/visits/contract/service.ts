@@ -18,14 +18,10 @@ import type {
   Visit,
   VisitGuestIds,
   VisitId,
+  VisitWithEvent,
 } from "./schema.js";
 
-/**
- * A User's Visits. Every method is scoped by `userId`; another User's Visit
- * is reported as `VisitNotFound`. Writes run in one transaction and allow the
- * current 15-minute slot (17:07 may still check in at 17:00); earlier slots
- * fail with `VisitAlreadyPassed`.
- */
+/** Schedules and manages a User’s participation in Events with their Guests. */
 export class Visits extends Context.Service<
   Visits,
   {
@@ -36,11 +32,12 @@ export class Visits extends Context.Service<
       Visit,
       VisitNotFound | DatabaseError | Schema.SchemaError
     >;
-    /** Visits whose Event starts in or after the current slot, soonest first. */
     readonly listUpcoming: (
       userId: UserId,
-    ) => Effect.Effect<readonly Visit[], DatabaseError | Schema.SchemaError>;
-    /** Schedules at `(locationId, startsAt)`, finding or creating the implicit Event. */
+    ) => Effect.Effect<
+      readonly VisitWithEvent[],
+      DatabaseError | Schema.SchemaError
+    >;
     readonly schedule: (
       userId: UserId,
       input: ScheduleVisitInput,
@@ -53,7 +50,6 @@ export class Visits extends Context.Service<
       | DatabaseError
       | Schema.SchemaError
     >;
-    /** "+1" on an existing Event (implicit or, later, explicit). */
     readonly joinEvent: (
       userId: UserId,
       input: JoinEventInput,
@@ -66,7 +62,6 @@ export class Visits extends Context.Service<
       | DatabaseError
       | Schema.SchemaError
     >;
-    /** Replaces the Visit's Guests. */
     readonly updateGuests: (
       userId: UserId,
       visitId: VisitId,
@@ -79,7 +74,6 @@ export class Visits extends Context.Service<
       | DatabaseError
       | Schema.SchemaError
     >;
-    /** Moves the Visit to another slot and removes the old implicit Event if left empty. */
     readonly reschedule: (
       userId: UserId,
       visitId: VisitId,
@@ -93,7 +87,6 @@ export class Visits extends Context.Service<
       | DatabaseError
       | Schema.SchemaError
     >;
-    /** Hard-deletes the Visit and removes its implicit Event if left empty. */
     readonly cancel: (
       userId: UserId,
       visitId: VisitId,
@@ -101,19 +94,10 @@ export class Visits extends Context.Service<
       void,
       VisitNotFound | VisitAlreadyPassed | DatabaseError | Schema.SchemaError
     >;
-    /**
-     * Deletes the User's Visits whose Event starts after now and removes
-     * implicit Events left empty. Visits to started Events are history and
-     * stay. Used by `Users.archive`; joins the caller's transaction.
-     */
+    /** Cancels only Visits whose Events start strictly after the current time. */
     readonly cancelFuture: (
       userId: UserId,
     ) => Effect.Effect<void, DatabaseError>;
-    /**
-     * Removes the Guest from the User's Visits whose Event starts after now,
-     * deletes those Visits left with no Guests, and removes implicit Events
-     * left empty. Used by `Guests.archive`; joins the caller's transaction.
-     */
     readonly removeGuestFromFuture: (
       userId: UserId,
       guestId: GuestId,

@@ -1,5 +1,4 @@
 import { Schema, Struct } from "effect";
-import * as SchemaTransformation from "effect/SchemaTransformation";
 
 import { Id } from "../../../lib/id/service.js";
 import { fromTrimmedString, PhotoUrl } from "../../../lib/schema.js";
@@ -14,17 +13,6 @@ export const EmailAddress = Schema.String.check(
     description: "a lowercase email address",
   }),
 ).pipe(Schema.brand("EmailAddress"));
-
-/** Trims and lowercases raw input before validating it as an `EmailAddress`. */
-export const EmailAddressFromString = Schema.String.pipe(
-  Schema.decode(
-    SchemaTransformation.composeTransformation(
-      SchemaTransformation.trim(),
-      SchemaTransformation.toLowerCase(),
-    ),
-  ),
-  Schema.decodeTo(EmailAddress),
-);
 
 export type DisplayName = typeof DisplayName.Type;
 export const DisplayName = Schema.String.check(
@@ -45,28 +33,10 @@ export const User = Schema.Struct({
   updatedAt: Schema.DateTimeUtcFromString,
 });
 
-/** Public read projection for unauthenticated schedule views (omits PII/auth fields). */
 export type PublicUser = typeof PublicUser.Type;
 export const PublicUser = User.mapFields(
   Struct.pick(["id", "displayName", "photo"]),
 );
-
-export type UserInsert = typeof UserInsert.Type;
-export const UserInsert = Schema.Struct({
-  id: UserId,
-  email: EmailAddress,
-  displayName: DisplayName,
-  emailVerified: Schema.optional(Schema.Boolean),
-  photo: Schema.optional(Schema.NullOr(PhotoUrl)),
-});
-
-export type CreateUserInput = typeof CreateUserInput.Type;
-export const CreateUserInput = Schema.Struct({
-  email: EmailAddressFromString,
-  displayName: fromTrimmedString(DisplayName),
-  emailVerified: Schema.optional(Schema.Boolean),
-  photo: Schema.optional(Schema.NullOr(PhotoUrl)),
-});
 
 export type UpdateUserInput = typeof UpdateUserInput.Type;
 export const UpdateUserInput = Schema.Struct({

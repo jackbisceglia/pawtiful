@@ -18,11 +18,11 @@ Implementation plan for `@pawtiful/core`. Start with the shared module patterns,
   - `DISPLAY_ID_LENGTH` is `12` in `packages/core/src/lib/display-id/service.ts` (+ `id.test.ts`).
   - `docs/plan.md` §3–5 reflect Password signup + Password/Email OTP login, UUIDv4 (`Id`) vs 12-char `DisplayId` on `Location`, and flat address + `timezone` on `Location`.
   - The `pawtiful` oxlint plugin (`tooling/oxlint-plugins/pawtiful/`) enforces `type-before-value`, `module-structure`, and `contract-imports`.
-  - **Schedule query count:** `Events.listByLocation` runs one relational query rooted at `locations` (`locations → events → visits → user/guests`). No row means `LocationNotFound`, so the separate Location lookup the Event spec describes is not needed. `Events.ensureImplicit` likewise maps the `events.location_id` FK violation to `LocationNotFound` instead of reading the Location first.
+  - **Schedule query count:** `Locations.getWithSchedule` runs one relational query rooted at `locations` (`locations → events → visits → user/guests`). No row means `LocationNotFound`, so the separate Location lookup the Event spec describes is not needed. `Events.getOrCreateImplicit` likewise maps the `events.location_id` FK violation to `LocationNotFound` instead of reading the Location first.
 - **Where the implementation intentionally differs from the specs below:**
   - Service error channels use `DatabaseError` (`EffectDrizzleQueryError | SqlError`, `lib/database/errors.ts`) instead of `DatabaseReadError` / `DatabaseWriteError` / `DatabaseTransactionError`; constraint names are matched with `isConstraintViolation`.
   - Error classes carry the `{ readonly brand: unique symbol }` type argument, matching existing `Schema.TaggedError` usage.
-  - `Users.create` takes `CreateUserInput` (trims and lowercases the email); `EmailAddress` only accepts lowercase, matching `users_email_lowercase_chk`.
+  - Better Auth owns registration. Users manages profile updates and archival. The Better Auth profile update endpoint is disabled.
   - `Locations.list` is an `Effect` value rather than a zero-argument function.
   - `Visits` inputs are named schemas in `visits/contract/schema.ts` (`ScheduleVisitInput`, `JoinEventInput`, `RescheduleVisitInput`).
   - `events_starts_at_quarter_hour_chk` is `EXTRACT(EPOCH FROM starts_at) % 900 = 0`, which also rejects sub-second values.
@@ -163,14 +163,14 @@ export const QuarterHourUtcFromString = Schema.DateTimeUtcFromString.check(
 ```
 
 #### Schema & Error Naming Conventions
-- **Generic CRUD vs. handler-specific schemas:** Core entity schemas, `Public*` projections, and generic CRUD input/insert schemas (`User`, `PublicUser`, `UserInsert`, `UpdateUserInput`, etc.) live in `modules/<entity>/contract/schema.ts`. Endpoint/handler-specific request & response DTOs live in `modules/api/contract/`.
-- **Error naming (`<Entity><Condition>`):** Domain errors in `contract/errors.ts` always start with the canonical entity name and omit the `Error` suffix (`UserNotFound`, `UserAlreadyExists`, `UserArchived`, `GuestNotFound`, `GuestArchived`, `GuestLimitReached`, `LocationNotFound`, `EventNotFound`, `VisitNotFound`, `VisitAlreadyExists`, `VisitGuestsInvalid`, `VisitAlreadyPassed`). Infrastructure errors keep the `Error` suffix (`DatabaseReadError`, `AuthRequestError`).
+- **Generic CRUD vs. handler-specific schemas:** Core entity schemas, `Public*` projections, and generic CRUD input/insert schemas (`User`, `PublicUser`, `UpdateUserInput`, etc.) live in `modules/<entity>/contract/schema.ts`. Endpoint/handler-specific request & response DTOs live in `modules/api/contract/`.
+- **Error naming (`<Entity><Condition>`):** Domain errors in `contract/errors.ts` always start with the canonical entity name and omit the `Error` suffix (`UserNotFound`, `UserArchived`, `GuestNotFound`, `GuestArchived`, `GuestLimitReached`, `LocationNotFound`, `EventNotFound`, `VisitNotFound`, `VisitAlreadyExists`, `VisitGuestsInvalid`, `VisitAlreadyPassed`). Infrastructure errors keep the `Error` suffix (`DatabaseReadError`, `AuthRequestError`).
 - **Service method naming:** Keep method names concise—avoid redundant entity/user suffixes like `ForUser` (`Guests.listActive(userId)`, `Guests.listArchived(userId)`, `Visits.listUpcoming(userId)`).
 - **Soft deletes (`archivedAt`):** `User` and `Guest` use nullable `archivedAt: timestamp({ withTimezone: true, mode: "date" })` (`null` = active) rather than hard deletes or boolean flags, preserving historical `Visit` records while pruning future `Visit`s and any emptied implicit `Event`s inside a single DB transaction.
 - **Idempotent archiving:** Archiving an already-archived entity returns it unchanged (preserving original `archivedAt`); updating an archived entity fails with `<Entity>Archived`.
 - **Private resource ownership:** Attempting to mutate another user's private resource returns `<Entity>NotFound` (404) rather than `*Forbidden` (403), avoiding ID enumeration.
 
-- **Cross-service transactions:** `drizzle-orm/effect-postgres`'s `db.transaction(...)` uses `@effect/sql`'s `client.withTransaction(...)`, which automatically propagates the active transaction via Effect Fiber context to any service sharing `Database`. Services can therefore call sibling services (e.g., `Events.ensureImplicit`, `Events.cleanupEmptyImplicit`) inside a transaction without duplicating table SQL.
+- **Cross-service transactions:** `drizzle-orm/effect-postgres`'s `db.transaction(...)` uses `@effect/sql`'s `client.withTransaction(...)`, which automatically propagates the active transaction via Effect Fiber context to any service sharing `Database`. Services can therefore call sibling services (e.g., `Events.getOrCreateImplicit`, `Events.cleanupEmptyImplicit`) inside a transaction without duplicating table SQL.
 
 #### Database Registry (`packages/core/src/lib/database/definitions/`)
 - `schema.ts`: re-exports every `*Table` from `modules/*/contract/sql.ts`.
@@ -256,15 +256,6 @@ export const PublicUser = User.mapFields(
   Struct.pick(["id", "displayName", "photo"]),
 );
 
-export type UserInsert = typeof UserInsert.Type;
-export const UserInsert = Schema.Struct({
-  id: UserId,
-  email: EmailAddress,
-  displayName: DisplayName,
-  emailVerified: Schema.optional(Schema.Boolean),
-  photo: Schema.optional(Schema.NullOr(PhotoUrl)),
-});
-
 export type UpdateUserInput = typeof UpdateUserInput.Type;
 export const UpdateUserInput = Schema.Struct({
   displayName: Schema.optional(fromTrimmedString(DisplayName)),
@@ -277,18 +268,12 @@ export const UpdateUserInput = Schema.Struct({
 ```ts
 import { Schema } from "effect";
 
-import { EmailAddress, UserId } from "./schema.js";
-
-export class UserAlreadyExists extends Schema.TaggedError<UserAlreadyExists>()(
-  "UserAlreadyExists",
-  { email: EmailAddress },
-) {}
+import { UserId } from "./schema.js";
 
 export class UserNotFound extends Schema.TaggedError<UserNotFound>()(
   "UserNotFound",
   {
-    key: Schema.Literals(["id", "email"]),
-    value: Schema.String,
+    userId: UserId,
   },
 ) {}
 
@@ -309,16 +294,13 @@ import type {
   DatabaseWriteError,
 } from "../../../lib/database/errors.js";
 import type {
-  UserAlreadyExists,
   UserArchived,
   UserNotFound,
 } from "./errors.js";
 import type {
-  EmailAddress,
   UpdateUserInput,
   User,
   UserId,
-  UserInsert,
 } from "./schema.js";
 
 export class Users extends Context.Service<
@@ -329,18 +311,6 @@ export class Users extends Context.Service<
     ) => Effect.Effect<
       User,
       UserNotFound | DatabaseReadError | Schema.SchemaError
-    >;
-    readonly getByEmail: (
-      email: EmailAddress,
-    ) => Effect.Effect<
-      User,
-      UserNotFound | DatabaseReadError | Schema.SchemaError
-    >;
-    readonly create: (
-      input: Omit<UserInsert, "id">,
-    ) => Effect.Effect<
-      User,
-      UserAlreadyExists | DatabaseWriteError | Schema.SchemaError
     >;
     readonly update: (
       userId: UserId,
@@ -478,8 +448,8 @@ export const authVerificationsTable = postgresTable(
 
 ### Implementation Notes (`impl/`)
 
-- **`impl/row.ts`**: `fromRow(row: typeof usersTable.$inferSelect)` decodes via `Schema.decodeEffect(User)` mapping `name -> displayName` and `image -> photo`; `toInsert(input: UserInsert)` encodes via `Schema.encodeEffect(UserInsert)` using `exactOptional`.
-- **`impl/layer.ts`**: Implements `UsersLayer` (`get`, `getByEmail`, `create` mapping `users_email_idx` unique violation to `UserAlreadyExists`, `update` rejecting archived users with `UserArchived`, and transactional idempotent `archive` revoking sessions and calling `Visits.cancelFuture(userId)` to prune future visits and emptied implicit events).
+- **`impl/row.ts`**: `fromRow(row: typeof usersTable.$inferSelect)` decodes via `Schema.decodeEffect(User)` mapping `name -> displayName` and `image -> photo`.
+- **`impl/layer.ts`**: Implements `UsersLayer` (`get`, `update` rejecting archived users with `UserArchived`, and transactional idempotent `archive` revoking sessions and calling `Visits.cancelFuture(userId)` to prune future visits and emptied implicit events).
 
 ---
 
@@ -883,7 +853,9 @@ import type {
   DatabaseReadError,
   DatabaseWriteError,
 } from "../../../lib/database/errors.js";
+import type { EventTimeRange } from "../../events/contract/schema.js";
 import type { LocationNotFound } from "./errors.js";
+import type { LocationWithSchedule } from "./schedule.js";
 import type { Location, LocationId, LocationInsert } from "./schema.js";
 
 export class Locations extends Context.Service<
@@ -893,6 +865,13 @@ export class Locations extends Context.Service<
       locationId: LocationId,
     ) => Effect.Effect<
       Location,
+      LocationNotFound | DatabaseReadError | Schema.SchemaError
+    >;
+    readonly getWithSchedule: (
+      locationId: LocationId,
+      range: EventTimeRange,
+    ) => Effect.Effect<
+      LocationWithSchedule,
       LocationNotFound | DatabaseReadError | Schema.SchemaError
     >;
     readonly list: () => Effect.Effect<
@@ -947,6 +926,7 @@ export const locationsTable = postgresTable(
 
 - **`impl/row.ts`**: `fromRow(row)` decodes via `Schema.decodeEffect(Location)`; `toInsert(input)` encodes via `Schema.encodeEffect(LocationInsert)`.
 - **`impl/layer.ts`**: Implements `LocationsLayer` (`get` returning `LocationNotFound` if missing, `list` ordered by `title asc`, `upsert` using `onConflictDoUpdate` on `locationsTable.id` for idempotent park seeding).
+- `getWithSchedule` returns the Location with a `schedule` of public Events and their Visits in start-time order for `[from, to)`. A missing Location fails with `LocationNotFound`.
 
 ---
 
@@ -979,7 +959,7 @@ Implementation spec for `packages/core/src/modules/events/`. Read [patterns.md](
 4. **Partial unique index for implicit events:**
    - `uniqueIndex("events_implicit_location_starts_at_uidx").on(table.locationId, table.startsAt).where(sql\`${table._tag} = 'implicit'\`)` guarantees at most one implicit `Event` per `(locationId, startsAt)` while allowing multiple future explicit hosted `Event`s at the same slot.
 5. **Server-managed implicit `Event` lifecycle via `Events` service:**
-   - Because `drizzle-orm/effect-postgres` wraps `@effect/sql`'s `client.withTransaction(...)` (propagating active transactions via Effect Fiber context), `Visits` calls `Events.ensureImplicit(...)` and `Events.cleanupEmptyImplicit(...)` directly inside its transactions—keeping all `eventsTable` SQL in `modules/events/`. Likewise `Users.archive` and `Guests.archive` call `Visits.cancelFuture(...)` / `Visits.removeGuestFromFuture(...)` inside theirs, so all `visits`/`visit_guests` writes stay in `modules/visits/`.
+   - Because `drizzle-orm/effect-postgres` wraps `@effect/sql`'s `client.withTransaction(...)` (propagating active transactions via Effect Fiber context), `Visits` calls `Events.getOrCreateImplicit(...)` and `Events.cleanupEmptyImplicit(...)` directly inside its transactions—keeping all `eventsTable` SQL in `modules/events/`. Likewise `Users.archive` and `Guests.archive` call `Visits.cancelFuture(...)` / `Visits.removeGuestFromFuture(...)` inside theirs, so all `visits`/`visit_guests` writes stay in `modules/visits/`.
    - No `joined.ts` file: `EventWithVisits` lives in `modules/visits/contract/schema.ts` (avoiding circular imports since `visits` already depends on `events`, `users`, and `guests`).
 
 ---
@@ -1081,9 +1061,8 @@ import type {
 import type { QuarterHourUtc } from "../../../lib/schema.js";
 import type { LocationNotFound } from "../../locations/contract/errors.js";
 import type { LocationId } from "../../locations/contract/schema.js";
-import type { EventWithVisits } from "../../visits/contract/schema.js";
 import type { EventNotFound } from "./errors.js";
-import type { Event, EventId, EventTimeRange } from "./schema.js";
+import type { Event, EventId } from "./schema.js";
 
 export class Events extends Context.Service<
   Events,
@@ -1094,15 +1073,7 @@ export class Events extends Context.Service<
       Event,
       EventNotFound | DatabaseReadError | Schema.SchemaError
     >;
-    readonly listByLocation: (
-      locationId: LocationId,
-      range: EventTimeRange,
-    ) => Effect.Effect<
-      readonly EventWithVisits[],
-      LocationNotFound | DatabaseReadError | Schema.SchemaError
-    >;
-    /** Atomically finds or creates the implicit Event for (locationId, startsAt) and locks it FOR SHARE. */
-    readonly ensureImplicit: (
+    readonly getOrCreateImplicit: (
       locationId: LocationId,
       startsAt: QuarterHourUtc,
     ) => Effect.Effect<
@@ -1186,8 +1157,7 @@ export const eventsTable = postgresTable(
   - `toInsert(input)` encodes via `Schema.encodeEffect(EventInsert)` and converts `startsAt` to `new Date(encoded.startsAt)`.
 - **`impl/layer.ts`**:
   - `get`: single PK lookup → `EventNotFound` if missing.
-  - `listByLocation`: verifies `locationId` exists via `Locations.get` (`LocationNotFound`), queries `eventsTable` on `events_location_id_starts_at_idx` (`startsAt >= from AND startsAt < to ORDER BY startsAt ASC, id ASC`) with nested `visits` → `user` (`id`, `name`, `image` only) + `guests` (`id`, `name`, `photo` — including archived guests on historical rows), and decodes via `EventWithVisits`.
-  - `ensureImplicit`: verifies `locationId` exists, runs `INSERT INTO events ... ON CONFLICT (location_id, starts_at) WHERE _tag = 'implicit' DO NOTHING`, then `SELECT ... FROM events WHERE location_id = $1 AND starts_at = $2 AND _tag = 'implicit' FOR SHARE` (participates automatically in any enclosing `db.transaction`).
+  - `getOrCreateImplicit`: returns the new Event via `INSERT ... ON CONFLICT DO NOTHING RETURNING`. On conflict, reads the existing implicit Event with `SELECT ... FOR SHARE`. The caller’s transaction retains the lock for subsequent writes.
   - `cleanupEmptyImplicit`: locks matching `_tag = 'implicit'` rows `FOR UPDATE`, then deletes any with `NOT EXISTS (SELECT 1 FROM visits WHERE event_id = events.id)` (participates automatically in any enclosing `db.transaction`).
 
 ---
@@ -1221,8 +1191,8 @@ Implementation spec for `packages/core/src/modules/visits/`. Read [patterns.md](
    - Scheduling/joining/rescheduling allows the **currently active 15-minute slot** (`startsAt >= floor15m(now)`, e.g. checking in at 5:07 PM for 5:00 PM), rejecting earlier slots with `VisitAlreadyPassed`.
    - Editing (`updateGuests`, `reschedule`) or canceling (`cancel`) a visit whose `Event.startsAt < floor15m(now)` fails with `VisitAlreadyPassed`.
 5. **Cancellation (`cancel`):** Hard delete on `visits` (cascades to `visit_guests`), followed by `Events.cleanupEmptyImplicit([eventId])` inside the same transaction. Hard deleting lets a user cleanly re-schedule the same slot without colliding with `visits_event_id_user_id_uidx`.
-6. **Implicit `Event` delegation:** `Visits.schedule`, `Visits.reschedule`, and `Visits.cancel` call `Events.ensureImplicit` and `Events.cleanupEmptyImplicit` directly inside `db.transaction(...)` (participating automatically via `@effect/sql` Fiber context).
-7. **Hydrated schedule read model (`EventWithVisits`):** Colocated in `visits/contract/schema.ts` (downstream of `events`, `users`, and `guests`—avoiding circular imports and extra files like `joined.ts`/`schedule.ts`). `Events.listByLocation` loads it in **1 single SQL query** via Drizzle relational `with`.
+6. **Implicit `Event` delegation:** `Visits.schedule`, `Visits.reschedule`, and `Visits.cancel` call `Events.getOrCreateImplicit` and `Events.cleanupEmptyImplicit` directly inside `db.transaction(...)` (participating automatically via `@effect/sql` Fiber context).
+7. **Hydrated schedule read model (`EventWithVisits`):** Colocated in `visits/contract/schema.ts` (downstream of `events`, `users`, and `guests`—avoiding circular imports and extra files like `joined.ts`/`schedule.ts`). `Locations.getWithSchedule` loads it in **1 single SQL query** via Drizzle relational `with`.
 8. **Error naming & method naming:**
    - Uniform `<Entity><Condition>` errors: `VisitNotFound` (404, including wrong-owner access), `VisitAlreadyExists`, `VisitGuestsInvalid`, `VisitAlreadyPassed`.
    - Drop `ForUser` suffix: `Visits.listUpcoming(userId)`.
@@ -1275,7 +1245,7 @@ export const VisitAttendee = Schema.Struct({
   createdAt: Schema.DateTimeUtcFromString,
 });
 
-/** Hydrated park schedule entry returned by Events.listByLocation (single SQL query). */
+/** Hydrated park schedule entry returned by Locations.getWithSchedule (single SQL query). */
 export type EventWithVisits = typeof EventWithVisits.Type;
 export const EventWithVisits = Schema.Struct({
   ...Event.fields,
@@ -1337,7 +1307,7 @@ import type {
   VisitGuestsInvalid,
   VisitNotFound,
 } from "./errors.js";
-import type { Visit, VisitGuestIds, VisitId } from "./schema.js";
+import type { Visit, VisitGuestIds, VisitId, VisitWithEvent } from "./schema.js";
 
 export class Visits extends Context.Service<
   Visits,
@@ -1352,10 +1322,10 @@ export class Visits extends Context.Service<
     readonly listUpcoming: (
       userId: UserId,
     ) => Effect.Effect<
-      readonly Visit[],
+      readonly VisitWithEvent[],
       DatabaseReadError | Schema.SchemaError
     >;
-    /** Schedules a Visit at (locationId, startsAt), atomically finding/creating the implicit Event via Events.ensureImplicit. */
+    /** Schedules a Visit at (locationId, startsAt), atomically finding/creating the implicit Event via Events.getOrCreateImplicit. */
     readonly schedule: (
       userId: UserId,
       input: {
@@ -1508,10 +1478,11 @@ export const visitGuestsTable = postgresTable(
 - **`impl/layer.ts`**:
   - Helper `floorToQuarterHourUtc(now)` computes the start of the current 15-minute slot (`Math.floor(millis / 900_000) * 900_000`) for `VisitAlreadyPassed` checks.
   - Helper `assertActiveOwnedGuests(userId, guestIds)` verifies every ID exists in `guestsTable` with `userId` and `archivedAt IS NULL`, failing with `VisitGuestsInvalid` (carrying the offending IDs) otherwise.
-  - `schedule`: inside `db.transaction`, checks `startsAt >= floor15m(now)`, validates active owned guests, calls `Events.ensureImplicit(locationId, startsAt)`, inserts `visits` (mapping `visits_event_id_user_id_uidx` unique violation → `VisitAlreadyExists`) + `visit_guests`.
+  - `listUpcoming` returns each Visit with its Event and the Event’s Location, soonest first.
+  - `schedule`: inside `db.transaction`, checks `startsAt >= floor15m(now)`, validates active owned guests, calls `Events.getOrCreateImplicit(locationId, startsAt)`, inserts the Visit and its Guest links in one statement shared with `joinEvent` (mapping `visits_event_id_user_id_uidx` unique violation → `VisitAlreadyExists`).
   - `joinEvent`: inside `db.transaction`, locks target `events` row `FOR SHARE` (`EventNotFound`), checks `startsAt >= floor15m(now)`, validates guests, inserts `visits` + `visit_guests`.
   - `updateGuests`: inside `db.transaction`, locks visit + checks ownership (`VisitNotFound`) & `event.startsAt >= floor15m(now)` (`VisitAlreadyPassed`), validates new `guestIds`, replaces `visit_guests` rows.
-  - `reschedule`: inside `db.transaction`, locks visit + checks ownership & not passed, checks target `startsAt >= floor15m(now)`, calls `Events.ensureImplicit(target.locationId, target.startsAt)`, updates `visits.eventId` (mapping unique violation → `VisitAlreadyExists`), and calls `Events.cleanupEmptyImplicit([oldEventId])`.
+  - `reschedule`: inside `db.transaction`, locks visit + checks ownership & not passed, checks target `startsAt >= floor15m(now)`, calls `Events.getOrCreateImplicit(target.locationId, target.startsAt)`, updates `visits.eventId` (mapping unique violation → `VisitAlreadyExists`), and calls `Events.cleanupEmptyImplicit([oldEventId])`.
   - `cancel`: inside `db.transaction`, locks visit + checks ownership & not passed, deletes `visits` row (cascades to `visit_guests`), and calls `Events.cleanupEmptyImplicit([eventId])`.
 
 ---
