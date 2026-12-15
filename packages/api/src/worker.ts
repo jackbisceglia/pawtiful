@@ -11,6 +11,7 @@ import { HttpRouter, HttpServerResponse } from "effect/http";
 import { createAuthLayerFromHyperdriveResource } from "./auth/auth.js";
 import { AuthConfig } from "./auth/config.js";
 import { HttpApiLayer } from "./index.js";
+import { DomainLayer } from "./services.js";
 
 const ApiBaseLayer = IdLayer.pipe(Layer.provide(SecureRandom.layerWebCrypto));
 
@@ -35,7 +36,7 @@ export default class ApiWorker extends Cloudflare.Worker<ApiWorker>()(
 
     const DatabaseLayer = Database.layerHyperdrive(hyperdrive);
     const AuthLayer = createAuthLayerFromHyperdriveResource(hyperdrive);
-    const ApiServicesLayer = AuthLayer.pipe(
+    const ApiServicesLayer = Layer.mergeAll(AuthLayer, DomainLayer).pipe(
       Layer.provideMerge(ApiBaseLayer.pipe(Layer.provideMerge(DatabaseLayer))),
     );
 

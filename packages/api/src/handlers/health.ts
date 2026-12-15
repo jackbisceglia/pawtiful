@@ -1,4 +1,4 @@
-import { Api } from "@pawtiful/core/contracts/api";
+import { Api } from "@pawtiful/core/modules/api/contract/api";
 import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
