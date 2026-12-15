@@ -4,10 +4,6 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./contracts/api": {
-      "types": "./src/contracts/api/index.ts",
-      "default": "./dist/contracts/api/index.js"
-    },
     "./modules/api/contract": {
       "types": "./src/modules/api/contract/index.ts",
       "default": "./dist/modules/api/contract/index.js"

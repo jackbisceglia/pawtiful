@@ -56,7 +56,7 @@ export const makeAuthInstance = Effect.fn("Auth.makeInstance")(function* (
     baseURL: apiUrl.origin,
     secret: Redacted.value(config.secret),
     trustedOrigins: [apiUrl.origin, webUrl.origin],
-    disabledPaths: ["/update-user"],
+    disabledPaths: ["/update-user", "/delete-user"],
     emailAndPassword: {
       enabled: true,
     },

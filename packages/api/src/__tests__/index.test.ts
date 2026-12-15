@@ -1,0 +1,738 @@
+import { describe, expect, it } from "@effect/vitest";
+import { exactOptional } from "@pawtiful/core/lib/utils";
+import { EventNotFound } from "@pawtiful/core/modules/events/contract/errors";
+import {
+  GuestArchived,
+  GuestLimitReached,
+  GuestNotFound,
+} from "@pawtiful/core/modules/guests/contract/errors";
+import {
+  Guest,
+  MAX_ACTIVE_GUESTS_PER_USER,
+} from "@pawtiful/core/modules/guests/contract/schema";
+import { Guests } from "@pawtiful/core/modules/guests/contract/service";
+import { LocationNotFound } from "@pawtiful/core/modules/locations/contract/errors";
+import type { LocationWithSchedule } from "@pawtiful/core/modules/locations/contract/schedule";
+import { Location } from "@pawtiful/core/modules/locations/contract/schema";
+import { Locations } from "@pawtiful/core/modules/locations/contract/service";
+import { UserNotFound } from "@pawtiful/core/modules/users/contract/errors";
+import { User } from "@pawtiful/core/modules/users/contract/schema";
+import { Users } from "@pawtiful/core/modules/users/contract/service";
+import {
+  VisitAlreadyExists,
+  VisitAlreadyPassed,
+  VisitGuestsInvalid,
+  VisitNotFound,
+} from "@pawtiful/core/modules/visits/contract/errors";
+import {
+  EventWithVisits,
+  Visit,
+  VisitWithEvent,
+} from "@pawtiful/core/modules/visits/contract/schema";
+import { Visits } from "@pawtiful/core/modules/visits/contract/service";
+import { Platform } from "alchemy/Http";
+import { RuntimeContext } from "alchemy/RuntimeContext";
+import { EffectDrizzleQueryError } from "drizzle-orm/effect-core";
+import { ConfigProvider, Context, Effect, Layer, Schema } from "effect";
+import { HttpRouter } from "effect/http";
+import { onTestFinished, vi } from "vitest";
+
+import { Auth, AuthRequestError } from "../auth/auth.js";
+import { HttpApiLayer } from "../index.js";
+
+const WEB_ORIGIN = "https://web.example.com";
+const SESSION_COOKIE = "better-auth.session_token=valid";
+const USER_ID = "00000000-0000-4000-8000-000000000001";
+const GUEST_ID_1 = "00000000-0000-4000-8000-000000000011";
+const GUEST_ID_2 = "00000000-0000-4000-8000-000000000012";
+const EVENT_ID = "00000000-0000-4000-8000-000000000021";
+const VISIT_ID = "00000000-0000-4000-8000-000000000031";
+const LOCATION_ID = "griggs-park1";
+const SAMPLE_PHOTO = "https://cdn.pawtiful.example/dogs/william.jpg";
+const SAMPLE_SLOT = "2026-12-05T22:00:00.000Z";
+const SAMPLE_NOW = "2026-12-05T20:00:00.000Z";
+
+type AuthClient = Parameters<Parameters<Auth["Service"]["use"]>[0]>[0];
+type AuthSession = Effect.Success<ReturnType<Auth["Service"]["getSession"]>>;
+
+const mockSession = (id: string) =>
+  ({ user: { id } }) as unknown as AuthSession;
+
+const sampleUser = Schema.decodeSync(User)({
+  id: USER_ID,
+  email: "jack@example.com",
+  emailVerified: true,
+  displayName: "Jack",
+  photo: null,
+  createdAt: SAMPLE_NOW,
+  updatedAt: SAMPLE_NOW,
+});
+
+const sampleGuest = Schema.decodeSync(Guest)({
+  id: GUEST_ID_1,
+  userId: USER_ID,
+  name: "William",
+  photo: SAMPLE_PHOTO,
+  archivedAt: null,
+  createdAt: SAMPLE_NOW,
+  updatedAt: SAMPLE_NOW,
+});
+
+const sampleLocation = Schema.decodeSync(Location)({
+  id: LOCATION_ID,
+  title: "Griggs Park",
+  address: null,
+  city: "Brookline",
+  region: "MA",
+  zip: "02446",
+  country: "US",
+  latitude: 42.3389,
+  longitude: -71.1266,
+  timezone: "America/New_York",
+  createdAt: SAMPLE_NOW,
+  updatedAt: SAMPLE_NOW,
+});
+
+const sampleVisit = Schema.decodeSync(Visit)({
+  id: VISIT_ID,
+  eventId: EVENT_ID,
+  userId: USER_ID,
+  guestIds: [GUEST_ID_1],
+  createdAt: SAMPLE_NOW,
+  updatedAt: SAMPLE_NOW,
+});
+
+const sampleVisitWithEvent = Schema.decodeSync(VisitWithEvent)({
+  id: VISIT_ID,
+  eventId: EVENT_ID,
+  userId: USER_ID,
+  guestIds: [GUEST_ID_1],
+  createdAt: SAMPLE_NOW,
+  updatedAt: SAMPLE_NOW,
+  event: {
+    id: EVENT_ID,
+    _tag: "implicit",
+    locationId: LOCATION_ID,
+    startsAt: SAMPLE_SLOT,
+    details: { _tag: "implicit" },
+    createdAt: SAMPLE_NOW,
+    updatedAt: SAMPLE_NOW,
+    location: Schema.encodeSync(Location)(sampleLocation),
+  },
+});
+
+const sampleEventWithVisits = Schema.decodeSync(EventWithVisits)({
+  id: EVENT_ID,
+  _tag: "implicit",
+  locationId: LOCATION_ID,
+  startsAt: SAMPLE_SLOT,
+  details: { _tag: "implicit" },
+  createdAt: SAMPLE_NOW,
+  updatedAt: SAMPLE_NOW,
+  visits: [
+    {
+      visitId: VISIT_ID,
+      user: { id: USER_ID, displayName: "Jack", photo: null },
+      guests: [{ id: GUEST_ID_1, name: "William", photo: SAMPLE_PHOTO }],
+      createdAt: SAMPLE_NOW,
+    },
+  ],
+});
+
+const sampleLocationWithSchedule: LocationWithSchedule = {
+  ...sampleLocation,
+  schedule: [sampleEventWithVisits],
+};
+
+const testRuntimeContext = Context.make(RuntimeContext, {
+  Type: "test",
+  id: "test",
+  env: {},
+  get: () => Effect.die("Unexpected binding lookup"),
+  set: () => Effect.die("Unexpected binding write"),
+});
+
+const makeFixture = () => {
+  const authHandler = vi.fn<(request: Request) => Promise<Response>>(() =>
+    Promise.resolve(
+      new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: {
+          "content-type": "application/json",
+          "set-cookie": "better-auth.session_token=test; Path=/; HttpOnly",
+        },
+      }),
+    ),
+  );
+
+  const authUse: Auth["Service"]["use"] = (f) =>
+    Effect.tryPromise({
+      try: () => f({ handler: authHandler } as unknown as AuthClient),
+      catch: (cause) => new AuthRequestError({ cause }),
+    });
+
+  const getSession = vi.fn<Auth["Service"]["getSession"]>((headers) =>
+    Effect.succeed(
+      headers.cookie === SESSION_COOKIE ? mockSession(USER_ID) : null,
+    ),
+  );
+
+  const users = {
+    get: vi.fn<Users["Service"]["get"]>(() => Effect.succeed(sampleUser)),
+    update: vi.fn<Users["Service"]["update"]>(() => Effect.succeed(sampleUser)),
+    remove: vi.fn<Users["Service"]["remove"]>(() => Effect.void),
+  };
+
+  const guests = {
+    listActive: vi.fn<Guests["Service"]["listActive"]>(() =>
+      Effect.succeed([sampleGuest]),
+    ),
+    listArchived: vi.fn<Guests["Service"]["listArchived"]>(() =>
+      Effect.succeed([]),
+    ),
+    create: vi.fn<Guests["Service"]["create"]>(() =>
+      Effect.succeed(sampleGuest),
+    ),
+    update: vi.fn<Guests["Service"]["update"]>(() =>
+      Effect.succeed(sampleGuest),
+    ),
+    archive: vi.fn<Guests["Service"]["archive"]>(() =>
+      Effect.succeed(sampleGuest),
+    ),
+  };
+
+  const locations = {
+    list: vi.fn<Locations["Service"]["list"]>(() =>
+      Effect.succeed([sampleLocation]),
+    ),
+    get: vi.fn<Locations["Service"]["get"]>(() =>
+      Effect.succeed(sampleLocation),
+    ),
+    getWithSchedule: vi.fn<Locations["Service"]["getWithSchedule"]>(() =>
+      Effect.succeed(sampleLocationWithSchedule),
+    ),
+  };
+
+  const visits = {
+    listUpcoming: vi.fn<Visits["Service"]["listUpcoming"]>(() =>
+      Effect.succeed([sampleVisitWithEvent]),
+    ),
+    get: vi.fn<Visits["Service"]["get"]>(() => Effect.succeed(sampleVisit)),
+    schedule: vi.fn<Visits["Service"]["schedule"]>(() =>
+      Effect.succeed(sampleVisit),
+    ),
+    joinEvent: vi.fn<Visits["Service"]["joinEvent"]>(() =>
+      Effect.succeed(sampleVisit),
+    ),
+    updateGuests: vi.fn<Visits["Service"]["updateGuests"]>(() =>
+      Effect.succeed(sampleVisit),
+    ),
+    reschedule: vi.fn<Visits["Service"]["reschedule"]>(() =>
+      Effect.succeed(sampleVisit),
+    ),
+    cancel: vi.fn<Visits["Service"]["cancel"]>(() => Effect.void),
+  };
+
+  const web = HttpRouter.toWebHandler(
+    HttpApiLayer.pipe(
+      Layer.provide([
+        Layer.succeed(Auth, Auth.of({ use: authUse, getSession })),
+        Layer.mock(Users, users),
+        Layer.mock(Guests, guests),
+        Layer.mock(Locations, locations),
+        Layer.mock(Visits, visits),
+        Platform,
+      ]),
+      Layer.provide(
+        ConfigProvider.layer(
+          ConfigProvider.fromUnknown({
+            VITE_WEB_URL_BASE: WEB_ORIGIN,
+          }),
+        ),
+      ),
+    ),
+  );
+  onTestFinished(web.dispose);
+
+  const request = (
+    path: string,
+    options?: {
+      readonly method?: string;
+      readonly body?: unknown;
+      readonly headers?: Record<string, string>;
+      readonly authenticated?: boolean;
+    },
+  ) =>
+    web.handler(
+      new Request(`https://api.example.com${path}`, {
+        method:
+          options?.method ?? (options?.body === undefined ? "GET" : "POST"),
+        headers: {
+          origin: WEB_ORIGIN,
+          ...(options?.authenticated ? { cookie: SESSION_COOKIE } : {}),
+          ...exactOptional(options?.body, () => ({
+            "content-type": "application/json",
+          })),
+          ...options?.headers,
+        },
+        ...exactOptional(options?.body, (body) => ({
+          body: JSON.stringify(body),
+        })),
+      }),
+      testRuntimeContext,
+    );
+
+  return {
+    request,
+    authHandler,
+    getSession,
+    users,
+    guests,
+    locations,
+    visits,
+  };
+};
+
+describe("health and auth routes", () => {
+  it("serves GET /api/health with credentialed CORS and handles OPTIONS preflight", async () => {
+    const fixture = makeFixture();
+
+    const response = await fixture.request("/api/health");
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ok: true, service: "api" });
+    expect(response.headers.get("access-control-allow-origin")).toBe(
+      WEB_ORIGIN,
+    );
+    expect(response.headers.get("access-control-allow-credentials")).toBe(
+      "true",
+    );
+
+    const preflight = await fixture.request("/api/health", {
+      method: "OPTIONS",
+      headers: { "access-control-request-method": "PATCH" },
+    });
+    expect(preflight.status).toBe(204);
+    const methods = preflight.headers.get("access-control-allow-methods") ?? "";
+    for (const method of ["GET", "POST", "PATCH", "DELETE", "OPTIONS"]) {
+      expect(methods).toContain(method);
+    }
+  });
+
+  it("forwards GET and POST /api/auth/* to Auth and maps AuthRequestError to 500", async () => {
+    const fixture = makeFixture();
+
+    const sessionResponse = await fixture.request("/api/auth/get-session", {
+      headers: { cookie: "better-auth.session_token=abc" },
+    });
+    expect(sessionResponse.status).toBe(200);
+    expect(sessionResponse.headers.get("set-cookie")).toContain(
+      "better-auth.session_token=test",
+    );
+
+    const signInResponse = await fixture.request("/api/auth/sign-in/email", {
+      body: { email: "jack@example.com", password: "secret" },
+    });
+    expect(signInResponse.status).toBe(200);
+    expect(await fixture.authHandler.mock.calls[1]?.[0]?.json()).toEqual({
+      email: "jack@example.com",
+      password: "secret",
+    });
+
+    fixture.authHandler.mockRejectedValueOnce(
+      new Error("database unavailable"),
+    );
+    const failed = await fixture.request("/api/auth/get-session");
+    expect(failed.status).toBe(500);
+    expect(await failed.text()).not.toContain("database unavailable");
+  });
+});
+
+describe("user routes", () => {
+  it("requires a session and applies cache-control: no-store", async () => {
+    const fixture = makeFixture();
+
+    for (const [method, body] of [
+      ["GET", undefined],
+      ["PATCH", { displayName: "New Name" }],
+      ["DELETE", undefined],
+    ] as const) {
+      const response = await fixture.request("/api/user", {
+        method,
+        ...exactOptional(body, (value) => ({ body: value })),
+      });
+      expect(response.status).toBe(401);
+      expect(response.headers.get("cache-control")).toBe("no-store");
+    }
+
+    expect(fixture.users.get).not.toHaveBeenCalled();
+  });
+
+  it("maps malformed session user IDs and AuthRequestError to 500 with no-store", async () => {
+    const fixture = makeFixture();
+
+    fixture.getSession.mockReturnValueOnce(
+      Effect.succeed(mockSession("not-a-uuid")),
+    );
+    const malformed = await fixture.request("/api/user", {
+      authenticated: true,
+    });
+    expect(malformed.status).toBe(500);
+    expect(malformed.headers.get("cache-control")).toBe("no-store");
+
+    fixture.getSession.mockReturnValueOnce(
+      Effect.fail(new AuthRequestError({ cause: new Error("auth down") })),
+    );
+    const authFailed = await fixture.request("/api/user", {
+      authenticated: true,
+    });
+    expect(authFailed.status).toBe(500);
+    expect(authFailed.headers.get("cache-control")).toBe("no-store");
+    expect(fixture.users.get).not.toHaveBeenCalled();
+  });
+
+  it("reads, updates, and permanently removes the signed-in User", async () => {
+    const fixture = makeFixture();
+
+    const got = await fixture.request("/api/user", { authenticated: true });
+    expect(got.status).toBe(200);
+    expect(got.headers.get("cache-control")).toBe("no-store");
+    expect(await got.json()).toEqual(Schema.encodeSync(User)(sampleUser));
+
+    fixture.users.get.mockReturnValueOnce(
+      Effect.fail(new UserNotFound({ userId: sampleUser.id })),
+    );
+    const missing = await fixture.request("/api/user", { authenticated: true });
+    expect(missing.status).toBe(401);
+    expect(missing.headers.get("cache-control")).toBe("no-store");
+
+    const updated = await fixture.request("/api/user", {
+      method: "PATCH",
+      authenticated: true,
+      body: { displayName: "  Jack B  " },
+    });
+    expect(updated.status).toBe(200);
+    expect(fixture.users.update).toHaveBeenCalledExactlyOnceWith(
+      sampleUser.id,
+      {
+        displayName: "Jack B",
+      },
+    );
+
+    const emptyPatch = await fixture.request("/api/user", {
+      method: "PATCH",
+      authenticated: true,
+      body: {},
+    });
+    expect(emptyPatch.status).toBe(400);
+    expect(emptyPatch.headers.get("cache-control")).toBe("no-store");
+
+    const deleted = await fixture.request("/api/user", {
+      method: "DELETE",
+      authenticated: true,
+    });
+    expect(deleted.status).toBe(204);
+    expect(fixture.users.remove).toHaveBeenCalledExactlyOnceWith(sampleUser.id);
+  });
+});
+
+describe("guests routes", () => {
+  it("lists active/archived Guests, creates with 201, updates, and archives", async () => {
+    const fixture = makeFixture();
+
+    const active = await fixture.request("/api/guests", {
+      authenticated: true,
+    });
+    expect(active.status).toBe(200);
+    expect(active.headers.get("cache-control")).toBe("no-store");
+    expect(fixture.guests.listActive).toHaveBeenCalledExactlyOnceWith(
+      sampleUser.id,
+    );
+    expect(fixture.users.get).not.toHaveBeenCalled();
+
+    const archived = await fixture.request("/api/guests?status=archived", {
+      authenticated: true,
+    });
+    expect(archived.status).toBe(200);
+    expect(fixture.guests.listArchived).toHaveBeenCalledExactlyOnceWith(
+      sampleUser.id,
+    );
+
+    const created = await fixture.request("/api/guests", {
+      method: "POST",
+      authenticated: true,
+      body: { name: "  William ", photo: SAMPLE_PHOTO },
+    });
+    expect(created.status).toBe(201);
+    expect(fixture.guests.create).toHaveBeenCalledExactlyOnceWith(
+      sampleUser.id,
+      { name: "William", photo: SAMPLE_PHOTO },
+    );
+
+    fixture.guests.create.mockReturnValueOnce(
+      Effect.fail(new GuestLimitReached({ limit: MAX_ACTIVE_GUESTS_PER_USER })),
+    );
+    expect(
+      (
+        await fixture.request("/api/guests", {
+          method: "POST",
+          authenticated: true,
+          body: { name: "Birdie", photo: SAMPLE_PHOTO },
+        })
+      ).status,
+    ).toBe(409);
+
+    const updated = await fixture.request(`/api/guests/${GUEST_ID_1}`, {
+      method: "PATCH",
+      authenticated: true,
+      body: { name: "Will" },
+    });
+    expect(updated.status).toBe(200);
+    expect(fixture.guests.update).toHaveBeenCalledExactlyOnceWith(
+      sampleUser.id,
+      sampleGuest.id,
+      { name: "Will" },
+    );
+
+    fixture.guests.update.mockReturnValueOnce(
+      Effect.fail(new GuestArchived({ guestId: sampleGuest.id })),
+    );
+    expect(
+      (
+        await fixture.request(`/api/guests/${GUEST_ID_1}`, {
+          method: "PATCH",
+          authenticated: true,
+          body: { name: "Will" },
+        })
+      ).status,
+    ).toBe(409);
+
+    fixture.guests.archive.mockReturnValueOnce(
+      Effect.fail(new GuestNotFound({ guestId: sampleGuest.id })),
+    );
+    expect(
+      (
+        await fixture.request(`/api/guests/${GUEST_ID_1}`, {
+          method: "DELETE",
+          authenticated: true,
+        })
+      ).status,
+    ).toBe(404);
+  });
+});
+
+describe("public locations and schedule routes", () => {
+  it("serves Locations and public schedules without authentication", async () => {
+    const fixture = makeFixture();
+
+    const listed = await fixture.request("/api/locations");
+    expect(listed.status).toBe(200);
+    expect(await listed.json()).toEqual([
+      Schema.encodeSync(Location)(sampleLocation),
+    ]);
+    expect(fixture.getSession).not.toHaveBeenCalled();
+
+    const got = await fixture.request(`/api/locations/${LOCATION_ID}`);
+    expect(got.status).toBe(200);
+    expect(fixture.locations.get).toHaveBeenCalledExactlyOnceWith(
+      sampleLocation.id,
+    );
+
+    const badId = await fixture.request("/api/locations/not-12-chars-at-all");
+    expect(badId.status).toBe(400);
+
+    fixture.locations.get.mockReturnValueOnce(
+      Effect.fail(new LocationNotFound({ locationId: sampleLocation.id })),
+    );
+    const missing = await fixture.request(`/api/locations/${LOCATION_ID}`);
+    expect(missing.status).toBe(404);
+    expect(await missing.json()).toEqual({
+      _tag: "LocationNotFound",
+      locationId: LOCATION_ID,
+    });
+
+    const events = await fixture.request(
+      `/api/locations/${LOCATION_ID}/events?from=2026-12-05T00:00:00.000Z&to=2026-12-06T00:00:00.000Z`,
+    );
+    expect(events.status).toBe(200);
+    expect(await events.json()).toEqual([
+      Schema.encodeSync(EventWithVisits)(sampleEventWithVisits),
+    ]);
+    expect(fixture.locations.getWithSchedule).toHaveBeenCalledOnce();
+
+    const badRange = await fixture.request(
+      `/api/locations/${LOCATION_ID}/events?from=2026-12-06T00:00:00.000Z&to=2026-12-05T00:00:00.000Z`,
+    );
+    expect(badRange.status).toBe(400);
+
+    fixture.locations.list.mockReturnValueOnce(
+      Effect.fail(
+        new EffectDrizzleQueryError({
+          query: "SELECT * FROM locations",
+          params: [],
+          cause: new Error("pg down"),
+        }),
+      ),
+    );
+    expect((await fixture.request("/api/locations")).status).toBe(500);
+  });
+});
+
+describe("visits routes", () => {
+  it("lists, gets, schedules, joins, edits guests, reschedules, and cancels Visits", async () => {
+    const fixture = makeFixture();
+
+    const listed = await fixture.request("/api/visits", {
+      authenticated: true,
+    });
+    expect(listed.status).toBe(200);
+    expect(listed.headers.get("cache-control")).toBe("no-store");
+    expect(await listed.json()).toEqual([
+      Schema.encodeSync(VisitWithEvent)(sampleVisitWithEvent),
+    ]);
+    expect(fixture.visits.listUpcoming).toHaveBeenCalledExactlyOnceWith(
+      sampleUser.id,
+    );
+    expect(fixture.users.get).not.toHaveBeenCalled();
+
+    const got = await fixture.request(`/api/visits/${VISIT_ID}`, {
+      authenticated: true,
+    });
+    expect(got.status).toBe(200);
+    expect(fixture.visits.get).toHaveBeenCalledExactlyOnceWith(
+      sampleUser.id,
+      sampleVisit.id,
+    );
+
+    const scheduled = await fixture.request("/api/visits", {
+      method: "POST",
+      authenticated: true,
+      body: {
+        locationId: LOCATION_ID,
+        startsAt: SAMPLE_SLOT,
+        guestIds: [GUEST_ID_1],
+      },
+    });
+    expect(scheduled.status).toBe(201);
+    expect(fixture.visits.schedule).toHaveBeenCalledOnce();
+    expect(fixture.visits.joinEvent).not.toHaveBeenCalled();
+
+    const joined = await fixture.request("/api/visits", {
+      method: "POST",
+      authenticated: true,
+      body: {
+        eventId: EVENT_ID,
+        guestIds: [GUEST_ID_1],
+      },
+    });
+    expect(joined.status).toBe(201);
+    expect(fixture.visits.joinEvent).toHaveBeenCalledOnce();
+
+    const updatedGuests = await fixture.request(`/api/visits/${VISIT_ID}`, {
+      method: "PATCH",
+      authenticated: true,
+      body: { guestIds: [GUEST_ID_1, GUEST_ID_2] },
+    });
+    expect(updatedGuests.status).toBe(200);
+    expect(fixture.visits.updateGuests).toHaveBeenCalledOnce();
+
+    const rescheduled = await fixture.request(`/api/visits/${VISIT_ID}`, {
+      method: "PATCH",
+      authenticated: true,
+      body: { locationId: LOCATION_ID, startsAt: SAMPLE_SLOT },
+    });
+    expect(rescheduled.status).toBe(200);
+    expect(fixture.visits.reschedule).toHaveBeenCalledOnce();
+
+    const canceled = await fixture.request(`/api/visits/${VISIT_ID}`, {
+      method: "DELETE",
+      authenticated: true,
+    });
+    expect(canceled.status).toBe(204);
+    expect(fixture.visits.cancel).toHaveBeenCalledExactlyOnceWith(
+      sampleUser.id,
+      sampleVisit.id,
+    );
+  });
+
+  it("maps Visit domain errors to 404, 409, and 422 responses", async () => {
+    const fixture = makeFixture();
+
+    fixture.visits.joinEvent.mockReturnValueOnce(
+      Effect.fail(new EventNotFound({ eventId: sampleVisit.eventId })),
+    );
+    expect(
+      (
+        await fixture.request("/api/visits", {
+          method: "POST",
+          authenticated: true,
+          body: { eventId: EVENT_ID, guestIds: [GUEST_ID_1] },
+        })
+      ).status,
+    ).toBe(404);
+
+    fixture.visits.schedule.mockReturnValueOnce(
+      Effect.fail(
+        new VisitAlreadyExists({
+          eventId: sampleVisit.eventId,
+          userId: sampleUser.id,
+        }),
+      ),
+    );
+    expect(
+      (
+        await fixture.request("/api/visits", {
+          method: "POST",
+          authenticated: true,
+          body: {
+            locationId: LOCATION_ID,
+            startsAt: SAMPLE_SLOT,
+            guestIds: [GUEST_ID_1],
+          },
+        })
+      ).status,
+    ).toBe(409);
+
+    fixture.visits.schedule.mockReturnValueOnce(
+      Effect.fail(new VisitGuestsInvalid({ guestIds: [sampleGuest.id] })),
+    );
+    expect(
+      (
+        await fixture.request("/api/visits", {
+          method: "POST",
+          authenticated: true,
+          body: {
+            locationId: LOCATION_ID,
+            startsAt: SAMPLE_SLOT,
+            guestIds: [GUEST_ID_1],
+          },
+        })
+      ).status,
+    ).toBe(422);
+
+    fixture.visits.cancel.mockReturnValueOnce(
+      Effect.fail(new VisitNotFound({ visitId: sampleVisit.id })),
+    );
+    expect(
+      (
+        await fixture.request(`/api/visits/${VISIT_ID}`, {
+          method: "DELETE",
+          authenticated: true,
+        })
+      ).status,
+    ).toBe(404);
+
+    fixture.visits.cancel.mockReturnValueOnce(
+      Effect.fail(
+        new VisitAlreadyPassed({ startsAt: sampleEventWithVisits.startsAt }),
+      ),
+    );
+    expect(
+      (
+        await fixture.request(`/api/visits/${VISIT_ID}`, {
+          method: "DELETE",
+          authenticated: true,
+        })
+      ).status,
+    ).toBe(422);
+  });
+});
