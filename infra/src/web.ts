@@ -1,9 +1,9 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
-import { exactOptional } from "@pawtiful/core/lib/utils";
-import { Effect } from "effect";
+import { Effect, Option } from "effect";
 
 import { ApiWorker } from "./api.js";
-import { workerDomain } from "./domain.js";
+import { domain } from "./domain.js";
+import { stagedDomain } from "./stage.js";
 
 const id = "Web";
 
@@ -14,13 +14,16 @@ export const Web = {
       id,
       Effect.gen(function* () {
         const apiWorker = yield* ApiWorker;
-        const domain = yield* workerDomain();
+        const hostname = yield* stagedDomain(domain);
 
         return {
           rootDir,
           compatibility: { date: "2026-06-02", flags: ["nodejs_compat"] },
           dev: { port: 4320, strictPort: true },
-          ...exactOptional(domain, (domain) => ({ domain })),
+          ...Option.match(hostname, {
+            onNone: () => ({}),
+            onSome: (domain) => ({ domain }),
+          }),
           env: {
             API: apiWorker,
             VITE_API_URL_BASE: apiWorker.url.as<string>(),

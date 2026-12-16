@@ -9,4 +9,4 @@ requirement: Keep component-specific settings in their own declarations. Prefer
 purpose: Make each component’s settings easy to read in place while keeping
   shared policy consistent.
 ---
-API and Web can each declare compatibility settings and development ports inline. Both call workerDomain to apply the same staging rules.
+API and Web can each declare compatibility settings and development ports inline. Each chooses its own base domain and calls stagedDomain to apply the same deployment policy.
