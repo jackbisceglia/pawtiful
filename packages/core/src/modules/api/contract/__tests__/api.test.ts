@@ -1,6 +1,15 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Platform } from "alchemy/Http";
-import { Effect, Layer, Schema } from "effect";
+import {
+  Array,
+  Effect,
+  Layer,
+  Option,
+  Order,
+  Predicate,
+  Schema,
+  Struct,
+} from "effect";
 import { HttpApi, HttpApiBuilder, HttpApiTest } from "effect/http-api";
 
 import { EventNotFound } from "../../../events/contract/errors.js";
@@ -46,8 +55,8 @@ describe("Pawtiful HTTP API route inventory", () => {
         const key = `${group.identifier}:${endpoint.identifier} ${endpoint.method} ${endpoint.path}`;
         routes.push(key);
         statuses.set(key, {
-          success: [...successes.keys()].toSorted((a, b) => a - b),
-          error: [...errors.keys()].toSorted((a, b) => a - b),
+          success: Array.sort(successes.keys(), Order.Number),
+          error: Array.sort(errors.keys(), Order.Number),
         });
       },
     });
@@ -108,15 +117,15 @@ describe("API contract DTO validation", () => {
       Schema.decodeSync(UpdateUserRequest)({ photo: SAMPLE_DATA_URI }),
     ).toEqual({ photo: SAMPLE_DATA_URI });
 
-    expect(Schema.decodeOption(UpdateUserRequest)({})._tag).toBe("None");
+    expect(Schema.decodeOption(UpdateUserRequest)({})).toSatisfy(Option.isNone);
     expect(
-      Schema.decodeOption(UpdateUserRequest)({ displayName: "   " })._tag,
-    ).toBe("None");
+      Schema.decodeOption(UpdateUserRequest)({ displayName: "   " }),
+    ).toSatisfy(Option.isNone);
     expect(
       Schema.decodeOption(UpdateUserRequest)({
         photo: "http://insecure.example/a.png",
-      })._tag,
-    ).toBe("None");
+      }),
+    ).toSatisfy(Option.isNone);
   });
 
   it("validates Guest requests and query filter", () => {
@@ -128,18 +137,20 @@ describe("API contract DTO validation", () => {
     ).toEqual({ name: "William", photo: SAMPLE_PHOTO });
 
     expect(
-      Schema.decodeUnknownOption(CreateGuestInput)({ name: "William" })._tag,
-    ).toBe("None");
+      Schema.decodeUnknownOption(CreateGuestInput)({ name: "William" }),
+    ).toSatisfy(Option.isNone);
 
-    expect(Schema.decodeOption(UpdateGuestRequest)({})._tag).toBe("None");
+    expect(Schema.decodeOption(UpdateGuestRequest)({})).toSatisfy(
+      Option.isNone,
+    );
 
     expect(Schema.decodeSync(ListGuestsQuery)({})).toEqual({});
     expect(Schema.decodeSync(ListGuestsQuery)({ status: "archived" })).toEqual({
       status: "archived",
     });
     expect(
-      Schema.decodeUnknownOption(ListGuestsQuery)({ status: "deleted" })._tag,
-    ).toBe("None");
+      Schema.decodeUnknownOption(ListGuestsQuery)({ status: "deleted" }),
+    ).toSatisfy(Option.isNone);
   });
 
   it("enforces EventTimeRange ordering and 31-day cap", () => {
@@ -147,22 +158,22 @@ describe("API contract DTO validation", () => {
       Schema.decodeOption(EventTimeRange)({
         from: "2026-12-05T00:00:00.000Z",
         to: "2026-12-06T00:00:00.000Z",
-      })._tag,
-    ).toBe("Some");
+      }),
+    ).toSatisfy(Option.isSome);
 
     expect(
       Schema.decodeOption(EventTimeRange)({
         from: "2026-12-06T00:00:00.000Z",
         to: "2026-12-05T00:00:00.000Z",
-      })._tag,
-    ).toBe("None");
+      }),
+    ).toSatisfy(Option.isNone);
 
     expect(
       Schema.decodeOption(EventTimeRange)({
         from: "2026-12-01T00:00:00.000Z",
         to: "2027-01-15T00:00:00.000Z",
-      })._tag,
-    ).toBe("None");
+      }),
+    ).toSatisfy(Option.isNone);
   });
 
   it("enforces mutually exclusive Visit create and update payloads and 15-minute slots", () => {
@@ -171,13 +182,13 @@ describe("API contract DTO validation", () => {
       startsAt: SAMPLE_SLOT,
       guestIds: [GUEST_ID_1],
     });
-    expect("locationId" in schedule).toBe(true);
+    expect(Predicate.hasProperty(schedule, "locationId")).toBe(true);
 
     const join = Schema.decodeSync(CreateVisitRequest)({
       eventId: EVENT_ID,
       guestIds: [GUEST_ID_1, GUEST_ID_2],
     });
-    expect("eventId" in join).toBe(true);
+    expect(Predicate.hasProperty(join, "eventId")).toBe(true);
 
     expect(
       Schema.decodeUnknownOption(CreateVisitRequest)({
@@ -185,55 +196,55 @@ describe("API contract DTO validation", () => {
         locationId: LOCATION_ID,
         startsAt: SAMPLE_SLOT,
         guestIds: [GUEST_ID_1],
-      })._tag,
-    ).toBe("None");
+      }),
+    ).toSatisfy(Option.isNone);
 
     expect(
       Schema.decodeOption(CreateVisitRequest)({
         locationId: LOCATION_ID,
         startsAt: "2026-12-05T22:07:00.000Z",
         guestIds: [GUEST_ID_1],
-      })._tag,
-    ).toBe("None");
+      }),
+    ).toSatisfy(Option.isNone);
 
     expect(
       Schema.decodeOption(CreateVisitRequest)({
         eventId: EVENT_ID,
         guestIds: [GUEST_ID_1, GUEST_ID_1],
-      })._tag,
-    ).toBe("None");
+      }),
+    ).toSatisfy(Option.isNone);
     expect(
       Schema.decodeOption(CreateVisitRequest)({
         eventId: EVENT_ID,
         guestIds: [],
-      })._tag,
-    ).toBe("None");
+      }),
+    ).toSatisfy(Option.isNone);
 
     expect(
       Schema.decodeOption(UpdateVisitRequest)({
         guestIds: [GUEST_ID_1],
-      })._tag,
-    ).toBe("Some");
+      }),
+    ).toSatisfy(Option.isSome);
     expect(
       Schema.decodeOption(UpdateVisitRequest)({
         locationId: LOCATION_ID,
         startsAt: SAMPLE_SLOT,
-      })._tag,
-    ).toBe("Some");
-    expect(Schema.decodeUnknownOption(UpdateVisitRequest)({})._tag).toBe(
-      "None",
+      }),
+    ).toSatisfy(Option.isSome);
+    expect(Schema.decodeUnknownOption(UpdateVisitRequest)({})).toSatisfy(
+      Option.isNone,
     );
     expect(
       Schema.decodeUnknownOption(UpdateVisitRequest)({
         guestIds: [GUEST_ID_1],
         locationId: LOCATION_ID,
         startsAt: SAMPLE_SLOT,
-      })._tag,
-    ).toBe("None");
+      }),
+    ).toSatisfy(Option.isNone);
   });
 
   it("strips email from PublicUser and rejects invalid EventWithVisits tags", () => {
-    expect(Object.keys(PublicUser.fields)).toEqual([
+    expect(Struct.keys(PublicUser.fields)).toEqual([
       "id",
       "displayName",
       "photo",
@@ -270,14 +281,16 @@ describe("API contract DTO validation", () => {
 
     const hydrated = Schema.decodeUnknownSync(EventWithVisits)(rawEvent);
     expect(hydrated.visits).toHaveLength(1);
-    expect("email" in (hydrated.visits[0]?.user ?? {})).toBe(false);
+    expect(Predicate.hasProperty(hydrated.visits[0]?.user, "email")).toBe(
+      false,
+    );
 
     expect(
       Schema.decodeUnknownOption(EventWithVisits)({
         ...rawEvent,
         details: { _tag: "explicit" },
-      })._tag,
-    ).toBe("None");
+      }),
+    ).toSatisfy(Option.isNone);
   });
 });
 
@@ -321,9 +334,9 @@ describe("Api contract HTTP encoding", () => {
                 new EventNotFound({ eventId: payload.eventId }),
               );
             }
-            if (payload.guestIds.length === 2) {
+            if (Array.length(payload.guestIds) === 2) {
               return Effect.fail(
-                new VisitGuestsInvalid({ guestIds: [...payload.guestIds] }),
+                new VisitGuestsInvalid({ guestIds: payload.guestIds }),
               );
             }
             return Effect.succeed(sampleVisit);
