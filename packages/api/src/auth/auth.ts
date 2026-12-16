@@ -15,7 +15,15 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError } from "better-auth/api";
 import { drizzle } from "drizzle-orm/node-postgres";
-import { Context, Effect, Layer, Option, Redacted, Schema } from "effect";
+import {
+  Context,
+  Effect,
+  Layer,
+  Option,
+  Redacted,
+  Schema,
+  String,
+} from "effect";
 import type { Headers } from "effect/http/Headers";
 import { Pool } from "pg";
 
@@ -56,7 +64,7 @@ export const makeAuthInstance = Effect.fn("Auth.makeInstance")(function* (
     baseURL: apiUrl.origin,
     secret: Redacted.value(config.secret),
     trustedOrigins: [apiUrl.origin, webUrl.origin],
-    disabledPaths: ["/update-user"],
+    disabledPaths: ["/update-user", "/delete-user"],
     emailAndPassword: {
       enabled: true,
     },
@@ -76,7 +84,7 @@ export const makeAuthInstance = Effect.fn("Auth.makeInstance")(function* (
           before: (user) => {
             const result = decodeCreateUser({
               ...user,
-              name: user.name.trim(),
+              name: String.trim(user.name),
               image: user.image ?? null,
             });
 
