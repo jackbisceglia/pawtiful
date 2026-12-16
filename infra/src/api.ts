@@ -1,9 +1,9 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
+import { exactOptionalFromOption as exactOptional } from "@pawtiful/core/lib/utils";
 import { Effect } from "effect";
 
 import { domain } from "./domain.js";
 import { stagedDomain } from "./stage.js";
-import { exactOptional } from "./utils.js";
 
 const ApiDomain = domain.subdomain("api");
 
