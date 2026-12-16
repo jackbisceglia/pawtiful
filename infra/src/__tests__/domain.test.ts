@@ -4,6 +4,7 @@ import { Stage } from "alchemy";
 import * as Provider from "alchemy/Provider";
 import { Effect, Layer, Option } from "effect";
 
+import { Api } from "../api.js";
 import { domain } from "../domain.js";
 import { isDevStage, isProductionStage, stagedDomain } from "../stage.js";
 import { Zone } from "../zone.js";
@@ -56,9 +57,7 @@ describe("staged domains", () => {
   ]) {
     it.effect(`sets the API and Web hostnames for ${stage}`, () =>
       Effect.gen(function* () {
-        expect(yield* stagedDomain(domain.subdomain("api"))).toEqual(
-          Option.some(api),
-        );
+        expect(yield* Api.props("main.ts")).toMatchObject({ domain: api });
         expect(yield* stagedDomain(domain)).toEqual(Option.some(web));
       }).pipe(Effect.provideService(Stage, stage)),
     );
@@ -67,9 +66,7 @@ describe("staged domains", () => {
   it.effect("skips custom domains and zone lookup in dev", () =>
     Effect.gen(function* () {
       expect(yield* stagedDomain(domain)).toEqual(Option.none());
-      expect(yield* stagedDomain(domain.subdomain("api"))).toEqual(
-        Option.none(),
-      );
+      expect(yield* Api.props("main.ts")).not.toHaveProperty("domain");
       expect(yield* Zone).toBeUndefined();
     }).pipe(
       Effect.provideService(Stage, "dev_jack"),

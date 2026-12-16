@@ -9,8 +9,9 @@ import { adopt } from "alchemy/AdoptPolicy";
 import { retain } from "alchemy/RemovalPolicy";
 import { Effect } from "effect";
 
-import { isProductionStage, PRODUCTION_STAGE } from "./stage.js";
+import { isProductionStage } from "./stage.js";
 
+const PRODUCTION_BRANCH = "production";
 const DATABASE_ID = "PawtifulPostgresDatabase";
 const MIGRATIONS_DIR = "packages/core/migrations";
 
@@ -22,19 +23,19 @@ const DatabaseBranch = Effect.gen(function* () {
       region: { slug: "us-east" },
       clusterSize: "PS_5",
       replicas: 0,
-      defaultBranch: PRODUCTION_STAGE,
+      defaultBranch: PRODUCTION_BRANCH,
       migrations: MIGRATIONS_DIR,
     }).pipe(adopt(), retain());
 
-    return { database, branch: PRODUCTION_STAGE };
+    return { database, branch: PRODUCTION_BRANCH };
   }
 
   const database = yield* PostgresDatabase.ref(DATABASE_ID, {
-    stage: PRODUCTION_STAGE,
+    stage: "production",
   });
   const branch = yield* PostgresBranch("PawtifulPostgresBranch", {
     database,
-    parentBranch: PRODUCTION_STAGE,
+    parentBranch: PRODUCTION_BRANCH,
     replicas: 0,
     migrations: MIGRATIONS_DIR,
   });

@@ -3,11 +3,9 @@ import { Effect, Equal, Match, Option, String } from "effect";
 
 import type { Domain } from "./domain.js";
 
-export const PRODUCTION_STAGE = "production";
-
 export const isDevStage = String.startsWith("dev_");
 
-export const isProductionStage = Equal.equals(PRODUCTION_STAGE);
+export const isProductionStage = Equal.equals("production");
 
 export const stagedDomain = Effect.fnUntraced(function* (base: Domain) {
   const stage = yield* Stage;

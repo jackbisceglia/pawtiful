@@ -6,7 +6,7 @@ import * as Provider from "alchemy/Provider";
 import { inMemoryState } from "alchemy/State";
 import { Array, Effect, Layer, String } from "effect";
 
-import { ApiWorker } from "../api.js";
+import { Api } from "../api.js";
 import { Web } from "../web.js";
 
 const workerAttributes = (id: string): Cloudflare.Worker["Attributes"] => {
@@ -65,20 +65,20 @@ describe("infra contract stack", () => {
           Provider.collection([Cloudflare.Worker]),
         ).pipe(Layer.provideMerge(WorkerProvider));
 
-        const ApiWorkerLive = ApiWorker.make(
-          ApiWorker.props(import.meta.url),
+        const ApiLive = Api.make(
+          Api.props(import.meta.url),
           Effect.as(Web.bindUrl, {}),
         );
 
         const stackEffect = Effect.gen(function* () {
-          const apiWorker = yield* ApiWorker;
+          const api = yield* Api;
           const web = yield* Web.make(".");
 
           return {
-            apiWorkerUrl: apiWorker.url,
+            apiWorkerUrl: api.url,
             webWorkerUrl: web.url,
           };
-        }).pipe(Effect.provide(ApiWorkerLive));
+        }).pipe(Effect.provide(ApiLive));
 
         const stack = Stack(
           "pawtiful",
@@ -100,7 +100,7 @@ describe("infra contract stack", () => {
           Web: { props: { dev: { port: 4320, strictPort: true } } },
         });
         expect(plan.summary.create).toBe(2);
-        expect(plan.native.cycleMembers.has(ApiWorker.LogicalId)).toBe(true);
+        expect(plan.native.cycleMembers.has(Api.LogicalId)).toBe(true);
         expect(plan.native.cycleMembers.has("Web")).toBe(true);
 
         const output = yield* Alchemist.apply(plan);
@@ -110,13 +110,13 @@ describe("infra contract stack", () => {
           webWorkerUrl: "https://web.example.workers.dev",
         });
 
-        expect(workerBindings(ApiWorker.LogicalId)).toEqual(
+        expect(workerBindings(Api.LogicalId)).toEqual(
           expect.arrayContaining([
             { type: "self_url", name: "VITE_API_URL_BASE" },
           ]),
         );
 
-        expect(bindingsByWorker.get(ApiWorker.LogicalId)).toContainEqual(
+        expect(bindingsByWorker.get(Api.LogicalId)).toContainEqual(
           expect.objectContaining({
             env: {
               VITE_WEB_URL_BASE: "https://web.example.workers.dev",

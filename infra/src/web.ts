@@ -1,9 +1,10 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
-import { Effect, Option } from "effect";
+import { Effect } from "effect";
 
-import { ApiWorker } from "./api.js";
+import { Api } from "./api.js";
 import { domain } from "./domain.js";
 import { stagedDomain } from "./stage.js";
+import { exactOptional } from "./utils.js";
 
 const id = "Web";
 
@@ -13,20 +14,17 @@ export const Web = {
     Cloudflare.Website.Vite(
       id,
       Effect.gen(function* () {
-        const apiWorker = yield* ApiWorker;
-        const hostname = yield* stagedDomain(domain);
+        const api = yield* Api;
+        const staged = yield* stagedDomain(domain);
 
         return {
           rootDir,
           compatibility: { date: "2026-06-02", flags: ["nodejs_compat"] },
           dev: { port: 4320, strictPort: true },
-          ...Option.match(hostname, {
-            onNone: () => ({}),
-            onSome: (domain) => ({ domain }),
-          }),
+          ...exactOptional(staged, (domain) => ({ domain })),
           env: {
-            API: apiWorker,
-            VITE_API_URL_BASE: apiWorker.url.as<string>(),
+            API: api,
+            VITE_API_URL_BASE: api.url.as<string>(),
           },
         };
       }),
