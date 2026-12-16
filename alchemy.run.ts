@@ -21,7 +21,8 @@ export default Alchemy.Stack(
     state: Cloudflare.state(),
   },
   Effect.gen(function* () {
-    const zone = yield* Zone;
+    yield* Zone;
+
     const planetscale = yield* Planetscale;
     const hyperdrive = yield* DatabaseHyperdrive;
     const photos = yield* Photos;
@@ -33,7 +34,6 @@ export default Alchemy.Stack(
     yield* bindWebUrl(api, web);
 
     return {
-      zoneId: zone?.zoneId,
       databaseId: planetscale.database.id,
       databaseName: planetscale.database.name,
       branchName: planetscale.role.branch,
