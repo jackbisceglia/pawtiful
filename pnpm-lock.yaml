@@ -246,15 +246,12 @@ importers:
 
   packages/web:
     dependencies:
-      '@alchemy.run/cloudflare':
-        specifier: 'catalog:'
-        version: 2.0.0-beta.88(@cloudflare/workers-types@5.20261203.1)(@effect/platform-bun@4.2.0(effect@4.2.1))(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effect/sql-libsql@4.2.1(effect@4.2.1))(@effect/sql-pg@4.2.1(effect@4.2.1))(@types/node@24.19.4)(@types/pg@8.23.1)(alchemy@2.0.0-beta.88(@effect/platform-bun@4.2.0(effect@4.2.1))(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(effect@4.2.1)(vite@8.4.1(@types/node@24.19.4)(jiti@2.7.0)(yaml@2.9.1))(ws@8.22.0))(effect@4.2.1)(pg@8.23.1)(typescript@7.0.2)(vite@8.4.1(@types/node@24.19.4)(jiti@2.7.0)(yaml@2.9.1))
       '@pawtiful/core':
         specifier: workspace:*
         version: link:../core
-      alchemy:
-        specifier: 'catalog:'
-        version: 2.0.0-beta.88(@effect/platform-bun@4.2.0(effect@4.2.1))(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(effect@4.2.1)(vite@8.4.1(@types/node@24.19.4)(jiti@2.7.0)(yaml@2.9.1))(ws@8.22.0)
+      '@pawtiful/infra':
+        specifier: workspace:*
+        version: link:../../infra
       effect:
         specifier: 4.2.1
         version: 4.2.1
@@ -262,9 +259,6 @@ importers:
       '@alchemy.run/cloudflare-runtime':
         specifier: 'catalog:'
         version: 2.0.0-beta.88(@distilled.cloud/cloudflare@1.0.0-rc.23(effect@4.2.1))(@effect/platform-bun@4.2.0(effect@4.2.1))(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@types/node@24.19.4)(effect@4.2.1)(rolldown@1.2.16)(typescript@7.0.2)(vite@8.4.1(@types/node@24.19.4)(jiti@2.7.0)(yaml@2.9.1))
-      '@pawtiful/api':
-        specifier: workspace:*
-        version: link:../api
       typescript:
         specifier: 7.0.2
         version: 7.0.2

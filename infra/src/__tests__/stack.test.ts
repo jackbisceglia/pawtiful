@@ -6,8 +6,8 @@ import * as Provider from "alchemy/Provider";
 import { inMemoryState } from "alchemy/State";
 import { Array, Effect, Layer, String } from "effect";
 
-import { Api } from "../api.js";
-import { Web } from "../web.js";
+import { Api, bindApiService, bindApiUrl } from "../api.js";
+import { bindWebUrl, Web } from "../web.js";
 
 const workerAttributes = (id: string): Cloudflare.Worker["Attributes"] => {
   const name = String.toLowerCase(id);
@@ -38,12 +38,6 @@ describe("infra contract stack", () => {
           string,
           readonly Cloudflare.Worker["Binding"][]
         >();
-        const workerBindings = (id: string) =>
-          Array.flatMap(
-            bindingsByWorker.get(id) ?? [],
-            (data) => data.bindings ?? [],
-          );
-
         const WorkerProvider = Provider.effect(
           Cloudflare.Worker,
           Effect.succeed({
@@ -67,12 +61,18 @@ describe("infra contract stack", () => {
 
         const ApiLive = Api.make(
           Api.props(import.meta.url),
-          Effect.as(Web.bindUrl, {}),
+          Effect.succeed({}),
         );
 
         const stackEffect = Effect.gen(function* () {
           const api = yield* Api;
           const web = yield* Web.make(".");
+
+          yield* bindApiUrl(api, api);
+          yield* bindWebUrl(api, web);
+
+          yield* bindApiUrl(web, api);
+          yield* bindApiService(web, api);
 
           return {
             apiWorkerUrl: api.url,
@@ -110,31 +110,20 @@ describe("infra contract stack", () => {
           webWorkerUrl: "https://web.example.workers.dev",
         });
 
-        expect(workerBindings(Api.LogicalId)).toEqual(
+        expect(bindingsByWorker.get(Api.LogicalId)).toEqual(
           expect.arrayContaining([
-            { type: "self_url", name: "VITE_API_URL_BASE" },
+            { env: { VITE_API_URL_BASE: output.apiWorkerUrl } },
+            { env: { VITE_WEB_URL_BASE: output.webWorkerUrl } },
           ]),
         );
 
-        expect(bindingsByWorker.get(Api.LogicalId)).toContainEqual(
-          expect.objectContaining({
-            env: {
-              VITE_WEB_URL_BASE: "https://web.example.workers.dev",
-            },
-          }),
-        );
-
-        expect(workerBindings("Web")).toEqual(
+        expect(bindingsByWorker.get("Web")).toEqual(
           expect.arrayContaining([
+            { env: { VITE_API_URL_BASE: output.apiWorkerUrl } },
             {
-              type: "service",
-              name: "API",
-              service: "pawtiful-api",
-            },
-            {
-              type: "plain_text",
-              name: "VITE_API_URL_BASE",
-              text: "https://api.example.workers.dev",
+              bindings: [
+                { type: "service", name: "API", service: "pawtiful-api" },
+              ],
             },
           ]),
         );

@@ -11,14 +11,12 @@
     "format": "prettier --write ."
   },
   "dependencies": {
-    "@alchemy.run/cloudflare": "catalog:",
     "@pawtiful/core": "workspace:*",
-    "alchemy": "catalog:",
+    "@pawtiful/infra": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {
     "@alchemy.run/cloudflare-runtime": "catalog:",
-    "@pawtiful/api": "workspace:*",
     "typescript": "7.0.2",
     "vite": "8.4.1"
   }
