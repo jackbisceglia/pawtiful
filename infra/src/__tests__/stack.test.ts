@@ -96,7 +96,7 @@ describe("infra contract stack", () => {
         });
 
         expect(plan.native.resources).toMatchObject({
-          ApiWorker: { props: { dev: { port: 8080, strictPort: true } } },
+          Api: { props: { dev: { port: 8080, strictPort: true } } },
           Web: { props: { dev: { port: 4320, strictPort: true } } },
         });
         expect(plan.summary.create).toBe(2);
@@ -106,7 +106,7 @@ describe("infra contract stack", () => {
         const output = yield* Alchemist.apply(plan);
 
         expect(output).toEqual({
-          apiWorkerUrl: "https://apiworker.example.workers.dev",
+          apiWorkerUrl: "https://api.example.workers.dev",
           webWorkerUrl: "https://web.example.workers.dev",
         });
 
@@ -129,12 +129,12 @@ describe("infra contract stack", () => {
             {
               type: "service",
               name: "API",
-              service: "pawtiful-apiworker",
+              service: "pawtiful-api",
             },
             {
               type: "plain_text",
               name: "VITE_API_URL_BASE",
-              text: "https://apiworker.example.workers.dev",
+              text: "https://api.example.workers.dev",
             },
           ]),
         );

@@ -8,7 +8,7 @@ import { exactOptional } from "./utils.js";
 const ApiDomain = domain.subdomain("api");
 
 export class Api extends Cloudflare.Worker<Api, Cloudflare.WorkerShape>()(
-  "ApiWorker",
+  "Api",
 ) {
   static readonly props = Effect.fnUntraced(function* (main: string) {
     const staged = yield* stagedDomain(ApiDomain);
