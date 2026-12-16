@@ -1,6 +1,6 @@
 import { Api } from "@pawtiful/core/modules/api/contract";
 import { Visits } from "@pawtiful/core/modules/visits/contract/service";
-import { Effect } from "effect";
+import { Effect, Match } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { Auth } from "../auth/auth.js";
@@ -36,11 +36,15 @@ export const VisitsGroupLayer = HttpApiBuilder.group(
         Effect.fn("VisitsHttpApi.create")(function* (ctx) {
           const session = yield* requireAuthenticatedSession(auth, ctx);
 
-          if (ctx.payload.eventId !== undefined) {
-            return yield* visits.joinEvent(session.userId, ctx.payload);
-          }
-
-          return yield* visits.schedule(session.userId, ctx.payload);
+          return yield* Match.value(ctx.payload).pipe(
+            Match.when({ eventId: Match.defined }, (payload) =>
+              visits.joinEvent(session.userId, payload),
+            ),
+            Match.when({ locationId: Match.defined }, (payload) =>
+              visits.schedule(session.userId, payload),
+            ),
+            Match.exhaustive,
+          );
         }, dieOnInfrastructureError),
       )
       .handle(
@@ -48,18 +52,18 @@ export const VisitsGroupLayer = HttpApiBuilder.group(
         Effect.fn("VisitsHttpApi.update")(function* (ctx) {
           const session = yield* requireAuthenticatedSession(auth, ctx);
 
-          if (ctx.payload.guestIds !== undefined) {
-            return yield* visits.updateGuests(
-              session.userId,
-              ctx.params.visitId,
-              ctx.payload.guestIds,
-            );
-          }
-
-          return yield* visits.reschedule(
-            session.userId,
-            ctx.params.visitId,
-            ctx.payload,
+          return yield* Match.value(ctx.payload).pipe(
+            Match.when({ guestIds: Match.defined }, (payload) =>
+              visits.updateGuests(
+                session.userId,
+                ctx.params.visitId,
+                payload.guestIds,
+              ),
+            ),
+            Match.when({ locationId: Match.defined }, (payload) =>
+              visits.reschedule(session.userId, ctx.params.visitId, payload),
+            ),
+            Match.exhaustive,
           );
         }, dieOnInfrastructureError),
       )
