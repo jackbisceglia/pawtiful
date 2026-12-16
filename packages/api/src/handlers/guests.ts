@@ -20,8 +20,10 @@ export const GuestsGroupLayer = HttpApiBuilder.group(
         Effect.fn("GuestsHttpApi.list")(function* (ctx) {
           const session = yield* requireAuthenticatedSession(auth, ctx);
 
-          return yield* Match.value(ctx.query.status ?? "active").pipe(
-            Match.when("active", () => guests.listActive(session.userId)),
+          return yield* Match.value(ctx.query.status).pipe(
+            Match.whenOr("active", undefined, () =>
+              guests.listActive(session.userId),
+            ),
             Match.when("archived", () => guests.listArchived(session.userId)),
             Match.exhaustive,
           );
