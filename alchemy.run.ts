@@ -4,10 +4,7 @@ import * as Alchemy from "alchemy";
 import { Effect, Layer } from "effect";
 
 import ApiWorker, { bindApiUrl } from "@pawtiful/api/worker";
-import {
-  DatabaseHyperdrive,
-  Planetscale,
-} from "@pawtiful/core/lib/database/clients/postgres/resource";
+import { DatabaseHyperdrive, Planetscale } from "@pawtiful/infra/database";
 import Web, { bindWebUrl } from "./packages/web/resource.ts";
 
 export default Alchemy.Stack(

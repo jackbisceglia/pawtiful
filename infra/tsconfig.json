@@ -1,0 +1,14 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "plugins": [
+      {
+        "name": "@effect/language-service",
+        "diagnosticSeverity": { "unstableApiUsage": "off" },
+        "allowedDuplicatedPackages": ["effect"]
+      }
+    ]
+  },
+  "include": ["src"]
+}
