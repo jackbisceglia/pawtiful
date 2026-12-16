@@ -2,23 +2,22 @@ import * as Cloudflare from "@alchemy.run/cloudflare";
 import { Effect } from "effect";
 
 import { ApiWorker } from "./api.js";
-import { workerSettings } from "./worker.js";
+import { workerDefaults } from "./worker.js";
 
-const WEB_LOGICAL_ID = "Web";
+const id = "Web";
 
 // Vite has no Worker-style contract tag, so the factory and reference share one ID.
 export const Web = {
-  LogicalId: WEB_LOGICAL_ID,
   make: (rootDir: string) =>
     Cloudflare.Website.Vite(
-      WEB_LOGICAL_ID,
+      id,
       Effect.gen(function* () {
         const apiWorker = yield* ApiWorker;
-        const settings = yield* workerSettings("web");
+        const defaults = yield* workerDefaults({ port: 4320 });
 
         return {
           rootDir,
-          ...settings,
+          ...defaults,
           env: {
             API: apiWorker,
             VITE_API_URL_BASE: apiWorker.url.as<string>(),
@@ -28,7 +27,7 @@ export const Web = {
     ),
   bindUrl: Effect.gen(function* () {
     const self = yield* Cloudflare.Worker;
-    const web = yield* Cloudflare.Worker.ref(WEB_LOGICAL_ID);
+    const web = yield* Cloudflare.Worker.ref(id);
 
     // Web already depends on the API. A prop here would create a cycle during planning.
     yield* self.bind("WebUrl", {

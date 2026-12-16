@@ -4,9 +4,9 @@ import { Stage } from "alchemy";
 import * as Provider from "alchemy/Provider";
 import { ConfigProvider, Effect, Layer } from "effect";
 
-import { Domain } from "../domain.js";
+import { workerDomain } from "../domain.js";
 import { isDevStage, isProductionStage } from "../stage.js";
-import { workerSettings } from "../worker.js";
+import { Zone } from "../zone.js";
 
 const EmptyProviders = Layer.effect(
   Cloudflare.Providers,
@@ -25,7 +25,7 @@ describe("stage helpers", () => {
   });
 });
 
-describe("Worker settings", () => {
+describe("Worker domains", () => {
   for (const { stage, api, web } of [
     { stage: "production", api: "api.pawtiful.app", web: "pawtiful.app" },
     {
@@ -41,8 +41,8 @@ describe("Worker settings", () => {
   ]) {
     it.effect(`sets the API and Web hostnames for ${stage}`, () =>
       Effect.gen(function* () {
-        expect(yield* workerSettings("api")).toMatchObject({ domain: api });
-        expect(yield* workerSettings("web")).toMatchObject({ domain: web });
+        expect(yield* workerDomain("api")).toBe(api);
+        expect(yield* workerDomain()).toBe(web);
       }).pipe(
         Effect.provideService(Stage, stage),
         Effect.provide(
@@ -64,14 +64,9 @@ describe("Worker settings", () => {
   ]) {
     it.effect(`skips Cloudflare Zone lookup ${reason}`, () =>
       Effect.gen(function* () {
-        const api = yield* workerSettings("api");
-        const web = yield* workerSettings("web");
-
-        expect(api.dev).toEqual({ port: 8080, strictPort: true });
-        expect(web.dev).toEqual({ port: 4320, strictPort: true });
-        expect(api).not.toHaveProperty("domain");
-        expect(web).not.toHaveProperty("domain");
-        expect(yield* Domain).toBeUndefined();
+        expect(yield* workerDomain("api")).toBeUndefined();
+        expect(yield* workerDomain()).toBeUndefined();
+        expect(yield* Zone).toBeUndefined();
       }).pipe(
         Effect.provide(
           Layer.mergeAll(

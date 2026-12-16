@@ -5,6 +5,6 @@ import { Effect } from "effect";
 
 import { isProductionStage } from "./stage.js";
 
-export const MediaBucket = Cloudflare.R2.Bucket("PawtifulMediaBucket").pipe(
+export const Photos = Cloudflare.R2.Bucket("PawtifulMediaBucket").pipe(
   retain(Effect.map(Stage, isProductionStage)),
 );

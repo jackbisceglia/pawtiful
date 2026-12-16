@@ -1,5 +1,6 @@
-import { EmailAddress } from "@pawtiful/core/modules/users/contract/schema";
 import { Config } from "effect";
+
+import { EmailAddress } from "../../modules/users/contract/schema.js";
 
 export type EmailConfig = Config.Success<typeof EmailConfig>;
 export const EmailConfig = Config.all({

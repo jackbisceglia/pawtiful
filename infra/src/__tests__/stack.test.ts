@@ -6,7 +6,7 @@ import * as Provider from "alchemy/Provider";
 import { inMemoryState } from "alchemy/State";
 import { Array, Effect, Layer, String } from "effect";
 
-import { ApiWorker, apiWorkerProps } from "../api.js";
+import { ApiWorker } from "../api.js";
 import { Web } from "../web.js";
 
 const workerAttributes = (id: string): Cloudflare.Worker["Attributes"] => {
@@ -66,7 +66,7 @@ describe("infra contract stack", () => {
         ).pipe(Layer.provideMerge(WorkerProvider));
 
         const ApiWorkerLive = ApiWorker.make(
-          apiWorkerProps(import.meta.url),
+          ApiWorker.props(import.meta.url),
           Effect.as(Web.bindUrl, {}),
         );
 
@@ -95,9 +95,13 @@ describe("infra contract stack", () => {
           operation: "deploy",
         });
 
+        expect(plan.native.resources).toMatchObject({
+          ApiWorker: { props: { dev: { port: 8080, strictPort: true } } },
+          Web: { props: { dev: { port: 4320, strictPort: true } } },
+        });
         expect(plan.summary.create).toBe(2);
         expect(plan.native.cycleMembers.has(ApiWorker.LogicalId)).toBe(true);
-        expect(plan.native.cycleMembers.has(Web.LogicalId)).toBe(true);
+        expect(plan.native.cycleMembers.has("Web")).toBe(true);
 
         const output = yield* Alchemist.apply(plan);
 
@@ -120,7 +124,7 @@ describe("infra contract stack", () => {
           }),
         );
 
-        expect(workerBindings(Web.LogicalId)).toEqual(
+        expect(workerBindings("Web")).toEqual(
           expect.arrayContaining([
             {
               type: "service",

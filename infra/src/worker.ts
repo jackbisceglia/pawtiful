@@ -4,15 +4,13 @@ import { Effect } from "effect";
 
 import { workerDomain } from "./domain.js";
 
-const workers = {
-  api: { port: 8080, subdomain: "api" },
-  web: { port: 4320, subdomain: undefined },
-};
-
-export const workerSettings = Effect.fnUntraced(function* (
-  name: keyof typeof workers,
-) {
-  const { port, subdomain } = workers[name];
+export const workerDefaults = Effect.fnUntraced(function* ({
+  port,
+  subdomain,
+}: {
+  port: number;
+  subdomain?: string;
+}) {
   const domain = yield* workerDomain(subdomain);
 
   return {
