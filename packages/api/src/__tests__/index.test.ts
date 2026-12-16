@@ -69,7 +69,6 @@ const SAMPLE_PHOTO = "https://cdn.pawtiful.example/dogs/william.jpg";
 const SAMPLE_SLOT = "2026-12-05T22:00:00.000Z";
 const SAMPLE_NOW = "2026-12-05T20:00:00.000Z";
 
-type AuthClient = Parameters<Parameters<Auth["Service"]["use"]>[0]>[0];
 type AuthSession = Effect.Success<ReturnType<Auth["Service"]["getSession"]>>;
 
 const mockSession = (id: string) =>
@@ -182,9 +181,9 @@ const makeFixture = (auth?: Auth["Service"]) => {
     ),
   );
 
-  const authUse: Auth["Service"]["use"] = (f) =>
+  const handler: Auth["Service"]["handler"] = (request) =>
     Effect.tryPromise({
-      try: () => f({ handler: authHandler } as unknown as AuthClient),
+      try: () => authHandler(request),
       catch: (cause) => new AuthRequestError({ cause }),
     });
 
@@ -253,7 +252,9 @@ const makeFixture = (auth?: Auth["Service"]) => {
   const web = HttpRouter.toWebHandler(
     HttpApiLayer.pipe(
       Layer.provide([
-        Layer.succeed(Auth, auth ?? Auth.of({ use: authUse, getSession })),
+        auth
+          ? Layer.succeed(Auth, auth)
+          : Layer.mock(Auth, { handler, getSession }),
         Layer.mock(Users, users),
         Layer.mock(Guests, guests),
         Layer.mock(Locations, locations),

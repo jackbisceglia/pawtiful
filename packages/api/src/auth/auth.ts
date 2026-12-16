@@ -54,6 +54,11 @@ export class AuthRequestError extends Schema.TaggedError<
   { readonly brand: unique symbol }
 >()("AuthRequestError", { cause: Schema.Defect() }) {}
 
+type AuthResult<A> = {
+  readonly headers: globalThis.Headers;
+  readonly response: A;
+};
+
 export const makeAuthInstance = Effect.fn("Auth.makeInstance")(function* (
   connectionString: string,
 ) {
@@ -115,28 +120,34 @@ export const makeAuthInstance = Effect.fn("Auth.makeInstance")(function* (
     },
   });
 
-  const use = <A>(f: (authClient: typeof client) => PromiseLike<A>) =>
-    Effect.tryPromise({
-      try: () => f(client),
+  const use = Effect.fn("Auth.use")(function* <A>(
+    f: (api: typeof client.api) => PromiseLike<AuthResult<A>>,
+  ) {
+    const { headers, response } = yield* Effect.tryPromise({
+      try: () => f(client.api),
       catch: (cause) => new AuthRequestError({ cause }),
     });
 
-  const getSession = Effect.fn("Auth.getSession")(function* (headers: Headers) {
-    const result = yield* use((authClient) =>
-      authClient.api.getSession({ headers, returnHeaders: true }),
-    );
-
-    const cookies = Cookies.fromSetCookie(result.headers.getSetCookie());
+    const cookies = Cookies.fromSetCookie(headers.getSetCookie());
     if (!Cookies.isEmpty(cookies)) {
       yield* HttpEffect.appendPreResponseHandler((_request, response) =>
         Effect.succeed(HttpServerResponse.mergeCookies(response, cookies)),
       );
     }
 
-    return result.response;
+    return response;
   });
 
-  return { use, client, getSession };
+  const getSession = (headers: Headers) =>
+    use((api) => api.getSession({ headers, returnHeaders: true }));
+
+  const handler = (request: Request) =>
+    Effect.tryPromise({
+      try: () => client.handler(request),
+      catch: (cause) => new AuthRequestError({ cause }),
+    });
+
+  return { use, client, getSession, handler };
 });
 
 type AuthInstance = Effect.Success<ReturnType<typeof makeAuthInstance>>;
@@ -148,8 +159,15 @@ export class Auth extends Context.Service<
   Auth,
   {
     readonly use: <A>(
-      f: (client: AuthInstance["client"]) => PromiseLike<A>,
-    ) => Effect.Effect<A, AuthRequestError, RuntimeContext>;
+      f: (api: AuthInstance["client"]["api"]) => PromiseLike<AuthResult<A>>,
+    ) => Effect.Effect<
+      A,
+      AuthRequestError,
+      RuntimeContext | HttpServerRequest.HttpServerRequest
+    >;
+    readonly handler: (
+      request: Request,
+    ) => Effect.Effect<Response, AuthRequestError, RuntimeContext>;
     readonly getSession: (
       headers: Headers,
     ) => Effect.Effect<
@@ -175,6 +193,8 @@ export class Auth extends Context.Service<
 
     return Auth.of({
       use: (f) => Effect.flatMap(acquire, (auth) => auth.use(f)),
+      handler: (request) =>
+        Effect.flatMap(acquire, (auth) => auth.handler(request)),
       getSession: (headers) =>
         Effect.flatMap(acquire, (auth) => auth.getSession(headers)),
     });
