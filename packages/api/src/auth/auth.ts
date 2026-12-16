@@ -24,7 +24,13 @@ import {
   Schema,
   String,
 } from "effect";
-import { Cookies, HttpServerRequest } from "effect/http";
+import {
+  Cookies,
+  HttpEffect,
+  type HttpServerRequest,
+  HttpServerResponse,
+} from "effect/http";
+import type { Headers } from "effect/http/Headers";
 import { Pool } from "pg";
 
 import { AuthConfig } from "./config.js";
@@ -115,41 +121,39 @@ export const makeAuthInstance = Effect.fn("Auth.makeInstance")(function* (
       catch: (cause) => new AuthRequestError({ cause }),
     });
 
-  const fetch = Effect.fn("Auth.fetch")((request: Request) =>
-    use((instance) => instance.handler(request)),
-  );
-
-  const session = Effect.gen(function* () {
-    const request = yield* HttpServerRequest.HttpServerRequest;
-    const { response, headers } = yield* use((instance) =>
-      instance.api.getSession({
-        headers: request.headers,
-        returnHeaders: true,
-      }),
+  const getSession = Effect.fn("Auth.getSession")(function* (headers: Headers) {
+    const result = yield* use((authClient) =>
+      authClient.api.getSession({ headers, returnHeaders: true }),
     );
 
-    return {
-      userId: response?.user.id,
-      cookies: Cookies.fromSetCookie(headers.getSetCookie()),
-    };
+    const cookies = Cookies.fromSetCookie(result.headers.getSetCookie());
+    if (!Cookies.isEmpty(cookies)) {
+      yield* HttpEffect.appendPreResponseHandler((_request, response) =>
+        Effect.succeed(HttpServerResponse.mergeCookies(response, cookies)),
+      );
+    }
+
+    return result.response;
   });
 
-  return { fetch, session };
+  return { use, client, getSession };
 });
 
 type AuthInstance = Effect.Success<ReturnType<typeof makeAuthInstance>>;
 
-/** Provides the current Worker request’s Better Auth proxy and session lookup.
+/** Provides the current Worker request’s Better Auth client and session lookup.
  * @effect-expect-leaking RuntimeContext
  */
 export class Auth extends Context.Service<
   Auth,
   {
-    readonly fetch: (
-      request: Request,
-    ) => Effect.Effect<Response, AuthRequestError, RuntimeContext>;
-    readonly session: Effect.Effect<
-      Effect.Success<AuthInstance["session"]>,
+    readonly use: <A>(
+      f: (client: AuthInstance["client"]) => PromiseLike<A>,
+    ) => Effect.Effect<A, AuthRequestError, RuntimeContext>;
+    readonly getSession: (
+      headers: Headers,
+    ) => Effect.Effect<
+      Effect.Success<ReturnType<AuthInstance["getSession"]>>,
       AuthRequestError,
       RuntimeContext | HttpServerRequest.HttpServerRequest
     >;
@@ -170,9 +174,9 @@ export class Auth extends Context.Service<
     );
 
     return Auth.of({
-      fetch: (request) =>
-        Effect.flatMap(acquire, (auth) => auth.fetch(request)),
-      session: Effect.flatMap(acquire, (auth) => auth.session),
+      use: (f) => Effect.flatMap(acquire, (auth) => auth.use(f)),
+      getSession: (headers) =>
+        Effect.flatMap(acquire, (auth) => auth.getSession(headers)),
     });
   });
 }

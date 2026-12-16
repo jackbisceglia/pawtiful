@@ -37,14 +37,10 @@ const signUp = Effect.fnUntraced(function* (
   image?: string,
 ) {
   const auth = yield* makeAuthInstance(Redacted.value(yield* DatabaseTestUrl));
-  return yield* auth.fetch(
-    new Request("http://localhost:8080/api/auth/sign-up/email", {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        origin: "http://localhost:3000",
-      },
-      body: JSON.stringify({ email, name, image, password: "test-password" }),
+  return yield* auth.use((client) =>
+    client.api.signUpEmail({
+      body: { email, name, image, password: "test-password" },
+      asResponse: true,
     }),
   );
 });

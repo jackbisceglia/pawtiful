@@ -51,7 +51,7 @@ import {
   String,
 } from "effect";
 import { SecureRandom } from "effect/crypto";
-import { Cookies, HttpRouter, HttpServerRequest } from "effect/http";
+import { HttpRouter } from "effect/http";
 import { onTestFinished, vi } from "vitest";
 
 import { Auth, AuthRequestError, makeAuthInstance } from "../auth/auth.js";
@@ -68,6 +68,12 @@ const LOCATION_ID = "griggs-park1";
 const SAMPLE_PHOTO = "https://cdn.pawtiful.example/dogs/william.jpg";
 const SAMPLE_SLOT = "2026-12-05T22:00:00.000Z";
 const SAMPLE_NOW = "2026-12-05T20:00:00.000Z";
+
+type AuthClient = Parameters<Parameters<Auth["Service"]["use"]>[0]>[0];
+type AuthSession = Effect.Success<ReturnType<Auth["Service"]["getSession"]>>;
+
+const mockSession = (id: string) =>
+  ({ user: { id } }) as unknown as AuthSession;
 
 const sampleUser = Schema.decodeSync(User)({
   id: USER_ID,
@@ -176,20 +182,16 @@ const makeFixture = (auth?: Auth["Service"]) => {
     ),
   );
 
-  const fetch: Auth["Service"]["fetch"] = (request) =>
+  const authUse: Auth["Service"]["use"] = (f) =>
     Effect.tryPromise({
-      try: () => authHandler(request),
+      try: () => f({ handler: authHandler } as unknown as AuthClient),
       catch: (cause) => new AuthRequestError({ cause }),
     });
 
-  const getSession = vi.fn(
-    (
-      request: HttpServerRequest.HttpServerRequest,
-    ): Auth["Service"]["session"] =>
-      Effect.succeed({
-        userId: request.headers.cookie === SESSION_COOKIE ? USER_ID : undefined,
-        cookies: Cookies.empty,
-      }),
+  const getSession = vi.fn<Auth["Service"]["getSession"]>((headers) =>
+    Effect.succeed(
+      headers.cookie === SESSION_COOKIE ? mockSession(USER_ID) : null,
+    ),
   );
 
   const users = {
@@ -251,17 +253,7 @@ const makeFixture = (auth?: Auth["Service"]) => {
   const web = HttpRouter.toWebHandler(
     HttpApiLayer.pipe(
       Layer.provide([
-        Layer.succeed(
-          Auth,
-          auth ??
-            Auth.of({
-              fetch,
-              session: Effect.flatMap(
-                HttpServerRequest.HttpServerRequest,
-                getSession,
-              ),
-            }),
-        ),
+        Layer.succeed(Auth, auth ?? Auth.of({ use: authUse, getSession })),
         Layer.mock(Users, users),
         Layer.mock(Guests, guests),
         Layer.mock(Locations, locations),
@@ -372,7 +364,7 @@ describe("health and auth routes", () => {
   });
 });
 
-describe("session cookies", () => {
+describe("user routes", () => {
   it.effect(
     "renews an aging Better Auth session through a private route",
     () =>
@@ -399,16 +391,18 @@ describe("session cookies", () => {
         )[0];
         expect(cookie).toContain("session_token=");
 
+        const ageSession = database
+          .update(authSessionsTable)
+          .set({ expiresAt: sql`now() + interval '5 days'` });
         const getUser = Effect.promise(() =>
           fixture.request("/api/user", { headers: { cookie } }),
         );
+
         const fresh = yield* getUser;
         expect(fresh.status).toBe(200);
         expect(fresh.headers.getSetCookie()).toHaveLength(0);
 
-        yield* database
-          .update(authSessionsTable)
-          .set({ expiresAt: sql`now() + interval '5 days'` });
+        yield* ageSession;
         const renewed = yield* getUser;
         expect(renewed.status).toBe(200);
         expect(renewed.headers.get("cache-control")).toBe("no-store");
@@ -421,6 +415,24 @@ describe("session cookies", () => {
         const subsequent = yield* getUser;
         expect(subsequent.status).toBe(200);
         expect(subsequent.headers.getSetCookie()).toHaveLength(0);
+
+        yield* ageSession;
+        fixture.users.get.mockReturnValueOnce(
+          Effect.fail(new UserNotFound({ userId: sampleUser.id })),
+        );
+        const failed = yield* getUser;
+        expect(failed.status).toBe(401);
+        expect(failed.headers.get("set-cookie")).toContain(cookie);
+
+        yield* database.delete(authSessionsTable);
+        const revoked = yield* getUser;
+        expect(revoked.status).toBe(401);
+        expect(revoked.headers.getSetCookie()).toEqual(
+          expect.arrayContaining([
+            expect.stringMatching(/session_token=;.*Max-Age=0/i),
+            expect.stringMatching(/session_data=;.*Max-Age=0/i),
+          ]),
+        );
       }).pipe(
         Effect.provide([
           DatabaseTest(),
@@ -437,53 +449,6 @@ describe("session cookies", () => {
     30_000,
   );
 
-  it("forwards all clearing cookies even when authentication fails", async () => {
-    const fixture = makeFixture();
-    fixture.getSession.mockReturnValueOnce(
-      Effect.succeed({
-        userId: undefined,
-        cookies: Cookies.fromSetCookie([
-          "session_token=; Max-Age=0; Path=/; HttpOnly",
-          "session_data=; Max-Age=0; Path=/; HttpOnly",
-        ]),
-      }),
-    );
-
-    const response = await fixture.request("/api/user");
-    expect(response.status).toBe(401);
-    expect(response.headers.getSetCookie()).toEqual(
-      expect.arrayContaining([
-        expect.stringContaining("session_token=; Max-Age=0"),
-        expect.stringContaining("session_data=; Max-Age=0"),
-      ]),
-    );
-    expect(response.headers.get("cache-control")).toBe("no-store");
-    expect(fixture.users.get).not.toHaveBeenCalled();
-  });
-
-  it("forwards renewal cookies when the domain operation fails", async () => {
-    const fixture = makeFixture();
-    fixture.getSession.mockReturnValueOnce(
-      Effect.succeed({
-        userId: USER_ID,
-        cookies: Cookies.fromSetCookie(
-          "session_token=renewed; Path=/; HttpOnly",
-        ),
-      }),
-    );
-    fixture.users.get.mockReturnValueOnce(
-      Effect.fail(new UserNotFound({ userId: sampleUser.id })),
-    );
-
-    const response = await fixture.request("/api/user");
-    expect(response.status).toBe(401);
-    expect(response.headers.get("set-cookie")).toContain(
-      "session_token=renewed",
-    );
-  });
-});
-
-describe("user routes", () => {
   it("requires a session and applies cache-control: no-store", async () => {
     const fixture = makeFixture();
 
@@ -507,7 +472,7 @@ describe("user routes", () => {
     const fixture = makeFixture();
 
     fixture.getSession.mockReturnValueOnce(
-      Effect.succeed({ userId: "not-a-uuid", cookies: Cookies.empty }),
+      Effect.succeed(mockSession("not-a-uuid")),
     );
     const malformed = await fixture.request("/api/user", {
       authenticated: true,
