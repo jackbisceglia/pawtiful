@@ -93,6 +93,9 @@ importers:
       '@pawtiful/core':
         specifier: workspace:*
         version: link:packages/core
+      '@pawtiful/infra':
+        specifier: workspace:*
+        version: link:infra
       '@tsconfig/bun':
         specifier: ^1.0.7
         version: 1.0.12
@@ -142,6 +145,28 @@ importers:
         specifier: 8.22.0
         version: 8.22.0
 
+  infra:
+    dependencies:
+      '@alchemy.run/cloudflare':
+        specifier: 'catalog:'
+        version: 2.0.0-beta.88(@cloudflare/workers-types@5.20261203.1)(@effect/platform-bun@4.2.0(effect@4.2.1))(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(@effect/sql-libsql@4.2.1(effect@4.2.1))(@effect/sql-pg@4.2.1(effect@4.2.1))(@types/node@24.19.4)(@types/pg@8.23.1)(alchemy@2.0.0-beta.88(@effect/platform-bun@4.2.0(effect@4.2.1))(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(effect@4.2.1)(vite@8.4.1(@types/node@24.19.4)(jiti@2.7.0)(yaml@2.9.1))(ws@8.22.0))(effect@4.2.1)(pg@8.23.1)(typescript@7.0.2)(vite@8.4.1(@types/node@24.19.4)(jiti@2.7.0)(yaml@2.9.1))
+      '@alchemy.run/planetscale':
+        specifier: 'catalog:'
+        version: 2.0.0-beta.88(@effect/sql-libsql@4.2.1(effect@4.2.1))(@effect/sql-pg@4.2.1(effect@4.2.1))(@types/pg@8.23.1)(alchemy@2.0.0-beta.88(@effect/platform-bun@4.2.0(effect@4.2.1))(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(effect@4.2.1)(vite@8.4.1(@types/node@24.19.4)(jiti@2.7.0)(yaml@2.9.1))(ws@8.22.0))(effect@4.2.1)(pg@8.23.1)
+      '@pawtiful/core':
+        specifier: workspace:*
+        version: link:../packages/core
+      alchemy:
+        specifier: 'catalog:'
+        version: 2.0.0-beta.88(@effect/platform-bun@4.2.0(effect@4.2.1))(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(effect@4.2.1)(vite@8.4.1(@types/node@24.19.4)(jiti@2.7.0)(yaml@2.9.1))(ws@8.22.0)
+      effect:
+        specifier: 4.2.1
+        version: 4.2.1
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(vitest@5.1.2(@types/node@24.19.4)(vite@8.4.1(@types/node@24.19.4)(jiti@2.7.0)(yaml@2.9.1)))
+
   packages/api:
     dependencies:
       '@alchemy.run/cloudflare':
@@ -150,6 +175,9 @@ importers:
       '@pawtiful/core':
         specifier: workspace:*
         version: link:../core
+      '@pawtiful/infra':
+        specifier: workspace:*
+        version: link:../../infra
       alchemy:
         specifier: 'catalog:'
         version: 2.0.0-beta.88(@effect/platform-bun@4.2.0(effect@4.2.1))(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(effect@4.2.1)(vite@8.4.1(@types/node@24.19.4)(jiti@2.7.0)(yaml@2.9.1))(ws@8.22.0)
@@ -187,9 +215,6 @@ importers:
       '@alchemy.run/drizzle':
         specifier: 'catalog:'
         version: 2.0.0-beta.88(4835cbd0f5a7046d6de88f2ecd434da2)
-      '@alchemy.run/planetscale':
-        specifier: 'catalog:'
-        version: 2.0.0-beta.88(@effect/sql-libsql@4.2.1(effect@4.2.1))(@effect/sql-pg@4.2.1(effect@4.2.1))(@types/pg@8.23.1)(alchemy@2.0.0-beta.88(@effect/platform-bun@4.2.0(effect@4.2.1))(@effect/platform-node@4.2.1(effect@4.2.1)(redis@6.4.0))(effect@4.2.1)(vite@8.4.1(@types/node@24.19.4)(jiti@2.7.0)(yaml@2.9.1))(ws@8.22.0))(effect@4.2.1)(pg@8.23.1)
       '@effect/sql-pg':
         specifier: 'catalog:'
         version: 4.2.1(effect@4.2.1)

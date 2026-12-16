@@ -1,0 +1,29 @@
+{
+  "name": "@pawtiful/infra",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": {
+      "types": "./src/*.ts",
+      "default": "./dist/*.js"
+    }
+  },
+  "scripts": {
+    "build": "tsrs -p tsconfig.build.json",
+    "typecheck": "tsrs --noEmit",
+    "lint": "oxlint .",
+    "format": "prettier --write .",
+    "test": "pnpm --filter @pawtiful/core build && pnpm -w exec vitest run infra/src"
+  },
+  "dependencies": {
+    "@alchemy.run/cloudflare": "catalog:",
+    "@alchemy.run/planetscale": "catalog:",
+    "@pawtiful/core": "workspace:*",
+    "alchemy": "catalog:",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:"
+  }
+}

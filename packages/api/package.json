@@ -23,6 +23,7 @@
   "dependencies": {
     "@alchemy.run/cloudflare": "catalog:",
     "@pawtiful/core": "workspace:*",
+    "@pawtiful/infra": "workspace:*",
     "alchemy": "catalog:",
     "better-auth": "catalog:",
     "drizzle-orm": "catalog:",

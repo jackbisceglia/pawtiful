@@ -23,7 +23,6 @@
   "dependencies": {
     "@alchemy.run/cloudflare": "catalog:",
     "@alchemy.run/drizzle": "catalog:",
-    "@alchemy.run/planetscale": "catalog:",
     "@effect/sql-pg": "catalog:",
     "alchemy": "catalog:",
     "drizzle-orm": "catalog:",

@@ -1,5 +1,5 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
-import { DatabaseHyperdrive } from "@pawtiful/core/lib/database/clients/postgres/resource";
+import { DatabaseHyperdrive } from "@pawtiful/infra/database";
 import { Database } from "@pawtiful/core/lib/database/service";
 import { IdLayer } from "@pawtiful/core/lib/id/service";
 import { EventsLayer } from "@pawtiful/core/modules/events/impl/layer";
