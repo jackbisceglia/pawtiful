@@ -11,6 +11,7 @@ import { Users } from "@pawtiful/core/modules/users/contract/service";
 import { UsersLayer } from "@pawtiful/core/modules/users/impl/layer";
 import { ConfigProvider, Effect, Layer, Redacted, Schema } from "effect";
 import { SecureRandom } from "effect/crypto";
+import { HttpEffect, HttpServerResponse } from "effect/http";
 
 import { makeAuthInstance } from "../auth.js";
 
@@ -37,8 +38,8 @@ const signUp = Effect.fnUntraced(function* (
   image?: string,
 ) {
   const auth = yield* makeAuthInstance(Redacted.value(yield* DatabaseTestUrl));
-  return yield* auth.use((client) =>
-    client.api.signUpEmail({
+  return yield* Effect.promise(() =>
+    auth.client.api.signUpEmail({
       body: { email, name, image, password: "test-password" },
       asResponse: true,
     }),
@@ -46,6 +47,37 @@ const signUp = Effect.fnUntraced(function* (
 });
 
 layer(TestLayer, { timeout: "30 seconds" })("Better Auth signup", (it) => {
+  it.effect(
+    "forwards the session cookie from typed signup through Auth.use",
+    () =>
+      Effect.gen(function* () {
+        const auth = yield* makeAuthInstance(
+          Redacted.value(yield* DatabaseTestUrl),
+        );
+        const email = "typed@example.com";
+        const handler = HttpEffect.toWebHandler(
+          auth
+            .use((api) =>
+              api.signUpEmail({
+                body: { email, name: "Alice", password: "test-password" },
+                returnHeaders: true,
+              }),
+            )
+            .pipe(
+              Effect.map(({ user }) => HttpServerResponse.text(user.email)),
+            ),
+        );
+
+        const response = yield* Effect.promise(() =>
+          handler(new Request("http://localhost:8080")),
+        );
+        expect(yield* Effect.promise(() => response.text())).toBe(email);
+        expect(response.headers.getSetCookie()).toContainEqual(
+          expect.stringContaining("session_token="),
+        );
+      }),
+  );
+
   it.effect("creates readable profiles with and without a photo", () =>
     Effect.gen(function* () {
       const users = yield* Users;
