@@ -35,7 +35,7 @@ const ApiLive = Api.make(
 
     yield* AuthConfig;
 
-    // The stack binds the Web URL after both Workers are declared.
+    // Defer handler setup because the Web URL is unavailable during planning.
     if ((yield* ALCHEMY_PHASE) === "plan") {
       return { fetch: Effect.succeed(HttpServerResponse.empty()) };
     }

@@ -14,7 +14,7 @@ import Web from "./packages/web/resource.ts";
 export default Alchemy.Stack(
   "pawtiful",
   {
-    providers: Layer.merge(
+    providers: Layer.provideMerge(
       Cloudflare.providers(),
       AlchemyPlanetscale.providers(),
     ),
@@ -25,10 +25,10 @@ export default Alchemy.Stack(
     const planetscale = yield* Planetscale;
     const hyperdrive = yield* DatabaseHyperdrive;
     const photos = yield* Photos;
+
     const api = yield* Api;
     const web = yield* Web;
 
-    // Website.Vite needs the API in its props, so bind the reverse dependency here.
     yield* bindApiUrl(api, api);
     yield* bindWebUrl(api, web);
 
@@ -38,7 +38,7 @@ export default Alchemy.Stack(
       databaseName: planetscale.database.name,
       branchName: planetscale.role.branch,
       hyperdriveId: hyperdrive.hyperdriveId,
-      hyperdriveCachingDisabled: hyperdrive.caching.disabled,
+      hyperdriveCachingDisabled: hyperdrive.Props.caching?.disabled,
       photosBucketName: photos.bucketName,
       apiWorkerName: api.workerName,
       apiWorkerUrl: api.url,

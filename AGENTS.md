@@ -12,8 +12,8 @@ Always use canonical terms from [docs/GLOSSARY.md](./docs/GLOSSARY.md) and [docs
 
 - `infra`: Alchemy infrastructure package (`@pawtiful/infra`) declaring cloud resources, staged domains, and Worker/Web contracts.
 - `packages/core`: Effect-first domain models, API contracts, and Drizzle/PostgreSQL persistence.
-- `packages/api`: Cloudflare Worker HTTP API implementing `@pawtiful/infra`'s `Api` contract via Effect + PlanetScale.
-- `packages/web`: Effect UI (`effect/ui`, `effect/ui/html`, `effect/ui/kit`) web frontend deployed via Vite + Alchemy Cloudflare Website using the `@pawtiful/infra/web` declaration.
+- `packages/api`: Cloudflare Worker HTTP API via Alchemy + Effect + PlanetScale.
+- `packages/web`: Effect UI (`effect/ui`, `effect/ui/html`, `effect/ui/kit`) web frontend deployed via Vite + Alchemy Cloudflare Website.
 
 ## Working agreements
 
