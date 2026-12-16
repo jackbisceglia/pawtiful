@@ -1,41 +1,44 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as AlchemyPlanetscale from "@alchemy.run/planetscale";
+import ApiLive from "@pawtiful/api/worker";
+import { Api } from "@pawtiful/infra/api";
+import { DatabaseHyperdrive, Planetscale } from "@pawtiful/infra/database";
+import { Photos } from "@pawtiful/infra/storage";
+import { Zone } from "@pawtiful/infra/zone";
 import * as Alchemy from "alchemy";
 import { Effect, Layer } from "effect";
 
-import ApiWorker, { bindApiUrl } from "@pawtiful/api/worker";
-import { DatabaseHyperdrive, Planetscale } from "@pawtiful/infra/database";
-import Web, { bindWebUrl } from "./packages/web/resource.ts";
+import Web from "./packages/web/resource.ts";
 
 export default Alchemy.Stack(
   "pawtiful",
   {
-    providers: Layer.provideMerge(
+    providers: Layer.merge(
       Cloudflare.providers(),
       AlchemyPlanetscale.providers(),
     ),
     state: Cloudflare.state(),
   },
   Effect.gen(function* () {
+    const zone = yield* Zone;
     const planetscale = yield* Planetscale;
     const hyperdrive = yield* DatabaseHyperdrive;
-
+    const photos = yield* Photos;
+    const api = yield* Api;
     const web = yield* Web;
-    const apiWorker = yield* ApiWorker;
-
-    yield* bindApiUrl(apiWorker, apiWorker);
-    yield* bindWebUrl(apiWorker, web);
 
     return {
+      zoneId: zone?.zoneId,
       databaseId: planetscale.database.id,
       databaseName: planetscale.database.name,
       branchName: planetscale.role.branch,
       hyperdriveId: hyperdrive.hyperdriveId,
-      hyperdriveCachingDisabled: hyperdrive.Props.caching?.disabled,
-      apiWorkerName: apiWorker.workerName,
-      apiWorkerUrl: apiWorker.url,
+      hyperdriveCachingDisabled: hyperdrive.caching.disabled,
+      photosBucketName: photos.bucketName,
+      apiWorkerName: api.workerName,
+      apiWorkerUrl: api.url,
       webWorkerName: web.workerName,
       webWorkerUrl: web.url,
     };
-  }),
+  }).pipe(Effect.provide(ApiLive)),
 );

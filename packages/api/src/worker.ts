@@ -1,17 +1,23 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
-import { DatabaseHyperdrive } from "@pawtiful/infra/database";
 import { Database } from "@pawtiful/core/lib/database/service";
 import { IdLayer } from "@pawtiful/core/lib/id/service";
+import {
+  EmailConfig,
+  ResendConfig,
+} from "@pawtiful/core/modules/emails/contract/config";
 import { EventsLayer } from "@pawtiful/core/modules/events/impl/layer";
 import { GuestsLayer } from "@pawtiful/core/modules/guests/impl/layer";
 import { LocationsLayer } from "@pawtiful/core/modules/locations/impl/layer";
 import { UsersLayer } from "@pawtiful/core/modules/users/impl/layer";
 import { VisitsLayer } from "@pawtiful/core/modules/visits/impl/layer";
+import { Api } from "@pawtiful/infra/api";
+import { DatabaseHyperdrive } from "@pawtiful/infra/database";
+import { Web } from "@pawtiful/infra/web";
 import { ALCHEMY_PHASE } from "alchemy";
 import { Platform } from "alchemy/Http";
-import { Effect, Layer } from "effect";
+import { Config, Effect, Layer } from "effect";
 import { SecureRandom } from "effect/crypto";
-import { HttpRouter, HttpServerResponse } from "effect/http";
+import { HttpRouter } from "effect/http";
 
 import { createAuthLayerFromHyperdriveResource } from "./auth/auth.js";
 import { AuthConfig } from "./auth/config.js";
@@ -27,13 +33,8 @@ const DomainServicesLayer = Layer.mergeAll(
 
 const WorkerLayer = Cloudflare.Hyperdrive.ConnectBinding;
 
-export default class ApiWorker extends Cloudflare.Worker<ApiWorker>()(
-  "ApiWorker",
-  Effect.succeed({
-    main: import.meta.url,
-    compatibility: { date: "2026-06-02", flags: ["nodejs_compat"] },
-    dev: { port: 8080, strictPort: true },
-  }),
+const ApiLive = Api.make(
+  Api.props(import.meta.url),
   Effect.gen(function* () {
     const hyperdrive = yield* Cloudflare.Hyperdrive.Connect(DatabaseHyperdrive);
 
@@ -41,7 +42,10 @@ export default class ApiWorker extends Cloudflare.Worker<ApiWorker>()(
 
     // Defer handler setup because the Web URL is unavailable during planning.
     if ((yield* ALCHEMY_PHASE) === "plan") {
-      return { fetch: Effect.succeed(HttpServerResponse.empty()) };
+      yield* Web.bindUrl;
+      yield* Config.option(EmailConfig);
+      yield* Config.option(ResendConfig);
+      return {};
     }
 
     const DatabaseLayer = Database.layerHyperdrive(hyperdrive);
@@ -62,15 +66,6 @@ export default class ApiWorker extends Cloudflare.Worker<ApiWorker>()(
       fetch: handler,
     };
   }).pipe(Effect.provide(WorkerLayer)),
-) {}
+);
 
-export const bindApiUrl = (worker: Cloudflare.Worker, api: Cloudflare.Worker) =>
-  worker.bind("ApiUrl", {
-    bindings: [
-      {
-        type: "plain_text",
-        name: "VITE_API_URL_BASE",
-        text: api.url.as<string>(),
-      },
-    ],
-  });
+export default ApiLive;
