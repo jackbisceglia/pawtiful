@@ -2,21 +2,22 @@ import type * as Cloudflare from "@alchemy.run/cloudflare";
 import { exactOptional } from "@pawtiful/core/lib/utils";
 import { Effect } from "effect";
 
-import { managedServiceDomain, type Service } from "./domain.js";
+import { workerDomain } from "./domain.js";
 
-const SERVICE_DEV_PORTS: Record<Service, number> = {
-  api: 8080,
-  web: 4320,
+const workers = {
+  api: { port: 8080, subdomain: "api" },
+  web: { port: 4320, subdomain: undefined },
 };
 
-export const serviceWorkerDefaults = Effect.fnUntraced(function* (
-  service: Service,
+export const workerSettings = Effect.fnUntraced(function* (
+  name: keyof typeof workers,
 ) {
-  const domain = yield* managedServiceDomain(service);
+  const { port, subdomain } = workers[name];
+  const domain = yield* workerDomain(subdomain);
 
   return {
     compatibility: { date: "2026-06-02", flags: ["nodejs_compat"] },
-    dev: { port: SERVICE_DEV_PORTS[service], strictPort: true },
-    ...exactOptional(domain, (domain) => ({ domain })),
-  } satisfies Pick<Cloudflare.WorkerProps, "compatibility" | "dev" | "domain">;
+    dev: { port, strictPort: true },
+    ...exactOptional(domain, (host) => ({ domain: host })),
+  } satisfies Cloudflare.WorkerProps;
 });

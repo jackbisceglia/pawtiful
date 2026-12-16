@@ -2,78 +2,51 @@ import * as Cloudflare from "@alchemy.run/cloudflare";
 import { StringParts } from "@pawtiful/core/lib/string";
 import { Stage } from "alchemy";
 import { adopt } from "alchemy/AdoptPolicy";
-import {
-  Config,
-  Duration,
-  Effect,
-  Match,
-  Option,
-  Schema,
-  String,
-} from "effect";
+import { Config, Duration, Effect, Schema, String } from "effect";
 
 import { isDevStage, isProductionStage, PRODUCTION_STAGE } from "./stage.js";
 
-export type Service = "api" | "web";
-
 const ZONE_ID = "Domain";
-const ManagedDomain = Effect.gen(function* () {
+const AppDomain = Effect.gen(function* () {
   const stage = yield* Stage;
   if (isDevStage(stage)) {
     return undefined;
   }
 
-  const root = yield* Config.String("APP_DOMAIN").pipe(
-    Config.option,
+  return yield* Config.String("APP_DOMAIN").pipe(
+    Config.map((root) => ({ stage, root })),
+    Config.withDefault(undefined),
     Effect.orDie,
   );
-
-  return Option.match(root, {
-    onNone: () => undefined,
-    onSome: (rootDomain) => ({ stage, rootDomain }),
-  });
 });
 
-const decodeSubdomainLabel = Schema.decodeSync(
+const stageLabel = Schema.decodeSync(
   Schema.String.check(Schema.isBetweenLength(1, 63)),
 );
 
-export const getServiceDomain = (
-  service: Service,
-  stage: string,
-  rootDomain: string,
-) => {
-  const stagePrefix = isProductionStage(stage)
-    ? undefined
-    : decodeSubdomainLabel(String.kebabCase(stage));
-
-  const servicePrefix = Match.value(service).pipe(
-    Match.when("api", () => "api"),
-    Match.when("web", () => undefined),
-    Match.exhaustive,
-  );
-
-  return StringParts()
-    .addNullable(stagePrefix)
-    .addNullable(servicePrefix)
-    .add(rootDomain)
-    .make(".");
-};
-
-export const managedServiceDomain = (service: Service) =>
-  Effect.map(
-    ManagedDomain,
-    (domain) =>
-      domain && getServiceDomain(service, domain.stage, domain.rootDomain),
-  );
-
-export const Domain = Effect.gen(function* () {
-  const domain = yield* ManagedDomain;
+export const workerDomain = Effect.fnUntraced(function* (
+  subdomain: string | undefined,
+) {
+  const domain = yield* AppDomain;
   if (!domain) {
     return undefined;
   }
 
-  const { stage, rootDomain } = domain;
+  const { stage, root } = domain;
+  const prefix = isProductionStage(stage)
+    ? undefined
+    : stageLabel(String.kebabCase(stage));
+
+  return StringParts().addPartsNullable(prefix, subdomain).add(root).make(".");
+});
+
+export const Domain = Effect.gen(function* () {
+  const domain = yield* AppDomain;
+  if (!domain) {
+    return undefined;
+  }
+
+  const { stage, root } = domain;
   if (!isProductionStage(stage)) {
     return yield* Cloudflare.Zone.Zone.ref(ZONE_ID, {
       stage: PRODUCTION_STAGE,
@@ -81,7 +54,7 @@ export const Domain = Effect.gen(function* () {
   }
 
   const zone = yield* Cloudflare.Zone.Zone(ZONE_ID, {
-    name: rootDomain,
+    name: root,
   }).pipe(adopt());
 
   yield* Cloudflare.Zone.Setting("AlwaysUseHttps", {

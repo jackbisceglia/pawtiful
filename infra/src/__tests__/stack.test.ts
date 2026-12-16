@@ -9,71 +9,70 @@ import { Array, Effect, Layer, String } from "effect";
 import { ApiWorker, apiWorkerProps } from "../api.js";
 import { Web } from "../web.js";
 
-const makeWorkerAttrs = (id: string): Cloudflare.Worker["Attributes"] => ({
-  workerId: `stub-${id}`,
-  workerName: `pawtiful-${String.toLowerCase(id)}`,
-  namespace: undefined,
-  logpush: undefined,
-  url: `https://${String.toLowerCase(id)}.example.workers.dev`,
-  urls: [`https://${String.toLowerCase(id)}.example.workers.dev`],
-  domain: undefined,
-  tags: [],
-  durableObjectNamespaces: {},
-  accountId: "stub-account",
-  routes: [],
-  crons: [],
-});
+const workerAttributes = (id: string): Cloudflare.Worker["Attributes"] => {
+  const name = String.toLowerCase(id);
+  const url = `https://${name}.example.workers.dev`;
+
+  return {
+    workerId: `stub-${id}`,
+    workerName: `pawtiful-${name}`,
+    namespace: undefined,
+    logpush: undefined,
+    url,
+    urls: [url],
+    domain: undefined,
+    tags: [],
+    durableObjectNamespaces: {},
+    accountId: "stub-account",
+    routes: [],
+    crons: [],
+  };
+};
 
 describe("infra contract stack", () => {
   it.effect(
     "resolves the API and Web URLs when the Workers depend on each other",
     () =>
       Effect.gen(function* () {
-        const reconciledBindings = new Map<
+        const bindingsByWorker = new Map<
           string,
           readonly Cloudflare.Worker["Binding"][]
         >();
         const workerBindings = (id: string) =>
           Array.flatMap(
-            reconciledBindings.get(id) ?? [],
+            bindingsByWorker.get(id) ?? [],
             (data) => data.bindings ?? [],
           );
 
-        const StubWorkerProviderLayer = Provider.effect(
+        const WorkerProvider = Provider.effect(
           Cloudflare.Worker,
           Effect.succeed({
-            precreate: ({ id }) => Effect.succeed(makeWorkerAttrs(id)),
+            precreate: ({ id }) => Effect.succeed(workerAttributes(id)),
             reconcile: ({ id, bindings }) => {
-              reconciledBindings.set(
+              bindingsByWorker.set(
                 id,
                 Array.map(bindings, (binding) => binding.data),
               );
 
-              return Effect.succeed(makeWorkerAttrs(id));
+              return Effect.succeed(workerAttributes(id));
             },
             delete: () => Effect.void,
           }),
         );
 
-        const ProvidersLayer = Layer.effect(
+        const Providers = Layer.effect(
           Cloudflare.Providers,
           Provider.collection([Cloudflare.Worker]),
-        ).pipe(Layer.provideMerge(StubWorkerProviderLayer));
+        ).pipe(Layer.provideMerge(WorkerProvider));
 
         const ApiWorkerLive = ApiWorker.make(
           apiWorkerProps(import.meta.url),
-          Effect.gen(function* () {
-            yield* Web.bindUrl;
-
-            return {};
-          }),
+          Effect.as(Web.bindUrl, {}),
         );
-
-        const TestWeb = Web.make(".");
 
         const stackEffect = Effect.gen(function* () {
           const apiWorker = yield* ApiWorker;
-          const web = yield* TestWeb;
+          const web = yield* Web.make(".");
 
           return {
             apiWorkerUrl: apiWorker.url,
@@ -84,11 +83,12 @@ describe("infra contract stack", () => {
         const stack = Stack(
           "pawtiful",
           {
-            providers: ProvidersLayer,
+            providers: Providers,
             state: inMemoryState(),
           },
           stackEffect,
         );
+
         const plan = yield* Alchemist.plan({
           stack,
           stage: "dev_test",
@@ -100,6 +100,7 @@ describe("infra contract stack", () => {
         expect(plan.native.cycleMembers.has(Web.LogicalId)).toBe(true);
 
         const output = yield* Alchemist.apply(plan);
+
         expect(output).toEqual({
           apiWorkerUrl: "https://apiworker.example.workers.dev",
           webWorkerUrl: "https://web.example.workers.dev",
@@ -111,7 +112,7 @@ describe("infra contract stack", () => {
           ]),
         );
 
-        expect(reconciledBindings.get(ApiWorker.LogicalId)).toContainEqual(
+        expect(bindingsByWorker.get(ApiWorker.LogicalId)).toContainEqual(
           expect.objectContaining({
             env: {
               VITE_WEB_URL_BASE: "https://web.example.workers.dev",

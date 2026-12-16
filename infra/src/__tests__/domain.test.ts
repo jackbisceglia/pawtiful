@@ -4,10 +4,11 @@ import { Stage } from "alchemy";
 import * as Provider from "alchemy/Provider";
 import { ConfigProvider, Effect, Layer } from "effect";
 
-import { Domain, getServiceDomain, managedServiceDomain } from "../domain.js";
+import { Domain } from "../domain.js";
 import { isDevStage, isProductionStage } from "../stage.js";
+import { workerSettings } from "../worker.js";
 
-const EmptyCloudflareProvidersLayer = Layer.effect(
+const EmptyProviders = Layer.effect(
   Cloudflare.Providers,
   Provider.collection([]),
 );
@@ -24,38 +25,34 @@ describe("stage helpers", () => {
   });
 });
 
-describe("staged domains", () => {
-  it("computes service hostnames for production and preview stages", () => {
-    expect(getServiceDomain("web", "production", "pawtiful.app")).toBe(
-      "pawtiful.app",
-    );
-    expect(getServiceDomain("api", "production", "pawtiful.app")).toBe(
-      "api.pawtiful.app",
-    );
-    expect(getServiceDomain("web", "staging", "pawtiful.app")).toBe(
-      "staging.pawtiful.app",
-    );
-    expect(getServiceDomain("api", "staging", "pawtiful.app")).toBe(
-      "staging.api.pawtiful.app",
-    );
-    expect(getServiceDomain("api", "pr_42", "pawtiful.app")).toBe(
-      "pr-42.api.pawtiful.app",
-    );
-  });
-
-  it.effect("uses the configured domain for preview Workers", () =>
-    Effect.gen(function* () {
-      expect(yield* managedServiceDomain("api")).toBe("pr-42.api.pawtiful.app");
-      expect(yield* managedServiceDomain("web")).toBe("pr-42.pawtiful.app");
-    }).pipe(
-      Effect.provideService(Stage, "pr_42"),
-      Effect.provide(
-        ConfigProvider.layer(
-          ConfigProvider.fromUnknown({ APP_DOMAIN: "pawtiful.app" }),
+describe("Worker settings", () => {
+  for (const { stage, api, web } of [
+    { stage: "production", api: "api.pawtiful.app", web: "pawtiful.app" },
+    {
+      stage: "staging",
+      api: "staging.api.pawtiful.app",
+      web: "staging.pawtiful.app",
+    },
+    {
+      stage: "pr_42",
+      api: "pr-42.api.pawtiful.app",
+      web: "pr-42.pawtiful.app",
+    },
+  ]) {
+    it.effect(`sets the API and Web hostnames for ${stage}`, () =>
+      Effect.gen(function* () {
+        expect(yield* workerSettings("api")).toMatchObject({ domain: api });
+        expect(yield* workerSettings("web")).toMatchObject({ domain: web });
+      }).pipe(
+        Effect.provideService(Stage, stage),
+        Effect.provide(
+          ConfigProvider.layer(
+            ConfigProvider.fromUnknown({ APP_DOMAIN: "pawtiful.app" }),
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 
   for (const { stage, config, reason } of [
     {
@@ -67,13 +64,18 @@ describe("staged domains", () => {
   ]) {
     it.effect(`skips Cloudflare Zone lookup ${reason}`, () =>
       Effect.gen(function* () {
-        expect(yield* managedServiceDomain("api")).toBeUndefined();
-        expect(yield* managedServiceDomain("web")).toBeUndefined();
+        const api = yield* workerSettings("api");
+        const web = yield* workerSettings("web");
+
+        expect(api.dev).toEqual({ port: 8080, strictPort: true });
+        expect(web.dev).toEqual({ port: 4320, strictPort: true });
+        expect(api).not.toHaveProperty("domain");
+        expect(web).not.toHaveProperty("domain");
         expect(yield* Domain).toBeUndefined();
       }).pipe(
         Effect.provide(
           Layer.mergeAll(
-            EmptyCloudflareProvidersLayer,
+            EmptyProviders,
             Layer.succeed(Stage, stage),
             ConfigProvider.layer(ConfigProvider.fromUnknown(config)),
           ),

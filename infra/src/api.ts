@@ -1,14 +1,14 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import { Effect } from "effect";
 
-import { serviceWorkerDefaults } from "./worker.js";
+import { workerSettings } from "./worker.js";
 
 export const apiWorkerProps = Effect.fnUntraced(function* (main: string) {
-  const defaults = yield* serviceWorkerDefaults("api");
+  const settings = yield* workerSettings("api");
 
   return {
     main,
-    ...defaults,
+    ...settings,
     env: { VITE_API_URL_BASE: Cloudflare.Worker.URL },
   };
 });
