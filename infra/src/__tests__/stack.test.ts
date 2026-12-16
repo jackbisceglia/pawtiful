@@ -6,7 +6,7 @@ import * as Provider from "alchemy/Provider";
 import { inMemoryState } from "alchemy/State";
 import { Array, Effect, Layer, String } from "effect";
 
-import { Api, bindApiUrl } from "../api.js";
+import { Api, bindApiService, bindApiUrl } from "../api.js";
 import { bindWebUrl, Web } from "../web.js";
 
 const workerAttributes = (id: string): Cloudflare.Worker["Attributes"] => {
@@ -38,12 +38,6 @@ describe("infra contract stack", () => {
           string,
           readonly Cloudflare.Worker["Binding"][]
         >();
-        const workerBindings = (id: string) =>
-          Array.flatMap(
-            bindingsByWorker.get(id) ?? [],
-            (data) => data.bindings ?? [],
-          );
-
         const WorkerProvider = Provider.effect(
           Cloudflare.Worker,
           Effect.succeed({
@@ -76,6 +70,9 @@ describe("infra contract stack", () => {
 
           yield* bindApiUrl(api, api);
           yield* bindWebUrl(api, web);
+
+          yield* bindApiUrl(web, api);
+          yield* bindApiService(web, api);
 
           return {
             apiWorkerUrl: api.url,
@@ -113,32 +110,20 @@ describe("infra contract stack", () => {
           webWorkerUrl: "https://web.example.workers.dev",
         });
 
-        expect(workerBindings(Api.LogicalId)).toEqual(
+        expect(bindingsByWorker.get(Api.LogicalId)).toEqual(
           expect.arrayContaining([
-            {
-              type: "plain_text",
-              name: "VITE_API_URL_BASE",
-              text: "https://api.example.workers.dev",
-            },
-            {
-              type: "plain_text",
-              name: "VITE_WEB_URL_BASE",
-              text: "https://web.example.workers.dev",
-            },
+            { env: { VITE_API_URL_BASE: output.apiWorkerUrl } },
+            { env: { VITE_WEB_URL_BASE: output.webWorkerUrl } },
           ]),
         );
 
-        expect(workerBindings("Web")).toEqual(
+        expect(bindingsByWorker.get("Web")).toEqual(
           expect.arrayContaining([
+            { env: { VITE_API_URL_BASE: output.apiWorkerUrl } },
             {
-              type: "service",
-              name: "API",
-              service: "pawtiful-api",
-            },
-            {
-              type: "plain_text",
-              name: "VITE_API_URL_BASE",
-              text: "https://api.example.workers.dev",
+              bindings: [
+                { type: "service", name: "API", service: "pawtiful-api" },
+              ],
             },
           ]),
         );

@@ -4,23 +4,13 @@ import { adopt } from "alchemy/AdoptPolicy";
 import { Duration, Effect } from "effect";
 
 import { domain } from "./domain.js";
-import { isDevStage, isProductionStage } from "./stage.js";
-
-const ZONE_ID = "Domain";
+import { isProductionStage } from "./stage.js";
 
 export const Zone = Effect.gen(function* () {
   const stage = yield* Stage;
-  if (isDevStage(stage)) {
-    return undefined;
-  }
+  if (!isProductionStage(stage)) return;
 
-  if (!isProductionStage(stage)) {
-    return yield* Cloudflare.Zone.Zone.ref(ZONE_ID, {
-      stage: "production",
-    });
-  }
-
-  const zone = yield* Cloudflare.Zone.Zone(ZONE_ID, {
+  const zone = yield* Cloudflare.Zone.Zone("Domain", {
     name: domain.name,
   }).pipe(adopt());
 
@@ -43,6 +33,4 @@ export const Zone = Effect.gen(function* () {
       },
     },
   });
-
-  return zone;
 });

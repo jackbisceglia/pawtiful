@@ -1,7 +1,7 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as AlchemyPlanetscale from "@alchemy.run/planetscale";
 import ApiLive from "@pawtiful/api/worker";
-import { Api, bindApiUrl } from "@pawtiful/infra/api";
+import { Api, bindApiService, bindApiUrl } from "@pawtiful/infra/api";
 import { DatabaseHyperdrive, Planetscale } from "@pawtiful/infra/database";
 import { Photos } from "@pawtiful/infra/storage";
 import { bindWebUrl } from "@pawtiful/infra/web";
@@ -32,6 +32,9 @@ export default Alchemy.Stack(
 
     yield* bindApiUrl(api, api);
     yield* bindWebUrl(api, web);
+
+    yield* bindApiUrl(web, api);
+    yield* bindApiService(web, api);
 
     return {
       databaseId: planetscale.database.id,

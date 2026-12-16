@@ -24,11 +24,13 @@ export class Api extends Cloudflare.Worker<Api, Cloudflare.WorkerShape>()(
 
 export const bindApiUrl = (worker: Cloudflare.Worker, api: Cloudflare.Worker) =>
   worker.bind("ApiUrl", {
-    bindings: [
-      {
-        type: "plain_text",
-        name: "VITE_API_URL_BASE",
-        text: api.url.as<string>(),
-      },
-    ],
+    env: { VITE_API_URL_BASE: api.url.as<string>() },
+  });
+
+export const bindApiService = (
+  worker: Cloudflare.Worker,
+  api: Cloudflare.Worker,
+) =>
+  worker.bind("ApiService", {
+    bindings: [{ type: "service", name: "API", service: api.workerName }],
   });
