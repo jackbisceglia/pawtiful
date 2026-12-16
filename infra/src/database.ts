@@ -12,7 +12,7 @@ import { Effect } from "effect";
 import { isProductionStage } from "./stage.js";
 
 const PRODUCTION_BRANCH = "production";
-const DATABASE_ID = "PawtifulPostgresDatabase";
+const DATABASE_ID = "PawtifulPostgres";
 const MIGRATIONS_DIR = "packages/core/migrations";
 
 const DatabaseBranch = Effect.gen(function* () {
