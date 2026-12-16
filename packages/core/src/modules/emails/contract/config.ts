@@ -1,6 +1,6 @@
 import { Config } from "effect";
 
-import { EmailAddress } from "../../modules/users/contract/schema.js";
+import { EmailAddress } from "../../users/contract/schema.js";
 
 export type EmailConfig = Config.Success<typeof EmailConfig>;
 export const EmailConfig = Config.all({
