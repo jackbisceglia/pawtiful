@@ -18,7 +18,17 @@ export class Api extends Cloudflare.Worker<Api, Cloudflare.WorkerShape>()(
       compatibility: { date: "2026-06-02", flags: ["nodejs_compat"] },
       dev: { port: 8080, strictPort: true },
       ...exactOptional(staged, (domain) => ({ domain })),
-      env: { VITE_API_URL_BASE: Cloudflare.Worker.URL },
     } satisfies Cloudflare.WorkerProps;
   });
 }
+
+export const bindApiUrl = (worker: Cloudflare.Worker, api: Cloudflare.Worker) =>
+  worker.bind("ApiUrl", {
+    bindings: [
+      {
+        type: "plain_text",
+        name: "VITE_API_URL_BASE",
+        text: api.url.as<string>(),
+      },
+    ],
+  });

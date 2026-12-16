@@ -1,9 +1,10 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as AlchemyPlanetscale from "@alchemy.run/planetscale";
 import ApiLive from "@pawtiful/api/worker";
-import { Api } from "@pawtiful/infra/api";
+import { Api, bindApiUrl } from "@pawtiful/infra/api";
 import { DatabaseHyperdrive, Planetscale } from "@pawtiful/infra/database";
 import { Photos } from "@pawtiful/infra/storage";
+import { bindWebUrl } from "@pawtiful/infra/web";
 import { Zone } from "@pawtiful/infra/zone";
 import * as Alchemy from "alchemy";
 import { Effect, Layer } from "effect";
@@ -26,6 +27,10 @@ export default Alchemy.Stack(
     const photos = yield* Photos;
     const api = yield* Api;
     const web = yield* Web;
+
+    // Website.Vite needs the API in its props, so bind the reverse dependency here.
+    yield* bindApiUrl(api, api);
+    yield* bindWebUrl(api, web);
 
     return {
       zoneId: zone?.zoneId,

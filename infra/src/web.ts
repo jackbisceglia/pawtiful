@@ -6,13 +6,10 @@ import { Api } from "./api.js";
 import { domain } from "./domain.js";
 import { stagedDomain } from "./stage.js";
 
-const id = "Web";
-
-// Vite has no Worker-style contract tag, so the factory and reference share one ID.
 export const Web = {
   make: (rootDir: string) =>
     Cloudflare.Website.Vite(
-      id,
+      "Web",
       Effect.gen(function* () {
         const api = yield* Api;
         const staged = yield* stagedDomain(domain);
@@ -29,13 +26,15 @@ export const Web = {
         };
       }),
     ),
-  bindUrl: Effect.gen(function* () {
-    const self = yield* Cloudflare.Worker;
-    const web = yield* Cloudflare.Worker.ref(id);
-
-    // Web already depends on the API. A prop here would create a cycle during planning.
-    yield* self.bind("WebUrl", {
-      env: { VITE_WEB_URL_BASE: web.url.as<string>() },
-    });
-  }),
 } as const;
+
+export const bindWebUrl = (worker: Cloudflare.Worker, web: Cloudflare.Worker) =>
+  worker.bind("WebUrl", {
+    bindings: [
+      {
+        type: "plain_text",
+        name: "VITE_WEB_URL_BASE",
+        text: web.url.as<string>(),
+      },
+    ],
+  });

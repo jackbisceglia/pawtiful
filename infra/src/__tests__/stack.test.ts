@@ -6,8 +6,8 @@ import * as Provider from "alchemy/Provider";
 import { inMemoryState } from "alchemy/State";
 import { Array, Effect, Layer, String } from "effect";
 
-import { Api } from "../api.js";
-import { Web } from "../web.js";
+import { Api, bindApiUrl } from "../api.js";
+import { bindWebUrl, Web } from "../web.js";
 
 const workerAttributes = (id: string): Cloudflare.Worker["Attributes"] => {
   const name = String.toLowerCase(id);
@@ -67,12 +67,15 @@ describe("infra contract stack", () => {
 
         const ApiLive = Api.make(
           Api.props(import.meta.url),
-          Effect.as(Web.bindUrl, {}),
+          Effect.succeed({}),
         );
 
         const stackEffect = Effect.gen(function* () {
           const api = yield* Api;
           const web = yield* Web.make(".");
+
+          yield* bindApiUrl(api, api);
+          yield* bindWebUrl(api, web);
 
           return {
             apiWorkerUrl: api.url,
@@ -112,16 +115,17 @@ describe("infra contract stack", () => {
 
         expect(workerBindings(Api.LogicalId)).toEqual(
           expect.arrayContaining([
-            { type: "self_url", name: "VITE_API_URL_BASE" },
-          ]),
-        );
-
-        expect(bindingsByWorker.get(Api.LogicalId)).toContainEqual(
-          expect.objectContaining({
-            env: {
-              VITE_WEB_URL_BASE: "https://web.example.workers.dev",
+            {
+              type: "plain_text",
+              name: "VITE_API_URL_BASE",
+              text: "https://api.example.workers.dev",
             },
-          }),
+            {
+              type: "plain_text",
+              name: "VITE_WEB_URL_BASE",
+              text: "https://web.example.workers.dev",
+            },
+          ]),
         );
 
         expect(workerBindings("Web")).toEqual(

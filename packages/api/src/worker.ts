@@ -8,7 +8,6 @@ import { UsersLayer } from "@pawtiful/core/modules/users/impl/layer";
 import { VisitsLayer } from "@pawtiful/core/modules/visits/impl/layer";
 import { Api } from "@pawtiful/infra/api";
 import { DatabaseHyperdrive } from "@pawtiful/infra/database";
-import { Web } from "@pawtiful/infra/web";
 import { ALCHEMY_PHASE } from "alchemy";
 import { Platform } from "alchemy/Http";
 import { Effect, Layer } from "effect";
@@ -36,9 +35,8 @@ const ApiLive = Api.make(
 
     yield* AuthConfig;
 
-    // Defer handler setup because the Web URL is unavailable during planning.
+    // The stack binds the Web URL after both Workers are declared.
     if ((yield* ALCHEMY_PHASE) === "plan") {
-      yield* Web.bindUrl;
       return { fetch: Effect.succeed(HttpServerResponse.empty()) };
     }
 
