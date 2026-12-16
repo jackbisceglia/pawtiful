@@ -1,6 +1,6 @@
 import { expect, it } from "@effect/vitest";
 import { Api } from "@pawtiful/core/modules/api/contract/api";
-import { Schema } from "effect";
+import { Array, Record, Schema } from "effect";
 import { HttpApi } from "effect/http-api";
 
 it("declares a group's shared 401 once through its session middleware", () => {
@@ -11,11 +11,11 @@ it("declares a group's shared 401 once through its session middleware", () => {
       const unauthorized = errors.get(401);
       if (!unauthorized) return;
 
-      const endpoints = Object.values(group.endpoints);
+      const endpoints = Record.values(group.endpoints);
       if (
         endpoints.length > 1 &&
-        unauthorized.some((schema) =>
-          endpoints.every((endpoint) => endpoint.error.has(schema)),
+        Array.some(unauthorized, (schema) =>
+          Array.every(endpoints, (endpoint) => endpoint.error.has(schema)),
         )
       )
         repeated.add(group.identifier);
@@ -34,7 +34,7 @@ it("requires a change in every JSON PATCH body", () => {
     onEndpoint({ endpoint }) {
       if (endpoint.method !== "PATCH") return;
       const json = endpoint.payload.get("application/json");
-      if (json?.schemas.some((schema) => Schema.is(schema)({}))) {
+      if (json && Array.some(json.schemas, (schema) => Schema.is(schema)({}))) {
         emptyPatches.push(endpoint.path);
       }
     },

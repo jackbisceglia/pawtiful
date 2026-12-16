@@ -15,27 +15,25 @@ export const LocationsGroupLayer = HttpApiBuilder.group(
       .handle(
         "list",
         Effect.fn("LocationsHttpApi.list")(function* () {
-          return yield* locations
-            .list()
-            .pipe(Effect.catchTags(infrastructureDefects));
-        }),
+          return yield* locations.list();
+        }, Effect.catchTags(infrastructureDefects)),
       )
       .handle(
         "get",
         Effect.fn("LocationsHttpApi.get")(function* ({ params }) {
-          return yield* locations
-            .get(params.locationId)
-            .pipe(Effect.catchTags(infrastructureDefects));
-        }),
+          return yield* locations.get(params.locationId);
+        }, Effect.catchTags(infrastructureDefects)),
       )
       .handle(
         "listEvents",
         Effect.fn("LocationsHttpApi.listEvents")(function* ({ params, query }) {
-          const location = yield* locations
-            .getWithSchedule(params.locationId, query)
-            .pipe(Effect.catchTags(infrastructureDefects));
+          const location = yield* locations.getWithSchedule(
+            params.locationId,
+            query,
+          );
+
           return location.schedule;
-        }),
+        }, Effect.catchTags(infrastructureDefects)),
       );
   }),
 );

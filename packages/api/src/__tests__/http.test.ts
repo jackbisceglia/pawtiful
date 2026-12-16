@@ -334,12 +334,11 @@ layer(TestLayer, { timeout: "60 seconds", excludeTestServices: true })(
         );
         expect(schedule.status).toBe(200);
         expect(JSON.stringify(schedule.body)).not.toContain("@example.com");
+
         const [event] = yield* decodeSchedule(schedule.body);
-        expect(
-          event?.visits.map((attendee) => attendee.user.displayName),
-        ).toEqual(["Olivia", "Frank"]);
-        expect(event?.visits[1]?.guests.map((guest) => guest.name)).toEqual([
-          "Birdie",
+        expect(event?.visits).toMatchObject([
+          { user: { displayName: "Olivia" } },
+          { user: { displayName: "Frank" }, guests: [{ name: "Birdie" }] },
         ]);
 
         const upcoming = yield* send("GET", "/api/visits", { cookie: owner });

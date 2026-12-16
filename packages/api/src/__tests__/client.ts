@@ -8,7 +8,19 @@ import type { Guests } from "@pawtiful/core/modules/guests/contract/service";
 import type { Locations } from "@pawtiful/core/modules/locations/contract/service";
 import type { Users } from "@pawtiful/core/modules/users/contract/service";
 import type { Visits } from "@pawtiful/core/modules/visits/contract/service";
-import { ConfigProvider, Context, Effect, Layer, type Scope } from "effect";
+import {
+  Array,
+  ConfigProvider,
+  Context,
+  Effect,
+  Layer,
+  Match,
+  pipe,
+  Predicate,
+  Schema,
+  type Scope,
+  String as Str,
+} from "effect";
 import { SecureRandom } from "effect/crypto";
 import {
   HttpEffect,
@@ -75,15 +87,27 @@ export type TestResponse = {
   readonly body: unknown;
 };
 
+const JsonBody = Schema.fromJsonString(Schema.Unknown);
+const decodeJson = Schema.decodeSync(JsonBody);
+const encodeJson = Schema.encodeSync(JsonBody);
+
 export const send = Effect.fn("TestClient.send")(function* (
   method: string,
   path: string,
   options: { readonly body?: unknown; readonly cookie?: string } = {},
 ) {
   const client = yield* TestClient;
+
   const headers = new Headers({ origin: WEB_ORIGIN });
-  if (options.cookie !== undefined) headers.set("cookie", options.cookie);
-  if (options.body !== undefined) {
+  if (Predicate.isNotUndefined(options.cookie)) {
+    headers.set("cookie", options.cookie);
+  }
+
+  const body = Match.value(options.body).pipe(
+    Match.when(undefined, () => null),
+    Match.orElse(encodeJson),
+  );
+  if (Predicate.isNotNull(body)) {
     headers.set("content-type", "application/json");
   }
 
@@ -91,20 +115,29 @@ export const send = Effect.fn("TestClient.send")(function* (
     new Request(`${API_ORIGIN}${path}`, {
       method,
       headers,
-      body: options.body === undefined ? null : JSON.stringify(options.body),
+      body,
     }),
   );
-  const text = yield* Effect.promise(() => response.text());
-  const body: unknown = text === "" ? undefined : JSON.parse(text);
 
-  return { status: response.status, headers: response.headers, body };
+  const text = yield* Effect.promise(() => response.text());
+  const responseBody = Match.value(text).pipe(
+    Match.when("", () => undefined),
+    Match.orElse(decodeJson),
+  );
+
+  return {
+    status: response.status,
+    headers: response.headers,
+    body: responseBody,
+  };
 });
 
 export const cookieFrom = (response: TestResponse) =>
-  response.headers
-    .getSetCookie()
-    .map((cookie) => cookie.split(";")[0])
-    .join("; ");
+  pipe(
+    response.headers.getSetCookie(),
+    Array.map((cookie) => Str.split(cookie, ";")[0]),
+    Array.join("; "),
+  );
 
 /** Signs up through the Better Auth passthrough and returns the session cookie. */
 export const signUp = Effect.fn("TestClient.signUp")(function* (

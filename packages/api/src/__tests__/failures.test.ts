@@ -5,7 +5,7 @@ import { Locations } from "@pawtiful/core/modules/locations/contract/service";
 import { UserNotFound } from "@pawtiful/core/modules/users/contract/errors";
 import { Users } from "@pawtiful/core/modules/users/contract/service";
 import { Visits } from "@pawtiful/core/modules/visits/contract/service";
-import { Effect, ErrorReporter, Layer, Schema } from "effect";
+import { Array, Effect, ErrorReporter, Layer, pipe, Schema } from "effect";
 
 import { makeTestClientLayer, send, signUp, TestBaseLayer } from "./client.js";
 
@@ -46,9 +46,13 @@ layer(TestLayer, { timeout: "30 seconds", excludeTestServices: true })(
         expect(response.status).toBe(500);
         expect(response.body).toBeUndefined();
         expect(response.headers.get("cache-control")).toBe("no-store");
-        expect(reported.map((error) => error.message).join("\n")).toContain(
-          '["id"]',
-        );
+        expect(
+          pipe(
+            reported,
+            Array.map((error) => error.message),
+            Array.join("\n"),
+          ),
+        ).toContain('["id"]');
       }),
     );
 

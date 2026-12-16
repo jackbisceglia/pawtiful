@@ -23,26 +23,25 @@ export const UserGroupLayer = HttpApiBuilder.group(
         "get",
         Effect.fn("UserHttpApi.get")(function* () {
           const { id } = yield* CurrentUser;
-          return yield* users
-            .get(id)
-            .pipe(Effect.catchTags(currentUserRecovery));
-        }),
+
+          return yield* users.get(id);
+        }, Effect.catchTags(currentUserRecovery)),
       )
       .handle(
         "update",
         Effect.fn("UserHttpApi.update")(function* ({ payload }) {
           const { id } = yield* CurrentUser;
-          return yield* users
-            .update(id, payload)
-            .pipe(Effect.catchTags(currentUserRecovery));
-        }),
+
+          return yield* users.update(id, payload);
+        }, Effect.catchTags(currentUserRecovery)),
       )
       .handle(
         "remove",
         Effect.fn("UserHttpApi.remove")(function* () {
           const { id } = yield* CurrentUser;
-          yield* users.remove(id).pipe(Effect.catchTags(currentUserRecovery));
-        }),
+
+          yield* users.remove(id);
+        }, Effect.catchTags(currentUserRecovery)),
       );
   }),
 );
