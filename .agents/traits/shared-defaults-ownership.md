@@ -1,11 +1,12 @@
 ---
 name: shared-defaults-ownership
-subject: Shared configuration and the components that consume it.
-requirement: Keep common defaults in shared configuration. Define
-  component-specific values in the component that owns them and pass them to
-  shared helpers as needed. Avoid making a defaults module enumerate its
-  consumers or select behavior by their names.
-purpose: Keep the settings for a component discoverable together and let new
-  components reuse defaults without editing a central registry.
+subject: Configuration shared by a small number of components.
+requirement: Keep component-specific settings in their own declarations. Prefer
+  repeating a few straightforward settings when extracting them would hide the
+  configuration behind a helper. Share logic that enforces a common policy or
+  invariant. Avoid a defaults module that enumerates its consumers or selects
+  behavior by their names.
+purpose: Make each component’s settings easy to read in place while keeping
+  shared policy consistent.
 ---
-A shared Worker helper can apply compatibility settings and strict ports. The API and Web declarations each choose their own port and subdomain.
+API and Web can each declare compatibility settings and development ports inline. Both call workerDomain to apply the same staging rules.
