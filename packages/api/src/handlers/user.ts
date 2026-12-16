@@ -1,25 +1,23 @@
 import { Api } from "@pawtiful/core/modules/api/contract";
+import { AuthenticatedSession } from "@pawtiful/core/modules/api/contract/middleware/session";
 import { Users } from "@pawtiful/core/modules/users/contract/service";
 import { Effect } from "effect";
 import { HttpApiBuilder, HttpApiError } from "effect/http-api";
 
-import { Auth } from "../auth/auth.js";
 import { dieOnInfrastructureError } from "../lib/errors.js";
-import { requireAuthenticatedSession } from "../lib/session.js";
 
 export const UserGroupLayer = HttpApiBuilder.group(
   Api,
   "user",
   Effect.fn("UserHttpApi.group")(function* (handlers) {
-    const auth = yield* Auth;
     const users = yield* Users;
 
     return handlers
       .handle(
         "get",
         Effect.fn("UserHttpApi.get")(
-          function* (ctx) {
-            const session = yield* requireAuthenticatedSession(auth, ctx);
+          function* () {
+            const session = yield* AuthenticatedSession;
 
             return yield* users.get(session.userId);
           },
@@ -33,7 +31,7 @@ export const UserGroupLayer = HttpApiBuilder.group(
         "update",
         Effect.fn("UserHttpApi.update")(
           function* (ctx) {
-            const session = yield* requireAuthenticatedSession(auth, ctx);
+            const session = yield* AuthenticatedSession;
 
             return yield* users.update(session.userId, ctx.payload);
           },
@@ -46,8 +44,8 @@ export const UserGroupLayer = HttpApiBuilder.group(
       .handle(
         "remove",
         Effect.fn("UserHttpApi.remove")(
-          function* (ctx) {
-            const session = yield* requireAuthenticatedSession(auth, ctx);
+          function* () {
+            const session = yield* AuthenticatedSession;
 
             return yield* users.remove(session.userId);
           },

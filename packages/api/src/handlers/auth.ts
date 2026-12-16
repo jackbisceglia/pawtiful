@@ -16,7 +16,7 @@ export const AuthGroupLayer = HttpApiBuilder.group(
         readonly request: HttpServerRequest.HttpServerRequest;
       }) {
         const request = yield* HttpServerRequest.toWeb(ctx.request);
-        const response = yield* auth.use((client) => client.handler(request));
+        const response = yield* auth.fetch(request);
 
         return HttpServerResponse.fromWeb(response);
       }, Effect.orDie);

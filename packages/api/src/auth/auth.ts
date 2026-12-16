@@ -24,7 +24,7 @@ import {
   Schema,
   String,
 } from "effect";
-import type { Headers } from "effect/http/Headers";
+import { Cookies, HttpServerRequest } from "effect/http";
 import { Pool } from "pg";
 
 import { AuthConfig } from "./config.js";
@@ -115,30 +115,43 @@ export const makeAuthInstance = Effect.fn("Auth.makeInstance")(function* (
       catch: (cause) => new AuthRequestError({ cause }),
     });
 
-  const getSession = Effect.fn("Auth.getSession")((headers: Headers) =>
-    use((authClient) => authClient.api.getSession({ headers })),
+  const fetch = Effect.fn("Auth.fetch")((request: Request) =>
+    use((instance) => instance.handler(request)),
   );
 
-  return { use, client, getSession };
+  const session = Effect.gen(function* () {
+    const request = yield* HttpServerRequest.HttpServerRequest;
+    const { response, headers } = yield* use((instance) =>
+      instance.api.getSession({
+        headers: request.headers,
+        returnHeaders: true,
+      }),
+    );
+
+    return {
+      userId: response?.user.id,
+      cookies: Cookies.fromSetCookie(headers.getSetCookie()),
+    };
+  });
+
+  return { fetch, session };
 });
 
 type AuthInstance = Effect.Success<ReturnType<typeof makeAuthInstance>>;
 
-/** Provides the current Worker request’s Better Auth client and session lookup.
+/** Provides the current Worker request’s Better Auth proxy and session lookup.
  * @effect-expect-leaking RuntimeContext
  */
 export class Auth extends Context.Service<
   Auth,
   {
-    readonly use: <A>(
-      f: (client: AuthInstance["client"]) => PromiseLike<A>,
-    ) => Effect.Effect<A, AuthRequestError, RuntimeContext>;
-    readonly getSession: (
-      headers: Headers,
-    ) => Effect.Effect<
-      Effect.Success<ReturnType<AuthInstance["getSession"]>>,
+    readonly fetch: (
+      request: Request,
+    ) => Effect.Effect<Response, AuthRequestError, RuntimeContext>;
+    readonly session: Effect.Effect<
+      Effect.Success<AuthInstance["session"]>,
       AuthRequestError,
-      RuntimeContext
+      RuntimeContext | HttpServerRequest.HttpServerRequest
     >;
   }
 >()("@pawtiful/api/Auth") {
@@ -157,9 +170,9 @@ export class Auth extends Context.Service<
     );
 
     return Auth.of({
-      use: (f) => Effect.flatMap(acquire, (auth) => auth.use(f)),
-      getSession: (headers) =>
-        Effect.flatMap(acquire, (auth) => auth.getSession(headers)),
+      fetch: (request) =>
+        Effect.flatMap(acquire, (auth) => auth.fetch(request)),
+      session: Effect.flatMap(acquire, (auth) => auth.session),
     });
   });
 }

@@ -1,4 +1,11 @@
 import { describe, expect, it } from "@effect/vitest";
+import { authSessionsTable } from "@pawtiful/core/lib/database/definitions/schema";
+import { Database } from "@pawtiful/core/lib/database/service";
+import {
+  DatabaseTest,
+  DatabaseTestUrl,
+} from "@pawtiful/core/lib/database/testing";
+import { IdLayer } from "@pawtiful/core/lib/id/service";
 import { exactOptional } from "@pawtiful/core/lib/utils";
 import { EventNotFound } from "@pawtiful/core/modules/events/contract/errors";
 import {
@@ -32,12 +39,22 @@ import {
 import { Visits } from "@pawtiful/core/modules/visits/contract/service";
 import { Platform } from "alchemy/Http";
 import { RuntimeContext } from "alchemy/RuntimeContext";
+import { sql } from "drizzle-orm";
 import { EffectDrizzleQueryError } from "drizzle-orm/effect-core";
-import { ConfigProvider, Context, Effect, Layer, Schema } from "effect";
-import { HttpRouter } from "effect/http";
+import {
+  ConfigProvider,
+  Context,
+  Effect,
+  Layer,
+  Redacted,
+  Schema,
+  String,
+} from "effect";
+import { SecureRandom } from "effect/crypto";
+import { Cookies, HttpRouter, HttpServerRequest } from "effect/http";
 import { onTestFinished, vi } from "vitest";
 
-import { Auth, AuthRequestError } from "../auth/auth.js";
+import { Auth, AuthRequestError, makeAuthInstance } from "../auth/auth.js";
 import { HttpApiLayer } from "../index.js";
 
 const WEB_ORIGIN = "https://web.example.com";
@@ -51,12 +68,6 @@ const LOCATION_ID = "griggs-park1";
 const SAMPLE_PHOTO = "https://cdn.pawtiful.example/dogs/william.jpg";
 const SAMPLE_SLOT = "2026-12-05T22:00:00.000Z";
 const SAMPLE_NOW = "2026-12-05T20:00:00.000Z";
-
-type AuthClient = Parameters<Parameters<Auth["Service"]["use"]>[0]>[0];
-type AuthSession = Effect.Success<ReturnType<Auth["Service"]["getSession"]>>;
-
-const mockSession = (id: string) =>
-  ({ user: { id } }) as unknown as AuthSession;
 
 const sampleUser = Schema.decodeSync(User)({
   id: USER_ID,
@@ -152,7 +163,7 @@ const testRuntimeContext = Context.make(RuntimeContext, {
   set: () => Effect.die("Unexpected binding write"),
 });
 
-const makeFixture = () => {
+const makeFixture = (auth?: Auth["Service"]) => {
   const authHandler = vi.fn<(request: Request) => Promise<Response>>(() =>
     Promise.resolve(
       new Response(JSON.stringify({ ok: true }), {
@@ -165,16 +176,20 @@ const makeFixture = () => {
     ),
   );
 
-  const authUse: Auth["Service"]["use"] = (f) =>
+  const fetch: Auth["Service"]["fetch"] = (request) =>
     Effect.tryPromise({
-      try: () => f({ handler: authHandler } as unknown as AuthClient),
+      try: () => authHandler(request),
       catch: (cause) => new AuthRequestError({ cause }),
     });
 
-  const getSession = vi.fn<Auth["Service"]["getSession"]>((headers) =>
-    Effect.succeed(
-      headers.cookie === SESSION_COOKIE ? mockSession(USER_ID) : null,
-    ),
+  const getSession = vi.fn(
+    (
+      request: HttpServerRequest.HttpServerRequest,
+    ): Auth["Service"]["session"] =>
+      Effect.succeed({
+        userId: request.headers.cookie === SESSION_COOKIE ? USER_ID : undefined,
+        cookies: Cookies.empty,
+      }),
   );
 
   const users = {
@@ -236,7 +251,17 @@ const makeFixture = () => {
   const web = HttpRouter.toWebHandler(
     HttpApiLayer.pipe(
       Layer.provide([
-        Layer.succeed(Auth, Auth.of({ use: authUse, getSession })),
+        Layer.succeed(
+          Auth,
+          auth ??
+            Auth.of({
+              fetch,
+              session: Effect.flatMap(
+                HttpServerRequest.HttpServerRequest,
+                getSession,
+              ),
+            }),
+        ),
         Layer.mock(Users, users),
         Layer.mock(Guests, guests),
         Layer.mock(Locations, locations),
@@ -347,6 +372,117 @@ describe("health and auth routes", () => {
   });
 });
 
+describe("session cookies", () => {
+  it.effect(
+    "renews an aging Better Auth session through a private route",
+    () =>
+      Effect.gen(function* () {
+        const database = yield* Database;
+        const auth = yield* makeAuthInstance(
+          Redacted.value(yield* DatabaseTestUrl),
+        );
+        const fixture = makeFixture(auth);
+
+        const signup = yield* Effect.promise(() =>
+          fixture.request("/api/auth/sign-up/email", {
+            body: {
+              email: "renew@example.com",
+              name: "Jack",
+              password: "test-password",
+            },
+          }),
+        );
+        expect(signup.status).toBe(200);
+        const cookie = String.split(
+          signup.headers.get("set-cookie") ?? "",
+          ";",
+        )[0];
+        expect(cookie).toContain("session_token=");
+
+        const getUser = Effect.promise(() =>
+          fixture.request("/api/user", { headers: { cookie } }),
+        );
+        const fresh = yield* getUser;
+        expect(fresh.status).toBe(200);
+        expect(fresh.headers.getSetCookie()).toHaveLength(0);
+
+        yield* database
+          .update(authSessionsTable)
+          .set({ expiresAt: sql`now() + interval '5 days'` });
+        const renewed = yield* getUser;
+        expect(renewed.status).toBe(200);
+        expect(renewed.headers.get("cache-control")).toBe("no-store");
+        const [renewal] = renewed.headers.getSetCookie();
+        expect(renewal).toContain(cookie);
+        expect(renewal).toMatch(/Max-Age=[1-9]\d*/i);
+        expect(renewal).toContain("HttpOnly");
+        expect(renewal).toContain("Secure");
+
+        const subsequent = yield* getUser;
+        expect(subsequent.status).toBe(200);
+        expect(subsequent.headers.getSetCookie()).toHaveLength(0);
+      }).pipe(
+        Effect.provide([
+          DatabaseTest(),
+          IdLayer.pipe(Layer.provide(SecureRandom.layerWebCrypto)),
+          ConfigProvider.layer(
+            ConfigProvider.fromUnknown({
+              AUTH_SECRET: "test-only-session-secret-for-local-pglite",
+              VITE_API_URL_BASE: "https://api.example.com",
+              VITE_WEB_URL_BASE: WEB_ORIGIN,
+            }),
+          ),
+        ]),
+      ),
+    30_000,
+  );
+
+  it("forwards all clearing cookies even when authentication fails", async () => {
+    const fixture = makeFixture();
+    fixture.getSession.mockReturnValueOnce(
+      Effect.succeed({
+        userId: undefined,
+        cookies: Cookies.fromSetCookie([
+          "session_token=; Max-Age=0; Path=/; HttpOnly",
+          "session_data=; Max-Age=0; Path=/; HttpOnly",
+        ]),
+      }),
+    );
+
+    const response = await fixture.request("/api/user");
+    expect(response.status).toBe(401);
+    expect(response.headers.getSetCookie()).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining("session_token=; Max-Age=0"),
+        expect.stringContaining("session_data=; Max-Age=0"),
+      ]),
+    );
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(fixture.users.get).not.toHaveBeenCalled();
+  });
+
+  it("forwards renewal cookies when the domain operation fails", async () => {
+    const fixture = makeFixture();
+    fixture.getSession.mockReturnValueOnce(
+      Effect.succeed({
+        userId: USER_ID,
+        cookies: Cookies.fromSetCookie(
+          "session_token=renewed; Path=/; HttpOnly",
+        ),
+      }),
+    );
+    fixture.users.get.mockReturnValueOnce(
+      Effect.fail(new UserNotFound({ userId: sampleUser.id })),
+    );
+
+    const response = await fixture.request("/api/user");
+    expect(response.status).toBe(401);
+    expect(response.headers.get("set-cookie")).toContain(
+      "session_token=renewed",
+    );
+  });
+});
+
 describe("user routes", () => {
   it("requires a session and applies cache-control: no-store", async () => {
     const fixture = makeFixture();
@@ -371,7 +507,7 @@ describe("user routes", () => {
     const fixture = makeFixture();
 
     fixture.getSession.mockReturnValueOnce(
-      Effect.succeed(mockSession("not-a-uuid")),
+      Effect.succeed({ userId: "not-a-uuid", cookies: Cookies.empty }),
     );
     const malformed = await fixture.request("/api/user", {
       authenticated: true,
