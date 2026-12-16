@@ -13,15 +13,11 @@ import {
   Visit,
   VisitId,
 } from "../../../visits/contract/schema.js";
-import {
-  Api,
-  CreateVisitRequest,
-  ListGuestsQuery,
-  SessionMiddleware,
-  UpdateGuestRequest,
-  UpdateUserRequest,
-  UpdateVisitRequest,
-} from "../index.js";
+import { ListGuestsQuery, UpdateGuestRequest } from "../guests.js";
+import { Api } from "../index.js";
+import { SessionMiddleware } from "../middleware/session.js";
+import { UpdateUserRequest } from "../user.js";
+import { CreateVisitRequest, UpdateVisitRequest } from "../visits.js";
 
 const USER_ID = "00000000-0000-4000-8000-000000000001";
 const GUEST_ID_1 = "00000000-0000-4000-8000-000000000011";

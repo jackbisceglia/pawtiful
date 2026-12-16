@@ -7,14 +7,6 @@ import { LocationsGroup } from "./locations.js";
 import { UserGroup } from "./user.js";
 import { VisitsGroup } from "./visits.js";
 
-export * from "./auth.js";
-export * from "./guests.js";
-export * from "./health.js";
-export * from "./locations.js";
-export * from "./middleware/session.js";
-export * from "./user.js";
-export * from "./visits.js";
-
 export const Api = HttpApi.make("PawtifulApi")
   .add(
     HealthGroup,
