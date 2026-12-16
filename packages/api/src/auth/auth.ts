@@ -138,14 +138,16 @@ export const makeAuthInstance = Effect.fn("Auth.makeInstance")(function* (
     return response;
   });
 
-  const getSession = (headers: Headers) =>
-    use((api) => api.getSession({ headers, returnHeaders: true }));
+  const getSession = Effect.fn("Auth.getSession")((headers: Headers) =>
+    use((api) => api.getSession({ headers, returnHeaders: true })),
+  );
 
-  const handler = (request: Request) =>
+  const handler = Effect.fn("Auth.handler")((request: Request) =>
     Effect.tryPromise({
       try: () => client.handler(request),
       catch: (cause) => new AuthRequestError({ cause }),
-    });
+    }),
+  );
 
   return { use, client, getSession, handler };
 });
