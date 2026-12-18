@@ -66,19 +66,6 @@
 .account-actions { margin-top: var(--space-4); }
 .dog-list { border: 0; margin: 0; padding: 0; min-width: 0; }
 .dog-list, .demo-list { display: grid; gap: var(--space-3); }
-.welcome {
-  display: grid;
-  gap: var(--space-4);
-  justify-items: start;
-  align-content: center;
-  min-height: clamp(160px, 24dvh, 210px);
-  padding: clamp(20px, 5vw, 36px);
-  border-radius: var(--radius-lg);
-  background:
-    linear-gradient(95deg, var(--color-brand-soft) 24%, color-mix(in srgb, var(--color-brand-soft) 85%, transparent) 46%, transparent 82%),
-    url("./park.svg") 74% center / cover;
-}
-.welcome h1 { color: var(--color-brand); max-width: min(13ch, 64%); }
 .demo-link { align-items: center; gap: var(--space-3); }
 .link-copy { margin-right: auto; min-width: 0; display: grid; gap: var(--space-0-5); }
 .demo-link > [data-icon] { color: var(--color-text-muted); }
@@ -196,7 +183,6 @@
 }
 @media (max-width: 560px) {
   .demo-content { padding-inline: var(--space-3); }
-  .welcome h1 { font-size: var(--text-2xl); line-height: var(--leading-2xl); }
   .demo-header, .calendar-bar { gap: var(--space-1); }
   .demo-header .btn, .calendar-bar .btn:not(.btn--icon) { padding-inline: var(--space-2); }
   .banner h1 { font-size: var(--text-2xl); }

@@ -4,7 +4,7 @@ import { DateTime } from "effect";
 
 import { AppRoute, type DemoRoute } from "../routes.js";
 import { AvatarStack, initials } from "../ui/Avatar.js";
-import { Button, buttonClass } from "../ui/Button.js";
+import { Button } from "../ui/Button.js";
 import { Card } from "../ui/Card.js";
 import { Icon } from "../ui/Icon.js";
 import { Lockup } from "../ui/Mark.js";
@@ -107,50 +107,23 @@ const home = (h: H, page: Extract<Page, { _tag: "Home" }>) => {
   const upcoming = page.upcoming.filter(
     ({ event }) => !DateTime.isLessThan(event.startsAt, now),
   );
-  const activity = page.activity
-    .filter(
-      ({ event }) =>
-        !DateTime.isLessThan(event.startsAt, now) &&
-        !event.visits.some((v) => v.user.id === user?.id),
-    )
-    .slice(0, 4);
   return [
     h.header.class("demo-header").children(Lockup(h), !user && auth(h)),
-    h.section.class("welcome").children(
-      h.h1
-        .class("h1")
-        .children(user ? `Hi, ${user.displayName}!` : "Ready for a walk?"),
-      h.a
-        .attr("href", AppRoute.Parks.href())
-        .class(buttonClass({ variant: "primary" }))
-        .children(Icon(h, "map-pin"), "Find a park"),
-    ),
-    user &&
-      h.section.class("demo-list").children(
-        h.h2.class("h3").children("Your visits"),
-        upcoming.length === 0 &&
-          h.p.class("p muted").children("No upcoming visits yet."),
-        upcoming.map(({ event, guestIds }) =>
-          visitLink(
-            h,
-            now,
-            event.location,
-            event.startsAt,
-            guests.filter((g) => guestIds.includes(g.id)),
-          ),
-        ),
-      ),
+    h.h1.class("h1").children(user ? `Hi, ${user.displayName}!` : "Home"),
     h.section.class("demo-list").children(
-      h.h2.class("h3").children("Around the parks"),
-      activity.length === 0 &&
-        h.p.class("p muted").children("No other visits in the next 24 hours."),
-      activity.map(({ location, event }) =>
+      h.h2.class("h3").children("Your visits"),
+      !user &&
+        h.p.class("p muted").children("Sign in to see your upcoming visits."),
+      user &&
+        upcoming.length === 0 &&
+        h.p.class("p muted").children("No upcoming visits yet."),
+      upcoming.map(({ event, guestIds }) =>
         visitLink(
           h,
           now,
-          location,
+          event.location,
           event.startsAt,
-          event.visits.flatMap((v) => v.guests),
+          guests.filter((g) => guestIds.includes(g.id)),
         ),
       ),
     ),

@@ -28,9 +28,6 @@ export const Page = UiSchema.TaggedEnum({
     ...account,
     now: Schema.DateTimeUtc,
     upcoming: Schema.Array(VisitWithEvent),
-    activity: Schema.Array(
-      Schema.Struct({ location: Location, event: EventWithVisits }),
-    ),
   },
   Parks: { locations: Schema.Array(Location) },
   Profile: account,

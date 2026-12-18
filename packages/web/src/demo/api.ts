@@ -94,41 +94,9 @@ const session = Effect.gen(function* () {
 
 const home = Effect.fnUntraced(function* (now: DateTime.Utc) {
   const { api } = yield* clients;
-  const [locations, account] = yield* Effect.all(
-    [api.locations.list(), session],
-    {
-      concurrency: "unbounded",
-    },
-  );
-  const [upcoming, parks] = yield* Effect.all(
-    [
-      account.user ? api.visits.listUpcoming() : Effect.succeed([]),
-      Effect.forEach(
-        locations,
-        (location) =>
-          api.locations
-            .listEvents({
-              params: { locationId: location.id },
-              query: { from: now, to: DateTime.add(now, { hours: 24 }) },
-            })
-            .pipe(
-              Effect.map((events) =>
-                events.map((event) => ({ location, event })),
-              ),
-            ),
-        { concurrency: 4 },
-      ),
-    ],
-    { concurrency: "unbounded" },
-  );
-  const activity = parks
-    .flat()
-    .sort(
-      (a, b) =>
-        DateTime.toEpochMillis(a.event.startsAt) -
-        DateTime.toEpochMillis(b.event.startsAt),
-    );
-  return Page.Home({ ...account, now, upcoming, activity });
+  const account = yield* session;
+  const upcoming = account.user ? yield* api.visits.listUpcoming() : [];
+  return Page.Home({ ...account, now, upcoming });
 });
 
 export const Load = Command.make(
