@@ -1,0 +1,307 @@
+/* ──────────────────────────────────────────────────────────────────────────
+ * Pawtiful design tokens, ported from tools/design-system/tokens.css.
+ *
+ *   1. Primitives  – raw values (never read by components).
+ *   2. Semantic    – what a value is *for*. Components read only this layer.
+ *   3. Dark        – [data-theme="dark"] on <html> re-points the semantic
+ *                    layer. The app is light-only for now (index.html pins
+ *                    data-theme="light"); /storybook can switch it.
+ *
+ * Palette: Petrol + Tangerine (#0C4A5C / #E8651E) on cool near-neutral
+ * surfaces, the locked v1 default. The comparison palettes live in
+ * src/storybook/palettes.css and never ship.
+ * ────────────────────────────────────────────────────────────────────────── */
+
+:root {
+  /* ── 1. Primitives ─────────────────────────────────────────────────────── */
+
+  /* Petrol – the brand */
+  --petrol-950: #04252F;
+  --petrol-900: #062D39;
+  --petrol-800: #093B4A;
+  --petrol-700: #0C4A5C; /* brand */
+  --petrol-600: #0E6178;
+  --petrol-300: #8FD0E0;
+  --petrol-200: #A6D8E4;
+  --petrol-100: #E5EFF2;
+
+  /* Tangerine – the accent, the "now" colour */
+  --tangerine-500: #E8651E;
+  --tangerine-400: #FF8C4A;
+  --tangerine-100: #FCE8DA;
+
+  /* Success greens (shared by every palette) */
+  --forest-700: #0E6B3A;
+  --forest-300: #9DD0AF;
+  --forest-100: #E2F0E6;
+
+  /* Semantic hues */
+  --amber-700: #8A5A0B;
+  --amber-500: #D69A2D;
+  --amber-100: #FBF0D6;
+  --red-700:   #A8301F;
+  --red-500:   #D2493A;
+  --red-100:   #FBE3DE;
+  --blue-700:  #22577F;
+  --blue-500:  #3D7DB0;
+  --blue-100:  #E1ECF5;
+
+  /* Type – Plus Jakarta Sans for the interface: geometric and precise, with
+   * open, slightly quirky shapes (the playful part). Nunito 900 is kept
+   * for the wordmark only. */
+  --font-sans: "Plus Jakarta Sans", "Jakarta Fallback", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-brand: "Nunito", ui-rounded, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, monospace;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --weight-black: 800;
+
+  /* Type scale – 1.2 minor-third-ish, rounded to whole pixels, with line
+   * heights on a 4px grid so text boxes never land on half pixels. */
+  --text-xs:   0.75rem;   --leading-xs:   1rem;      /* 12 / 16 caption, badge */
+  --text-sm:   0.875rem;  --leading-sm:   1.25rem;   /* 14 / 20 secondary, buttons */
+  --text-md:   1rem;      --leading-md:   1.5rem;    /* 16 / 24 body */
+  --text-lg:   1.125rem;  --leading-lg:   1.625rem;  /* 18 / 26 lead */
+  --text-xl:   1.375rem;  --leading-xl:   1.75rem;   /* 22 / 28 h3 */
+  --text-2xl:  1.75rem;   --leading-2xl:  2.125rem;  /* 28 / 34 h2 */
+  --text-3xl:  2.25rem;   --leading-3xl:  2.625rem;  /* 36 / 42 h1 */
+  --text-4xl:  3rem;      --leading-4xl:  3.25rem;   /* 48 / 52 display */
+
+  --tracking-tight: -0.03em;
+  --tracking-snug: -0.015em;
+  --tracking-wide: 0.04em;
+
+  /* Spacing – 4px base */
+  --space-0: 0;
+  --space-px: 1px;
+  --space-0-5: 2px;
+  --space-1: 4px;
+  --space-1-5: 6px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+
+  /* Radius – containers stay crisp (cards 12px), controls go fully round.
+   * Structure reads "tool"; the pills and avatars carry the playfulness. */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;    /* inputs, tiles, rows */
+  --radius-lg: 12px;   /* cards, banner */
+  --radius-xl: 16px;   /* sheets, modals */
+  --radius-control: 10px; /* buttons: rounded rectangles, not pills */
+  --radius-pill: 999px;  /* chips, badges, avatars */
+
+  /* Sizing */
+  --control-sm: 32px;
+  --control-md: 40px;
+  --control-lg: 48px;
+  --tap-min: 44px;
+
+  /* Motion – curves from emil-design-eng; never ease-in on UI. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);      /* enter / exit */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);  /* on-screen movement */
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);   /* sheets */
+  --ease-hover: ease;                              /* colour & shadow */
+
+  --dur-instant: 0ms;
+  --dur-press: 140ms;   /* button press scale */
+  --dur-hover: 160ms;   /* hover colour/shadow */
+  --dur-fast: 180ms;    /* tooltips, popovers */
+  --dur-base: 220ms;    /* segmented indicator, row state */
+  --dur-modal: 280ms;   /* centred modal */
+  --dur-sheet: 420ms;   /* bottom sheet (documented >300ms exception) */
+  --dur-toast: 400ms;   /* Sonner's toast timing */
+
+  --press-scale: 0.97;
+  --enter-scale: 0.96;
+  --enter-distance: 6px;
+
+  /* Layering */
+  --z-sticky: 10;
+  --z-popover: 40;
+  --z-modal: 50;
+  --z-toast: 60;
+  --z-tooltip: 70;
+
+  /* ── 2. Semantic (light) ───────────────────────────────────────────────── */
+  color-scheme: light;
+
+  --color-bg: #F6F5F9;
+  --color-bg-tint: #EEECF3;
+  --color-surface: #FFFFFF;                /* cards */
+  --color-surface-raised: #FFFFFF;         /* popovers, modals */
+  --color-surface-sunken: #F1EFF5;         /* wells, hover rows */
+  --color-overlay: rgb(18 14 22 / 0.42);
+
+  --color-text: #17141B;
+  --color-text-muted: #59545F;
+  --color-text-subtle: #77727E;
+  --color-text-disabled: #A7A2AE;
+  --color-text-inverse: #FFFFFF;
+
+  --color-border: rgb(28 20 40 / 0.1);
+  --color-border-strong: rgb(28 20 40 / 0.18);
+  --color-divider: rgb(28 20 40 / 0.07);
+
+  --color-brand: var(--petrol-700);
+  --color-brand-hover: var(--petrol-800);
+  --color-brand-press: var(--petrol-900);
+  --color-on-brand: #FFFFFF;
+  --color-brand-soft: var(--petrol-100);
+  --color-brand-soft-text: var(--petrol-700);
+  --color-brand-text: var(--petrol-600);   /* links, brand-coloured text */
+  --brand-deep: var(--petrol-700);
+  --brand-deeper: var(--petrol-900);
+
+  /* The grey pill from the reference cards */
+  --color-pill: #EDEBF1;
+  --color-pill-text: #3D3844;
+  --color-pill-text-hover: #120F15;
+
+  --color-ghost-hover: rgb(28 20 40 / 0.05);
+  --color-ghost-press: rgb(28 20 40 / 0.09);
+
+  --color-input: #FFFFFF;
+  --color-input-border: #DAD7E0;
+  --color-input-border-hover: #C3BFCB;
+
+  --color-focus: var(--petrol-600);
+  --color-now: var(--tangerine-500);
+  --color-now-soft: var(--tangerine-100);
+  --color-on-now: #FFFFFF;
+
+  /* inverse surfaces: tooltips and toasts */
+  --color-inverse: #1C1820;
+  --color-inverse-text: #F7F6FA;
+  --color-inverse-muted: #ADA8B4;
+  --color-toast-icon: var(--tangerine-500);
+  --color-toast-icon-text: #FFFFFF;
+
+  --color-selection: color-mix(in srgb, var(--petrol-700) 16%, #fff);
+  --color-selection-text: var(--color-text);
+
+  /* logo hardware (buckle + clip) */
+  --mark-hardware: var(--tangerine-500);
+
+  --color-success: var(--forest-700);
+  --color-success-soft: var(--forest-100);
+  --color-warning: var(--amber-700);
+  --color-warning-soft: var(--amber-100);
+  --color-danger: var(--red-700);
+  --color-danger-solid: var(--red-500);
+  --color-danger-soft: var(--red-100);
+  --color-info: var(--blue-700);
+  --color-info-soft: var(--blue-100);
+
+  /* Elevation – two-layer shadows (tight contact + soft ambient).
+   * "hover" levels are only ever faded in via a pseudo-element's opacity,
+   * so the darker shadow costs a composite, not a repaint per frame. */
+  --shadow-color: 28 20 40;
+  --shadow-0: 0 0 0 0 transparent;
+  --shadow-1: 0 1px 1px rgb(var(--shadow-color) / 0.04), 0 1px 3px rgb(var(--shadow-color) / 0.06);
+  --shadow-1-hover: 0 1px 2px rgb(var(--shadow-color) / 0.1), 0 4px 10px rgb(var(--shadow-color) / 0.14);
+  --shadow-2: 0 1px 2px rgb(var(--shadow-color) / 0.04), 0 6px 16px rgb(var(--shadow-color) / 0.08);
+  --shadow-2-hover: 0 2px 4px rgb(var(--shadow-color) / 0.07), 0 10px 24px rgb(var(--shadow-color) / 0.15);
+  --shadow-3: 0 2px 6px rgb(var(--shadow-color) / 0.08), 0 12px 32px rgb(var(--shadow-color) / 0.16);
+  --shadow-4: 0 4px 12px rgb(var(--shadow-color) / 0.1), 0 24px 64px rgb(var(--shadow-color) / 0.24);
+  --shadow-inset-edge: inset 0 0 0 1px transparent;
+}
+
+/* ── 3. Dark ────────────────────────────────────────────────────────────────
+ * Explicit only: the app doesn't follow the OS yet (dark mode isn't in the
+ * MVP). Add a prefers-color-scheme block here when it is. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: #121014;
+  --color-bg-tint: #18151B;
+  --color-surface: #19161C;
+  --color-surface-raised: #221E26;
+  --color-surface-sunken: #0C0A0E;
+  --color-overlay: rgb(8 3 6 / 0.62);
+  --color-text: #F4F2F7;
+  --color-text-muted: #B2ADBA;
+  --color-text-subtle: #8E8996;
+  --color-text-disabled: #5E5966;
+  --color-text-inverse: #121014;
+  --color-border: rgb(242 240 255 / 0.1);
+  --color-border-strong: rgb(242 240 255 / 0.18);
+  --color-divider: rgb(242 240 255 / 0.07);
+  --color-brand: var(--petrol-200);
+  --color-brand-hover: #C8E8F0;
+  --color-brand-press: #8CC6D4;
+  --color-on-brand: var(--petrol-950);
+  --color-brand-soft: rgb(166 216 228 / 0.1);
+  --color-brand-soft-text: #BFE3EC;
+  --color-brand-text: var(--petrol-300);
+  --color-pill: #2A2630;
+  --color-pill-text: #D6D2DC;
+  --color-pill-text-hover: #FFFFFF;
+  --color-ghost-hover: rgb(242 240 255 / 0.07);
+  --color-ghost-press: rgb(242 240 255 / 0.11);
+  --color-input: #0C0A0E;
+  --color-input-border: #3A3540;
+  --color-input-border-hover: #4C4654;
+  --color-focus: var(--tangerine-400);
+  --color-now: var(--tangerine-400);
+  --color-now-soft: rgb(255 140 74 / 0.16);
+  --color-on-now: #2E1203;
+  --color-inverse: #F4F2F7;
+  --color-inverse-text: #17141B;
+  --color-inverse-muted: #59545F;
+  --color-toast-icon: var(--tangerine-400);
+  --color-toast-icon-text: #2E1203;
+  --color-selection: rgb(255 140 74 / 0.35);
+  --color-selection-text: #FFFFFF;
+  --mark-hardware: var(--tangerine-400);
+  --color-success: var(--forest-300);
+  --color-success-soft: rgb(109 183 140 / 0.16);
+  --color-warning: #F0C060;
+  --color-warning-soft: rgb(214 154 45 / 0.16);
+  --color-danger: #F49484;
+  --color-danger-solid: #D9553F;
+  --color-danger-soft: rgb(210 73 58 / 0.18);
+  --color-info: #8DBCE3;
+  --color-info-soft: rgb(61 125 176 / 0.2);
+  --shadow-color: 0 0 0;
+  --shadow-1: 0 1px 1px rgb(0 0 0 / 0.2), 0 1px 3px rgb(0 0 0 / 0.24);
+  --shadow-1-hover: 0 1px 2px rgb(0 0 0 / 0.32), 0 4px 12px rgb(0 0 0 / 0.4);
+  --shadow-2: 0 1px 2px rgb(0 0 0 / 0.2), 0 6px 16px rgb(0 0 0 / 0.28);
+  --shadow-2-hover: 0 2px 4px rgb(0 0 0 / 0.3), 0 10px 28px rgb(0 0 0 / 0.45);
+  --shadow-3: 0 2px 6px rgb(0 0 0 / 0.3), 0 12px 32px rgb(0 0 0 / 0.45);
+  --shadow-4: 0 4px 12px rgb(0 0 0 / 0.35), 0 24px 64px rgb(0 0 0 / 0.55);
+  /* Shadows vanish on dark grounds; a hairline top light keeps the edge. */
+  --shadow-inset-edge: inset 0 1px 0 rgb(255 255 255 / 0.05), inset 0 0 0 1px rgb(242 240 255 / 0.06);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --press-scale: 1;
+    --enter-scale: 1;
+    --enter-distance: 0px;
+    --dur-sheet: 200ms;
+    --dur-modal: 200ms;
+    --dur-toast: 200ms;
+  }
+}
+
+/* Fallback tuned toward Plus Jakarta Sans so the web-font swap moves text
+ * less (fix-layout-shift). Values are approximate.
+ * TODO: regenerate with fontaine or Capsize from the shipped font file. */
+@font-face {
+  font-family: "Jakarta Fallback";
+  src: local("Arial"), local("Helvetica Neue"), local("Helvetica");
+  size-adjust: 104%;
+  ascent-override: 98%;
+  descent-override: 21%;
+  line-gap-override: 0%;
+}
