@@ -39,10 +39,7 @@ export type RowCardOptions<M> = {
   readonly onPress?: M | undefined;
 }
 
-/**
- * The reference row: media · title and muted line · grey pill. Hovering the
- * card deepens its shadow and the pill's label together.
- */
+/** The entire row is a button, including the decorative action pill. */
 export const RowCard = <M>(h: Html.H<M>, options: RowCardOptions<M>) =>
   KitButton(h, { onPress: options.onPress })
     .class("card card--interactive promo", pinClass(options.pin))

@@ -1,7 +1,6 @@
 import type { GuestAvatarOptions } from "../ui/Avatar.js";
 
-/* Fake Guests, from tools/design-system/data.js. Each has a placeholder
- * portrait until real photos exist. */
+// Fake Guests and portraits from tools/design-system/data.js.
 export const guests = {
   william: { name: "William", portrait: { coat: "black", ears: "flop" } },
   pepper: { name: "Pepper", portrait: { coat: "spotted", ears: "perk" } },

@@ -20,9 +20,7 @@ import { overviewStory } from "./stories/overview.js";
 import { tokensStory } from "./stories/tokens.js";
 import { typographyStory } from "./stories/typography.js";
 
-/* Dev-only component workbench at /storybook (see App.ts for the gate).
- * Theme and palette live in the URL (?theme=dark&palette=ink), so a view
- * can be shared; they're applied to <html> through the component's head. */
+// Dev-only workbench with shareable theme and palette settings in the URL.
 
 const storyOf = (route: StorybookRoute) =>
   route._tag === "Storybook" ? route.params.story : defaultStory;

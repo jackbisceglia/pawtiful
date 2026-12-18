@@ -2,6 +2,7 @@ import { Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
+export type Message = typeof Message.Type;
 export const Message = UiSchema.TaggedEnum({
   ToggledTheme: {},
   PickedPalette: { palette: Schema.String },
@@ -13,16 +14,15 @@ export const Message = UiSchema.TaggedEnum({
   ToggledBringing: { guest: Schema.String },
   ToggledStackGuest: {},
 });
-export type Message = typeof Message.Type;
 
 /** State for the live demos under each states matrix. */
+export type Model = typeof Model.Type;
 export const Model = Schema.Struct({
   going: Schema.Boolean,
   saving: Schema.Boolean,
   bringing: Schema.Array(Schema.String),
   williamJoined: Schema.Boolean,
 });
-export type Model = typeof Model.Type;
 
 export const initialModel: Model = {
   going: false,

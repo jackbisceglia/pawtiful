@@ -3,8 +3,7 @@ import type { Html } from "effect/ui/html";
 
 import { Icon } from "../ui/Icon.js";
 
-/* Docs chrome for story pages: hero, sections, specimens and the
- * rows × states matrix. Ported from tools/design-system/docs.{css,js}. */
+// Story page layout from tools/design-system/docs.{css,js}.
 
 type Kid<M> = View.Input<M>;
 
@@ -74,10 +73,7 @@ export type MatrixRow<M> = {
   readonly cell: (state: State) => View.Content<M> | undefined;
 }
 
-/**
- * Rows × states. Hover, focus-visible and active are pinned with classes, so
- * pinned specimens should be `inert` (out of the tab order).
- */
+/** Keep specimens with pinned pointer states inert and out of the tab order. */
 export const StateMatrix = <M>(
   h: Html.H<M>,
   states: readonly State[],

@@ -1,8 +1,4 @@
-/**
- * A pointer state pinned with a class (`.is-hover`, `.is-focus`,
- * `.is-active`), so /storybook can show it without a real pointer. The
- * component CSS styles each class exactly like the live state.
- */
+/** Storybook can pin pointer states using the same styles as live controls. */
 export type Pin = "hover" | "focus" | "active";
 
 export const pinClass = (pin: Pin | undefined) =>

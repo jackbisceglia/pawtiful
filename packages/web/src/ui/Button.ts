@@ -48,10 +48,7 @@ export type ButtonOptions<M> = {
   readonly onPress?: M | undefined;
 } & ButtonLook
 
-/**
- * The Pawtiful button. Variants: primary (one per view), secondary, pill
- * (the default action in a row or card), ghost, danger, success ("Going").
- */
+/** Pawtiful action button. Use one primary action per view. */
 export const Button = <M>(h: Html.H<M>, options: ButtonOptions<M>) => {
   const loading = options.loading === true;
   return KitButton(h, {
@@ -100,10 +97,7 @@ export type JoinButtonOptions<M> = {
   readonly onPress?: M | undefined;
 }
 
-/**
- * Join → Going. Both labels share one grid cell, so the width never
- * changes; the swap crossfades with a 3px blur and the check draws in.
- */
+/** Crossfade both labels in the same grid cell to keep the width stable. */
 export const JoinButton = <M>(h: Html.H<M>, options: JoinButtonOptions<M>) =>
   KitButton(h, { onPress: options.onPress })
     .class(

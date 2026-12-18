@@ -6,6 +6,7 @@ const StorybookSearch = {
   palette: Schema.optional(Schema.String),
 };
 
+export type AppRoute = typeof AppRoute.Type;
 export const AppRoute = Route.union({
   Home: Route.make("/"),
   StorybookIndex: Route.make("/storybook", { search: StorybookSearch }),
@@ -15,7 +16,6 @@ export const AppRoute = Route.union({
   }),
   NotFound: Route.make("/*"),
 });
-export type AppRoute = typeof AppRoute.Type;
 
-export const StorybookRoute = AppRoute.subset(["StorybookIndex", "Storybook"]);
 export type StorybookRoute = typeof StorybookRoute.Type;
+export const StorybookRoute = AppRoute.subset(["StorybookIndex", "Storybook"]);

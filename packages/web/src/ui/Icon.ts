@@ -1,7 +1,6 @@
 import type { Html } from "effect/ui/html";
 
-/* Icons: 24px grid, 1.75px round strokes. Ported from
- * tools/design-system/pawtiful.js. */
+// Icons from tools/design-system/pawtiful.js use 1.75px strokes on a 24px grid.
 const ICONS = {
   plus: <M>(h: Html.H<M>) => [
       h.path.attr("d", "M12 5v14M5 12h14"),
@@ -128,10 +127,7 @@ export const IconSvg = <M>(h: Html.H<M>, name: IconName) =>
     })
     .children(ICONS[name](h));
 
-/**
- * An icon in its reserved 1.25em box (`<i data-icon>`, as in the prototype,
- * so `.btn > [data-icon]` and friends size it). Decorative: label the control.
- */
+/** Decorative icon in a reserved 1.25em box. Label the enclosing control. */
 export const Icon = <M>(h: Html.H<M>, name: IconName) =>
   h.i
     .attrs({ "data-icon": name, "aria-hidden": "true" })

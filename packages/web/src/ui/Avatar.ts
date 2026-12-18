@@ -4,9 +4,7 @@ import { Icon } from "./Icon.js";
 
 export type AvatarSize = "xs" | "sm" | "md" | "lg" | "xl";
 
-/* ── Placeholder Guest portraits ─────────────────────────────────────────
- * Guests will have photos. Until they do, this draws one: eight coats and
- * three ear shapes, ported from Paw.dogAvatar in tools/design-system. */
+// Placeholder Guest portraits from Paw.dogAvatar in tools/design-system.
 const COATS = {
   golden: { coat: "#DDA75E", ear: "#B9813D", muzzle: "#F5DDB4", bg: "#FBEAD0" },
   black: { coat: "#2F2B28", ear: "#1E1B19", muzzle: "#6B5E52", bg: "#DDE6DA", brows: "#B98A5E" },
@@ -149,10 +147,7 @@ export type AvatarStackOptions = {
   readonly max?: number | undefined;
 }
 
-/**
- * Up to `max` (4) faces; past that, three faces and "+N". The first face
- * sits on top, so your own Guest leads when you join.
- */
+/** Shows up to four faces by default, replacing the last with a count on overflow. */
 export const AvatarStack = <M>(h: Html.H<M>, options: AvatarStackOptions) => {
   const max = options.max ?? 4;
   const shown = options.guests.length > max ? options.guests.slice(0, max - 1) : options.guests;
