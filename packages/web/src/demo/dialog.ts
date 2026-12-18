@@ -1,4 +1,7 @@
-import { MAX_ACTIVE_GUESTS_PER_USER } from "@pawtiful/core/modules/guests/contract/schema";
+import {
+  type Guest,
+  MAX_ACTIVE_GUESTS_PER_USER,
+} from "@pawtiful/core/modules/guests/contract/schema";
 import { MAX_GUESTS_PER_VISIT } from "@pawtiful/core/modules/visits/contract/schema";
 import { DateTime, Equal, Redacted } from "effect";
 import type { View } from "effect/ui";
@@ -19,14 +22,51 @@ import { dayLabel, localDay, slots } from "./time.js";
 
 const close = show(Panel.Closed());
 
+export const guestList = (h: H, guests: readonly Guest[]) => [
+  guests.length === 0 &&
+    h.p.class("p muted").children("Add a dog to schedule your first visit."),
+  ...guests.map((guest) =>
+    h.div
+      .key(guest.id)
+      .class("guest-row")
+      .children(
+        GuestAvatar(h, guest),
+        h.strong.children(guest.name),
+        Button(h, {
+          size: "sm",
+          label: "Edit",
+          onPress: show(Panel.GuestForm({ guest })),
+        }),
+        Button(h, {
+          size: "sm",
+          variant: "ghost",
+          label: "Archive",
+          onPress: show(Panel.Archive({ guest })),
+        }),
+      ),
+  ),
+  guests.length < MAX_ACTIVE_GUESTS_PER_USER
+    ? Button(h, {
+        icon: "plus",
+        label: "Add a dog",
+        variant: "primary",
+        onPress: show(Panel.GuestForm({ guest: null })),
+      })
+    : h.p
+        .class("p muted")
+        .children(
+          "You have 10 active dogs. Archive one before adding another.",
+        ),
+];
+
 export const dialog = (
   h: H,
-  page: Page,
+  page: Exclude<Page, { _tag: "Parks" }>,
   panel: Exclude<Panel, { _tag: "Closed" }>,
   pending: boolean,
   error: string,
 ) => {
-  const { guests, events, location, day, now, user } = page;
+  const { guests, user } = page;
   const shell = (title: string, ...contents: View.Input<Message>[]) =>
     h.dialog
       .key(panel._tag)
@@ -113,45 +153,7 @@ export const dialog = (
       );
     }
     case "Guests":
-      return shell(
-        "My dogs",
-        guests.length === 0 &&
-          h.p
-            .class("p muted")
-            .children("Add a dog to schedule your first visit."),
-        guests.map((guest) =>
-          h.div
-            .key(guest.id)
-            .class("guest-row")
-            .children(
-              GuestAvatar(h, guest),
-              h.strong.children(guest.name),
-              Button(h, {
-                size: "sm",
-                label: "Edit",
-                onPress: show(Panel.GuestForm({ guest })),
-              }),
-              Button(h, {
-                size: "sm",
-                variant: "ghost",
-                label: "Archive",
-                onPress: show(Panel.Archive({ guest })),
-              }),
-            ),
-        ),
-        guests.length < MAX_ACTIVE_GUESTS_PER_USER
-          ? Button(h, {
-              icon: "plus",
-              label: "Add a dog",
-              variant: "primary",
-              onPress: show(Panel.GuestForm({ guest: null })),
-            })
-          : h.p
-              .class("p muted")
-              .children(
-                "You have 10 active dogs. Archive one before adding another.",
-              ),
-      );
+      return shell("My dogs", guestList(h, guests));
     case "GuestForm": {
       const { guest } = panel;
       return shell(
@@ -185,7 +187,7 @@ export const dialog = (
         Button(h, {
           label: "Back to my dogs",
           variant: "ghost",
-          onPress: show(Panel.Guests()),
+          onPress: page._tag === "Profile" ? close : show(Panel.Guests()),
         }),
       );
     }
@@ -205,6 +207,8 @@ export const dialog = (
         }),
       );
     case "VisitForm": {
+      if (page._tag !== "Location") return;
+      const { events, location, day, now } = page;
       const { startsAt, selected } = panel;
       const event = events.find((e) => Equal.equals(e.startsAt, startsAt));
       const mine = event?.visits.find((v) => v.user.id === user?.id);
@@ -299,6 +303,8 @@ export const dialog = (
       );
     }
     case "Move": {
+      if (page._tag !== "Location") return;
+      const { location, now } = page;
       const times = slots(panel.day, location.timezone).filter(
         ({ startsAt }) =>
           !DateTime.isLessThan(startsAt, now) &&
@@ -364,12 +370,13 @@ export const dialog = (
       );
     }
     case "Cancel":
+      if (page._tag !== "Location") return;
       return shell(
         "Cancel this visit?",
         h.p
           .class("p muted")
           .children(
-            `This removes your visit to ${location.title} on ${dayLabel(day)}.`,
+            `This removes your visit to ${page.location.title} on ${dayLabel(page.day)}.`,
           ),
         Button(h, {
           label: "Yes, cancel visit",

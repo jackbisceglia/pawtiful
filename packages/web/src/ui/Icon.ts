@@ -2,6 +2,13 @@ import type { Html } from "effect/ui/html";
 
 // Icons from tools/design-system/pawtiful.js use 1.75px strokes on a 24px grid.
 const ICONS = {
+  home: <M>(h: Html.H<M>) => [
+      h.path.attr("d", "m3 10 9-7 9 7v9a2 2 0 0 1-2 2h-4v-8H9v8H5a2 2 0 0 1-2-2z"),
+    ],
+  user: <M>(h: Html.H<M>) => [
+      h.circle.attrs({ cx: "12", cy: "7.5", r: "4" }),
+      h.path.attr("d", "M4 21a8 7 0 0 1 16 0"),
+    ],
   plus: <M>(h: Html.H<M>) => [
       h.path.attr("d", "M12 5v14M5 12h14"),
     ],

@@ -5,25 +5,15 @@ import { AvatarStack } from "../ui/Avatar.js";
 import { Badge } from "../ui/Badge.js";
 import { Button } from "../ui/Button.js";
 import { Card } from "../ui/Card.js";
-import { Icon } from "../ui/Icon.js";
-import { Lockup } from "../ui/Mark.js";
-import { dialog } from "./dialog.js";
-import {
-  Change,
-  type H,
-  Message,
-  type Model,
-  type Page,
-  Panel,
-  show,
-  submit,
-} from "./model.js";
+import { type H, Message, type Page, Panel, show } from "./model.js";
 import { dayLabel, localDay, shiftDay, slots } from "./time.js";
+
+type LocationPage = Extract<Page, { _tag: "Location" }>;
 
 export const slotRef = (start: DateTime.Utc) =>
   Html.ref(DateTime.formatIso(start), "li");
 
-const timeline = (h: H, page: Page) => {
+const timeline = (h: H, page: LocationPage) => {
   const { day, location, user, guests, events, now } = page;
   const byTime = new Map(
     events.map((event) => [DateTime.toEpochMillis(event.startsAt), event]),
@@ -102,8 +92,8 @@ const timeline = (h: H, page: Page) => {
     );
 };
 
-const calendar = (h: H, page: Page, pending: boolean) => {
-  const { day, location, locations, events, now } = page;
+export const calendar = (h: H, page: LocationPage, pending: boolean) => {
+  const { day, location, events, now } = page;
   const today = day === localDay(now, location.timezone);
   const count = new Set(
     events.flatMap((e) => e.visits.flatMap((v) => v.guests.map((g) => g.id))),
@@ -118,106 +108,30 @@ const calendar = (h: H, page: Page, pending: boolean) => {
       onPress: Message.Load({ day: shiftDay(day, step) }),
     });
   return [
-    h.section.class("banner").children(
-      h.h1.children(
-        h.label.children(
-          h.span.class("sr-only").children("Choose a park"),
-          h.select
-            .value(location.id)
-            .attr("aria-label", "Choose a park")
-            .on("change", ({ value }) => Message.PickLocation({ id: value }))
-            .children(
-              locations.map((item) =>
-                h.option
-                  .key(item.id)
-                  .attr("value", item.id)
-                  .children(item.title),
-              ),
-            ),
-          Icon(h, "chevron-down"),
-        ),
-      ),
-      h.div
-        .class("small")
-        .children(`${location.city}, ${location.region} ${location.zip}`),
-    ),
-    h.div
-      .class("calendar-bar")
+    h.section
+      .class("banner")
       .children(
-        nav(-1),
-        h.h2.children(today && h.strong.children("Today "), dayLabel(day)),
-        nav(1),
-        h.span
-          .class("summary small muted")
-          .children(`${String(count)} ${count === 1 ? "dog" : "dogs"}`),
-        Button(h, {
-          label: today ? "Now" : "Today",
-          size: "sm",
-          variant: "secondary",
-          icon: today ? "locate" : "calendar",
-          disabled: pending,
-          onPress: Message.Load({ day: "" }),
-        }),
+        h.h1.children(location.title),
+        h.div
+          .class("small")
+          .children(`${location.city}, ${location.region} ${location.zip}`),
       ),
+    h.div.class("calendar-bar").children(
+      nav(-1),
+      h.h2.children(today && h.strong.children("Today "), dayLabel(day)),
+      nav(1),
+      h.span
+        .class("summary small muted")
+        .children(`${String(count)} ${count === 1 ? "dog" : "dogs"}`),
+      Button(h, {
+        label: today ? "Now" : "Today",
+        size: "sm",
+        variant: "secondary",
+        icon: today ? "locate" : "calendar",
+        disabled: pending,
+        onPress: Message.Load({ day: "" }),
+      }),
+    ),
     Card(h, {}, timeline(h, page)),
   ];
-};
-
-export const view = (h: H, model: Model) => {
-  const { page, panel, pending, error } = model;
-  const user = page?.user;
-  return h.main.class("demo").children(
-    h.header
-      .class("demo-header")
-      .children(
-        h.a.attr("href", "/").children(Lockup(h)),
-        user
-          ? [
-              h.span.class("user-name small muted").children(user.displayName),
-              Button(h, {
-                label: "My dogs",
-                icon: "paw",
-                size: "sm",
-                onPress: show(Panel.Guests()),
-              }),
-              Button(h, {
-                label: "Sign out",
-                variant: "ghost",
-                size: "sm",
-                onPress: submit(Change.SignOut()),
-              }),
-            ]
-          : page && [
-              Button(h, {
-                label: "Sign in",
-                variant: "ghost",
-                size: "sm",
-                onPress: show(Panel.Auth({ signup: false })),
-              }),
-              Button(h, {
-                label: "Sign up",
-                variant: "primary",
-                size: "sm",
-                onPress: show(Panel.Auth({ signup: true })),
-              }),
-            ],
-      ),
-    error !== "" &&
-      panel._tag === "Closed" &&
-      h.div
-        .class("problem")
-        .attr("role", "alert")
-        .children(
-          error,
-          Button(h, {
-            label: "Retry",
-            size: "sm",
-            onPress: Message.Load({ day: page?.day ?? "" }),
-          }),
-        ),
-    page
-      ? calendar(h, page, pending)
-      : pending && h.p.attr("role", "status").children("Loading schedule…"),
-    page && panel._tag !== "Closed" && dialog(h, page, panel, pending, error),
-  );
 };

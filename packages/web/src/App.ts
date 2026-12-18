@@ -2,8 +2,8 @@ import { Schema } from "effect";
 import { Component, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Schedule } from "./demo/Schedule.js";
-import { AppRoute, type StorybookRoute } from "./routes.js";
+import { Demo } from "./demo/Demo.js";
+import { AppRoute, type DemoRoute, type StorybookRoute } from "./routes.js";
 
 // Vite drops the lazy import and the Storybook chunk in production.
 const Storybook = import.meta.env.DEV
@@ -29,6 +29,8 @@ export const App = Html.component({
   ],
   view: (h, route) => {
     const notFound = h.main.children(h.h1.children("Not found"));
+    const demo = (route: DemoRoute) =>
+      Demo(h, { key: AppRoute.printPath(route), props: { route } });
     const storybook = (route: StorybookRoute) =>
       Storybook === undefined
         ? notFound
@@ -38,10 +40,10 @@ export const App = Html.component({
             fallback: () => h.p.children("Loading storybook…"),
           });
     return AppRoute.match(route, {
-      Home: () =>
-        Schedule(h, { key: "home", props: { locationId: "griggs-park1" } }),
-      Location: ({ params }) =>
-        Schedule(h, { key: params.id, props: { locationId: params.id } }),
+      Home: demo,
+      Parks: demo,
+      Profile: demo,
+      Location: demo,
       StorybookIndex: storybook,
       Storybook: storybook,
       NotFound: () => notFound,

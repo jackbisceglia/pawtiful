@@ -9,7 +9,8 @@ import { FetchHttpClient } from "effect/http";
 import { HttpApiClient, HttpApiClientError } from "effect/http-api";
 import { Command } from "effect/ui";
 
-import { Change, Message, Panel } from "./model.js";
+import { DemoRoute } from "../routes.js";
+import { Change, Message, Page, Panel } from "./model.js";
 import { dayRange, localDay } from "./time.js";
 
 const clients = Effect.gen(function* () {
@@ -30,8 +31,6 @@ const clients = Effect.gen(function* () {
   Effect.runSync,
 );
 
-const missingLocation =
-  "Location not found. Open the home page to choose another.";
 const errors: Record<string, string> = {
   Unauthorized: "Your session expired. Sign in again.",
   GuestLimitReached:
@@ -40,7 +39,7 @@ const errors: Record<string, string> = {
   GuestNotFound: "That dog is no longer available. Refresh the page.",
   EventNotFound:
     "Nobody is going at that time anymore. Refresh and schedule a new visit.",
-  LocationNotFound: missingLocation,
+  LocationNotFound: "Park not found. Choose another in Parks.",
   VisitNotFound: "That visit no longer exists. Refresh the schedule.",
   VisitAlreadyPassed:
     "That time has passed. Choose the current 15 minutes or later.",
@@ -93,22 +92,73 @@ const session = Effect.gen(function* () {
   return { user, guests };
 });
 
+const home = Effect.fnUntraced(function* (now: DateTime.Utc) {
+  const { api } = yield* clients;
+  const [locations, account] = yield* Effect.all(
+    [api.locations.list(), session],
+    {
+      concurrency: "unbounded",
+    },
+  );
+  const [upcoming, parks] = yield* Effect.all(
+    [
+      account.user ? api.visits.listUpcoming() : Effect.succeed([]),
+      Effect.forEach(
+        locations,
+        (location) =>
+          api.locations
+            .listEvents({
+              params: { locationId: location.id },
+              query: { from: now, to: DateTime.add(now, { hours: 24 }) },
+            })
+            .pipe(
+              Effect.map((events) =>
+                events.map((event) => ({ location, event })),
+              ),
+            ),
+        { concurrency: 4 },
+      ),
+    ],
+    { concurrency: "unbounded" },
+  );
+  const activity = parks
+    .flat()
+    .sort(
+      (a, b) =>
+        DateTime.toEpochMillis(a.event.startsAt) -
+        DateTime.toEpochMillis(b.event.startsAt),
+    );
+  return Page.Home({ ...account, now, upcoming, activity });
+});
+
 export const Load = Command.make(
-  "LoadSchedule",
+  "LoadPage",
   {
     args: {
-      locationId: Schema.String,
+      route: DemoRoute,
       day: Schema.String,
       focus: Schema.NullOr(Schema.DateTimeUtc),
     },
   },
-  Effect.fnUntraced(function* ({ locationId, day, focus }) {
+  Effect.fnUntraced(function* ({ route, day, focus }) {
     const { api } = yield* clients;
-    const locations = yield* api.locations.list();
-    const location = locations.find((item) => item.id === locationId);
-    if (!location) return yield* Effect.fail(missingLocation);
     const now = floorToQuarterHour(yield* DateTime.now);
-    const date = day || localDay(now, location.timezone);
+    if (route._tag === "Home")
+      return Message.Loaded({ page: yield* home(now), focus: null });
+    if (route._tag === "Profile")
+      return Message.Loaded({
+        page: Page.Profile(yield* session),
+        focus: null,
+      });
+    if (route._tag === "Parks")
+      return Message.Loaded({
+        page: Page.Parks({ locations: yield* api.locations.list() }),
+        focus: null,
+      });
+    const location = yield* api.locations.get({
+      params: { locationId: route.params.id },
+    });
+    const date = day || localDay(focus ?? now, location.timezone);
     const [events, account] = yield* Effect.all(
       [
         api.locations.listEvents({
@@ -120,8 +170,8 @@ export const Load = Command.make(
       { concurrency: "unbounded" },
     );
     return Message.Loaded({
-      page: { locations, location, day: date, now, events, ...account },
-      focus: day === "" ? now : focus,
+      page: Page.Location({ location, day: date, now, events, ...account }),
+      focus: day === "" ? (focus ?? now) : focus,
     });
   }, request),
 );

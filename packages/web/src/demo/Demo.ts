@@ -5,11 +5,12 @@ import { DateTime, Equal, Schema, Stream } from "effect";
 import { Command, Head, Router, Subscription } from "effect/ui";
 import { Html, HtmlCommand } from "effect/ui/html";
 
-import { AppRoute } from "../routes.js";
+import { AppRoute, DemoRoute } from "../routes.js";
 import { Load, Save } from "./api.js";
 import { Message, Model, Panel } from "./model.js";
 import { localDay } from "./time.js";
-import { slotRef, view } from "./timeline.js";
+import { slotRef } from "./timeline.js";
+import { view } from "./pages.js";
 
 const navigate = Router.navigable(AppRoute);
 const clock = Subscription.make(
@@ -20,20 +21,27 @@ const clock = Subscription.make(
   ),
 );
 
-export const Schedule = Html.component({
-  name: "Schedule",
-  props: Schema.Struct({ locationId: Schema.String }),
+export const Demo = Html.component({
+  name: "Demo",
+  props: Schema.Struct({ route: DemoRoute }),
   model: Model,
   message: Message,
 }).make({
   init: ($) =>
     $.set({ page: null, panel: Panel.Closed(), pending: true, error: "" }).run(
-      Load.make({ ...$.props, day: "", focus: null }),
+      Load.make({
+        ...$.props,
+        day: "",
+        focus:
+          $.props.route._tag === "Location"
+            ? ($.props.route.search.at ?? null)
+            : null,
+      }),
     ),
   subscriptions: () => [clock],
-  head: ({ model }) => [
+  head: ({ model, props }) => [
     Head.title(
-      model.page ? `${model.page.location.title} · Pawtiful` : "Pawtiful",
+      `${model.page?._tag === "Location" ? model.page.location.title : props.route._tag} · Pawtiful`,
     ),
   ],
   update: {
@@ -41,7 +49,7 @@ export const Schedule = Html.component({
       $.run(navigate.Location.push({ params: { id } }).pipe(Command.asNoop)),
     Tick: ($, { now }) => {
       const { page } = $.model;
-      return !page || Equal.equals(page.now, now)
+      return !page || !("now" in page) || Equal.equals(page.now, now)
         ? $.model
         : $.evolve({ page: { ...page, now } });
     },
@@ -53,9 +61,10 @@ export const Schedule = Html.component({
           ),
     Loaded: ($, { page, focus }) => {
       const next = $.evolve({ page, pending: false, error: "" });
+      if (page._tag !== "Location") return next;
       const target =
         focus ??
-        ($.model.page?.day === page.day
+        ($.model.page?._tag === "Location" && $.model.page.day === page.day
           ? undefined
           : page.day === localDay(page.now, page.location.timezone)
             ? page.now
@@ -66,14 +75,20 @@ export const Schedule = Html.component({
                   adjustForTimeZone: true,
                 }),
               )));
-      return target === undefined
-        ? next
-        : next.run(
-            HtmlCommand.ScrollIntoView.make({
-              ref: slotRef(target),
-              options: { block: "center" },
-            }).pipe(Command.asNoop),
-          );
+      if (target === undefined) return next;
+      const scrolled = next.run(
+        HtmlCommand.ScrollIntoView.make({
+          ref: slotRef(target),
+          options: { block: "center" },
+        }).pipe(Command.asNoop),
+      );
+      const { route } = $.props;
+      if (!$.model.page || route._tag !== "Location") return scrolled;
+      return scrolled.run(
+        Router.patchSearch(AppRoute, route, {
+          at: Equal.equals(target, page.now) ? undefined : target,
+        }).pipe(Command.asNoop),
+      );
     },
     Show: ($, { panel }) =>
       $.model.pending ? $.model : $.evolve({ panel, error: "" }),
@@ -84,12 +99,22 @@ export const Schedule = Html.component({
     Saved: ($, { panel, focus }) => {
       const { page } = $.model;
       if (!page) return $.model;
-      const day = focus ? localDay(focus, page.location.timezone) : page.day;
-      return $.evolve({ panel }).run(Load.make({ ...$.props, day, focus }));
+      const day =
+        page._tag !== "Location"
+          ? ""
+          : focus
+            ? localDay(focus, page.location.timezone)
+            : page.day;
+      return $.evolve({
+        panel:
+          page._tag === "Profile" && panel._tag === "Guests"
+            ? Panel.Closed()
+            : panel,
+      }).run(Load.make({ ...$.props, day, focus }));
     },
     Failed: ($, { error, expired }) => {
       const { page } = $.model;
-      return expired && page
+      return expired && page && page._tag !== "Parks"
         ? $.evolve({
             pending: false,
             error,
@@ -99,5 +124,5 @@ export const Schedule = Html.component({
         : $.evolve({ pending: false, error });
     },
   },
-  view,
+  view: (h, model) => view(h, model, h.props.route),
 });

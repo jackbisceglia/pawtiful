@@ -3,25 +3,44 @@ import {
   UpdateVisitRequest,
 } from "@pawtiful/core/modules/api/contract/visits";
 import { Guest, GuestId } from "@pawtiful/core/modules/guests/contract/schema";
-import { Location } from "@pawtiful/core/modules/locations/contract/schema";
+import {
+  Location,
+  LocationId,
+} from "@pawtiful/core/modules/locations/contract/schema";
 import { PublicUser } from "@pawtiful/core/modules/users/contract/schema";
 import {
   EventWithVisits,
   VisitId,
+  VisitWithEvent,
 } from "@pawtiful/core/modules/visits/contract/schema";
 import { Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
-export type Page = typeof Page.Type;
-export const Page = Schema.Struct({
-  locations: Schema.Array(Location),
-  location: Location,
-  day: Schema.String,
-  now: Schema.DateTimeUtc,
-  events: Schema.Array(EventWithVisits),
+const account = {
   user: Schema.NullOr(PublicUser),
   guests: Schema.Array(Guest),
+};
+
+export type Page = typeof Page.Type;
+export const Page = UiSchema.TaggedEnum({
+  Home: {
+    ...account,
+    now: Schema.DateTimeUtc,
+    upcoming: Schema.Array(VisitWithEvent),
+    activity: Schema.Array(
+      Schema.Struct({ location: Location, event: EventWithVisits }),
+    ),
+  },
+  Parks: { locations: Schema.Array(Location) },
+  Profile: account,
+  Location: {
+    ...account,
+    location: Location,
+    day: Schema.String,
+    now: Schema.DateTimeUtc,
+    events: Schema.Array(EventWithVisits),
+  },
 });
 
 export type Panel = typeof Panel.Type;
@@ -69,7 +88,7 @@ export const Message = UiSchema.TaggedEnum({
   Loaded: { page: Page, focus: Schema.NullOr(Schema.DateTimeUtc) },
   Failed: { error: Schema.String, expired: Schema.Boolean },
   Tick: { now: Schema.DateTimeUtc },
-  PickLocation: { id: Schema.String },
+  PickLocation: { id: LocationId },
   Show: { panel: Panel },
   Submit: { change: Change },
   Saved: { panel: Panel, focus: Schema.NullOr(Schema.DateTimeUtc) },
