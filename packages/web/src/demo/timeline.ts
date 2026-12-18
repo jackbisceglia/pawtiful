@@ -45,7 +45,9 @@ const timeline = (h: H, page: Page) => {
             : Panel.VisitForm({
                 startsAt,
                 selected:
-                  mine?.guests.map((g) => g.id) ??
+                  mine?.guests
+                    .map((g) => g.id)
+                    .filter((id) => guests.some((g) => g.id === id)) ??
                   guests.slice(0, 1).map((g) => g.id),
               });
         return h.li

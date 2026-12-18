@@ -208,6 +208,9 @@ export const dialog = (
       const { startsAt, selected } = panel;
       const event = events.find((e) => Equal.equals(e.startsAt, startsAt));
       const mine = event?.visits.find((v) => v.user.id === user?.id);
+      const hasArchivedDog = mine?.guests.some(
+        ({ id }) => !guests.some((guest) => guest.id === id),
+      );
       const label = slots(day, location.timezone).find((s) =>
         Equal.equals(s.startsAt, startsAt),
       )?.label;
@@ -248,6 +251,12 @@ export const dialog = (
             }).key(guest.id);
           }),
         ),
+        hasArchivedDog &&
+          h.p
+            .class("small muted")
+            .children(
+              "This visit includes an archived dog. Save your active dogs before moving it, or cancel the visit.",
+            ),
         !valid &&
           h.div
             .class("small muted")
@@ -271,6 +280,7 @@ export const dialog = (
               mine &&
                 Button(h, {
                   label: "Move visit",
+                  disabled: hasArchivedDog ?? false,
                   onPress: show(
                     Panel.Move({
                       visitId: mine.visitId,
