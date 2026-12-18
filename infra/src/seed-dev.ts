@@ -24,7 +24,7 @@ import { Action } from "alchemy";
 import { DateTime, Effect, Layer } from "effect";
 import { SecureRandom } from "effect/crypto";
 
-import { Planetscale } from "./database.js";
+import { LocalPostgres, Planetscale } from "./database.js";
 
 const larkspur = LocationId.make("larkspur-dev");
 const griggs = GRIGGS_PARK.id;
@@ -102,8 +102,12 @@ export const seedDev = Effect.gen(function* () {
 export const SeedDev = Action(
   "SeedDev",
   Effect.gen(function* () {
-    const { role } = yield* Planetscale;
-    const layer = Database.layer(yield* role.connectionUrl);
+    const local = yield* LocalPostgres;
+    const layer = Database.layer(
+      local
+        ? Effect.succeed(local.url)
+        : yield* (yield* Planetscale).role.connectionUrl,
+    );
     return (_input: { quarter: string }) => seedDev.pipe(Effect.provide(layer));
   }),
 );

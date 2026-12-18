@@ -7,7 +7,7 @@ import {
 import { Stage } from "alchemy";
 import { adopt } from "alchemy/AdoptPolicy";
 import { retain } from "alchemy/RemovalPolicy";
-import { Effect } from "effect";
+import { Context, Effect, type Redacted } from "effect";
 
 import { isProductionStage } from "./stage.js";
 
@@ -54,8 +54,19 @@ export const Planetscale = Effect.gen(function* () {
   return { database, role };
 });
 
+export const LocalPostgres = Context.Reference<
+  | {
+      readonly url: Redacted.Redacted;
+      readonly origin: Cloudflare.Hyperdrive.DevOrigin;
+    }
+  | undefined
+>("@pawtiful/infra/LocalPostgres", { defaultValue: () => undefined });
+
 export const DatabaseHyperdrive = Effect.gen(function* () {
-  const { role } = yield* Planetscale;
+  const local = yield* LocalPostgres;
+  const role = local
+    ? { origin: local.origin, pooledOrigin: local.origin }
+    : (yield* Planetscale).role;
 
   return yield* Cloudflare.Hyperdrive.Connection("PawtifulPostgresHyperdrive", {
     origin: role.origin,
