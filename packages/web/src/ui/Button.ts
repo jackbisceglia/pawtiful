@@ -37,6 +37,7 @@ export const buttonClass = (look: ButtonLook = {}) =>
 
 export type ButtonOptions<M> = {
   readonly label?: string | undefined;
+  readonly type?: "button" | "submit" | undefined;
   readonly icon?: IconName | undefined;
   /** Required when there's no visible label. */
   readonly ariaLabel?: string | undefined;
@@ -52,7 +53,7 @@ export type ButtonOptions<M> = {
 export const Button = <M>(h: Html.H<M>, options: ButtonOptions<M>) => {
   const loading = options.loading === true;
   return KitButton(h, {
-    props: { disabled: options.disabled === true },
+    props: { disabled: options.disabled === true, type: options.type },
     onPress: loading ? undefined : options.onPress,
   })
     .class(

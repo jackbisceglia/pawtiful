@@ -111,7 +111,8 @@ const avatarClass = (size: AvatarSize | undefined) => `avatar avatar--${size ?? 
 
 export type GuestAvatarOptions = {
   readonly name: string;
-  /** Without a portrait (a missing photo) it falls back to initials. */
+  readonly photo?: string | undefined;
+  /** Storybook illustration when no photo is available. */
   readonly portrait?: Portrait | undefined;
   readonly size?: AvatarSize | undefined;
   /** Scales in from 0.6: a face that just joined a stack. */
@@ -124,7 +125,13 @@ export const GuestAvatar = <M>(h: Html.H<M>, options: GuestAvatarOptions) =>
     ? h.span
         .class(avatarClass(options.size), "avatar--initials", options.entering === true && "is-entering")
         .attrs({ role: "img", "aria-label": options.name })
-        .children(initials(options.name))
+        .children(
+          initials(options.name),
+          options.photo !== undefined &&
+            h.img
+              .attrs({ src: options.photo, alt: "", referrerpolicy: "no-referrer" })
+              .style({ position: "absolute", inset: "0" }),
+        )
     : h.span
         .class(avatarClass(options.size), options.entering === true && "is-entering")
         .children(Portrait(h, options.name, options.portrait));

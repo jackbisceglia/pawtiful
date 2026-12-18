@@ -2,6 +2,7 @@ import { Schema } from "effect";
 import { Component, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Schedule } from "./demo/Schedule.js";
 import { AppRoute, type StorybookRoute } from "./routes.js";
 
 // Vite drops the lazy import and the Storybook chunk in production.
@@ -38,10 +39,9 @@ export const App = Html.component({
           });
     return AppRoute.match(route, {
       Home: () =>
-        h.main.children(
-          h.h1.children("Pawtiful"),
-          h.p.children("Location-based visit coordination."),
-        ),
+        Schedule(h, { key: "home", props: { locationId: "griggs-park1" } }),
+      Location: ({ params }) =>
+        Schedule(h, { key: params.id, props: { locationId: params.id } }),
       StorybookIndex: storybook,
       Storybook: storybook,
       NotFound: () => notFound,

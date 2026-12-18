@@ -9,6 +9,7 @@ const StorybookSearch = {
 export type AppRoute = typeof AppRoute.Type;
 export const AppRoute = Route.union({
   Home: Route.make("/"),
+  Location: Route.make("/locations/:id", { params: { id: Schema.String } }),
   StorybookIndex: Route.make("/storybook", { search: StorybookSearch }),
   Storybook: Route.make("/storybook/:story", {
     params: { story: Schema.String },
