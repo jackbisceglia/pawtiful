@@ -14,6 +14,7 @@ export const Web = {
 
         return {
           rootDir,
+          assets: { notFoundHandling: "single-page-application" as const },
           compatibility: { date: "2026-06-02", flags: ["nodejs_compat"] },
           dev: { port: 4320, strictPort: true },
           ...exactOptional(staged, (domain) => ({ domain })),

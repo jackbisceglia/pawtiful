@@ -97,7 +97,12 @@ describe("infra contract stack", () => {
 
         expect(plan.native.resources).toMatchObject({
           Api: { props: { dev: { port: 8080, strictPort: true } } },
-          Web: { props: { dev: { port: 4320, strictPort: true } } },
+          Web: {
+            props: {
+              dev: { port: 4320, strictPort: true },
+              assets: { notFoundHandling: "single-page-application" },
+            },
+          },
         });
         expect(plan.summary.create).toBe(2);
         expect(plan.native.cycleMembers.has(Api.LogicalId)).toBe(true);
