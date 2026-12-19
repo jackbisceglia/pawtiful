@@ -17,6 +17,8 @@ import { BadgeStory } from "./stories/badge.js";
 import { ButtonStory } from "./stories/button.js";
 import { CardStory } from "./stories/card.js";
 import { OverviewStory } from "./stories/overview.js";
+import { ParkStory } from "./stories/park.js";
+import { ScheduleStory } from "./stories/schedule.js";
 import { TokensStory } from "./stories/tokens.js";
 import { TypographyStory } from "./stories/typography.js";
 
@@ -44,6 +46,8 @@ const Stories: Record<string, (h: H, model: Model, href: Href) => readonly View.
   badge: (h, model) => BadgeStory(h, model),
   avatar: (h, model) => AvatarStory(h, model),
   card: (h) => CardStory(h),
+  schedule: (h, model) => ScheduleStory(h, model),
+  park: (h) => ParkStory(h),
 };
 
 const Unported = (h: H, id: string) =>

@@ -1,6 +1,7 @@
 import { Array, Boolean, Option, Record } from "effect";
 
-import type { RowGuest } from "../ui/Avatar.js";
+import type { Coat, Ears, RowGuest } from "../ui/Avatar.js";
+import type { User, WhoEntry } from "../ui/Schedule.js";
 
 export const Guests = {
   william: { id: "william", name: "William", portrait: { coat: "black", ears: "flop" } },
@@ -44,4 +45,81 @@ export const WorstCase = {
   longTitle: "The Larz Anderson Park Off-Leash Meadow (Upper Field, near the Temple)",
   longDescription:
     "Enclosed lawn with a double gate, two water fountains, a shaded seating area and a separate small-dog run that is closed for reseeding until further notice.",
+};
+
+/* ── The park page prototype's day, as data ───────────────────────────────
+ * Griggs Park, Friday December 18, at 6:14 PM. From
+ * tools/design-system/explorations/2026-12-18-slots-minimal. */
+
+type ParkGuest = WhoEntry & { readonly friend: boolean; readonly me: boolean };
+
+const FRIENDS = new Set(["Maya", "Jonah", "Elena"]);
+const visitor = (
+  name: string,
+  coat: Coat,
+  ears: Ears,
+  user: readonly [string, string] | null,
+): ParkGuest => {
+  const friend = user !== null && FRIENDS.has(user[0]);
+  const who: User =
+    user === null
+      ? { kind: "hidden" }
+      : { kind: friend ? "friend" : "other", name: `${user[0]} ${user[1]}` };
+  return { guest: { id: name.toLowerCase(), name, portrait: { coat, ears } }, user: who, friend, me: false };
+};
+
+export const me: ParkGuest = {
+  guest: { id: "guest", name: "William", portrait: { coat: "black", ears: "flop" } },
+  user: { kind: "you" },
+  friend: false,
+  me: true,
+};
+
+const visitors: readonly ParkGuest[] = [
+  visitor("Birdie", "golden", "flop", ["Maya", "R."]),
+  visitor("Mochi", "cream", "fold", ["Jonah", "K."]),
+  visitor("Biscuit", "red", "flop", null),
+  visitor("Olive", "grey", "perk", ["Sam", "P."]),
+  visitor("Rufus", "chocolate", "flop", ["Elena", "V."]),
+  visitor("Ziggy", "brindle", "perk", null),
+  visitor("Hazel", "golden", "fold", ["Nora", "B."]),
+  visitor("Bruno", "black", "perk", ["Dev", "S."]),
+  visitor("Clementine", "red", "fold", ["Ama", "O."]),
+  visitor("Winston", "brindle", "flop", null),
+  visitor("Juniper", "grey", "flop", ["Kai", "T."]),
+  visitor("Otis", "golden", "perk", ["Lena", "M."]),
+  visitor("Pickles", "spotted", "flop", ["Marco", "D."]),
+  visitor("Tofu", "cream", "perk", ["Jonah", "K."]),
+  visitor("Maple", "chocolate", "fold", ["Elena", "V."]),
+];
+
+export const park = {
+  name: "Griggs Park",
+  address: "3 Griggs Rd, Brookline",
+  // placeholder copy: real Griggs Park details still to be filled in
+  description: "Neighborhood park with an off-leash area for dogs.",
+  highlights: [
+    { icon: "fence", title: "Fenced, double gate", description: "Griggs Rd entrance" },
+    { icon: "clock", title: "Off-leash hours", description: "See posted signs" },
+    { icon: "droplet", title: "Water fountain", description: "Off November to April" },
+    { icon: "tree", title: "Shade on the west side" },
+  ],
+  day: { label: "Today", date: "Friday, December 18" },
+} as const;
+
+/** 6:14 PM. */
+export const NOW = 18 * 60 + 14;
+/** Every slot of the day, 6 AM to 9:30 PM. */
+export const slots: readonly number[] = Array.from({ length: 32 }, (_, i) => 6 * 60 + i * 30);
+const COUNTS: Record<number, number> = {
+  360: 1, 390: 0, 420: 3, 450: 5, 480: 6, 510: 4, 540: 2, 570: 1, 600: 0, 630: 1, 660: 2, 690: 1,
+  720: 1, 750: 0, 780: 2, 810: 1, 840: 0, 870: 1, 900: 2, 930: 3, 960: 4, 990: 3,
+  1020: 6, 1050: 5, 1080: 4, 1110: 2, 1140: 3, 1170: 1, 1200: 0, 1230: 1, 1260: 0, 1290: 0,
+};
+
+/** Who's at a slot: you, then friends, then everyone else. */
+export const goingAt = (start: number, joined: readonly number[]): readonly ParkGuest[] => {
+  const others = Array.from({ length: COUNTS[start] ?? 0 }, (_, i) => visitors[(start / 30 + i * 4) % visitors.length] ?? me);
+  const all = joined.includes(start) ? [me, ...others] : others;
+  return [...all].sort((a, b) => Number(b.me) - Number(a.me) || Number(b.friend) - Number(a.friend));
 };
