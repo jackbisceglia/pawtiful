@@ -116,19 +116,30 @@ export type GuestAvatarOptions = {
   /** Without a portrait (a missing photo) it falls back to initials. */
   readonly portrait?: Portrait | undefined;
   readonly size?: AvatarSize | undefined;
-  /** Scales in from 0.6: a face that just joined a stack. */
+  /** Settles in from 2px below: a dog that just joined a row. */
   readonly entering?: boolean | undefined;
+  /** Lies flat, without the lift: past, nothing to act on. */
+  readonly flat?: boolean | undefined;
 }
 
-/** A Guest's face. Same box with or without a photo. */
+/** A Guest's tile. Same box with or without a photo. */
 export const GuestAvatar = <M>(h: Html.H<M>, options: GuestAvatarOptions) =>
   options.portrait === undefined
     ? h.span
-        .class(avatarClass(options.size), "avatar--initials", options.entering === true && "is-entering")
+        .class(
+          avatarClass(options.size),
+          "avatar--initials",
+          options.flat === true && "avatar--flat",
+          options.entering === true && "is-entering",
+        )
         .attrs({ role: "img", "aria-label": options.name })
         .children(initials(options.name))
     : h.span
-        .class(avatarClass(options.size), options.entering === true && "is-entering")
+        .class(
+          avatarClass(options.size),
+          options.flat === true && "avatar--flat",
+          options.entering === true && "is-entering",
+        )
         .children(Portrait(h, options.name, options.portrait));
 
 /** An empty slot: "add a Guest". */
@@ -140,39 +151,46 @@ export const LoadingAvatar = <M>(h: Html.H<M>, size?: AvatarSize) =>
   h.span
     .class(avatarClass(size))
     .attr("aria-hidden", "true")
-    .children(h.span.class("skeleton skeleton--circle").style({ width: "100%", height: "100%" }));
+    .children(h.span.class("skeleton").style({ width: "100%", height: "100%", borderRadius: "inherit" }));
 
-export type AvatarStackOptions = {
-  readonly guests: readonly Omit<GuestAvatarOptions, "size">[];
+/** A Guest in a row: `id` keys its tile, so joining doesn't rebuild the others. */
+export type RowGuest = Omit<GuestAvatarOptions, "size" | "flat"> & { readonly id: string };
+
+export type AvatarRowOptions = {
+  readonly guests: readonly RowGuest[];
   readonly size?: AvatarSize | undefined;
-  /** Faces shown before "+N"; past it, one fewer face and the count. */
+  /** Dogs shown (default 5); any more become one "+N" tile after them. */
   readonly max?: number | undefined;
+  /** Past: tiles lie flat and the row is greyed. */
+  readonly muted?: boolean | undefined;
 }
 
-/**
- * Up to `max` (4) faces; past that, three faces and "+N". The first face
- * sits on top, so your own Guest leads when you join.
- */
-export const AvatarStack = <M>(h: Html.H<M>, options: AvatarStackOptions) => {
-  const max = options.max ?? 4;
-  const shown = options.guests.length > max ? options.guests.slice(0, max - 1) : options.guests;
+/** Dogs a row shows before "+N". */
+export const AVATAR_ROW_MAX = 5;
+
+/** The tiles and the "+N" tile, for a row that already has a wrapper. */
+export const avatarTiles = <M>(h: Html.H<M>, options: AvatarRowOptions) => {
+  const max = Math.max(1, options.max ?? AVATAR_ROW_MAX);
+  const shown = options.guests.slice(0, max);
   const extra = options.guests.length - shown.length;
-  return h.span
-    .class("avatar-stack")
-    .attrs({
-      role: "img",
-      "aria-label": options.guests.map((guest) => guest.name).join(", "),
-    })
-    .children(
-      shown.map((guest, i) =>
-        GuestAvatar(h, { ...guest, size: options.size })
-          .key(`${String(i)}:${guest.name}`)
-          .style({ zIndex: String(shown.length - i) }),
-      ),
-      extra > 0 &&
-        h.span
-          .class(avatarClass(options.size), "avatar--more")
-          .attr("aria-hidden", "true")
-          .children(`+${String(extra)}`),
-    );
+  return [
+    ...shown.map((guest) => GuestAvatar(h, { ...guest, size: options.size, flat: options.muted }).key(guest.id)),
+    extra > 0 &&
+      h.span
+        .class(avatarClass(options.size), "avatar--more", options.muted === true && "avatar--flat")
+        .key("more")
+        .attr("aria-hidden", "true")
+        .children(`+${String(extra)}`),
+  ];
 };
+
+/**
+ * Dogs side by side, never overlapping, so every one is recognisable. Up to
+ * `max` (5) dogs, then one "+N" tile: six tiles fit a phone-width slot row. The order is the caller's: in a
+ * slot it's yours, then friends', then everyone else's.
+ */
+export const AvatarRow = <M>(h: Html.H<M>, options: AvatarRowOptions) =>
+  h.span
+    .class("avatar-row", options.muted === true && "avatar-row--muted")
+    .attrs({ role: "img", "aria-label": options.guests.map((guest) => guest.name).join(", ") })
+    .children(...avatarTiles(h, options));

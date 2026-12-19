@@ -78,6 +78,12 @@ const ICONS = {
   arrow: <M>(h: Html.H<M>) => [
       h.path.attr("d", "M7 17L17 7M9 7h8v8"),
     ],
+  "arrow-up": <M>(h: Html.H<M>) => [
+      h.path.attr("d", "M12 19V5M6 11l6-6 6 6"),
+    ],
+  "arrow-down": <M>(h: Html.H<M>) => [
+      h.path.attr("d", "M12 5v14M6 13l6 6 6-6"),
+    ],
   leash: <M>(h: Html.H<M>) => [
       h.path.attr("d", "M7 20.5c0-6 1.5-9 3.5-11.5S15 4 17.5 4.5c2 .4 2.3 2.6 1.2 4.2C17 11 13 12.5 10.5 12"),
       h.circle.attrs({ cx: "6.5", cy: "20.5", r: "1.6" }),

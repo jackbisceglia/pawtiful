@@ -28,7 +28,7 @@ export const Mark = <M>(h: Html.H<M>) =>
       ),
     );
 
-/** Mark + "pawtiful" wordmark (Nunito 900, the logo's face). */
+/** Mark + "pawtiful" wordmark (Bricolage Grotesque 800). */
 export const Lockup = <M>(h: Html.H<M>) =>
   h.span.class("lockup").children(
     h.span.class("lockup__mark").children(Mark(h)),

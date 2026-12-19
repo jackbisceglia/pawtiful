@@ -2,23 +2,25 @@ import { GuestAvatar } from "../../ui/Avatar.js";
 import { Badge, Chip } from "../../ui/Badge.js";
 import { Hero, pinOf, Section, Specimen, type State, StateMatrix } from "../docs.js";
 import { type GuestId, guests, worstCase } from "../fixtures.js";
+import { pinned } from "../pinned.js";
 import { type H, Message, type Model } from "../model.js";
 
 const guestChip = (h: H, id: GuestId, state: State, pressed: boolean) =>
-  Chip(h, {
-    pressed,
-    label: state === "long" ? worstCase.longGuest.name : guests[id].name,
-    avatar: GuestAvatar(h, { ...guests[id], size: "sm" }),
-    pin: pinOf(state),
-    disabled: state === "disabled",
-    inert: true,
-  });
+  pinned(
+    Chip(h, {
+      pressed,
+      label: state === "long" ? worstCase.longGuest.name : guests[id].name,
+      avatar: GuestAvatar(h, { ...guests[id], size: "sm" }),
+      disabled: state === "disabled",
+    }),
+    pinOf(state),
+  );
 
 export const badgeStory = (h: H, model: Model) => [
   Hero(h, {
     eyebrow: "Component",
     title: "Badge & chip",
-    lead: "Badges label things and aren’t interactive. Chips are toggles (aria-pressed). On the park page they pick which of your Guests come along.",
+    lead: "Badges label things and aren’t interactive: 4px corners, soft fills. Chips are raised toggles (aria-pressed) with the buttons’ hover and press; on, they turn brand-soft with a cobalt ring. They pick which of your Guests come along.",
   }),
   Section(
     h,
@@ -59,25 +61,27 @@ export const badgeStory = (h: H, model: Model) => [
           cell: (state) =>
             state === "long"
               ? undefined
-              : Chip(h, {
-                  pressed: false,
-                  label: worstCase.hyphenated.name,
-                  avatar: GuestAvatar(h, { ...worstCase.hyphenated, size: "sm" }),
-                  pin: pinOf(state),
-                  disabled: state === "disabled",
-                  inert: true,
-                }),
+              : pinned(
+                  Chip(h, {
+                    pressed: false,
+                    label: worstCase.hyphenated.name,
+                    avatar: GuestAvatar(h, { ...worstCase.hyphenated, size: "sm" }),
+                    disabled: state === "disabled",
+                  }),
+                  pinOf(state),
+                ),
         },
         {
           label: "Text chip",
           cell: (state) =>
-            Chip(h, {
-              pressed: state === "active",
-              label: state === "long" ? "Weekday mornings before work" : "Mornings",
-              pin: pinOf(state),
-              disabled: state === "disabled",
-              inert: true,
-            }),
+            pinned(
+              Chip(h, {
+                pressed: state === "active",
+                label: state === "long" ? "Weekday mornings before work" : "Mornings",
+                disabled: state === "disabled",
+              }),
+              pinOf(state),
+            ),
         },
       ]),
     ),

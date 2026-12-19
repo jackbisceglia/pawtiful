@@ -21,21 +21,20 @@ export const groups: readonly { readonly group: string; readonly entries: readon
   {
     group: "Components",
     entries: [
-      { id: "button", label: "Button", icon: "plus", summary: "Primary, secondary, pill, ghost, icon, Join → Going" },
+      { id: "button", label: "Button", icon: "plus", summary: "Secondary, primary, ghost, danger, icon, Join ⇄ Going" },
       { id: "badge", label: "Badge & chip", icon: "dot", summary: "Status, live dot, Guest picker" },
-      { id: "avatar", label: "Avatar & stack", icon: "paw", summary: "Guests, fallbacks, overflow" },
+      { id: "avatar", label: "Avatar & row", icon: "paw", summary: "Dog tiles, fallbacks, overflow" },
       { id: "card", label: "Card & highlights", icon: "tree", summary: "Cards, row card, highlight rows" },
       { id: "input", label: "Input", icon: "leash", summary: "Label, hint, error", soon: true },
       { id: "select", label: "Native select", icon: "chevron-down", summary: "Picking a park", soon: true },
       { id: "segmented", label: "Segmented & tabs", icon: "busy", summary: "Switching views", soon: true },
-      { id: "schedule", label: "Day picker & slot", icon: "calendar", summary: "The scheduling primitives", soon: true },
+      { id: "schedule", label: "Schedule", icon: "calendar", summary: "Header, day bar, slots, paw trail, now, who’s going, About", soon: true },
     ],
   },
   {
     group: "Overlays",
     entries: [
       { id: "dialog", label: "Modal & sheet", icon: "share", summary: "Centred on desktop, sheet on phones", soon: true },
-      { id: "popover", label: "Popover", icon: "chevron-down", summary: "Who’s going", soon: true },
       { id: "tooltip", label: "Tooltip", icon: "info", summary: "Delay once, instant after", soon: true },
       { id: "toast", label: "Toast", icon: "check", summary: "Confirmations with Undo", soon: true },
     ],

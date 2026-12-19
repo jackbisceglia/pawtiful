@@ -4,8 +4,6 @@ import type { Html } from "effect/ui/html";
 
 export const Message = UiSchema.TaggedEnum({
   ToggledTheme: {},
-  PickedPalette: { palette: Schema.String },
-  CycledPalette: { step: Schema.Literals([1, -1]) },
   // live demos
   ToggledJoin: {},
   PressedSave: {},

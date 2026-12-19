@@ -1,5 +1,6 @@
 /* ──────────────────────────────────────────────────────────────────────────
- * Pawtiful design tokens, ported from tools/design-system/tokens.css.
+ * Pawtiful design tokens, v2 ("depth"), from the park-page prototype in
+ * tools/design-system/explorations/2026-12-18-slots-minimal.
  *
  *   1. Primitives  – raw values (never read by components).
  *   2. Semantic    – what a value is *for*. Components read only this layer.
@@ -7,301 +8,312 @@
  *                    layer. The app is light-only for now (index.html pins
  *                    data-theme="light"); /storybook can switch it.
  *
- * Palette: Petrol + Tangerine (#0C4A5C / #E8651E) on cool near-neutral
- * surfaces, the locked v1 default. The comparison palettes live in
- * src/storybook/palettes.css and never ship.
+ * Colour: Cobalt (#3057B7) is the one brand colour (buttons, the Now pill,
+ * focus). Coral (#E5604F) means "now" and nothing else. Every neutral is the
+ * Tailwind / shadcn gray scale, on a gray-50 page.
+ *
+ * Depth, taken from Cloudflare Kumo and OpenCode's v2 tokens:
+ *   1. Edges are hairline rings made of shadow (0.5px), not grey borders.
+ *   2. Elevation is a ring plus a very tight drop. Only floating things
+ *      (popovers, sheets) get a big soft shadow.
+ *   3. Filled buttons are lit from above: a lighter top, a 1px inner
+ *      highlight, a faint inner shade at the bottom and a darker ring.
+ *   4. Hover and press are ink overlays (≈4%) on the surface, not new colours.
+ *      Pressing drops the shadow and adds an inner one: it sinks, no scale.
+ *   5. Past / inactive things lie flat (no lift).
+ *   6. Motion is short (120–180ms), ease-out, no bounce.
  * ────────────────────────────────────────────────────────────────────────── */
 
 :root {
   /* ── 1. Primitives ─────────────────────────────────────────────────────── */
 
-  /* Petrol – the brand */
-  --petrol-950: #04252F;
-  --petrol-900: #062D39;
-  --petrol-800: #093B4A;
-  --petrol-700: #0C4A5C; /* brand */
-  --petrol-600: #0E6178;
-  --petrol-300: #8FD0E0;
-  --petrol-200: #A6D8E4;
-  --petrol-100: #E5EFF2;
+  /* Gray – Tailwind / shadcn "gray" */
+  --gray-50: #F9FAFB;
+  --gray-100: #F3F4F6;
+  --gray-200: #E5E7EB;
+  --gray-300: #D1D5DB;
+  --gray-400: #9CA3AF;
+  --gray-500: #6B7280;
+  --gray-600: #4B5563;
+  --gray-700: #374151;
+  --gray-800: #1F2937;
+  --gray-900: #111827;
+  --gray-950: #030712;
+  /* gray-900 as channels, for translucent ink (rings, overlays, shadows) */
+  --ink: 17 24 39;
 
-  /* Tangerine – the accent, the "now" colour */
-  --tangerine-500: #E8651E;
-  --tangerine-400: #FF8C4A;
-  --tangerine-100: #FCE8DA;
+  /* Cobalt – the brand */
+  --cobalt-50: #EEF2FA;
+  --cobalt-100: #DFE6F6;
+  --cobalt-200: #BFCDEC;
+  --cobalt-300: #93A9DD;
+  --cobalt-400: #6083CC;
+  --cobalt-500: #3057B7; /* brand */
+  --cobalt-600: #29499A;
+  --cobalt-700: #213B7C;
 
-  /* Success greens (shared by every palette) */
-  --forest-700: #0E6B3A;
-  --forest-300: #9DD0AF;
-  --forest-100: #E2F0E6;
+  /* Coral – "now" */
+  --coral-500: #E5604F;
+  --coral-400: #F07E6F;
+  --coral-100: #FCE6E2;
 
   /* Semantic hues */
-  --amber-700: #8A5A0B;
-  --amber-500: #D69A2D;
-  --amber-100: #FBF0D6;
-  --red-700:   #A8301F;
-  --red-500:   #D2493A;
-  --red-100:   #FBE3DE;
-  --blue-700:  #22577F;
-  --blue-500:  #3D7DB0;
-  --blue-100:  #E1ECF5;
+  --amber-700: #A16207;
+  --amber-100: #FEF3C7;
+  --red-700: #B91C1C;
+  --red-600: #DC2626;
+  --red-100: #FEE2E2;
 
-  /* Type – Plus Jakarta Sans for the interface: geometric and precise, with
-   * open, slightly quirky shapes (the playful part). Nunito 900 is kept
-   * for the wordmark only. */
-  --font-sans: "Plus Jakarta Sans", "Jakarta Fallback", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-brand: "Nunito", ui-rounded, system-ui, sans-serif;
+  /* Type – Bricolage Grotesque for everything (optical sizes 12–96).
+   * The wordmark uses it too, at 800. */
+  --font-sans: "Bricolage Grotesque", "Bricolage Fallback", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-brand: var(--font-sans);
   --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, monospace;
 
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-semibold: 600;
+  --weight-strong: 650;  /* times, labels in rows */
   --weight-bold: 700;
+  --weight-heavy: 750;   /* page and sheet titles */
   --weight-black: 800;
 
-  /* Type scale – 1.2 minor-third-ish, rounded to whole pixels, with line
-   * heights on a 4px grid so text boxes never land on half pixels. */
-  --text-xs:   0.75rem;   --leading-xs:   1rem;      /* 12 / 16 caption, badge */
-  --text-sm:   0.875rem;  --leading-sm:   1.25rem;   /* 14 / 20 secondary, buttons */
-  --text-md:   1rem;      --leading-md:   1.5rem;    /* 16 / 24 body */
-  --text-lg:   1.125rem;  --leading-lg:   1.625rem;  /* 18 / 26 lead */
-  --text-xl:   1.375rem;  --leading-xl:   1.75rem;   /* 22 / 28 h3 */
-  --text-2xl:  1.75rem;   --leading-2xl:  2.125rem;  /* 28 / 34 h2 */
-  --text-3xl:  2.25rem;   --leading-3xl:  2.625rem;  /* 36 / 42 h1 */
-  --text-4xl:  3rem;      --leading-4xl:  3.25rem;   /* 48 / 52 display */
+  /* Type scale – sized for a phone-first app. Line heights are whole pixels. */
+  --text-xs:  0.75rem;    --leading-xs:  1rem;       /* 12 / 16 Join, captions, +N */
+  --text-sm:  0.8125rem;  --leading-sm:  1.125rem;   /* 13 / 18 counts, owner line */
+  --text-md:  0.875rem;   --leading-md:  1.375rem;   /* 14 / 22 body in rows, time, address */
+  --text-lg:  0.9375rem;  --leading-lg:  1.5rem;     /* 15 / 24 sheet body, names */
+  --text-xl:  1.3125rem;  --leading-xl:  1.625rem;   /* 21 / 26 sheet title */
+  --text-2xl: 1.4375rem;  --leading-2xl: 1.625rem;   /* 23 / 26 page title */
+  --text-3xl: 1.875rem;   --leading-3xl: 2.25rem;    /* 30 / 36 */
+  --text-4xl: 2.5rem;     --leading-4xl: 2.75rem;    /* 40 / 44 display */
+  --text-label: 0.84375rem;  /* 13.5 the Now pill, highlight details */
+  --text-tile: 0.78125rem;   /* 12.5 the "+N" tile */
 
-  --tracking-tight: -0.03em;
+  /* Unitless line heights, for text that wraps at its own size */
+  --leading-none: 1;
+  --leading-tight: 1.15;   /* page title */
+  --leading-snug: 1.25;    /* names */
+  --leading-normal: 1.35;  /* address, owner line, highlights */
+  --leading-relaxed: 1.5;  /* sheet body */
+
+  --tracking-tight: -0.02em;
   --tracking-snug: -0.015em;
-  --tracking-wide: 0.04em;
+  --tracking-wide: 0.06em;
+  --tracking-control: -0.005em;  /* button labels */
+  --tracking-brand: -0.03em;     /* the wordmark */
 
   /* Spacing – 4px base */
-  --space-0: 0;
   --space-px: 1px;
   --space-0-5: 2px;
   --space-1: 4px;
   --space-1-5: 6px;
   --space-2: 8px;
+  --space-2-5: 10px;
   --space-3: 12px;
+  --space-3-5: 14px;
   --space-4: 16px;
+  --space-4-5: 18px;   /* the page's side margin */
   --space-5: 20px;
+  --space-5-5: 22px;   /* header and sheet top */
   --space-6: 24px;
   --space-8: 32px;
   --space-10: 40px;
   --space-12: 48px;
-  --space-16: 64px;
-  --space-20: 80px;
 
-  /* Radius – containers stay crisp (cards 12px), controls go fully round.
-   * Structure reads "tool"; the pills and avatars carry the playfulness. */
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 8px;    /* inputs, tiles, rows */
-  --radius-lg: 12px;   /* cards, banner */
-  --radius-xl: 16px;   /* sheets, modals */
-  --radius-control: 10px; /* buttons: rounded rectangles, not pills */
-  --radius-pill: 999px;  /* chips, badges, avatars */
+  /* Radius – minimal. Nothing is a pill except dots. */
+  --radius-xs: 4px;      /* day arrows, small tiles */
+  --radius-sm: 5px;      /* dog tiles */
+  --radius-md: 6px;      /* buttons, hit areas, inputs */
+  --radius-lg: 10px;     /* popovers, sheet top */
+  --radius-xl: 14px;     /* device frame */
+  --radius-control: var(--radius-md);
+  --radius-round: 50%;   /* dots and the spinner only */
 
   /* Sizing */
-  --control-sm: 32px;
-  --control-md: 40px;
-  --control-lg: 48px;
+  --control-xs: 22px;    /* Join in a slot row */
+  --control-sm: 30px;    /* day arrows */
+  --control-md: 36px;
+  --control-lg: 44px;
   --tap-min: 44px;
+  --tile: 34px;          /* a dog in a slot row */
+  /* control padding, per size */
+  --control-px-xs: 9px;
+  --control-px-sm: 12px;
+  --control-px-md: 14px;
+  --control-px-lg: 18px;
+  /* avatars: md is a slot-row tile */
+  --avatar-xs: 22px;
+  --avatar-sm: 28px;
+  --avatar-md: var(--tile);
+  --avatar-list: 32px;   /* who's going */
+  --avatar-lg: 48px;
+  --avatar-xl: 72px;
+  /* icons */
+  --icon-xs: 12px;       /* in a badge */
+  --icon-sm: 15px;       /* the Now pill */
+  --icon-md: 16px;       /* icon buttons */
+  --icon-lg: 21px;       /* md / lg icon buttons */
+  --icon-xl: 22px;       /* highlights, promo */
+  --badge-h: 20px;
+  --dot: 6px;            /* badge dot */
+  /* focus: one ring everywhere */
+  --focus-width: 2px;
+  --focus-offset: 2px;
 
-  /* Motion – curves from emil-design-eng; never ease-in on UI. */
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);      /* enter / exit */
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);  /* on-screen movement */
-  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);   /* sheets */
-  --ease-hover: ease;                              /* colour & shadow */
+  /* Motion – short, ease-out, no bounce. */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-hover: ease-out;
+  --ease-step: cubic-bezier(0.4, 0, 0.3, 1);  /* a paw print pressing in */
 
-  --dur-instant: 0ms;
-  --dur-press: 140ms;   /* button press scale */
-  --dur-hover: 160ms;   /* hover colour/shadow */
-  --dur-fast: 180ms;    /* tooltips, popovers */
-  --dur-base: 220ms;    /* segmented indicator, row state */
-  --dur-modal: 280ms;   /* centred modal */
-  --dur-sheet: 420ms;   /* bottom sheet (documented >300ms exception) */
-  --dur-toast: 400ms;   /* Sonner's toast timing */
-
-  --press-scale: 0.97;
-  --enter-scale: 0.96;
-  --enter-distance: 6px;
+  --dur-hover: 140ms;   /* overlays, shadows */
+  --dur-fast: 140ms;    /* popovers */
+  --dur-base: 200ms;    /* the Now pill fading, the scrim */
+  --dur-settle: 180ms;  /* a tile joining a row */
+  --dur-move: 250ms;    /* the Now pill rising */
+  --dur-spin: 600ms;    /* one spinner turn */
+  --dur-sheet: 280ms;   /* bottom sheet */
+  --dur-step: 2.2s;     /* one paw print pressing in */
+  --step-stagger: 420ms;
 
   /* Layering */
-  --z-sticky: 10;
-  --z-popover: 40;
-  --z-modal: 50;
-  --z-toast: 60;
-  --z-tooltip: 70;
+  --z-header: 3;
+  --z-pill: 25;
+  --z-scrim: 40;
+  --z-sheet: 41;
 
   /* ── 2. Semantic (light) ───────────────────────────────────────────────── */
   color-scheme: light;
 
-  --color-bg: #F6F5F9;
-  --color-bg-tint: #EEECF3;
-  --color-surface: #FFFFFF;                /* cards */
-  --color-surface-raised: #FFFFFF;         /* popovers, modals */
-  --color-surface-sunken: #F1EFF5;         /* wells, hover rows */
-  --color-overlay: rgb(18 14 22 / 0.42);
+  --color-bg: var(--gray-50);              /* the page */
+  --color-surface: #FFFFFF;                /* controls, popovers, sheets */
+  --color-surface-sunken: var(--gray-100);
+  --color-overlay: rgb(var(--ink) / 0.35); /* scrim behind a sheet */
 
-  --color-text: #17141B;
-  --color-text-muted: #59545F;
-  --color-text-subtle: #77727E;
-  --color-text-disabled: #A7A2AE;
-  --color-text-inverse: #FFFFFF;
+  --color-text: var(--gray-900);
+  --color-text-muted: var(--gray-600);     /* address, secondary text */
+  --color-text-soft: var(--gray-500);      /* past times */
+  --color-text-subtle: var(--gray-500);    /* counts, dates, hidden owners (gray-400 failed contrast) */
+  --color-text-disabled: var(--gray-300);
 
-  --color-border: rgb(28 20 40 / 0.1);
-  --color-border-strong: rgb(28 20 40 / 0.18);
-  --color-divider: rgb(28 20 40 / 0.07);
+  --color-divider: var(--gray-200);        /* row dividers */
+  --color-border-strong: var(--gray-300);
 
-  --color-brand: var(--petrol-700);
-  --color-brand-hover: var(--petrol-800);
-  --color-brand-press: var(--petrol-900);
+  --color-brand: var(--cobalt-500);
   --color-on-brand: #FFFFFF;
-  --color-brand-soft: var(--petrol-100);
-  --color-brand-soft-text: var(--petrol-700);
-  --color-brand-text: var(--petrol-600);   /* links, brand-coloured text */
-  --brand-deep: var(--petrol-700);
-  --brand-deeper: var(--petrol-900);
+  --color-brand-soft: var(--cobalt-50);
+  --color-brand-soft-text: var(--cobalt-600);
+  --color-brand-text: var(--cobalt-500);   /* links, friends' names */
 
-  /* The grey pill from the reference cards */
-  --color-pill: #EDEBF1;
-  --color-pill-text: #3D3844;
-  --color-pill-text-hover: #120F15;
+  --color-focus: var(--cobalt-500);
+  --color-now: var(--coral-500);
+  --color-now-soft: var(--coral-100);
 
-  --color-ghost-hover: rgb(28 20 40 / 0.05);
-  --color-ghost-press: rgb(28 20 40 / 0.09);
+  --color-trail: var(--gray-500);          /* empty-slot paw prints */
+  --color-trail-past: var(--gray-400);
 
-  --color-input: #FFFFFF;
-  --color-input-border: #DAD7E0;
-  --color-input-border-hover: #C3BFCB;
-
-  --color-focus: var(--petrol-600);
-  --color-now: var(--tangerine-500);
-  --color-now-soft: var(--tangerine-100);
-  --color-on-now: #FFFFFF;
-
-  /* inverse surfaces: tooltips and toasts */
-  --color-inverse: #1C1820;
-  --color-inverse-text: #F7F6FA;
-  --color-inverse-muted: #ADA8B4;
-  --color-toast-icon: var(--tangerine-500);
-  --color-toast-icon-text: #FFFFFF;
-
-  --color-selection: color-mix(in srgb, var(--petrol-700) 16%, #fff);
-  --color-selection-text: var(--color-text);
-
-  /* logo hardware (buckle + clip) */
-  --mark-hardware: var(--tangerine-500);
-
-  --color-success: var(--forest-700);
-  --color-success-soft: var(--forest-100);
   --color-warning: var(--amber-700);
   --color-warning-soft: var(--amber-100);
   --color-danger: var(--red-700);
-  --color-danger-solid: var(--red-500);
+  --color-danger-solid: var(--red-600);
   --color-danger-soft: var(--red-100);
-  --color-info: var(--blue-700);
-  --color-info-soft: var(--blue-100);
 
-  /* Elevation – two-layer shadows (tight contact + soft ambient).
-   * "hover" levels are only ever faded in via a pseudo-element's opacity,
-   * so the darker shadow costs a composite, not a repaint per frame. */
-  --shadow-color: 28 20 40;
-  --shadow-0: 0 0 0 0 transparent;
-  --shadow-1: 0 1px 1px rgb(var(--shadow-color) / 0.04), 0 1px 3px rgb(var(--shadow-color) / 0.06);
-  --shadow-1-hover: 0 1px 2px rgb(var(--shadow-color) / 0.1), 0 4px 10px rgb(var(--shadow-color) / 0.14);
-  --shadow-2: 0 1px 2px rgb(var(--shadow-color) / 0.04), 0 6px 16px rgb(var(--shadow-color) / 0.08);
-  --shadow-2-hover: 0 2px 4px rgb(var(--shadow-color) / 0.07), 0 10px 24px rgb(var(--shadow-color) / 0.15);
-  --shadow-3: 0 2px 6px rgb(var(--shadow-color) / 0.08), 0 12px 32px rgb(var(--shadow-color) / 0.16);
-  --shadow-4: 0 4px 12px rgb(var(--shadow-color) / 0.1), 0 24px 64px rgb(var(--shadow-color) / 0.24);
-  --shadow-inset-edge: inset 0 0 0 1px transparent;
+  --color-selection: color-mix(in srgb, var(--cobalt-500) 18%, #fff);
+  --color-selection-text: var(--color-text);
+  --mark-hardware: var(--coral-500);       /* logo buckle + clip */
+
+  /* ── Depth ── */
+  --ring: 0 0 0 0.5px rgb(var(--ink) / 0.13);
+  /* neutral raised control (Join, day arrows): white, lit, tight drop */
+  --surface-control: linear-gradient(#FFFFFF, var(--gray-50));
+  --el-control: var(--ring), 0 1px 1.5px rgb(var(--ink) / 0.075), inset 0 1px 0 rgb(255 255 255 / 0.9);
+  --el-pressed: var(--ring), inset 0 0.5px 1px rgb(var(--ink) / 0.05);
+  /* a dog tile: a tiny tactile chip, its highlight drawn over the image */
+  --el-tile: 0 0 0 0.5px rgb(var(--ink) / 0.09), 0 1px 1.5px rgb(var(--ink) / 0.08);
+  --el-tile-light: inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -1px 0 rgb(var(--ink) / 0.06);
+  /* a card: a ring and the tight drop, nothing blurry */
+  --el-card: var(--ring), 0 1px 1.5px rgb(var(--ink) / 0.06);
+  /* the header casting a soft layered shadow onto what scrolls under it */
+  --el-header: 0 0.5px 0 rgb(var(--ink) / 0.08), 0 2px 3px -1px rgb(var(--ink) / 0.045), 0 8px 14px -8px rgb(var(--ink) / 0.11);
+  /* floating: popovers */
+  --el-float: 0 0 0 0.5px rgb(var(--ink) / 0.12), 0 4px 8px rgb(var(--ink) / 0.08), 0 12px 24px -4px rgb(var(--ink) / 0.1);
+  --el-sheet: 0 0 0 0.5px rgb(var(--ink) / 0.12), 0 -8px 24px rgb(var(--ink) / 0.14);
+  --el-frame: 0 24px 48px -20px rgb(var(--ink) / 0.28);
+  --overlay-hover: rgb(var(--ink) / 0.04);
+  --overlay-press: rgb(var(--ink) / 0.045);
+
+  /* filled, lit from above – every shade is mixed from one colour, so a
+   * filled control only sets --_fill (see .btn--primary in components.css) */
+  --lit-top: 9%;        /* white mixed into the top */
+  --lit-edge: 25%;      /* black mixed into the ring */
+  --lit-hover-top: 15%;
+  --lit-hover: 6%;
+  --lit-press-top: 6%;  /* black */
+  --lit-press: 11%;
 }
 
 /* ── 3. Dark ────────────────────────────────────────────────────────────────
- * Explicit only: the app doesn't follow the OS yet (dark mode isn't in the
- * MVP). Add a prefers-color-scheme block here when it is. */
+ * Storybook only for now (dark mode isn't in the MVP). Depth on dark grounds
+ * leans on the hairline rings; drops are near invisible. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --color-bg: #121014;
-  --color-bg-tint: #18151B;
-  --color-surface: #19161C;
-  --color-surface-raised: #221E26;
-  --color-surface-sunken: #0C0A0E;
-  --color-overlay: rgb(8 3 6 / 0.62);
-  --color-text: #F4F2F7;
-  --color-text-muted: #B2ADBA;
-  --color-text-subtle: #8E8996;
-  --color-text-disabled: #5E5966;
-  --color-text-inverse: #121014;
-  --color-border: rgb(242 240 255 / 0.1);
-  --color-border-strong: rgb(242 240 255 / 0.18);
-  --color-divider: rgb(242 240 255 / 0.07);
-  --color-brand: var(--petrol-200);
-  --color-brand-hover: #C8E8F0;
-  --color-brand-press: #8CC6D4;
-  --color-on-brand: var(--petrol-950);
-  --color-brand-soft: rgb(166 216 228 / 0.1);
-  --color-brand-soft-text: #BFE3EC;
-  --color-brand-text: var(--petrol-300);
-  --color-pill: #2A2630;
-  --color-pill-text: #D6D2DC;
-  --color-pill-text-hover: #FFFFFF;
-  --color-ghost-hover: rgb(242 240 255 / 0.07);
-  --color-ghost-press: rgb(242 240 255 / 0.11);
-  --color-input: #0C0A0E;
-  --color-input-border: #3A3540;
-  --color-input-border-hover: #4C4654;
-  --color-focus: var(--tangerine-400);
-  --color-now: var(--tangerine-400);
-  --color-now-soft: rgb(255 140 74 / 0.16);
-  --color-on-now: #2E1203;
-  --color-inverse: #F4F2F7;
-  --color-inverse-text: #17141B;
-  --color-inverse-muted: #59545F;
-  --color-toast-icon: var(--tangerine-400);
-  --color-toast-icon-text: #2E1203;
-  --color-selection: rgb(255 140 74 / 0.35);
+  --ink: 0 0 0;
+  --color-bg: #0B0E14;
+  --color-surface: #151922;
+  --color-surface-sunken: #10141B;
+  --color-overlay: rgb(0 0 0 / 0.6);
+  --color-text: var(--gray-50);
+  --color-text-muted: var(--gray-300);
+  --color-text-soft: var(--gray-400);
+  --color-text-subtle: var(--gray-400);
+  --color-text-disabled: var(--gray-600);
+  --color-divider: rgb(255 255 255 / 0.08);
+  --color-border-strong: rgb(255 255 255 / 0.18);
+  --color-brand: #4D74D6;
+  --color-brand-soft: rgb(96 131 204 / 0.16);
+  --color-brand-soft-text: var(--cobalt-200);
+  --color-brand-text: var(--cobalt-300);
+  --color-focus: var(--cobalt-300);
+  --color-now: var(--coral-400);
+  --color-now-soft: rgb(240 126 111 / 0.16);
+  --color-trail: var(--gray-400);
+  --color-trail-past: var(--gray-600);
+  --color-warning: #FBBF24;
+  --color-warning-soft: rgb(251 191 36 / 0.14);
+  --color-danger: #F87171;
+  --color-danger-solid: #DC2626;
+  --color-danger-soft: rgb(248 113 113 / 0.16);
+  --color-selection: rgb(96 131 204 / 0.4);
   --color-selection-text: #FFFFFF;
-  --mark-hardware: var(--tangerine-400);
-  --color-success: var(--forest-300);
-  --color-success-soft: rgb(109 183 140 / 0.16);
-  --color-warning: #F0C060;
-  --color-warning-soft: rgb(214 154 45 / 0.16);
-  --color-danger: #F49484;
-  --color-danger-solid: #D9553F;
-  --color-danger-soft: rgb(210 73 58 / 0.18);
-  --color-info: #8DBCE3;
-  --color-info-soft: rgb(61 125 176 / 0.2);
-  --shadow-color: 0 0 0;
-  --shadow-1: 0 1px 1px rgb(0 0 0 / 0.2), 0 1px 3px rgb(0 0 0 / 0.24);
-  --shadow-1-hover: 0 1px 2px rgb(0 0 0 / 0.32), 0 4px 12px rgb(0 0 0 / 0.4);
-  --shadow-2: 0 1px 2px rgb(0 0 0 / 0.2), 0 6px 16px rgb(0 0 0 / 0.28);
-  --shadow-2-hover: 0 2px 4px rgb(0 0 0 / 0.3), 0 10px 28px rgb(0 0 0 / 0.45);
-  --shadow-3: 0 2px 6px rgb(0 0 0 / 0.3), 0 12px 32px rgb(0 0 0 / 0.45);
-  --shadow-4: 0 4px 12px rgb(0 0 0 / 0.35), 0 24px 64px rgb(0 0 0 / 0.55);
-  /* Shadows vanish on dark grounds; a hairline top light keeps the edge. */
-  --shadow-inset-edge: inset 0 1px 0 rgb(255 255 255 / 0.05), inset 0 0 0 1px rgb(242 240 255 / 0.06);
+  --mark-hardware: var(--coral-400);
+  --ring: 0 0 0 0.5px rgb(255 255 255 / 0.12);
+  --surface-control: linear-gradient(#1C212B, #171B24);
+  --el-control: var(--ring), 0 1px 1.5px rgb(0 0 0 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.06);
+  --el-pressed: var(--ring), inset 0 0.5px 1px rgb(0 0 0 / 0.4);
+  --el-tile: 0 0 0 0.5px rgb(255 255 255 / 0.1), 0 1px 1.5px rgb(0 0 0 / 0.4);
+  --el-card: var(--ring), 0 1px 1.5px rgb(0 0 0 / 0.4);
+  --el-header: 0 0.5px 0 rgb(255 255 255 / 0.06), 0 8px 14px -8px rgb(0 0 0 / 0.5);
+  --el-float: 0 0 0 0.5px rgb(255 255 255 / 0.1), 0 12px 24px -4px rgb(0 0 0 / 0.5);
+  --el-sheet: 0 0 0 0.5px rgb(255 255 255 / 0.1), 0 -8px 24px rgb(0 0 0 / 0.5);
+  --el-frame: 0 24px 48px -20px rgb(0 0 0 / 0.6);
+  --overlay-hover: rgb(255 255 255 / 0.05);
+  --overlay-press: rgb(255 255 255 / 0.08);
 }
 
 @media (prefers-reduced-motion: reduce) {
   :root {
-    --press-scale: 1;
-    --enter-scale: 1;
-    --enter-distance: 0px;
-    --dur-sheet: 200ms;
-    --dur-modal: 200ms;
-    --dur-toast: 200ms;
+    --dur-sheet: 180ms;
   }
 }
 
-/* Fallback tuned toward Plus Jakarta Sans so the web-font swap moves text
- * less (fix-layout-shift). Values are approximate.
+/* Fallback tuned toward Bricolage Grotesque so the web-font swap moves text
+ * less. Values are approximate.
  * TODO: regenerate with fontaine or Capsize from the shipped font file. */
 @font-face {
-  font-family: "Jakarta Fallback";
+  font-family: "Bricolage Fallback";
   src: local("Arial"), local("Helvetica Neue"), local("Helvetica");
-  size-adjust: 104%;
-  ascent-override: 98%;
-  descent-override: 21%;
+  size-adjust: 100%;
+  ascent-override: 93%;
+  descent-override: 24%;
   line-gap-override: 0%;
 }

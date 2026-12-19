@@ -1,6 +1,6 @@
 import {
   type AvatarSize,
-  AvatarStack,
+  AvatarRow,
   EmptyAvatar,
   GuestAvatar,
   initials,
@@ -16,12 +16,12 @@ const sizes: readonly AvatarSize[] = ["xs", "sm", "md", "lg", "xl"];
 export const avatarStory = (h: H, model: Model) => [
   Hero(h, {
     eyebrow: "Component",
-    title: "Avatar & stack",
-    lead: "Guests always have photos in the product. Until real ones exist, these are drawn: eight coats and three ear shapes. If a photo is missing, the avatar falls back to grapheme-aware initials in the same box.",
+    title: "Avatar & row",
+    lead: "Dogs are rounded-square tiles, lifted like tiny chips: a hairline ring, a tight drop and a highlight drawn over the picture. Guests will have photos; until then these are drawn (eight coats, three ear shapes). A missing photo falls back to initials in the same box.",
   }),
   Section(
     h,
-    { title: "Sizes", description: "24 · 32 · 40 · 56 · 80. The wrapper sets the size, so the fallback takes exactly the same space." },
+    { title: "Sizes", description: "22 · 28 · 34 (a slot row) · 48 · 72. The wrapper sets the size, so the fallback takes exactly the same space." },
     Specimen(
       h,
       { layout: "row" },
@@ -73,37 +73,36 @@ export const avatarStory = (h: H, model: Model) => [
   Section(
     h,
     {
-      title: "Stack",
-      description: "Up to four faces; past that, three faces and a “+N” count. Each face has a 2px ring in the surface colour, and the first face sits on top, so your own dog leads when you join.",
+      title: "Row",
+      description: "Tiles side by side with a 6px gap, never overlapping, so every dog is recognisable. Up to five dogs, then one “+N” tile for the rest: six tiles always fit a phone-width row. Muted is the past: tiles lie flat and grey.",
     },
     Specimen(
       h,
       { layout: "stack" },
-      ([[1, "sm"], [2, "sm"], [4, "sm"], [5, "sm"], [27, "sm"], [5, "md"], [3, "xs"], [120, "md"]] as const).map(([count, size]) =>
+      ([[1, "md", false], [4, "md", false], [5, "md", false], [6, "md", false], [27, "md", false], [6, "md", true], [5, "sm", false]] as const).map(([count, size, muted]) =>
         h.div
           .class("row")
-          .key(`${String(count)}-${size}`)
+          .key(`${String(count)}-${size}-${String(muted)}`)
           .children(
-            h.span.style({ width: "200px" }).children(AvatarStack(h, { guests: someGuests(count), size })),
-            h.span.class("caption").children(`${String(count)} ${count === 1 ? "Guest" : "Guests"} · ${size}`),
+            h.span.style({ width: "400px" }).children(AvatarRow(h, { guests: someGuests(count), size, muted })),
+            h.span.class("caption").children(`${String(count)} ${count === 1 ? "Guest" : "Guests"} · ${size}${muted ? " · muted" : ""}`),
           ),
       ),
     ),
   ),
   Section(
     h,
-    { title: "Joining a stack", description: "A new face scales in from 0.6 (never from 0) over 260ms with ease-out. With reduced motion it only fades." },
+    { title: "Joining a row", description: "Your dog leads the row and settles in from 2px below over 180ms, ease-out. With reduced motion it only fades." },
     Specimen(
       h,
       { layout: "row" },
-      AvatarStack(h, {
+      AvatarRow(h, {
         size: "md",
         guests: model.williamJoined
           ? [{ ...guests.william, entering: true }, guests.birdie, guests.mochi]
           : [guests.birdie, guests.mochi],
       }),
       Button(h, {
-        variant: "pill",
         size: "sm",
         label: model.williamJoined ? "Remove William" : "Add William",
         onPress: Message.ToggledStackGuest(),

@@ -1,16 +1,14 @@
-import "./palettes.css";
 import "./storybook.css";
 
 import { Effect, Schema } from "effect";
 import { Command, Head, Router } from "effect/ui";
-import { Html, HtmlHead, HtmlSubscription } from "effect/ui/html";
+import { Html, HtmlHead } from "effect/ui/html";
 
 import { AppRoute, StorybookRoute } from "../routes.js";
 import { Button } from "../ui/Button.js";
 import { Icon } from "../ui/Icon.js";
 import { Lockup } from "../ui/Mark.js";
 import { type H, initialModel, Message, Model } from "./model.js";
-import { cyclePalette, defaultPalette, type PaletteId, paletteOf, palettes } from "./palettes.js";
 import { defaultStory, entryOf, groups } from "./registry.js";
 import { avatarStory } from "./stories/avatar.js";
 import { badgeStory } from "./stories/badge.js";
@@ -21,8 +19,8 @@ import { tokensStory } from "./stories/tokens.js";
 import { typographyStory } from "./stories/typography.js";
 
 /* Dev-only component workbench at /storybook (see App.ts for the gate).
- * Theme and palette live in the URL (?theme=dark&palette=ink), so a view
- * can be shared; they're applied to <html> through the component's head. */
+ * The theme lives in the URL (?theme=dark), so a view can be shared; it's
+ * applied to <html> through the component's head. */
 
 const storyOf = (route: StorybookRoute) =>
   route._tag === "Storybook" ? route.params.story : defaultStory;
@@ -33,12 +31,11 @@ const FakeSave = Command.make("FakeSave", {}, () =>
 );
 
 const story = (h: H, model: Model, route: StorybookRoute, href: (story: string) => string) => {
-  const palette = paletteOf(route.search.palette);
   switch (storyOf(route)) {
     case "overview":
       return overviewStory(h, href);
     case "tokens":
-      return tokensStory(h, palette);
+      return tokensStory(h);
     case "typography":
       return typographyStory(h);
     case "button":
@@ -82,22 +79,6 @@ export const Storybook = Html.component({
           theme: themeOf($.props.route) === "dark" ? undefined : "dark",
         }).pipe(Command.asNoop),
       ),
-    PickedPalette: ($, { palette }) => {
-      const next = paletteOf(palette);
-      return $.run(
-        Router.patchSearch(AppRoute, $.props.route, {
-          palette: next === defaultPalette ? undefined : next,
-        }).pipe(Command.asNoop),
-      );
-    },
-    CycledPalette: ($, { step }) => {
-      const next = cyclePalette(paletteOf($.props.route.search.palette), step);
-      return $.run(
-        Router.patchSearch(AppRoute, $.props.route, {
-          palette: next === defaultPalette ? undefined : next,
-        }).pipe(Command.asNoop),
-      );
-    },
     ToggledJoin: ($) => $.evolve({ going: (going) => !going }),
     PressedSave: ($) =>
       $.model.saving ? $.model : $.evolve({ saving: true }).run(FakeSave.make()),
@@ -111,27 +92,17 @@ export const Storybook = Html.component({
       }),
     ToggledStackGuest: ($) => $.evolve({ williamJoined: (joined) => !joined }),
   },
-  subscriptions: () => [
-    // [ and ] step through palettes, for quick side-by-side judging
-    HtmlSubscription.shortcuts([
-      { key: "[", message: Message.CycledPalette({ step: -1 }) },
-      { key: "]", message: Message.CycledPalette({ step: 1 }) },
-    ]),
-  ],
   head: ($) => {
     const entry = entryOf(storyOf($.props.route));
-    const palette: PaletteId = paletteOf($.props.route.search.palette);
     return [
       Head.title(`${entry?.label ?? "Storybook"} · Pawtiful storybook`),
       HtmlHead.htmlData("data-theme", themeOf($.props.route)),
-      HtmlHead.htmlData("data-palette", palette),
     ];
   },
   view: (h, model) => {
     const route = h.props.route;
     const current = storyOf(route);
     const theme = themeOf(route);
-    const palette = paletteOf(route.search.palette);
     const href = (story: string) =>
       AppRoute.Storybook.href({ params: { story }, search: route.search });
     return h.div.class("docs").children(
@@ -152,22 +123,6 @@ export const Storybook = Html.component({
               ariaLabel: theme === "dark" ? "Switch to light mode" : "Switch to dark mode",
               onPress: Message.ToggledTheme(),
             }),
-            h.label.class("docs-nav__palette").children(
-              h.span.class("sr-only").children("Palette"),
-              h.select
-                .class("docs-select")
-                .value(palette)
-                .on("change", ({ value }) => Message.PickedPalette({ palette: value }))
-                .children(
-                  palettes.map((p) =>
-                    h.option
-                      .key(p.id)
-                      .attr("value", p.id)
-                      .children(`${p.label} + ${p.accent}`),
-                  ),
-                ),
-              Icon(h, "chevron-down"),
-            ),
           ),
           h.ul.class("docs-nav__list").children(
             groups.flatMap((group) => [

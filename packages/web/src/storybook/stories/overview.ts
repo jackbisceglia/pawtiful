@@ -7,7 +7,7 @@ export const overviewStory = (h: H, href: (story: string) => string) => [
   Hero(h, {
     eyebrow: "Pawtiful · storybook",
     title: "Friendly, calm, and quick to say yes",
-    lead: "Every component in the real stack, in every state, before it goes into a screen. Dev builds only: production has no /storybook. The spec is tools/design-system/ (PR #11); this page replaces those static docs one component at a time.",
+    lead: "Every component in the real stack, in every state, before it goes into a screen. Dev builds only: production has no /storybook. The park page prototype (tools/design-system/explorations/2026-12-18-slots-minimal) is the spec; the Park page story rebuilds it from these components.",
   }),
   Section(
     h,
@@ -23,8 +23,8 @@ export const overviewStory = (h: H, href: (story: string) => string) => [
                 .children(
                   h.span.class("promo__media").children(Icon(h, entry.icon)),
                   h.span.class("promo__body").children(
-                    h.span.class("promo__title").style({ display: "block" }).children(entry.label),
-                    h.span.class("promo__desc").style({ display: "block" }).children(`${entry.summary} · not ported yet`),
+                    h.span.class("promo__title").children(entry.label),
+                    h.span.class("promo__desc").children(`${entry.summary} · not ported yet`),
                   ),
                 )
             : h.a
@@ -34,10 +34,10 @@ export const overviewStory = (h: H, href: (story: string) => string) => [
                 .children(
                   h.span.class("promo__media").children(Icon(h, entry.icon)),
                   h.span.class("promo__body").children(
-                    h.span.class("promo__title").style({ display: "block" }).children(entry.label),
-                    h.span.class("promo__desc").style({ display: "block" }).children(entry.summary),
+                    h.span.class("promo__title").children(entry.label),
+                    h.span.class("promo__desc").children(entry.summary),
                   ),
-                  h.span.class("btn btn--pill btn--sm").attr("aria-hidden", "true").children("View"),
+                  h.span.class("btn btn--secondary btn--xs").attr("aria-hidden", "true").children("View"),
                 ),
         ),
     ),
@@ -46,10 +46,11 @@ export const overviewStory = (h: H, href: (story: string) => string) => [
     h,
     { title: "Locked decisions" },
     h.ul.class("notes").children(
-      Note(h, "check", h.b.children("Palette"), ": Petrol + Tangerine (#0C4A5C / #E8651E). The others are here for comparison only."),
-      Note(h, "check", h.b.children("Shape"), ": 12px cards and sections, 10px buttons (--radius-control); chips, badges and avatars stay round."),
-      Note(h, "check", h.b.children("Type"), ": Plus Jakarta Sans for the UI, Nunito 900 only in the wordmark."),
-      Note(h, "check", h.b.children("Schedule"), ": Visits start on the hour or half hour (30-minute slots)."),
+      Note(h, "check", h.b.children("Colour"), ": Cobalt #3057B7 for buttons and the Now pill, Coral #E5604F only for the now line, the Tailwind / shadcn gray scale for every neutral, on a gray-50 (#F9FAFB) page."),
+      Note(h, "check", h.b.children("Depth"), ": hairline rings, tight drops, filled buttons lit from above, hover and press as overlays. See Tokens."),
+      Note(h, "check", h.b.children("Shape"), ": minimal radii: 4–6px on controls and tiles, 10px on floating surfaces."),
+      Note(h, "check", h.b.children("Type"), ": Bricolage Grotesque everywhere, the wordmark included (800)."),
+      Note(h, "check", h.b.children("Schedule"), ": 30-minute slots labelled by their start, a flat list with dividers, only Join joins, tap the dogs for who’s going, a paw trail for open slots."),
       Note(h, "info", h.b.children("Dark mode"), " exists here only; the app is light-only for now."),
     ),
   ),

@@ -1,11 +1,12 @@
 import { Hero, pinOf, Section, Specimen, StateMatrix } from "../docs.js";
+import { pinned } from "../pinned.js";
 import type { H } from "../model.js";
 
 export const typographyStory = (h: H) => [
   Hero(h, {
     eyebrow: "Foundations",
     title: "Typography",
-    lead: "Plus Jakarta Sans throughout the interface: 700 for headings, 600 for labels and emphasis, 400 for body, with tight tracking on large sizes. Nunito 900 appears only in the wordmark.",
+    lead: "Bricolage Grotesque throughout the interface: 750 for titles, 650–700 for times and labels, 400–500 for body, with tight tracking on large sizes. The wordmark uses it too, at 800.",
   }),
   Section(
     h,
@@ -36,7 +37,7 @@ export const typographyStory = (h: H) => [
           ),
         h.p.class("p muted").children("Muted: secondary information like an address or a description under a bold title."),
         h.p.class("small muted").children("Small muted: metadata in rows, such as “3 dogs · here now”."),
-        h.p.class("caption").children("Caption: timestamps and fine print. 12/16, 500."),
+        h.p.class("caption").children("Caption: fine print. 12/16, 500."),
         h.p.class("eyebrow").children("Eyebrow · section label"),
         h.p.class("p").children("Inline ", h.a.class("link").attr("href", "#").children("link to directions"), " sits in running text with a soft underline that firms up on hover."),
         h.p.class("p tabular").children("Tabular numbers: 5:00 · 5:30 · 11:30 · 1,284 dogs"),
@@ -57,13 +58,7 @@ export const typographyStory = (h: H) => [
       StateMatrix(h, ["default", "hover", "focus", "active"], [
         {
           label: "Link",
-          cell: (state) => {
-            const pin = pinOf(state);
-            return h.a
-              .class("link", pin !== undefined && `is-${pin}`)
-              .attrs({ href: "#", tabindex: "-1" })
-              .children("Directions");
-          },
+          cell: (state) => pinned(h.a.class("link").attr("href", "#").children("Directions"), pinOf(state)),
         },
       ]),
     ),

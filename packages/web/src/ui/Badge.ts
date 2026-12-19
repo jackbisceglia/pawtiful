@@ -3,7 +3,6 @@ import type { Html } from "effect/ui/html";
 import { Button as KitButton } from "effect/ui/kit";
 
 import { Icon, type IconName } from "./Icon.js";
-import { type Pin, pinClass } from "./pin.js";
 
 export type BadgeTone =
   | "neutral"
@@ -50,8 +49,6 @@ export type ChipOptions<M> = {
   /** An avatar before the label (a Guest). Without one it's a text chip. */
   readonly avatar?: View.Content<M> | undefined;
   readonly disabled?: boolean | undefined;
-  readonly pin?: Pin | undefined;
-  readonly inert?: boolean | undefined;
   readonly onPress?: M | undefined;
 }
 
@@ -64,12 +61,8 @@ export const Chip = <M>(h: Html.H<M>, options: ChipOptions<M>) =>
     .class(
       "chip",
       options.avatar === undefined && "chip--text",
-      pinClass(options.pin),
     )
-    .attrs({
-      "aria-pressed": options.pressed ? "true" : "false",
-      tabindex: options.inert === true ? "-1" : undefined,
-    })
+    .attr("aria-pressed", options.pressed ? "true" : "false")
     .children(
       options.avatar,
       h.span.children(options.label),

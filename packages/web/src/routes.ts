@@ -3,7 +3,6 @@ import { Route } from "effect/ui";
 
 const StorybookSearch = {
   theme: Schema.optional(Schema.Literals(["light", "dark"])),
-  palette: Schema.optional(Schema.String),
 };
 
 export const AppRoute = Route.union({

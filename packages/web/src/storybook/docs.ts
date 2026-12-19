@@ -75,8 +75,8 @@ export type MatrixRow<M> = {
 }
 
 /**
- * Rows × states. Hover, focus-visible and active are pinned with classes, so
- * pinned specimens should be `inert` (out of the tab order).
+ * Rows × states. Hover, focus-visible and active are pinned with classes (see
+ * `pinned`). Every cell is `inert`: specimens are to look at, not tab through.
  */
 export const StateMatrix = <M>(
   h: Html.H<M>,
@@ -92,7 +92,10 @@ export const StateMatrix = <M>(
         h.tr.key(row.label).children(
           h.td.children(row.label, row.sub !== undefined && h.small.children(row.sub)),
           ...states.map((state) =>
-            h.td.key(state).children(row.cell(state) ?? h.span.class("caption").children("—")),
+            h.td
+              .key(state)
+              .attr("inert", "")
+              .children(row.cell(state) ?? h.span.class("caption").children("—")),
           ),
         ),
       ),
