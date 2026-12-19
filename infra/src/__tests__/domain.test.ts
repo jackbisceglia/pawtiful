@@ -29,10 +29,10 @@ describe("stage helpers", () => {
 describe("Domain", () => {
   it("branches without changing valid labels or the original name", () => {
     const api = domain.subdomain("api");
-    expect(api.subdomain("v2").name).toBe("v2.api.pawtiful.io");
-    expect(api.subdomain("a--b").name).toBe("a--b.api.pawtiful.io");
-    expect(api.name).toBe("api.pawtiful.io");
-    expect(domain.name).toBe("pawtiful.io");
+    expect(api.subdomain("v2").name).toBe("v2.api.pawtiful.fyi");
+    expect(api.subdomain("a--b").name).toBe("a--b.api.pawtiful.fyi");
+    expect(api.name).toBe("api.pawtiful.fyi");
+    expect(domain.name).toBe("pawtiful.fyi");
   });
 
   it("rejects empty and overlong labels after normalization", () => {
@@ -43,16 +43,16 @@ describe("Domain", () => {
 
 describe("staged domains", () => {
   for (const { stage, api, web } of [
-    { stage: "production", api: "api.pawtiful.io", web: "pawtiful.io" },
+    { stage: "production", api: "api.pawtiful.fyi", web: "pawtiful.fyi" },
     {
       stage: "staging",
-      api: "staging.api.pawtiful.io",
-      web: "staging.pawtiful.io",
+      api: "staging.api.pawtiful.fyi",
+      web: "staging.pawtiful.fyi",
     },
     {
       stage: "pr_42",
-      api: "pr-42.api.pawtiful.io",
-      web: "pr-42.pawtiful.io",
+      api: "pr-42.api.pawtiful.fyi",
+      web: "pr-42.pawtiful.fyi",
     },
   ]) {
     it.effect(`sets the API and Web hostnames for ${stage}`, () =>
