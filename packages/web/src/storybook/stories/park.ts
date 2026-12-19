@@ -81,7 +81,7 @@ const ParkScreen = Html.component({
           Settled: () => undefined,
         },
         view: (popover) => {
-          const slot = (start: number) => {
+          const SlotRow = (start: number) => {
             const past = start + 30 <= NOW;
             const going = goingAt(start, model.joined);
             const guests = Array.map(going, (entry) => entry.guest);
@@ -118,9 +118,9 @@ const ParkScreen = Html.component({
               onNone: () => list,
               onSome: () => list.on("scroll", ParkMessage.ClosedWho()),
             }).children(
-              ...Array.map(Array.filter(slots, (start) => start < current), slot),
+              ...Array.map(Array.filter(slots, (start) => start < current), SlotRow),
               NowLine(h, NOW).key("now"),
-              ...Array.map(Array.filter(slots, (start) => start >= current), slot),
+              ...Array.map(Array.filter(slots, (start) => start >= current), SlotRow),
             ),
             popover.portal(h.div)?.children(
               popover.positioner(h.div).children(

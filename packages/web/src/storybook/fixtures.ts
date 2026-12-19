@@ -50,7 +50,7 @@ export const WorstCase = {
 /** A Guest at the prototype's park, with how the who's-going list should rank them. */
 export type ParkGuest = WhoEntry & { readonly friend: boolean; readonly me: boolean };
 
-const friends = ["Maya", "Jonah", "Elena"];
+const Friends = ["Maya", "Jonah", "Elena"];
 const visitor = (
   name: string,
   coat: Coat,
@@ -58,7 +58,7 @@ const visitor = (
   user: readonly [string, string] | null,
 ): ParkGuest => {
   const owner = Option.fromNullOr(user);
-  const friend = Option.exists(owner, ([first]) => Array.contains(friends, first));
+  const friend = Option.exists(owner, ([first]) => Array.contains(Friends, first));
   const who = Option.match(owner, {
     onNone: (): User => ({ kind: "hidden" }),
     onSome: ([first, last]): User => ({
@@ -76,7 +76,7 @@ export const me: ParkGuest = {
   me: true,
 };
 
-const visitors: readonly ParkGuest[] = [
+const Visitors: readonly ParkGuest[] = [
   visitor("Birdie", "golden", "flop", ["Maya", "R."]),
   visitor("Mochi", "cream", "fold", ["Jonah", "K."]),
   visitor("Biscuit", "red", "flop", null),
@@ -112,18 +112,18 @@ export const park = {
 export const NOW = 18 * 60 + 14;
 /** Every slot of the day, 6 AM to 9:30 PM. */
 export const slots: readonly number[] = Array.makeBy(32, (i) => 6 * 60 + i * 30);
-const counts: Record<string, number> = {
+const Counts: Record<string, number> = {
   360: 1, 390: 0, 420: 3, 450: 5, 480: 6, 510: 4, 540: 2, 570: 1, 600: 0, 630: 1, 660: 2, 690: 1,
   720: 1, 750: 0, 780: 2, 810: 1, 840: 0, 870: 1, 900: 2, 930: 3, 960: 4, 990: 3,
   1020: 6, 1050: 5, 1080: 4, 1110: 2, 1140: 3, 1170: 1, 1200: 0, 1230: 1, 1260: 0, 1290: 0,
 };
 
-/** Who's at a slot: you, then friends, then everyone else. */
+/** Who's at a slot: you, then Friends, then everyone else. */
 export const goingAt = (start: number, joined: readonly number[]): readonly ParkGuest[] => {
-  const count = Option.getOrElse(Record.get(counts, String(start)), () => 0);
+  const count = Option.getOrElse(Record.get(Counts, String(start)), () => 0);
   const others = Boolean.match(count > 0, {
     // makeBy always yields at least one element, so an empty slot has to skip it.
-    onTrue: () => Array.makeBy(count, (i) => visitors[(start / 30 + i * 4) % visitors.length] ?? me),
+    onTrue: () => Array.makeBy(count, (i) => Visitors[(start / 30 + i * 4) % Visitors.length] ?? me),
     onFalse: () => [],
   });
   const all = Boolean.match(Array.contains(joined, start), { onTrue: () => [me, ...others], onFalse: () => others });
