@@ -1,34 +1,28 @@
-import { Effect, Queue, Schema, Stream } from "effect";
+import { Array, Boolean, Effect, Match, Option, Queue, Schema, Stream, String as Str } from "effect";
 import { Mount, type View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 import { Button as KitButton } from "effect/ui/kit";
 
-import { avatarTiles, GuestAvatar, type RowGuest } from "./Avatar.js";
+import { AvatarTiles, GuestAvatar, type RowGuest } from "./Avatar.js";
+import { ariaBoolean } from "./aria.js";
 import { Button, JoinButton } from "./Button.js";
 import { type Highlight, Highlights } from "./Card.js";
 import { Icon } from "./Icon.js";
-
-/* The park page's pieces, from the locked prototype
- * (tools/design-system/explorations/2026-12-18-slots-minimal). Styles are in
- * src/styles/schedule.css. */
-
-/* ── Time ─────────────────────────────────────────────────────────────────── */
 
 /** "6:00 pm" from minutes after midnight. */
 export const timeLabel = (minutes: number) => {
   const hours = Math.floor(minutes / 60);
   const mm = minutes % 60;
-  return `${String(((hours + 11) % 12) + 1)}:${String(mm).padStart(2, "0")} ${hours < 12 ? "am" : "pm"}`;
+  const meridiem = Boolean.match(hours < 12, { onTrue: () => "am", onFalse: () => "pm" });
+  return `${String(((hours + 11) % 12) + 1)}:${Str.padStart(String(mm), 2, "0")} ${meridiem}`;
 };
-
-/* ── Location header ──────────────────────────────────────────────────────── */
 
 export type LocationHeaderOptions<M> = {
   readonly name: string;
   readonly address: string;
   /** The info button opens the About sheet. */
   readonly onInfo?: M | undefined;
-}
+};
 
 /** The Location's name, its address, and an info button. */
 export const LocationHeader = <M>(h: Html.H<M>, options: LocationHeaderOptions<M>) =>
@@ -40,8 +34,6 @@ export const LocationHeader = <M>(h: Html.H<M>, options: LocationHeaderOptions<M
     ),
   );
 
-/* ── Day bar ──────────────────────────────────────────────────────────────── */
-
 export type DayBarOptions<M> = {
   /** "Today", "Tomorrow" or the weekday. */
   readonly label: string;
@@ -49,17 +41,15 @@ export type DayBarOptions<M> = {
   readonly date: string;
   readonly onPrevious?: M | undefined;
   readonly onNext?: M | undefined;
-}
+};
 
 /** The day you're looking at, with previous / next. Casts the header's shadow. */
 export const DayBar = <M>(h: Html.H<M>, options: DayBarOptions<M>) =>
   h.div.class("day-bar").children(
     h.span.class("day-bar__label").children(options.label, h.span.class("day-bar__date").children(options.date)),
-    Button(h, { size: "sm", icon: "chevron-left", ariaLabel: "Previous day", onPress: options.onPrevious }),
-    Button(h, { size: "sm", icon: "chevron-right", ariaLabel: "Next day", onPress: options.onNext }),
+    Button(h, { size: "sm", icon: "chevronLeft", ariaLabel: "Previous day", onPress: options.onPrevious }),
+    Button(h, { size: "sm", icon: "chevronRight", ariaLabel: "Next day", onPress: options.onNext }),
   );
-
-/* ── Dogs in a slot ───────────────────────────────────────────────────────── */
 
 export type DogRowOptions<M> = {
   readonly guests: readonly RowGuest[];
@@ -70,29 +60,27 @@ export type DogRowOptions<M> = {
   readonly max?: number | undefined;
   readonly expanded?: boolean | undefined;
   readonly onPress?: M | undefined;
-}
+};
 
-/**
- * The dogs in a slot: one button that opens who's going. Tiles never
- * overlap. Past slots lie flat and greyed. To anchor a popover, pass this as
- * the popover trigger's `element`.
- */
+/** A slot's dogs as one button that opens who's going; pass it as a popover trigger's `element`. */
 export const DogRow = <M>(h: Html.H<M>, options: DogRowOptions<M>) => {
   const button = h.button
     .class("dog-row", options.past === true && "dog-row--past")
     .attrs({
       type: "button",
-      "aria-label": `See who ${options.past === true ? "went" : "is going"} at ${options.time}`,
+      "aria-label": `See who ${Boolean.match(options.past === true, { onTrue: () => "went", onFalse: () => "is going" })} at ${options.time}`,
       "aria-haspopup": "dialog",
-      "aria-expanded": options.expanded === true ? "true" : "false",
+      "aria-expanded": ariaBoolean(options.expanded === true),
     })
-    .children(...avatarTiles(h, { guests: options.guests, max: options.max, muted: options.past }));
-  return options.onPress === undefined ? button : button.on("click", options.onPress);
+    .children(...AvatarTiles(h, { guests: options.guests, max: options.max, muted: options.past }));
+
+  return Option.match(Option.fromUndefinedOr(options.onPress), {
+    onNone: () => button,
+    onSome: (message) => button.on("click", message),
+  });
 };
 
-/* ── Paw trail: an empty slot ─────────────────────────────────────────────── */
-
-const paw = <M>(h: Html.H<M>, x: number, y: number, r: number) =>
+const Paw = <M>(h: Html.H<M>, x: number, y: number, r: number) =>
   h.g.attr("transform", `translate(${String(x)} ${String(y)}) rotate(${String(r)}) scale(1.45)`).children(
     h.ellipse.attrs({ cx: "0", cy: "2.2", rx: "3.1", ry: "2.6" }),
     h.circle.attrs({ cx: "-3.4", cy: "-1.6", r: "1.25" }),
@@ -105,29 +93,25 @@ export type PawTrailOptions = {
   /** Varies the drift, so no two rows look stamped. A slot's index works. */
   readonly seed?: number | undefined;
   readonly past?: boolean | undefined;
-}
+};
 
-/**
- * Five faint prints, fading in left to right. Hovering the slot presses them
- * in one after another (2.2s each, 420ms apart). Decorative.
- */
+/** Five faint, decorative paw prints for an open slot; hovering the slot walks them. */
 export const PawTrail = <M>(h: Html.H<M>, options: PawTrailOptions = {}) => {
   const drift = [-1, 0, 1, 0.5, -0.5][(options.seed ?? 0) % 5] ?? 0;
   return h.svg
     .class("paw-trail", options.past === true && "paw-trail--past")
     .attrs({ viewBox: "0 0 128 38", width: "128", height: "38", "aria-hidden": "true" })
     .children(
-      Array.from({ length: 5 }, (_, i) =>
-        h.g
+      Array.makeBy(5, (i) => {
+        const side = Boolean.match(i % 2 === 1, { onTrue: () => -1, onFalse: () => 1 });
+        return h.g
           .class("paw-trail__step")
           .key(String(i))
           .attr("style", `--i:${String(i)};--o:${(0.3 + i * 0.17).toFixed(2)}`)
-          .children(paw(h, 12 + i * 26, 19 + (i % 2 === 1 ? -6 : 6) + drift * (i - 2), 90 + (i % 2 === 1 ? -10 : 10))),
-      ),
+          .children(Paw(h, 12 + i * 26, 19 + side * 6 + drift * (i - 2), 90 + side * 10));
+      }),
     );
 };
-
-/* ── Slot row ─────────────────────────────────────────────────────────────── */
 
 export type SlotOptions<M> = {
   /** Minutes after midnight; also the row's `data-slot`. */
@@ -143,16 +127,16 @@ export type SlotOptions<M> = {
   readonly dogsExpanded?: boolean | undefined;
   /** Replaces the Join button, when it needs more than the default. */
   readonly join?: View.Content<M> | undefined;
-}
+};
 
 const countLabel = (count: number, past: boolean) =>
-  count === 0 ? (past ? "No one" : "Open") : `${String(count)} ${count === 1 ? "dog" : "dogs"}`;
+  Match.value(count).pipe(
+    Match.when(0, () => Boolean.match(past, { onTrue: () => "No one", onFalse: () => "Open" })),
+    Match.when(1, () => "1 dog"),
+    Match.orElse(() => `${String(count)} dogs`),
+  );
 
-/**
- * A 30-minute slot, labelled by its start. Title line: time · count · Join.
- * Then the dogs at full width, or a paw trail when it's open. Past slots
- * have no Join.
- */
+/** A 30-minute slot labelled by its start: time, count and Join, then its dogs or a paw trail. */
 export const Slot = <M>(h: Html.H<M>, options: SlotOptions<M>) => {
   const past = options.past === true;
   const time = timeLabel(options.start);
@@ -174,21 +158,21 @@ export const Slot = <M>(h: Html.H<M>, options: SlotOptions<M>) => {
           ),
       ),
       h.div.class("slot__line").children(
-        options.guests.length === 0
-          ? PawTrail(h, { seed: options.start / 30, past })
-          : (options.dogs ??
-              DogRow(h, {
-                guests: options.guests,
-                time,
-                past,
-                expanded: options.dogsExpanded,
-                onPress: options.onDogs,
-              })),
+        Array.match(options.guests, {
+          onEmpty: () => PawTrail(h, { seed: options.start / 30, past }),
+          onNonEmpty: (guests) =>
+            options.dogs ??
+            DogRow(h, {
+              guests,
+              time,
+              past,
+              expanded: options.dogsExpanded,
+              onPress: options.onDogs,
+            }),
+        }),
       ),
     );
 };
-
-/* ── Now ──────────────────────────────────────────────────────────────────── */
 
 /** A hairline across the list at the current time, calendar style. */
 export const NowLine = <M>(h: Html.H<M>, minutes: number) =>
@@ -200,7 +184,7 @@ export type NowPillOptions<M> = {
   /** Only while the now line is off screen. */
   readonly shown: boolean;
   readonly onPress?: M | undefined;
-}
+};
 
 /** "Now", floating at the bottom of the list while the now line is out of view. */
 export const NowPill = <M>(h: Html.H<M>, options: NowPillOptions<M>) =>
@@ -209,18 +193,29 @@ export const NowPill = <M>(h: Html.H<M>, options: NowPillOptions<M>) =>
       "btn btn--primary now-pill",
       options.shown && "now-pill--shown",
     )
-    .attrs({ "aria-hidden": options.shown ? undefined : "true", tabindex: options.shown ? undefined : "-1" })
-    .children(Icon(h, options.direction === "up" ? "arrow-up" : "arrow-down"), "Now");
+    .attrs(
+      Boolean.match(options.shown, {
+        onTrue: () => ({}),
+        onFalse: () => ({ "aria-hidden": "true", tabindex: "-1" }) as const,
+      }),
+    )
+    .children(
+      Icon(
+        h,
+        Match.value(options.direction).pipe(
+          Match.when("up", () => "arrowUp" as const),
+          Match.when("down", () => "arrowDown" as const),
+          Match.exhaustive,
+        ),
+      ),
+      "Now",
+    );
 
 /** Where the now line is relative to the visible part of the list. */
-export const NowSide = Schema.Literals(["above", "visible", "below"]);
 export type NowSide = typeof NowSide.Type;
+export const NowSide = Schema.Literals(["above", "visible", "below"]);
 
-/**
- * On the slot list: opens it with the slot `openAt` at the top, reports
- * where the now line is as it scrolls, and scrolls smoothly to `returnTo`
- * each time `returns` goes up (the Now pill was pressed).
- */
+/** Opens the slot list at `openAt` and reports where the now line is. Raising `returns` scrolls back to `returnTo`. */
 export const TrackNow = Mount.makeStream(
   "TrackNow",
   { args: { openAt: Schema.Finite, returnTo: Schema.Finite, returns: Schema.Finite } },
@@ -234,7 +229,11 @@ export const TrackNow = Mount.makeStream(
           const line = node.querySelector<HTMLElement>(".now-line");
           if (line === null) return;
           const y = line.offsetTop - node.scrollTop;
-          const side: NowSide = y < 8 ? "above" : y > node.clientHeight - 8 ? "below" : "visible";
+          const side = Match.value(y).pipe(
+            Match.when((y) => y < 8, (): NowSide => "above"),
+            Match.when((y) => y > node.clientHeight - 8, (): NowSide => "below"),
+            Match.orElse((): NowSide => "visible"),
+          );
           if (side !== last) {
             last = side;
             Queue.offerUnsafe(queue, side);
@@ -262,8 +261,6 @@ export const TrackNow = Mount.makeStream(
     ),
 );
 
-/* ── Who's going ──────────────────────────────────────────────────────────── */
-
 /** Whose Guest it is, as the who's-going list shows it. */
 export type User =
   | { readonly kind: "you" }
@@ -275,36 +272,31 @@ export type User =
 export type WhoEntry = {
   readonly guest: RowGuest;
   readonly user: User;
-}
-
-const userLine = <M>(h: Html.H<M>, user: User) => {
-  switch (user.kind) {
-    case "you":
-      return h.span.class("who-list__user who-list__user--friend").children("Yours");
-    case "friend":
-      return h.span.class("who-list__user who-list__user--friend").children(user.name);
-    case "other":
-      return h.span.class("who-list__user").children(user.name);
-    case "hidden":
-      return h.span.class("who-list__user who-list__user--hidden").children("Owner hidden");
-  }
 };
+
+const UserLine = <M>(h: Html.H<M>, user: User) =>
+  Match.value(user).pipe(
+    Match.discriminatorsExhaustive("kind")({
+      you: () => h.span.class("who-list__user who-list__user--friend").children("Yours"),
+      friend: ({ name }) => h.span.class("who-list__user who-list__user--friend").children(name),
+      other: ({ name }) => h.span.class("who-list__user").children(name),
+      hidden: () => h.span.class("who-list__user who-list__user--hidden").children("Owner hidden"),
+    }),
+  );
 
 /** Each dog and its owner: yours, a friend (brand), someone, or hidden. */
 export const WhoList = <M>(h: Html.H<M>, entries: readonly WhoEntry[]) =>
   h.ul.class("who-list").children(
-    entries.map((entry) =>
+    Array.map(entries, (entry) =>
       h.li
         .class("who-list__item")
         .key(entry.guest.id)
         .children(
           GuestAvatar(h, { ...entry.guest, size: "md" }),
-          h.div.children(h.b.class("who-list__name").children(entry.guest.name), userLine(h, entry.user)),
+          h.div.children(h.b.class("who-list__name").children(entry.guest.name), UserLine(h, entry.user)),
         ),
     ),
   );
-
-/* ── About sheet ──────────────────────────────────────────────────────────── */
 
 export type AboutOptions<M> = {
   readonly name: string;

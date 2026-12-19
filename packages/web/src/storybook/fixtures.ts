@@ -1,4 +1,4 @@
-import { Array, Boolean, Option, Record } from "effect";
+import { Array, Boolean, Option, Order, Record, String as Str } from "effect";
 
 import type { Coat, Ears, RowGuest } from "../ui/Avatar.js";
 import type { User, WhoEntry } from "../ui/Schedule.js";
@@ -47,25 +47,26 @@ export const WorstCase = {
     "Enclosed lawn with a double gate, two water fountains, a shaded seating area and a separate small-dog run that is closed for reseeding until further notice.",
 };
 
-/* ── The park page prototype's day, as data ───────────────────────────────
- * Griggs Park, Friday December 18, at 6:14 PM. From
- * tools/design-system/explorations/2026-12-18-slots-minimal. */
+/** A Guest at the prototype's park, with how the who's-going list should rank them. */
+export type ParkGuest = WhoEntry & { readonly friend: boolean; readonly me: boolean };
 
-type ParkGuest = WhoEntry & { readonly friend: boolean; readonly me: boolean };
-
-const FRIENDS = new Set(["Maya", "Jonah", "Elena"]);
+const friends = ["Maya", "Jonah", "Elena"];
 const visitor = (
   name: string,
   coat: Coat,
   ears: Ears,
   user: readonly [string, string] | null,
 ): ParkGuest => {
-  const friend = user !== null && FRIENDS.has(user[0]);
-  const who: User =
-    user === null
-      ? { kind: "hidden" }
-      : { kind: friend ? "friend" : "other", name: `${user[0]} ${user[1]}` };
-  return { guest: { id: name.toLowerCase(), name, portrait: { coat, ears } }, user: who, friend, me: false };
+  const owner = Option.fromNullOr(user);
+  const friend = Option.exists(owner, ([first]) => Array.contains(friends, first));
+  const who = Option.match(owner, {
+    onNone: (): User => ({ kind: "hidden" }),
+    onSome: ([first, last]): User => ({
+      kind: Boolean.match(friend, { onTrue: () => "friend" as const, onFalse: () => "other" as const }),
+      name: `${first} ${last}`,
+    }),
+  });
+  return { guest: { id: Str.toLowerCase(name), name, portrait: { coat, ears } }, user: who, friend, me: false };
 };
 
 export const me: ParkGuest = {
@@ -96,7 +97,7 @@ const visitors: readonly ParkGuest[] = [
 export const park = {
   name: "Griggs Park",
   address: "3 Griggs Rd, Brookline",
-  // placeholder copy: real Griggs Park details still to be filled in
+  // Placeholder copy until the real Griggs Park details are in.
   description: "Neighborhood park with an off-leash area for dogs.",
   highlights: [
     { icon: "fence", title: "Fenced, double gate", description: "Griggs Rd entrance" },
@@ -107,11 +108,11 @@ export const park = {
   day: { label: "Today", date: "Friday, December 18" },
 } as const;
 
-/** 6:14 PM. */
+/** The prototype's clock, 6:14 PM, in minutes after midnight. */
 export const NOW = 18 * 60 + 14;
 /** Every slot of the day, 6 AM to 9:30 PM. */
-export const slots: readonly number[] = Array.from({ length: 32 }, (_, i) => 6 * 60 + i * 30);
-const COUNTS: Record<number, number> = {
+export const slots: readonly number[] = Array.makeBy(32, (i) => 6 * 60 + i * 30);
+const counts: Record<string, number> = {
   360: 1, 390: 0, 420: 3, 450: 5, 480: 6, 510: 4, 540: 2, 570: 1, 600: 0, 630: 1, 660: 2, 690: 1,
   720: 1, 750: 0, 780: 2, 810: 1, 840: 0, 870: 1, 900: 2, 930: 3, 960: 4, 990: 3,
   1020: 6, 1050: 5, 1080: 4, 1110: 2, 1140: 3, 1170: 1, 1200: 0, 1230: 1, 1260: 0, 1290: 0,
@@ -119,7 +120,19 @@ const COUNTS: Record<number, number> = {
 
 /** Who's at a slot: you, then friends, then everyone else. */
 export const goingAt = (start: number, joined: readonly number[]): readonly ParkGuest[] => {
-  const others = Array.from({ length: COUNTS[start] ?? 0 }, (_, i) => visitors[(start / 30 + i * 4) % visitors.length] ?? me);
-  const all = joined.includes(start) ? [me, ...others] : others;
-  return [...all].sort((a, b) => Number(b.me) - Number(a.me) || Number(b.friend) - Number(a.friend));
+  const count = Option.getOrElse(Record.get(counts, String(start)), () => 0);
+  const others = Boolean.match(count > 0, {
+    // makeBy always yields at least one element, so an empty slot has to skip it.
+    onTrue: () => Array.makeBy(count, (i) => visitors[(start / 30 + i * 4) % visitors.length] ?? me),
+    onFalse: () => [],
+  });
+  const all = Boolean.match(Array.contains(joined, start), { onTrue: () => [me, ...others], onFalse: () => others });
+
+  return Array.sort(
+    all,
+    Order.combine(
+      Order.mapInput(Order.flip(Order.Boolean), (guest: ParkGuest) => guest.me),
+      Order.mapInput(Order.flip(Order.Boolean), (guest: ParkGuest) => guest.friend),
+    ),
+  );
 };

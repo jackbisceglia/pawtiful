@@ -40,7 +40,7 @@ export const Groups: readonly Group[] = [
   {
     group: "Screens",
     entries: [
-      { id: "park", label: "Park page", icon: "map-pin", summary: "The prototype, rebuilt from these components" },
+      { id: "park", label: "Park page", icon: "mapPin", summary: "The prototype, rebuilt from these components" },
     ],
   },
   {

@@ -1,9 +1,4 @@
-/* ──────────────────────────────────────────────────────────────────────────
- * The park page: header, day bar, slot rows, the now line and pill, the
- * who's-going popover and the About sheet. Ported from the locked prototype
- * tools/design-system/explorations/2026-12-18-slots-minimal/index.html.
- * The view functions live in src/ui/Schedule.ts.
- * ────────────────────────────────────────────────────────────────────────── */
+/* The park page pieces; src/ui/Schedule.ts emits these classes. */
 
 /* The page's side margin. Nothing is wider; rows inset their contents further. */
 :root {

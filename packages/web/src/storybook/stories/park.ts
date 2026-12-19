@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import { Array, Boolean, Match, Option, Schema, String as Str } from "effect";
 import { Mount, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Dialog, Popover } from "effect/ui/kit";
@@ -19,15 +19,12 @@ import {
 import { Hero, Note, Section } from "../docs.js";
 import { goingAt, NOW, park, slots } from "../fixtures.js";
 
-/* The park page prototype, rebuilt from the design-system components.
- * Compare with tools/design-system/explorations/2026-12-18-slots-minimal. */
-
 const current = Math.floor(NOW / 30) * 30;
 /** On load the list opens an hour before now; the Now pill goes back to half an hour before. */
 const OPEN_AT = current - 60;
 const BACK_TO_NOW_AT = current - 30;
 const whoId = (start: number) => `who-${String(start)}`;
-const startOf = (id: string | null) => (id === null ? null : Number(id.replace("who-", "")));
+const startOf = (id: string | null) => Option.map(Option.fromNullOr(id), (id) => Number(Str.replace(id, "who-", "")));
 
 const ParkMessage = UiSchema.TaggedEnum({
   ToggledJoin: { start: Schema.Finite },
@@ -57,7 +54,11 @@ const ParkScreen = Html.component({
   update: {
     ToggledJoin: ($, { start }) =>
       $.evolve({
-        joined: (joined) => (joined.includes(start) ? joined.filter((s) => s !== start) : [...joined, start]),
+        joined: (joined) =>
+          Boolean.match(Array.contains(joined, start), {
+            onTrue: () => Array.filter(joined, (s) => s !== start),
+            onFalse: () => Array.append(joined, start),
+          }),
       }),
     RequestedWho: ($, { triggerId }) => $.evolve({ who: triggerId }),
     ClosedWho: ($) => $.evolve({ who: null }),
@@ -83,24 +84,25 @@ const ParkScreen = Html.component({
           const slot = (start: number) => {
             const past = start + 30 <= NOW;
             const going = goingAt(start, model.joined);
-            const guests = going.map((entry) => entry.guest);
+            const guests = Array.map(going, (entry) => entry.guest);
             return Slot(h, {
               start,
               past,
               guests,
-              going: model.joined.includes(start),
+              going: Array.contains(model.joined, start),
               onJoin: ParkMessage.ToggledJoin({ start }),
-              dogs:
-                guests.length === 0
-                  ? undefined
-                  : popover.trigger({
-                      element: DogRow(h, {
-                        guests,
-                        time: timeLabel(start),
-                        past,
-                        expanded: model.who === whoId(start),
-                      }).attr("id", whoId(start)),
-                    }),
+              dogs: Array.match(guests, {
+                onEmpty: () => undefined,
+                onNonEmpty: (guests) =>
+                  popover.trigger({
+                    element: DogRow(h, {
+                      guests,
+                      time: timeLabel(start),
+                      past,
+                      expanded: model.who === whoId(start),
+                    }).attr("id", whoId(start)),
+                  }),
+              }),
             }).key(String(start));
           };
           const list = h.div
@@ -111,28 +113,33 @@ const ParkScreen = Html.component({
               ),
             );
           return h.div.style({ display: "contents" }).children(
-            // Scrolling closes who's going, as in the prototype: the popover
-            // would otherwise ride over the header with its row.
-            (model.who === null ? list : list.on("scroll", ParkMessage.ClosedWho()))
-              .children(
-                ...slots.filter((start) => start < current).map(slot),
-                NowLine(h, NOW).key("now"),
-                ...slots.filter((start) => start >= current).map(slot),
-              ),
+            // Scrolling closes who's going; otherwise the popover rides over the header with its row.
+            Option.match(Option.fromNullOr(model.who), {
+              onNone: () => list,
+              onSome: () => list.on("scroll", ParkMessage.ClosedWho()),
+            }).children(
+              ...Array.map(Array.filter(slots, (start) => start < current), slot),
+              NowLine(h, NOW).key("now"),
+              ...Array.map(Array.filter(slots, (start) => start >= current), slot),
+            ),
             popover.portal(h.div)?.children(
               popover.positioner(h.div).children(
                 popover
                   .popup(h.div.class("who-pop"))
                   .attr("aria-label", "Who’s going")
-                  .children(shown === null ? [] : WhoList(h, goingAt(shown, model.joined))),
+                  .children(Option.match(shown, { onNone: () => [], onSome: (start) => WhoList(h, goingAt(start, model.joined)) })),
               ),
             ),
           );
         },
       }),
       NowPill(h, {
-        direction: model.now === "above" ? "up" : "down",
-        shown: model.now !== "visible",
+        ...Match.value(model.now).pipe(
+          Match.when("above", () => ({ direction: "up", shown: true }) as const),
+          Match.when("below", () => ({ direction: "down", shown: true }) as const),
+          Match.when("visible", () => ({ direction: "down", shown: false }) as const),
+          Match.exhaustive,
+        ),
         onPress: ParkMessage.PressedNow(),
       }),
       Dialog(h, {

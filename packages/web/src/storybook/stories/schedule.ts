@@ -1,3 +1,5 @@
+import { Array, Boolean } from "effect";
+
 import {
   AboutContent,
   DayBar,
@@ -15,7 +17,12 @@ import { goingAt, NOW, park } from "../fixtures.js";
 import { pinned } from "../pinned.js";
 import { type H, Message, type Model } from "../model.js";
 
-const guestsAt = (start: number, joined: readonly number[] = []) => goingAt(start, joined).map((entry) => entry.guest);
+const guestsAt = (start: number, joined: readonly number[] = []) =>
+  Array.map(goingAt(start, joined), (entry) => entry.guest);
+const crowd = Array.map(
+  [...guestsAt(1020), ...guestsAt(1050), ...guestsAt(1080)],
+  (guest, i) => ({ ...guest, id: `${guest.id}-${String(i)}` }),
+);
 
 export const ScheduleStory = (h: H, model: Model) => [
   Hero(h, {
@@ -54,13 +61,13 @@ export const ScheduleStory = (h: H, model: Model) => [
         NowLine(h, NOW),
         Slot(h, {
           start: 1080,
-          guests: guestsAt(1080, model.going ? [1080] : []),
+          guests: guestsAt(1080, Boolean.match(model.going, { onTrue: () => [1080], onFalse: () => [] })),
           going: model.going,
           onJoin: Message.ToggledJoin(),
         }),
         Slot(h, { start: 1110, guests: guestsAt(1110, [1110]), going: true }),
         Slot(h, { start: 1200, guests: [] }),
-        Slot(h, { start: 1260, guests: [...guestsAt(1020), ...guestsAt(1050), ...guestsAt(1080)].map((guest, i) => ({ ...guest, id: `${guest.id}-${String(i)}` })) }),
+        Slot(h, { start: 1260, guests: crowd }),
       ),
     ),
   ),
@@ -83,7 +90,7 @@ export const ScheduleStory = (h: H, model: Model) => [
           label: "Past",
           cell: (state) =>
             pinned(
-              DogRow(h, { guests: guestsAt(1020).slice(0, 4), time: timeLabel(1020), past: true, expanded: state === "selected" }),
+              DogRow(h, { guests: Array.take(guestsAt(1020), 4), time: timeLabel(1020), past: true, expanded: state === "selected" }),
               pinOf(state),
             ),
         },
