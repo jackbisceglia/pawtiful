@@ -2,7 +2,7 @@ import { Hero, pinOf, Section, Specimen, StateMatrix } from "../docs.js";
 import { pinned } from "../pinned.js";
 import type { H } from "../model.js";
 
-export const typographyStory = (h: H) => [
+export const TypographyStory = (h: H) => [
   Hero(h, {
     eyebrow: "Foundations",
     title: "Typography",

@@ -1,6 +1,8 @@
+import { Array, Match } from "effect";
+
 import { GuestAvatar } from "../../ui/Avatar.js";
 import { Badge, Chip } from "../../ui/Badge.js";
-import { Hero, pinOf, Section, Specimen, type State, StateMatrix } from "../docs.js";
+import { copyFor, Hero, pinOf, Section, Specimen, type State, StateMatrix } from "../docs.js";
 import { type GuestId, guests, worstCase } from "../fixtures.js";
 import { pinned } from "../pinned.js";
 import { type H, Message, type Model } from "../model.js";
@@ -9,14 +11,14 @@ const guestChip = (h: H, id: GuestId, state: State, pressed: boolean) =>
   pinned(
     Chip(h, {
       pressed,
-      label: state === "long" ? worstCase.longGuest.name : guests[id].name,
+      label: copyFor(state, { usual: guests[id].name, long: worstCase.longGuest.name }),
       avatar: GuestAvatar(h, { ...guests[id], size: "sm" }),
       disabled: state === "disabled",
     }),
     pinOf(state),
   );
 
-export const badgeStory = (h: H, model: Model) => [
+export const BadgeStory = (h: H, model: Model) => [
   Hero(h, {
     eyebrow: "Component",
     title: "Badge & chip",
@@ -59,9 +61,10 @@ export const badgeStory = (h: H, model: Model) => [
         {
           label: "Missing photo",
           cell: (state) =>
-            state === "long"
-              ? undefined
-              : pinned(
+            Match.value(state).pipe(
+              Match.when("long", () => undefined),
+              Match.orElse(() =>
+                pinned(
                   Chip(h, {
                     pressed: false,
                     label: worstCase.hyphenated.name,
@@ -70,6 +73,8 @@ export const badgeStory = (h: H, model: Model) => [
                   }),
                   pinOf(state),
                 ),
+              ),
+            ),
         },
         {
           label: "Text chip",
@@ -77,7 +82,7 @@ export const badgeStory = (h: H, model: Model) => [
             pinned(
               Chip(h, {
                 pressed: state === "active",
-                label: state === "long" ? "Weekday mornings before work" : "Mornings",
+                label: copyFor(state, { usual: "Mornings", long: "Weekday mornings before work" }),
                 disabled: state === "disabled",
               }),
               pinOf(state),
@@ -97,9 +102,9 @@ export const badgeStory = (h: H, model: Model) => [
         .class("row")
         .attrs({ role: "group", "aria-labelledby": "bringing-label" })
         .children(
-          (["william", "pepper"] as const).map((id) =>
+          Array.map(["william", "pepper"] as const, (id) =>
             Chip(h, {
-              pressed: model.bringing.includes(id),
+              pressed: Array.contains(model.bringing, id),
               label: guests[id].name,
               avatar: GuestAvatar(h, { ...guests[id], size: "sm" }),
               onPress: Message.ToggledBringing({ guest: id }),

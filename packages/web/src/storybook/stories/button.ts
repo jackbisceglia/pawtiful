@@ -1,26 +1,31 @@
+import { Array, Boolean } from "effect";
+
 import { Button, type ButtonSize, type ButtonVariant, JoinButton } from "../../ui/Button.js";
 import { RowCard } from "../../ui/Card.js";
 import type { IconName } from "../../ui/Icon.js";
-import { Hero, Note, pinOf, Section, Specimen, type State, StateMatrix } from "../docs.js";
+import { copyFor, Hero, Note, pinOf, Section, Specimen, type State, StateMatrix } from "../docs.js";
 import { worstCase } from "../fixtures.js";
 import { pinned } from "../pinned.js";
 import { type H, Message, type Model } from "../model.js";
 
-const variants: readonly {
-  variant: ButtonVariant;
-  label: string;
-  text: string;
-  icon?: IconName;
-}[] = [
+type VariantSpec = {
+  readonly variant: ButtonVariant;
+  readonly label: string;
+  readonly text: string;
+  readonly icon?: IconName;
+};
+
+const primary: VariantSpec = { variant: "primary", label: "Primary", text: "Done" };
+const variants: readonly VariantSpec[] = [
   { variant: "secondary", label: "Secondary", text: "Join" },
-  { variant: "primary", label: "Primary", text: "Done" },
+  primary,
   { variant: "ghost", label: "Ghost", text: "Cancel" },
   { variant: "danger", label: "Danger", text: "Cancel visit" },
 ];
 
 const specimen = (
   h: H,
-  v: (typeof variants)[number],
+  v: VariantSpec,
   state: State,
   size: ButtonSize = "md",
   iconOnly = false,
@@ -29,16 +34,17 @@ const specimen = (
     Button(h, {
       variant: v.variant,
       size,
-      ...(iconOnly
-        ? { icon: "share", ariaLabel: "Share" }
-        : { label: state === "long" ? worstCase.longLabel : v.text, icon: v.icon }),
+      ...Boolean.match(iconOnly, {
+        onTrue: () => ({ icon: "share", ariaLabel: "Share" }) as const,
+        onFalse: () => ({ label: copyFor(state, { usual: v.text, long: worstCase.longLabel }), icon: v.icon }),
+      }),
       disabled: state === "disabled",
       loading: state === "loading",
     }),
     pinOf(state),
   );
 
-export const buttonStory = (h: H, model: Model) => [
+export const ButtonStory = (h: H, model: Model) => [
   Hero(h, {
     eyebrow: "Component",
     title: "Button",
@@ -53,7 +59,7 @@ export const buttonStory = (h: H, model: Model) => [
       StateMatrix(
         h,
         ["default", "hover", "focus", "active", "disabled", "loading"],
-        variants.map((v) => ({ label: v.label, sub: `.btn--${v.variant}`, cell: (state) => specimen(h, v, state) })),
+        Array.map(variants, (v) => ({ label: v.label, sub: `.btn--${v.variant}`, cell: (state) => specimen(h, v, state) })),
       ),
     ),
   ),
@@ -66,13 +72,13 @@ export const buttonStory = (h: H, model: Model) => [
     Specimen(
       h,
       {},
-      // specimens only: inert, like StateMatrix cells
+      // Inert so the specimens stay out of the tab order.
       h.table.class("state-grid").attr("inert", "").children(
         h.thead.children(
           h.tr.children(h.th, h.th.children("XS"), h.th.children("Small"), h.th.children("Medium"), h.th.children("Large"), h.th.children("Icon sm / md / lg")),
         ),
         h.tbody.children(
-          variants.slice(0, 4).map((v) =>
+          Array.map(Array.take(variants, 4), (v) =>
             h.tr.key(v.variant).children(
               h.td.children(v.label),
               h.td.children(specimen(h, v, "default", "xs")),
@@ -95,7 +101,7 @@ export const buttonStory = (h: H, model: Model) => [
   Section(
     h,
     { title: "Long text", description: "Labels never wrap; a long label widens the button, so keep them short." },
-    Specimen(h, { layout: "row" }, specimen(h, variants[1] ?? { variant: "primary", label: "", text: "" }, "long")),
+    Specimen(h, { layout: "row" }, specimen(h, primary, "long")),
   ),
   Section(
     h,

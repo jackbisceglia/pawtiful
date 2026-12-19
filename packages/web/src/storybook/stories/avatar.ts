@@ -1,3 +1,5 @@
+import { Array, Boolean, Predicate } from "effect";
+
 import {
   type AvatarSize,
   AvatarRow,
@@ -12,8 +14,19 @@ import { guestIds, guests, someGuests, worstCase } from "../fixtures.js";
 import { type H, Message, type Model } from "../model.js";
 
 const sizes: readonly AvatarSize[] = ["xs", "sm", "md", "lg", "xl"];
+const newcomer = guests.william;
+const regulars = [guests.birdie, guests.mochi];
+const rowExamples = [
+  [1, "md", false],
+  [4, "md", false],
+  [5, "md", false],
+  [6, "md", false],
+  [27, "md", false],
+  [6, "md", true],
+  [5, "sm", false],
+] as const;
 
-export const avatarStory = (h: H, model: Model) => [
+export const AvatarStory = (h: H, model: Model) => [
   Hero(h, {
     eyebrow: "Component",
     title: "Avatar & row",
@@ -25,7 +38,7 @@ export const avatarStory = (h: H, model: Model) => [
     Specimen(
       h,
       { layout: "row" },
-      sizes.map((size) =>
+      Array.map(sizes, (size) =>
         h.div
           .key(size)
           .style({ display: "grid", gap: "8px", justifyItems: "center" })
@@ -39,7 +52,7 @@ export const avatarStory = (h: H, model: Model) => [
     Specimen(
       h,
       { layout: "row" },
-      guestIds.map((id) =>
+      Array.map(guestIds, (id) =>
         h.div
           .key(id)
           .style({ display: "grid", gap: "6px", justifyItems: "center", width: "64px" })
@@ -79,13 +92,25 @@ export const avatarStory = (h: H, model: Model) => [
     Specimen(
       h,
       { layout: "stack" },
-      ([[1, "md", false], [4, "md", false], [5, "md", false], [6, "md", false], [27, "md", false], [6, "md", true], [5, "sm", false]] as const).map(([count, size, muted]) =>
+      Array.map(rowExamples, ([count, size, muted]) =>
         h.div
           .class("row")
           .key(`${String(count)}-${size}-${String(muted)}`)
           .children(
             h.span.style({ width: "400px" }).children(AvatarRow(h, { guests: someGuests(count), size, muted })),
-            h.span.class("caption").children(`${String(count)} ${count === 1 ? "Guest" : "Guests"} · ${size}${muted ? " · muted" : ""}`),
+            h.span.class("caption").children(
+              Array.join(
+                Array.filter(
+                  [
+                    Boolean.match(count === 1, { onTrue: () => "1 Guest", onFalse: () => `${String(count)} Guests` }),
+                    size,
+                    muted && "muted",
+                  ],
+                  Predicate.isString,
+                ),
+                " · ",
+              ),
+            ),
           ),
       ),
     ),
@@ -98,14 +123,18 @@ export const avatarStory = (h: H, model: Model) => [
       { layout: "row" },
       AvatarRow(h, {
         size: "md",
-        guests: model.williamJoined
-          ? [{ ...guests.william, entering: true }, guests.birdie, guests.mochi]
-          : [guests.birdie, guests.mochi],
+        guests: Boolean.match(model.newcomerJoined, {
+          onTrue: () => [{ ...newcomer, entering: true }, ...regulars],
+          onFalse: () => regulars,
+        }),
       }),
       Button(h, {
         size: "sm",
-        label: model.williamJoined ? "Remove William" : "Add William",
-        onPress: Message.ToggledStackGuest(),
+        label: Boolean.match(model.newcomerJoined, {
+          onTrue: () => `Remove ${newcomer.name}`,
+          onFalse: () => `Add ${newcomer.name}`,
+        }),
+        onPress: Message.ToggledNewcomer(),
       }),
     ),
   ),

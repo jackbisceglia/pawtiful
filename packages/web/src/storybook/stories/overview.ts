@@ -1,9 +1,11 @@
+import { Array, Boolean } from "effect";
+
 import { Icon } from "../../ui/Icon.js";
 import { Hero, Note, Section } from "../docs.js";
 import type { H } from "../model.js";
-import { entries } from "../registry.js";
+import { defaultStory, entries } from "../registry.js";
 
-export const overviewStory = (h: H, href: (story: string) => string) => [
+export const OverviewStory = (h: H, href: (story: string) => string) => [
   Hero(h, {
     eyebrow: "Pawtiful · storybook",
     title: "Friendly, calm, and quick to say yes",
@@ -13,11 +15,12 @@ export const overviewStory = (h: H, href: (story: string) => string) => [
     h,
     { title: "Pages" },
     h.div.class("page-cards").children(
-      entries
-        .filter((entry) => entry.id !== "overview")
-        .map((entry) =>
-          entry.soon === true
-            ? h.div
+      Array.map(
+        Array.filter(entries, (entry) => entry.id !== defaultStory),
+        (entry) =>
+          Boolean.match(entry.soon === true, {
+            onTrue: () =>
+              h.div
                 .class("card card--sunken page-card")
                 .key(entry.id)
                 .children(
@@ -26,8 +29,9 @@ export const overviewStory = (h: H, href: (story: string) => string) => [
                     h.span.class("promo__title").children(entry.label),
                     h.span.class("promo__desc").children(`${entry.summary} · not ported yet`),
                   ),
-                )
-            : h.a
+                ),
+            onFalse: () =>
+              h.a
                 .class("card card--interactive page-card")
                 .key(entry.id)
                 .attr("href", href(entry.id))
@@ -39,7 +43,8 @@ export const overviewStory = (h: H, href: (story: string) => string) => [
                   ),
                   h.span.class("btn btn--secondary btn--xs").attr("aria-hidden", "true").children("View"),
                 ),
-        ),
+          }),
+      ),
     ),
   ),
   Section(

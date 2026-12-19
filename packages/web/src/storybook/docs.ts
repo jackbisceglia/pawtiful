@@ -1,10 +1,8 @@
+import { Array, Match } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import { Icon } from "../ui/Icon.js";
-
-/* Docs chrome for story pages: hero, sections, specimens and the
- * rows × states matrix. Ported from tools/design-system/docs.{css,js}. */
 
 type Kid<M> = View.Input<M>;
 
@@ -40,7 +38,12 @@ export const Specimen = <M>(
     .class(
       "specimen",
       options.tint === true && "specimen--tint",
-      options.layout === "center" ? "specimen--center" : options.layout,
+      options.layout !== undefined &&
+        Match.value(options.layout).pipe(
+          Match.when("center", () => "specimen--center"),
+          Match.when(Match.is("row", "stack", "grid-2"), (layout) => layout),
+          Match.exhaustive,
+        ),
     )
     .children(...children);
 
@@ -72,12 +75,9 @@ export type MatrixRow<M> = {
   readonly sub?: string | undefined;
   /** The cell for a state, or `undefined` when it doesn't apply. */
   readonly cell: (state: State) => View.Content<M> | undefined;
-}
+};
 
-/**
- * Rows × states. Hover, focus-visible and active are pinned with classes (see
- * `pinned`). Every cell is `inert`: specimens are to look at, not tab through.
- */
+/** A rows × states table of specimens, inert so they aren't tab stops. */
 export const StateMatrix = <M>(
   h: Html.H<M>,
   states: readonly State[],
@@ -85,13 +85,13 @@ export const StateMatrix = <M>(
 ) =>
   h.table.class("state-grid").children(
     h.thead.children(
-      h.tr.children(h.th, ...states.map((state) => h.th.key(state).children(stateLabel[state]))),
+      h.tr.children(h.th, ...Array.map(states, (state) => h.th.key(state).children(stateLabel[state]))),
     ),
     h.tbody.children(
-      rows.map((row) =>
+      Array.map(rows, (row) =>
         h.tr.key(row.label).children(
           h.td.children(row.label, row.sub !== undefined && h.small.children(row.sub)),
-          ...states.map((state) =>
+          ...Array.map(states, (state) =>
             h.td
               .key(state)
               .attr("inert", "")
@@ -102,9 +102,19 @@ export const StateMatrix = <M>(
     ),
   );
 
+/** A specimen's copy: the worst-case text in the "long" column, the usual text elsewhere. */
+export const copyFor = (state: State, copy: { readonly usual: string; readonly long: string }) =>
+  Match.value(state).pipe(
+    Match.when("long", () => copy.long),
+    Match.orElse(() => copy.usual),
+  );
+
 /** Pinned pointer state for a matrix cell. */
 export const pinOf = (state: State) =>
-  state === "hover" || state === "focus" || state === "active" ? state : undefined;
+  Match.value(state).pipe(
+    Match.when(Match.is("hover", "focus", "active"), (pin) => pin),
+    Match.orElse(() => undefined),
+  );
 
 /** A usage note: a check (or info) icon and a line of text. */
 export const Note = <M>(

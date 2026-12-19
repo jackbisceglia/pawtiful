@@ -1,16 +1,17 @@
-import { Schema } from "effect";
+import { Option, Schema } from "effect";
 import { Component, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { AppRoute, type StorybookRoute } from "./routes.js";
+import { AppRoute, type StorybookRoute } from "./routes/index.js";
 
-// Dev-only: in a production build `import.meta.env.DEV` is `false`, so this
-// is `undefined`, the dynamic import is dropped, and no storybook chunk ships.
+// A literal ternary on DEV lets Vite drop the storybook chunk from production builds.
 const Storybook = import.meta.env.DEV
-  ? Component.lazy("Storybook", () =>
-      import("./storybook/Storybook.js").then((module) => module.Storybook),
+  ? Option.some(
+      Component.lazy("Storybook", () =>
+        import("./storybook/Storybook.js").then((module) => module.Storybook),
+      ),
     )
-  : undefined;
+  : Option.none();
 
 const AppMessage = UiSchema.TaggedEnum({ ChangedRoute: { route: AppRoute } });
 
@@ -30,13 +31,15 @@ export const App = Html.component({
   view: (h, route) => {
     const notFound = h.main.children(h.h1.children("Not found"));
     const storybook = (route: StorybookRoute) =>
-      Storybook === undefined
-        ? notFound
-        : Storybook(h, {
+      Option.match(Storybook, {
+        onNone: () => notFound,
+        onSome: (Page) =>
+          Page(h, {
             key: "storybook",
             props: { route },
             fallback: () => h.p.children("Loading storybook…"),
-          });
+          }),
+      });
     return AppRoute.match(route, {
       Home: () =>
         h.main.children(

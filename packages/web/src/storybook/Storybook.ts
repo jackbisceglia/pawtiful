@@ -1,69 +1,64 @@
 import "./storybook.css";
 
-import { Effect, Schema } from "effect";
-import { Command, Head, Router } from "effect/ui";
+import { Array, Boolean, Effect, Match, Option, Record, Schema } from "effect";
+import { Command, Head, Router, type View } from "effect/ui";
 import { Html, HtmlHead } from "effect/ui/html";
 
-import { AppRoute, StorybookRoute } from "../routes.js";
+import { AppRoute, StorybookRoute } from "../routes/index.js";
 import { Button } from "../ui/Button.js";
 import { Icon } from "../ui/Icon.js";
 import { Lockup } from "../ui/Mark.js";
 import { type H, initialModel, Message, Model } from "./model.js";
+import { Hero } from "./docs.js";
 import { defaultStory, entryOf, groups } from "./registry.js";
-import { avatarStory } from "./stories/avatar.js";
-import { badgeStory } from "./stories/badge.js";
-import { buttonStory } from "./stories/button.js";
-import { cardStory } from "./stories/card.js";
-import { overviewStory } from "./stories/overview.js";
-import { tokensStory } from "./stories/tokens.js";
-import { typographyStory } from "./stories/typography.js";
-
-/* Dev-only component workbench at /storybook (see App.ts for the gate).
- * The theme lives in the URL (?theme=dark), so a view can be shared; it's
- * applied to <html> through the component's head. */
+import { AvatarStory } from "./stories/avatar.js";
+import { BadgeStory } from "./stories/badge.js";
+import { ButtonStory } from "./stories/button.js";
+import { CardStory } from "./stories/card.js";
+import { OverviewStory } from "./stories/overview.js";
+import { TokensStory } from "./stories/tokens.js";
+import { TypographyStory } from "./stories/typography.js";
 
 const storyOf = (route: StorybookRoute) =>
-  route._tag === "Storybook" ? route.params.story : defaultStory;
+  StorybookRoute.match(route, {
+    StorybookIndex: () => defaultStory,
+    Storybook: (route) => route.params.story,
+  });
 const themeOf = (route: StorybookRoute) => route.search.theme ?? "light";
+
 
 const FakeSave = Command.make("FakeSave", {}, () =>
   Effect.sleep("1200 millis").pipe(Effect.as(Message.FinishedSaving())),
 );
 
-const story = (h: H, model: Model, route: StorybookRoute, href: (story: string) => string) => {
-  switch (storyOf(route)) {
-    case "overview":
-      return overviewStory(h, href);
-    case "tokens":
-      return tokensStory(h);
-    case "typography":
-      return typographyStory(h);
-    case "button":
-      return buttonStory(h, model);
-    case "badge":
-      return badgeStory(h, model);
-    case "avatar":
-      return avatarStory(h, model);
-    case "card":
-      return cardStory(h);
-    default: {
-      const entry = entryOf(storyOf(route));
-      return [
-        h.header.class("docs-hero").children(
-          h.p.class("eyebrow").children(entry === undefined ? "Not found" : "Not ported yet"),
-          h.h1.class("h1").children(entry?.label ?? storyOf(route)),
-          h.p
-            .class("lead")
-            .children(
-              entry === undefined
-                ? "No story by that name."
-                : `See tools/design-system/${entry.id}.html for the spec until this one is ported.`,
-            ),
-        ),
-      ];
-    }
-  }
+type Href = (story: string) => string;
+
+const stories: Record<string, (h: H, model: Model, href: Href) => readonly View.Input<Message>[]> = {
+  overview: (h, _, href) => OverviewStory(h, href),
+  tokens: (h) => TokensStory(h),
+  typography: (h) => TypographyStory(h),
+  button: (h, model) => ButtonStory(h, model),
+  badge: (h, model) => BadgeStory(h, model),
+  avatar: (h, model) => AvatarStory(h, model),
+  card: (h) => CardStory(h),
 };
+
+const Unported = (h: H, id: string) =>
+  Option.match(entryOf(id), {
+    onNone: () => Hero(h, { eyebrow: "Not found", title: id, lead: "No story by that name." }),
+    onSome: (entry) =>
+      Hero(h, {
+        eyebrow: "Not ported yet",
+        title: entry.label,
+        lead: `See tools/design-system/${entry.id}.html for the spec until this one is ported.`,
+      }),
+  });
+
+const Story = (h: H, model: Model, route: StorybookRoute, href: Href) =>
+  Option.match(Record.get(stories, storyOf(route)), {
+    onNone: () => [Unported(h, storyOf(route))],
+    onSome: (story) => story(h, model, href),
+  });
 
 export const Storybook = Html.component({
   name: "Storybook",
@@ -76,26 +71,37 @@ export const Storybook = Html.component({
     ToggledTheme: ($) =>
       $.run(
         Router.patchSearch(AppRoute, $.props.route, {
-          theme: themeOf($.props.route) === "dark" ? undefined : "dark",
+          theme: Match.value(themeOf($.props.route)).pipe(
+            Match.when("light", () => "dark" as const),
+            Match.when("dark", () => undefined),
+            Match.exhaustive,
+          ),
         }).pipe(Command.asNoop),
       ),
     ToggledJoin: ($) => $.evolve({ going: (going) => !going }),
     PressedSave: ($) =>
-      $.model.saving ? $.model : $.evolve({ saving: true }).run(FakeSave.make()),
+      Boolean.match($.model.saving, {
+        onTrue: () => $.model,
+        onFalse: () => $.evolve({ saving: true }).run(FakeSave.make()),
+      }),
     FinishedSaving: ($) => $.evolve({ saving: false }),
     ToggledBringing: ($, { guest }) =>
       $.evolve({
         bringing: (bringing) =>
-          bringing.includes(guest)
-            ? bringing.filter((id) => id !== guest)
-            : [...bringing, guest],
+          Boolean.match(Array.contains(bringing, guest), {
+            onTrue: () => Array.filter(bringing, (id) => id !== guest),
+            onFalse: () => Array.append(bringing, guest),
+          }),
       }),
-    ToggledStackGuest: ($) => $.evolve({ williamJoined: (joined) => !joined }),
+    ToggledNewcomer: ($) => $.evolve({ newcomerJoined: (joined) => !joined }),
   },
   head: ($) => {
-    const entry = entryOf(storyOf($.props.route));
+    const label = Option.match(entryOf(storyOf($.props.route)), {
+      onNone: () => "Storybook",
+      onSome: (entry) => entry.label,
+    });
     return [
-      Head.title(`${entry?.label ?? "Storybook"} · Pawtiful storybook`),
+      Head.title(`${label} · Pawtiful storybook`),
       HtmlHead.htmlData("data-theme", themeOf($.props.route)),
     ];
   },
@@ -103,8 +109,14 @@ export const Storybook = Html.component({
     const route = h.props.route;
     const current = storyOf(route);
     const theme = themeOf(route);
-    const href = (story: string) =>
+    const href: Href = (story) =>
       AppRoute.Storybook.href({ params: { story }, search: route.search });
+    const themeToggle = Match.value(theme).pipe(
+      Match.when("light", () => ({ icon: "moon", ariaLabel: "Switch to dark mode" }) as const),
+      Match.when("dark", () => ({ icon: "sun", ariaLabel: "Switch to light mode" }) as const),
+      Match.exhaustive,
+    );
+
     return h.div.class("docs").children(
       h.nav
         .class("docs-nav")
@@ -119,33 +131,38 @@ export const Storybook = Html.component({
             Button(h, {
               variant: "ghost",
               size: "sm",
-              icon: theme === "dark" ? "sun" : "moon",
-              ariaLabel: theme === "dark" ? "Switch to light mode" : "Switch to dark mode",
+              ...themeToggle,
               onPress: Message.ToggledTheme(),
             }),
           ),
           h.ul.class("docs-nav__list").children(
-            groups.flatMap((group) => [
+            Array.flatMap(groups, (group) => [
               h.li.class("eyebrow docs-nav__group").key(`group:${group.group}`).children(group.group),
-              ...group.entries.map((entry) =>
+              ...Array.map(group.entries, (entry) =>
                 h.li.key(entry.id).children(
-                  entry.soon === true
-                    ? h.span
+                  Boolean.match(entry.soon === true, {
+                    onTrue: () =>
+                      h.span
                         .class("docs-nav__link docs-nav__link--soon")
-                        .children(Icon(h, entry.icon), entry.label, h.span.class("caption").children("soon"))
-                    : h.a
+                        .children(Icon(h, entry.icon), entry.label, h.span.class("caption").children("soon")),
+                    onFalse: () =>
+                      h.a
                         .class("docs-nav__link")
                         .attrs({
                           href: href(entry.id),
-                          "aria-current": entry.id === current ? "page" : undefined,
+                          "aria-current": Boolean.match(entry.id === current, {
+                            onTrue: () => "page" as const,
+                            onFalse: () => undefined,
+                          }),
                         })
                         .children(Icon(h, entry.icon), entry.label),
+                  }),
                 ),
               ),
             ]),
           ),
         ),
-      h.main.class("docs-main").children(h.div.children(...story(h, model, route, href))),
+      h.main.class("docs-main").children(h.div.children(...Story(h, model, route, href))),
     );
   },
 });

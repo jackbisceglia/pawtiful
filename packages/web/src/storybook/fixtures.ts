@@ -1,7 +1,8 @@
+import { Array, Record } from "effect";
+
 import type { RowGuest } from "../ui/Avatar.js";
 
-/* Fake Guests, from tools/design-system/data.js. Each has a placeholder
- * portrait until real photos exist. */
+/** Sample Guests from tools/design-system/data.js, with placeholder portraits. */
 export const guests = {
   william: { id: "william", name: "William", portrait: { coat: "black", ears: "flop" } },
   pepper: { id: "pepper", name: "Pepper", portrait: { coat: "spotted", ears: "perk" } },
@@ -23,16 +24,16 @@ export const guests = {
 } satisfies Record<string, RowGuest>;
 
 export type GuestId = keyof typeof guests;
-export const guestIds = Object.keys(guests) as readonly GuestId[];
+export const guestIds = Record.keys(guests);
 
 /** `count` Guests, cycling through the fixture (ids stay unique). */
 export const someGuests = (count: number): readonly RowGuest[] =>
-  Array.from({ length: count }, (_, i) => {
+  Array.makeBy(count, (i) => {
     const guest = guests[guestIds[i % guestIds.length] ?? "william"];
     return { ...guest, id: `${guest.id}-${String(i)}` };
   });
 
-/* Worst case (break-ui): long names, a missing photo. */
+/** Inputs that stress layouts: long names and labels, and a Guest without a photo. */
 export const worstCase = {
   longGuest: { id: "longGuest", name: "Sir Reginald Barksworth III" },
   hyphenated: { id: "hyphenated", name: "Zoë-Mae" },

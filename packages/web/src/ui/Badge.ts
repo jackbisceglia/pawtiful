@@ -1,7 +1,9 @@
+import { Match } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 import { Button as KitButton } from "effect/ui/kit";
 
+import { ariaBoolean } from "./aria.js";
 import { Icon, type IconName } from "./Icon.js";
 
 export type BadgeTone =
@@ -18,7 +20,7 @@ export type BadgeOptions = {
   readonly icon?: IconName | undefined;
   /** A leading dot; `live` pings to signal presence (off with reduced motion). */
   readonly dot?: "static" | "live" | undefined;
-}
+};
 
 /** A label. Not interactive. */
 export const Badge = <M>(
@@ -29,15 +31,20 @@ export const Badge = <M>(
   h.span
     .class(
       "badge",
-      options.tone !== undefined &&
-        options.tone !== "neutral" &&
-        `badge--${options.tone}`,
+      Match.value(options.tone ?? "neutral").pipe(
+        Match.when("neutral", () => false as const),
+        Match.orElse((tone) => `badge--${tone}`),
+      ),
     )
     .children(
       options.dot !== undefined &&
         h.span.class(
           "badge__dot",
-          options.dot === "live" && "badge__dot--live",
+          Match.value(options.dot).pipe(
+            Match.when("live", () => "badge__dot--live"),
+            Match.when("static", () => false as const),
+            Match.exhaustive,
+          ),
         ),
       options.icon !== undefined && Icon(h, options.icon),
       label,
@@ -50,7 +57,7 @@ export type ChipOptions<M> = {
   readonly avatar?: View.Content<M> | undefined;
   readonly disabled?: boolean | undefined;
   readonly onPress?: M | undefined;
-}
+};
 
 /** A selectable pill (`aria-pressed`), e.g. which Guests come along. */
 export const Chip = <M>(h: Html.H<M>, options: ChipOptions<M>) =>
@@ -62,7 +69,7 @@ export const Chip = <M>(h: Html.H<M>, options: ChipOptions<M>) =>
       "chip",
       options.avatar === undefined && "chip--text",
     )
-    .attr("aria-pressed", options.pressed ? "true" : "false")
+    .attr("aria-pressed", ariaBoolean(options.pressed))
     .children(
       options.avatar,
       h.span.children(options.label),

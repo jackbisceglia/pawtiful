@@ -1,14 +1,13 @@
-/* ──────────────────────────────────────────────────────────────────────────
- * Pawtiful components, v2 ("depth"). Reads only semantic tokens from
- * tokens.css. The view functions in src/ui/ emit these class names.
- *
- * State conventions (so /storybook can pin a state without a real pointer):
- *   :hover          ⇄ .is-hover          (real hover is gated to fine pointers)
- *   :focus-visible  ⇄ .is-focus
- *   :active         ⇄ .is-active
- *   [disabled]      ⇄ [aria-disabled="true"]
- *   loading         = [aria-busy="true"]
- * ────────────────────────────────────────────────────────────────────────── */
+/* Pawtiful components. Reads only semantic tokens; src/ui/ emits these classes. */
+
+/* State selectors
+ *   hover           :hover          or .is-hover (pinned in /storybook; real hover needs a fine pointer)
+ *   focus           :focus-visible  or .is-focus
+ *   pressing        :active         or .is-active
+ *   disabled        [disabled]      or [aria-disabled="true"]
+ *   loading         [aria-busy="true"]
+ *   on / selected   [aria-pressed="true"], [aria-current="page"]
+ */
 
 /* ── Base ─────────────────────────────────────────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; }

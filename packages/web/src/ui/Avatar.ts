@@ -1,13 +1,21 @@
+import { Array, Match, Option, String as Str } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { Icon } from "./Icon.js";
 
 export type AvatarSize = "xs" | "sm" | "md" | "lg" | "xl";
 
-/* ── Placeholder Guest portraits ─────────────────────────────────────────
- * Guests will have photos. Until they do, this draws one: eight coats and
- * three ear shapes, ported from Paw.dogAvatar in tools/design-system. */
-const COATS = {
+type CoatColors = {
+  readonly coat: string;
+  readonly ear: string;
+  readonly muzzle: string;
+  readonly bg: string;
+  readonly brows?: string;
+  readonly patch?: string;
+};
+
+/** Placeholder portrait colours by coat, until Guests have photos. */
+const Coats = {
   golden: { coat: "#DDA75E", ear: "#B9813D", muzzle: "#F5DDB4", bg: "#FBEAD0" },
   black: { coat: "#2F2B28", ear: "#1E1B19", muzzle: "#6B5E52", bg: "#DDE6DA", brows: "#B98A5E" },
   chocolate: { coat: "#7C4B2F", ear: "#5C3620", muzzle: "#BE8C68", bg: "#F3E1D3" },
@@ -16,23 +24,19 @@ const COATS = {
   red: { coat: "#C4703F", ear: "#9E5129", muzzle: "#F2CBA9", bg: "#FBE1D3" },
   spotted: { coat: "#FBF8F3", ear: "#3A332E", muzzle: "#FFFFFF", bg: "#EDE4F1", patch: "#3A332E" },
   brindle: { coat: "#8E6A4A", ear: "#5E4430", muzzle: "#D9B996", bg: "#EFE6CF" },
-} satisfies Record<
-  string,
-  { coat: string; ear: string; muzzle: string; bg: string; brows?: string; patch?: string }
->;
+} satisfies Record<string, CoatColors>;
 
-export type Coat = keyof typeof COATS;
+export type Coat = keyof typeof Coats;
 export type Ears = "flop" | "perk" | "fold";
 export type Portrait = {
   readonly coat: Coat;
   readonly ears: Ears;
-}
+};
 
 const INK = "#1B1A18";
 
 const Portrait = <M>(h: Html.H<M>, name: string, portrait: Portrait) => {
-  const c: (typeof COATS)[Coat] & { brows?: string; patch?: string } =
-    COATS[portrait.coat];
+  const c: CoatColors = Coats[portrait.coat];
   const ears = {
     perk: [
       h.path.attrs({
@@ -60,14 +64,19 @@ const Portrait = <M>(h: Html.H<M>, name: string, portrait: Portrait) => {
     ],
   }[portrait.ears];
   const head = h.ellipse.attrs({ cx: "20", cy: "22.5", rx: "11", ry: "10.4", fill: c.coat });
-  const patch =
-    c.patch !== undefined &&
-    h.ellipse.attrs({ cx: "15.4", cy: "20", rx: "4.2", ry: "3.8", fill: c.patch });
-  const brows =
-    c.brows !== undefined && [
-      h.circle.attrs({ cx: "15.6", cy: "17.6", r: "1.1", fill: c.brows }),
-      h.circle.attrs({ cx: "24.4", cy: "17.6", r: "1.1", fill: c.brows }),
-    ];
+  const headAndEars = Match.value(portrait.ears).pipe(
+    // Perked ears stand behind the head; the others drape over it.
+    Match.when("perk", () => [...ears, head]),
+    Match.when(Match.is("flop", "fold"), () => [head, ...ears]),
+    Match.exhaustive,
+  );
+  const patch = Option.map(Option.fromUndefinedOr(c.patch), (fill) =>
+    h.ellipse.attrs({ cx: "15.4", cy: "20", rx: "4.2", ry: "3.8", fill }),
+  );
+  const brows = Option.map(Option.fromUndefinedOr(c.brows), (fill) => [
+    h.circle.attrs({ cx: "15.6", cy: "17.6", r: "1.1", fill }),
+    h.circle.attrs({ cx: "24.4", cy: "17.6", r: "1.1", fill }),
+  ]);
   const face = [
     h.ellipse.attrs({ cx: "20", cy: "27.4", rx: "6.4", ry: "4.9", fill: c.muzzle }),
     h.circle.attrs({ cx: "15.8", cy: "21", r: "1.55", fill: INK }),
@@ -88,25 +97,27 @@ const Portrait = <M>(h: Html.H<M>, name: string, portrait: Portrait) => {
     .attrs({ viewBox: "0 0 40 40", width: "40", height: "40", role: "img", "aria-label": name })
     .children(
       h.rect.attrs({ width: "40", height: "40", fill: c.bg }),
-      // perked ears sit behind the head; the others drape over it
-      ...(portrait.ears === "perk" ? [...ears, head] : [head, ...ears]),
-      patch,
-      ...(brows === false ? [] : brows),
+      ...headAndEars,
+      Option.getOrUndefined(patch),
+      ...Option.getOrElse(brows, () => []),
       ...face,
     );
 };
 
 /** Initials from grapheme clusters, splitting on hyphens and skipping suffixes ("Jr", "III"). */
 export const initials = (name: string): string => {
-  const words = name
-    .trim()
-    .split(/[\s-]+/)
-    .filter((word) => word !== "" && !/^(jr|sr|ii|iii|iv)\.?$/i.test(word));
+  const words = Array.filter(
+    Str.split(Str.trim(name), /[\s-]+/),
+    (word) => Str.isNonEmpty(word) && !/^(jr|sr|ii|iii|iv)\.?$/i.test(word),
+  );
   const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
-  const first = (word: string | undefined) =>
-    word === undefined ? "" : (segmenter.segment(word)[Symbol.iterator]().next().value?.segment ?? "");
-  if (words.length === 0) return "?";
-  return (first(words[0]) + (words.length > 1 ? first(words.at(-1)) : "")).toUpperCase();
+  const first = (word: string) => segmenter.segment(word)[Symbol.iterator]().next().value?.segment ?? "";
+  const ends = Array.getSomes([Array.head(words), Array.last(Array.drop(words, 1))]);
+
+  return Array.match(ends, {
+    onEmpty: () => "?",
+    onNonEmpty: (ends) => Str.toUpperCase(Array.join(Array.map(ends, first), "")),
+  });
 };
 
 const avatarClass = (size: AvatarSize | undefined) => `avatar avatar--${size ?? "md"}`;
@@ -120,33 +131,30 @@ export type GuestAvatarOptions = {
   readonly entering?: boolean | undefined;
   /** Lies flat, without the lift: past, nothing to act on. */
   readonly flat?: boolean | undefined;
-}
+};
 
 /** A Guest's tile. Same box with or without a photo. */
-export const GuestAvatar = <M>(h: Html.H<M>, options: GuestAvatarOptions) =>
-  options.portrait === undefined
-    ? h.span
-        .class(
-          avatarClass(options.size),
-          "avatar--initials",
-          options.flat === true && "avatar--flat",
-          options.entering === true && "is-entering",
-        )
+export const GuestAvatar = <M>(h: Html.H<M>, options: GuestAvatarOptions) => {
+  const tile = h.span.class(
+    avatarClass(options.size),
+    options.flat === true && "avatar--flat",
+    options.entering === true && "is-entering",
+  );
+  return Option.match(Option.fromUndefinedOr(options.portrait), {
+    onNone: () =>
+      tile
+        .class("avatar--initials")
         .attrs({ role: "img", "aria-label": options.name })
-        .children(initials(options.name))
-    : h.span
-        .class(
-          avatarClass(options.size),
-          options.flat === true && "avatar--flat",
-          options.entering === true && "is-entering",
-        )
-        .children(Portrait(h, options.name, options.portrait));
+        .children(initials(options.name)),
+    onSome: (portrait) => tile.children(Portrait(h, options.name, portrait)),
+  });
+};
 
 /** An empty slot: "add a Guest". */
 export const EmptyAvatar = <M>(h: Html.H<M>, size?: AvatarSize) =>
   h.span.class(avatarClass(size), "avatar--empty").children(Icon(h, "plus"));
 
-/** While a photo loads. */
+/** A placeholder tile while a photo loads. */
 export const LoadingAvatar = <M>(h: Html.H<M>, size?: AvatarSize) =>
   h.span
     .class(avatarClass(size))
@@ -163,18 +171,19 @@ export type AvatarRowOptions = {
   readonly max?: number | undefined;
   /** Past: tiles lie flat and the row is greyed. */
   readonly muted?: boolean | undefined;
-}
+};
 
 /** Dogs a row shows before "+N". */
 export const AVATAR_ROW_MAX = 5;
 
 /** The tiles and the "+N" tile, for a row that already has a wrapper. */
-export const avatarTiles = <M>(h: Html.H<M>, options: AvatarRowOptions) => {
+export const AvatarTiles = <M>(h: Html.H<M>, options: AvatarRowOptions) => {
   const max = Math.max(1, options.max ?? AVATAR_ROW_MAX);
-  const shown = options.guests.slice(0, max);
+  const shown = Array.take(options.guests, max);
   const extra = options.guests.length - shown.length;
+
   return [
-    ...shown.map((guest) => GuestAvatar(h, { ...guest, size: options.size, flat: options.muted }).key(guest.id)),
+    ...Array.map(shown, (guest) => GuestAvatar(h, { ...guest, size: options.size, flat: options.muted }).key(guest.id)),
     extra > 0 &&
       h.span
         .class(avatarClass(options.size), "avatar--more", options.muted === true && "avatar--flat")
@@ -184,13 +193,9 @@ export const avatarTiles = <M>(h: Html.H<M>, options: AvatarRowOptions) => {
   ];
 };
 
-/**
- * Dogs side by side, never overlapping, so every one is recognisable. Up to
- * `max` (5) dogs, then one "+N" tile: six tiles fit a phone-width slot row. The order is the caller's: in a
- * slot it's yours, then friends', then everyone else's.
- */
+/** Dogs side by side, never overlapping, up to `max` then one "+N" tile. Keeps the caller's order. */
 export const AvatarRow = <M>(h: Html.H<M>, options: AvatarRowOptions) =>
   h.span
     .class("avatar-row", options.muted === true && "avatar-row--muted")
-    .attrs({ role: "img", "aria-label": options.guests.map((guest) => guest.name).join(", ") })
-    .children(...avatarTiles(h, options));
+    .attrs({ role: "img", "aria-label": Array.join(Array.map(options.guests, (guest) => guest.name), ", ") })
+    .children(...AvatarTiles(h, options));

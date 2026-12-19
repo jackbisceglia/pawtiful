@@ -1,28 +1,10 @@
-/* ──────────────────────────────────────────────────────────────────────────
- * Pawtiful design tokens, v2 ("depth"), from the park-page prototype in
- * tools/design-system/explorations/2026-12-18-slots-minimal.
- *
- *   1. Primitives  – raw values (never read by components).
- *   2. Semantic    – what a value is *for*. Components read only this layer.
- *   3. Dark        – [data-theme="dark"] on <html> re-points the semantic
- *                    layer. The app is light-only for now (index.html pins
- *                    data-theme="light"); /storybook can switch it.
- *
- * Colour: Cobalt (#3057B7) is the one brand colour (buttons, the Now pill,
- * focus). Coral (#E5604F) means "now" and nothing else. Every neutral is the
- * Tailwind / shadcn gray scale, on a gray-50 page.
- *
- * Depth, taken from Cloudflare Kumo and OpenCode's v2 tokens:
- *   1. Edges are hairline rings made of shadow (0.5px), not grey borders.
- *   2. Elevation is a ring plus a very tight drop. Only floating things
- *      (popovers, sheets) get a big soft shadow.
- *   3. Filled buttons are lit from above: a lighter top, a 1px inner
- *      highlight, a faint inner shade at the bottom and a darker ring.
- *   4. Hover and press are ink overlays (≈4%) on the surface, not new colours.
- *      Pressing drops the shadow and adds an inner one: it sinks, no scale.
- *   5. Past / inactive things lie flat (no lift).
- *   6. Motion is short (120–180ms), ease-out, no bounce.
- * ────────────────────────────────────────────────────────────────────────── */
+/* Pawtiful design tokens. Components read only the semantic layer. */
+
+/* Layers
+ *   1. Primitives: raw values.
+ *   2. Semantic: what a value is for.
+ *   3. Dark: [data-theme="dark"] re-points the semantic layer (storybook only for now).
+ */
 
 :root {
   /* ── 1. Primitives ─────────────────────────────────────────────────────── */
@@ -222,7 +204,7 @@
   --color-selection-text: var(--color-text);
   --mark-hardware: var(--coral-500);       /* logo buckle + clip */
 
-  /* ── Depth ── */
+  /* ── Depth: hairline rings and tight drops; only floating surfaces get a soft shadow ── */
   --ring: 0 0 0 0.5px rgb(var(--ink) / 0.13);
   /* neutral raised control (Join, day arrows): white, lit, tight drop */
   --surface-control: linear-gradient(#FFFFFF, var(--gray-50));

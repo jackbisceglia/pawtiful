@@ -9,7 +9,7 @@ const body = (h: H, title: string, text: string) => [
   h.p.class("small muted").children(text),
 ];
 
-export const cardStory = (h: H) => [
+export const CardStory = (h: H) => [
   Hero(h, {
     eyebrow: "Component",
     title: "Card & highlights",

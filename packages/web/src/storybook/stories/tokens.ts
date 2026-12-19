@@ -1,33 +1,35 @@
+import { Array, String as Str } from "effect";
+
 import { Hero, Note, Section, Specimen } from "../docs.js";
 import type { H } from "../model.js";
 
 const swatches = (h: H, tokens: readonly string[]) =>
   h.div.class("swatches").children(
-    tokens.map((token) =>
+    Array.map(tokens, (token) =>
       h.div
         .class("swatch")
         .key(token)
         .children(
           h.div.class("swatch__chip").style({ background: `var(${token})` }),
           h.div.class("swatch__meta").children(
-            h.span.class("swatch__name").children(token.replace(/^--(color-)?/, "")),
+            h.span.class("swatch__name").children(Str.replace(token, /^--(color-)?/, "")),
             h.span.class("swatch__val").children(token),
           ),
         ),
     ),
   );
 
-/** Swatches are drawn from the CSS tokens, so they can't drift; the hex is the label. */
+/** A colour ramp drawn from its CSS tokens, labelled with each step's hex. */
 const ramp = (h: H, name: string, prefix: string, steps: readonly (readonly [string, string])[]) =>
   h.div.class("ramp").children(
     h.span.class("ramp__name").children(name),
     h.div.class("ramp__steps").children(
-      steps.map(([step, hex]) =>
+      Array.map(steps, ([step, hex]) =>
         h.div
           .class("ramp__step")
           .key(step)
           .children(
-            h.span.class("ramp__chip").style({ background: `var(--${prefix}-${step.split(" ")[0] ?? step})` }),
+            h.span.class("ramp__chip").style({ background: `var(--${prefix}-${Str.split(step, " ")[0]})` }),
             h.span.class("ramp__label").children(step),
             h.span.class("ramp__hex tabular").children(hex),
           ),
@@ -70,12 +72,17 @@ const radii = [
 ] as const;
 
 const depth = [
-  ["--el-control", "Join, day arrows"],
-  ["--el-pressed", "a control, pressed"],
-  ["--el-tile", "a dog tile"],
-  ["--el-card", "cards"],
-  ["--el-float", "the who’s-going popover"],
-  ["--el-header", "header over the list"],
+  ["--el-control", "Join, day arrows", "--radius-lg", "--color-surface"],
+  ["--el-pressed", "a control, pressed", "--radius-lg", "--color-surface"],
+  ["--el-tile", "a dog tile", "--radius-sm", "--color-surface"],
+  ["--el-card", "cards", "--radius-lg", "--color-surface"],
+  ["--el-float", "the who’s-going popover", "--radius-lg", "--color-surface"],
+  ["--el-header", "header over the list", "--radius-lg", "--color-bg"],
+] as const;
+
+const spacing = [
+  ["0-5", 2], ["1", 4], ["1-5", 6], ["2", 8], ["2-5", 10], ["3", 12], ["3-5", 14], ["4", 16],
+  ["4-5", 18], ["5", 20], ["5-5", 22], ["6", 24], ["8", 32], ["10", 40], ["12", 48],
 ] as const;
 
 const motion = [
@@ -87,7 +94,7 @@ const motion = [
   ["--ease-out", "cubic-bezier(.2,.8,.2,1)", "Everything that enters, leaves or settles"],
 ] as const;
 
-export const tokensStory = (h: H) => [
+export const TokensStory = (h: H) => [
   Hero(h, {
     eyebrow: "Foundations",
     title: "Tokens",
@@ -152,7 +159,7 @@ export const tokensStory = (h: H) => [
     Specimen(
       h,
       { layout: "row" },
-      depth.map(([token, caption]) =>
+      Array.map(depth, ([token, caption, radius, surface]) =>
         h.div
           .key(token)
           .style({ display: "grid", gap: "10px", justifyItems: "center" })
@@ -160,8 +167,8 @@ export const tokensStory = (h: H) => [
             h.span.style({
               width: "112px",
               height: "64px",
-              borderRadius: token === "--el-tile" ? "var(--radius-sm)" : "var(--radius-lg)",
-              background: token === "--el-header" ? "var(--color-bg)" : "var(--color-surface)",
+              borderRadius: `var(${radius})`,
+              background: `var(${surface})`,
               boxShadow: `var(${token})`,
             }),
             h.code.children(token),
@@ -179,12 +186,12 @@ export const tokensStory = (h: H) => [
       h.table.class("token-table").children(
         h.thead.children(h.tr.children(h.th.children("Token"), h.th.children("Size / leading"), h.th.children("Sample"))),
         h.tbody.children(
-          typeScale.map(([token, size, weight, sample]) =>
+          Array.map(typeScale, ([token, size, weight, sample]) =>
             h.tr.key(token).children(
               h.td.children(h.code.children(token)),
               h.td.class("tabular muted").children(size),
               h.td
-                .style({ fontSize: `var(${token})`, lineHeight: `var(${token.replace("text", "leading")})`, fontWeight: weight })
+                .style({ fontSize: `var(${token})`, lineHeight: `var(${Str.replace(token, "text", "leading")})`, fontWeight: weight })
                 .children(sample),
             ),
           ),
@@ -200,9 +207,7 @@ export const tokensStory = (h: H) => [
       {},
       h.table.class("token-table").children(
         h.tbody.children(
-          ([["0-5", 2], ["1", 4], ["1-5", 6], ["2", 8], ["2-5", 10], ["3", 12], ["3-5", 14], ["4", 16], ["4-5", 18], ["5", 20], ["5-5", 22], ["6", 24], ["8", 32], ["10", 40], ["12", 48]] as const).map(
-            ([step, px]) => scaleRow(h, `--space-${step}`, `${String(px)}px`),
-          ),
+          Array.map(spacing, ([step, px]) => scaleRow(h, `--space-${step}`, `${String(px)}px`)),
         ),
       ),
     ),
@@ -213,7 +218,7 @@ export const tokensStory = (h: H) => [
     Specimen(
       h,
       { layout: "row" },
-      radii.map(([token, caption]) =>
+      Array.map(radii, ([token, caption]) =>
         h.div
           .key(token)
           .style({ display: "grid", gap: "8px", justifyItems: "center" })
@@ -240,7 +245,7 @@ export const tokensStory = (h: H) => [
       h.table.class("token-table").children(
         h.thead.children(h.tr.children(h.th.children("Token"), h.th.children("Value"), h.th.children("Used for"))),
         h.tbody.children(
-          motion.map(([token, value, use]) =>
+          Array.map(motion, ([token, value, use]) =>
             h.tr.key(token).children(
               h.td.children(h.code.children(token)),
               h.td.class("tabular").children(value),

@@ -1,3 +1,4 @@
+import { Array, Match } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 import { Button as KitButton } from "effect/ui/kit";
@@ -20,7 +21,11 @@ export const Card = <M>(
   h.div
     .class(
       "card",
-      options.variant !== undefined && options.variant !== "raised" && `card--${options.variant}`,
+      Match.value(options.variant ?? "raised").pipe(
+        Match.when("raised", () => false as const),
+        Match.when(Match.is("flat", "sunken"), (variant) => `card--${variant}`),
+        Match.exhaustive,
+      ),
       options.interactive === true && "card--interactive",
     )
     .children(...children);
@@ -32,7 +37,7 @@ export type RowCardOptions<M> = {
   /** The action's label. It's decoration: the whole card is the button. */
   readonly action: string;
   readonly onPress?: M | undefined;
-}
+};
 
 /** Media · title and muted line · a small raised action. The whole card is the button. */
 export const RowCard = <M>(h: Html.H<M>, options: RowCardOptions<M>) =>
@@ -54,12 +59,12 @@ export type Highlight = {
   readonly icon: IconName;
   readonly title: string;
   readonly description?: string | undefined;
-}
+};
 
 /** Brand icon · line · muted detail, as a list (the About sheet). */
 export const Highlights = <M>(h: Html.H<M>, items: readonly Highlight[]) =>
   h.ul.class("highlights").children(
-    items.map((item) =>
+    Array.map(items, (item) =>
       h.li
         .class("highlight")
         .key(item.title)

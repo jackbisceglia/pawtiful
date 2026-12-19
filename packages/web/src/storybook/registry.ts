@@ -1,3 +1,5 @@
+import { Array } from "effect";
+
 import type { IconName } from "../ui/Icon.js";
 
 export type Entry = {
@@ -5,11 +7,16 @@ export type Entry = {
   readonly label: string;
   readonly icon: IconName;
   readonly summary: string;
-  /** Not ported from tools/design-system yet. */
+  /** Marks a page still waiting to be ported from tools/design-system. */
   readonly soon?: boolean;
-}
+};
 
-export const groups: readonly { readonly group: string; readonly entries: readonly Entry[] }[] = [
+export type Group = {
+  readonly group: string;
+  readonly entries: readonly Entry[];
+};
+
+export const groups: readonly Group[] = [
   {
     group: "Start",
     entries: [
@@ -26,7 +33,7 @@ export const groups: readonly { readonly group: string; readonly entries: readon
       { id: "avatar", label: "Avatar & row", icon: "paw", summary: "Dog tiles, fallbacks, overflow" },
       { id: "card", label: "Card & highlights", icon: "tree", summary: "Cards, row card, highlight rows" },
       { id: "input", label: "Input", icon: "leash", summary: "Label, hint, error", soon: true },
-      { id: "select", label: "Native select", icon: "chevron-down", summary: "Picking a park", soon: true },
+      { id: "select", label: "Native select", icon: "chevronDown", summary: "Picking a park", soon: true },
       { id: "segmented", label: "Segmented & tabs", icon: "busy", summary: "Switching views", soon: true },
       { id: "schedule", label: "Schedule", icon: "calendar", summary: "Header, day bar, slots, paw trail, now, who’s going, About", soon: true },
     ],
@@ -41,6 +48,6 @@ export const groups: readonly { readonly group: string; readonly entries: readon
   },
 ];
 
-export const entries = groups.flatMap((group) => group.entries);
+export const entries = Array.flatMap(groups, (group) => group.entries);
 export const defaultStory = "overview";
-export const entryOf = (id: string) => entries.find((entry) => entry.id === id);
+export const entryOf = (id: string) => Array.findFirst(entries, (entry) => entry.id === id);
