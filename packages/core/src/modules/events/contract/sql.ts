@@ -46,16 +46,16 @@ export const eventsTable = postgresTable(
       sql`${table._tag} = ${table.details}->>'_tag'`,
     );
 
-    const checkQuarterHourStart = check(
-      "events_starts_at_quarter_hour_chk",
-      sql`EXTRACT(EPOCH FROM ${table.startsAt}) % 900 = 0`,
+    const checkHalfHourStart = check(
+      "events_starts_at_half_hour_chk",
+      sql`EXTRACT(EPOCH FROM ${table.startsAt}) % 1800 = 0`,
     );
 
     return [
       indexScheduleByLocation,
       indexOneImplicitEventPerSlot,
       checkTagMatchesDetails,
-      checkQuarterHourStart,
+      checkHalfHourStart,
     ];
   },
 );

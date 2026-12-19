@@ -2,7 +2,7 @@ import { Schema } from "effect";
 
 import { hasMatchingDetailsTag } from "../../../lib/effect/index.js";
 import { Id } from "../../../lib/id/service.js";
-import { QuarterHourUtcFromString } from "../../../lib/schema.js";
+import { HalfHourUtcFromString } from "../../../lib/schema.js";
 import { Event, EventId } from "../../events/contract/schema.js";
 import { GuestId, PublicGuest } from "../../guests/contract/schema.js";
 import { Location, LocationId } from "../../locations/contract/schema.js";
@@ -45,7 +45,7 @@ export const VisitWithEvent = Schema.Struct({
 export type ScheduleVisitInput = typeof ScheduleVisitInput.Type;
 export const ScheduleVisitInput = Schema.Struct({
   locationId: LocationId,
-  startsAt: QuarterHourUtcFromString,
+  startsAt: HalfHourUtcFromString,
   guestIds: VisitGuestIds,
 });
 
@@ -58,7 +58,7 @@ export const JoinEventInput = Schema.Struct({
 export type RescheduleVisitInput = typeof RescheduleVisitInput.Type;
 export const RescheduleVisitInput = Schema.Struct({
   locationId: LocationId,
-  startsAt: QuarterHourUtcFromString,
+  startsAt: HalfHourUtcFromString,
 });
 
 export type VisitAttendee = typeof VisitAttendee.Type;

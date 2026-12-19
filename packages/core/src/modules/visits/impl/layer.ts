@@ -8,7 +8,7 @@ import {
 } from "../../../lib/database/errors.js";
 import { Database } from "../../../lib/database/service.js";
 import { Id } from "../../../lib/id/service.js";
-import { floorToQuarterHour } from "../../../lib/schema.js";
+import { floorToHalfHour } from "../../../lib/schema.js";
 import { EventNotFound } from "../../events/contract/errors.js";
 import { EventId } from "../../events/contract/schema.js";
 import { eventsTable } from "../../events/contract/sql.js";
@@ -149,7 +149,7 @@ export const VisitsLayer = Layer.effect(
 
       const { startsAt } = yield* eventOf(visit.value.eventId);
 
-      if (DateTime.isLessThan(startsAt, floorToQuarterHour(now))) {
+      if (DateTime.isLessThan(startsAt, floorToHalfHour(now))) {
         return yield* new VisitAlreadyPassed({ startsAt });
       }
 
@@ -174,7 +174,7 @@ export const VisitsLayer = Layer.effect(
     const listUpcoming: Service["listUpcoming"] = Effect.fn(
       "Visits.listUpcoming",
     )(function* (userId) {
-      const earliest = floorToQuarterHour(yield* DateTime.now);
+      const earliest = floorToHalfHour(yield* DateTime.now);
 
       const rows = yield* database.query.visitsTable.findMany({
         where: {
@@ -200,7 +200,7 @@ export const VisitsLayer = Layer.effect(
       function* (userId, input) {
         return yield* database.transaction(() =>
           Effect.gen(function* () {
-            const earliest = floorToQuarterHour(yield* DateTime.now);
+            const earliest = floorToHalfHour(yield* DateTime.now);
 
             if (DateTime.isLessThan(input.startsAt, earliest)) {
               return yield* new VisitAlreadyPassed({
@@ -226,7 +226,7 @@ export const VisitsLayer = Layer.effect(
         return yield* database.transaction(() =>
           Effect.gen(function* () {
             const event = yield* events.get(input.eventId);
-            const earliest = floorToQuarterHour(yield* DateTime.now);
+            const earliest = floorToHalfHour(yield* DateTime.now);
 
             if (DateTime.isLessThan(event.startsAt, earliest)) {
               return yield* new VisitAlreadyPassed({
@@ -300,7 +300,7 @@ export const VisitsLayer = Layer.effect(
             const now = yield* DateTime.now;
             const visit = yield* lockEditableVisit(userId, visitId, now);
 
-            if (DateTime.isLessThan(input.startsAt, floorToQuarterHour(now))) {
+            if (DateTime.isLessThan(input.startsAt, floorToHalfHour(now))) {
               return yield* new VisitAlreadyPassed({
                 startsAt: input.startsAt,
               });

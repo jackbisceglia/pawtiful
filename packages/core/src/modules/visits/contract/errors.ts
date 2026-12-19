@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 
-import { QuarterHourUtcFromString } from "../../../lib/schema.js";
+import { HalfHourUtcFromString } from "../../../lib/schema.js";
 import { EventId } from "../../events/contract/schema.js";
 import { GuestId } from "../../guests/contract/schema.js";
 import { UserId } from "../../users/contract/schema.js";
@@ -21,8 +21,8 @@ export class VisitGuestsInvalid extends Schema.TaggedError<
   { readonly brand: unique symbol }
 >()("VisitGuestsInvalid", { guestIds: Schema.Array(GuestId) }) {}
 
-/** A Visit counts as past only after its 15-minute start window ends. */
+/** A Visit counts as past only after its 30-minute start window ends. */
 export class VisitAlreadyPassed extends Schema.TaggedError<
   VisitAlreadyPassed,
   { readonly brand: unique symbol }
->()("VisitAlreadyPassed", { startsAt: QuarterHourUtcFromString }) {}
+>()("VisitAlreadyPassed", { startsAt: HalfHourUtcFromString }) {}

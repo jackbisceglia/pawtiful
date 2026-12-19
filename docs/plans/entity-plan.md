@@ -25,7 +25,7 @@ Implementation plan for `@pawtiful/core`. Start with the shared module patterns,
   - Better Auth owns registration. Users manages profile updates and account deletion. The Better Auth profile update endpoint is disabled.
   - `Locations.list` is an `Effect` value rather than a zero-argument function.
   - `Visits` inputs are named schemas in `visits/contract/schema.ts` (`ScheduleVisitInput`, `JoinEventInput`, `RescheduleVisitInput`).
-  - `events_starts_at_quarter_hour_chk` is `EXTRACT(EPOCH FROM starts_at) % 900 = 0`, which also rejects sub-second values.
+  - `events_starts_at_half_hour_chk` is `EXTRACT(EPOCH FROM starts_at) % 1800 = 0`, which also rejects sub-second values.
 
 ---
 
@@ -150,15 +150,15 @@ export const PhotoUrl = Schema.String.check(
   ),
 ).pipe(Schema.brand("PhotoUrl"));
 
-export const isQuarterHourBoundary = Schema.makeFilter(
+export const isHalfHourBoundary = Schema.makeFilter(
   (dt: DateTime.Utc) =>
-    DateTime.toEpochMillis(dt) % (15 * 60 * 1000) === 0 ||
-    "Timestamp must fall on a 15-minute boundary (:00, :15, :30, :45)",
+    DateTime.toEpochMillis(dt) % (30 * 60 * 1000) === 0 ||
+    "Timestamp must fall on a 30-minute boundary (:00, :30)",
 );
 
-export type QuarterHourUtc = typeof QuarterHourUtcFromString.Type;
-export const QuarterHourUtcFromString = Schema.DateTimeUtcFromString.check(
-  isQuarterHourBoundary,
+export type HalfHourUtc = typeof HalfHourUtcFromString.Type;
+export const HalfHourUtcFromString = Schema.DateTimeUtcFromString.check(
+  isHalfHourBoundary,
 );
 ```
 
@@ -944,9 +944,9 @@ Implementation spec for `packages/core/src/modules/events/`. Read [patterns.md](
    - Variant schemas live under `contract/variants/` (starting with `contract/variants/implicit.ts`; future hosted events add `contract/variants/explicit.ts`).
    - `EventDetails = TaggedUnion([ImplicitEventDetails])` keeps `EventDetails.tags` synced automatically between Drizzle's `_tag` enum column and Effect's `EventTag`.
    - Enforced at both Effect Schema (`hasMatchingDetailsTag`) and Postgres (`CHECK (_tag = details->>'_tag')`).
-3. **15-minute `startsAt` snapping & `timestamptz`:**
-   - Stored as PostgreSQL `timestamp({ withTimezone: true, mode: "date" })` for native range scans and a DB-level `CHECK` constraint enforcing `:00`, `:15`, `:30`, `:45` with zero seconds/subseconds in UTC.
-   - Domain `Event.startsAt` uses `QuarterHourUtcFromString` (JSON ISO-8601 string), bridged by `impl/row.ts`.
+3. **30-minute `startsAt` snapping & `timestamptz`:**
+   - Stored as PostgreSQL `timestamp({ withTimezone: true, mode: "date" })` for native range scans and a DB-level `CHECK` constraint enforcing `:00` and `:30` with zero seconds/subseconds in UTC.
+   - Domain `Event.startsAt` uses `HalfHourUtcFromString` (JSON ISO-8601 string), bridged by `impl/row.ts`.
 4. **Partial unique index for implicit events:**
    - `uniqueIndex("events_implicit_location_starts_at_uidx").on(table.locationId, table.startsAt).where(sql\`${table._tag} = 'implicit'\`)` guarantees at most one implicit `Event` per `(locationId, startsAt)` while allowing multiple future explicit hosted `Event`s at the same slot.
 5. **Server-managed implicit `Event` lifecycle via `Events` service:**
@@ -976,7 +976,7 @@ import {
   TaggedUnion,
 } from "../../../lib/effect/index.js";
 import { Id } from "../../../lib/id/service.js";
-import { QuarterHourUtcFromString } from "../../../lib/schema.js";
+import { HalfHourUtcFromString } from "../../../lib/schema.js";
 import { LocationId } from "../../locations/contract/schema.js";
 import { ImplicitEventDetails } from "./variants/implicit.js";
 
@@ -996,7 +996,7 @@ export const Event = Schema.Struct({
   id: EventId,
   _tag: EventTag,
   locationId: LocationId,
-  startsAt: QuarterHourUtcFromString,
+  startsAt: HalfHourUtcFromString,
   details: EventDetails,
   createdAt: Schema.DateTimeUtcFromString,
   updatedAt: Schema.DateTimeUtcFromString,
@@ -1007,7 +1007,7 @@ export const EventInsert = Schema.Struct({
   id: EventId,
   _tag: EventTag,
   locationId: LocationId,
-  startsAt: QuarterHourUtcFromString,
+  startsAt: HalfHourUtcFromString,
   details: EventDetails,
 }).check(hasMatchingDetailsTag);
 
@@ -1049,7 +1049,7 @@ import type {
   DatabaseReadError,
   DatabaseWriteError,
 } from "../../../lib/database/errors.js";
-import type { QuarterHourUtc } from "../../../lib/schema.js";
+import type { HalfHourUtc } from "../../../lib/schema.js";
 import type { LocationNotFound } from "../../locations/contract/errors.js";
 import type { LocationId } from "../../locations/contract/schema.js";
 import type { EventNotFound } from "./errors.js";
@@ -1066,7 +1066,7 @@ export class Events extends Context.Service<
     >;
     readonly getOrCreateImplicit: (
       locationId: LocationId,
-      startsAt: QuarterHourUtc,
+      startsAt: HalfHourUtc,
     ) => Effect.Effect<
       Event,
       LocationNotFound | DatabaseWriteError | Schema.SchemaError
@@ -1129,11 +1129,11 @@ export const eventsTable = postgresTable(
       "events_tag_matches_details_chk",
       sql`${table._tag} = ${table.details}->>'_tag'`,
     ),
-    // Enforces :00, :15, :30, :45 (0 seconds/subseconds) in UTC
+    // Enforces :00 and :30 (0 seconds/subseconds) in UTC
     check(
-      "events_starts_at_quarter_hour_chk",
+      "events_starts_at_half_hour_chk",
       sql`EXTRACT(SECOND FROM (${table.startsAt} AT TIME ZONE 'UTC')) = 0
-          AND EXTRACT(MINUTE FROM (${table.startsAt} AT TIME ZONE 'UTC'))::int % 15 = 0`,
+          AND EXTRACT(MINUTE FROM (${table.startsAt} AT TIME ZONE 'UTC'))::int % 30 = 0`,
     ),
   ],
 );
@@ -1144,7 +1144,7 @@ export const eventsTable = postgresTable(
 ### Implementation Notes (`impl/`)
 
 - **`impl/row.ts`**:
-  - `fromRow(row)` decodes via `Schema.decodeEffect(Event)` (validating `details` JSONB, `hasMatchingDetailsTag`, and `QuarterHourUtc`).
+  - `fromRow(row)` decodes via `Schema.decodeEffect(Event)` (validating `details` JSONB, `hasMatchingDetailsTag`, and `HalfHourUtc`).
   - `toInsert(input)` encodes via `Schema.encodeEffect(EventInsert)` and converts `startsAt` to `new Date(encoded.startsAt)`.
 - **`impl/layer.ts`**:
   - `get`: single PK lookup → `EventNotFound` if missing.
@@ -1180,8 +1180,8 @@ Implementation spec for `packages/core/src/modules/visits/`. Read [patterns.md](
    - Reverse index `visit_guests_guest_id_idx` supports fast lookup during `Guests.archive`.
 3. **Uniqueness:** `uniqueIndex("visits_event_id_user_id_uidx").on(table.eventId, table.userId)` enforces at most **one `Visit` per `(eventId, userId)`** (`VisitAlreadyExists`).
 4. **Current/past slot policy (`VisitAlreadyPassed`):**
-   - Scheduling/joining/rescheduling allows the **currently active 15-minute slot** (`startsAt >= floor15m(now)`, e.g. checking in at 5:07 PM for 5:00 PM), rejecting earlier slots with `VisitAlreadyPassed`.
-   - Editing (`updateGuests`, `reschedule`) or canceling (`cancel`) a visit whose `Event.startsAt < floor15m(now)` fails with `VisitAlreadyPassed`.
+   - Scheduling/joining/rescheduling allows the **currently active 30-minute slot** (`startsAt >= floor30m(now)`, e.g. checking in at 5:07 PM for 5:00 PM), rejecting earlier slots with `VisitAlreadyPassed`.
+   - Editing (`updateGuests`, `reschedule`) or canceling (`cancel`) a visit whose `Event.startsAt < floor30m(now)` fails with `VisitAlreadyPassed`.
 5. **Cancellation (`cancel`):** Hard delete on `visits` (cascades to `visit_guests`), followed by `Events.cleanupEmptyImplicit([eventId])` inside the same transaction. Hard deleting lets a user cleanly re-schedule the same slot without colliding with `visits_event_id_user_id_uidx`.
 6. **Implicit `Event` delegation:** `Visits.schedule`, `Visits.reschedule`, and `Visits.cancel` call `Events.getOrCreateImplicit` and `Events.cleanupEmptyImplicit` directly inside `db.transaction(...)` (participating automatically via `@effect/sql` Fiber context).
 7. **Hydrated schedule read model (`EventWithVisits`):** Colocated in `visits/contract/schema.ts` (downstream of `events`, `users`, and `guests`—avoiding circular imports and extra files like `joined.ts`/`schedule.ts`). `Locations.getWithSchedule` loads it in **1 single SQL query** via Drizzle relational `with`.
@@ -1250,7 +1250,7 @@ export const EventWithVisits = Schema.Struct({
 ```ts
 import { Schema } from "effect";
 
-import { QuarterHourUtcFromString } from "../../../lib/schema.js";
+import { HalfHourUtcFromString } from "../../../lib/schema.js";
 import { EventId } from "../../events/contract/schema.js";
 import { GuestId } from "../../guests/contract/schema.js";
 import { UserId } from "../../users/contract/schema.js";
@@ -1273,7 +1273,7 @@ export class VisitGuestsInvalid extends Schema.TaggedError<VisitGuestsInvalid>()
 
 export class VisitAlreadyPassed extends Schema.TaggedError<VisitAlreadyPassed>()(
   "VisitAlreadyPassed",
-  { startsAt: QuarterHourUtcFromString },
+  { startsAt: HalfHourUtcFromString },
 ) {}
 ```
 
@@ -1287,7 +1287,7 @@ import type {
   DatabaseTransactionError,
   DatabaseWriteError,
 } from "../../../lib/database/errors.js";
-import type { QuarterHourUtc } from "../../../lib/schema.js";
+import type { HalfHourUtc } from "../../../lib/schema.js";
 import type { EventNotFound } from "../../events/contract/errors.js";
 import type { EventId } from "../../events/contract/schema.js";
 import type { LocationNotFound } from "../../locations/contract/errors.js";
@@ -1322,7 +1322,7 @@ export class Visits extends Context.Service<
       userId: UserId,
       input: {
         readonly locationId: LocationId;
-        readonly startsAt: QuarterHourUtc;
+        readonly startsAt: HalfHourUtc;
         readonly guestIds: VisitGuestIds;
       },
     ) => Effect.Effect<
@@ -1371,7 +1371,7 @@ export class Visits extends Context.Service<
       visitId: VisitId,
       input: {
         readonly locationId: LocationId;
-        readonly startsAt: QuarterHourUtc;
+        readonly startsAt: HalfHourUtc;
       },
     ) => Effect.Effect<
       Visit,
@@ -1471,13 +1471,13 @@ export const visitGuestsTable = postgresTable(
 
 - **`impl/row.ts`**: `fromRow(visitRow, guestRows)` assembles `guestIds` and decodes via `Schema.decodeEffect(Visit)`.
 - **`impl/layer.ts`**:
-  - Helper `floorToQuarterHourUtc(now)` computes the start of the current 15-minute slot (`Math.floor(millis / 900_000) * 900_000`) for `VisitAlreadyPassed` checks.
+  - Helper `floorToHalfHourUtc(now)` computes the start of the current 30-minute slot (`Math.floor(millis / 1_800_000) * 1_800_000`) for `VisitAlreadyPassed` checks.
   - Helper `assertActiveOwnedGuests(userId, guestIds)` verifies every ID exists in `guestsTable` with `userId` and `archivedAt IS NULL`, failing with `VisitGuestsInvalid` (carrying the offending IDs) otherwise.
   - `listUpcoming` returns each Visit with its Event and the Event’s Location, soonest first.
-  - `schedule`: inside `db.transaction`, checks `startsAt >= floor15m(now)`, validates active owned guests, calls `Events.getOrCreateImplicit(locationId, startsAt)`, inserts the Visit and its Guest links in one statement shared with `joinEvent` (mapping `visits_event_id_user_id_uidx` unique violation → `VisitAlreadyExists`).
-  - `joinEvent`: inside `db.transaction`, locks target `events` row `FOR SHARE` (`EventNotFound`), checks `startsAt >= floor15m(now)`, validates guests, inserts `visits` + `visit_guests`.
-  - `updateGuests`: inside `db.transaction`, locks visit + checks ownership (`VisitNotFound`) & `event.startsAt >= floor15m(now)` (`VisitAlreadyPassed`), validates new `guestIds`, replaces `visit_guests` rows.
-  - `reschedule`: inside `db.transaction`, locks visit + checks ownership & not passed, checks target `startsAt >= floor15m(now)`, calls `Events.getOrCreateImplicit(target.locationId, target.startsAt)`, updates `visits.eventId` (mapping unique violation → `VisitAlreadyExists`), and calls `Events.cleanupEmptyImplicit([oldEventId])`.
+  - `schedule`: inside `db.transaction`, checks `startsAt >= floor30m(now)`, validates active owned guests, calls `Events.getOrCreateImplicit(locationId, startsAt)`, inserts the Visit and its Guest links in one statement shared with `joinEvent` (mapping `visits_event_id_user_id_uidx` unique violation → `VisitAlreadyExists`).
+  - `joinEvent`: inside `db.transaction`, locks target `events` row `FOR SHARE` (`EventNotFound`), checks `startsAt >= floor30m(now)`, validates guests, inserts `visits` + `visit_guests`.
+  - `updateGuests`: inside `db.transaction`, locks visit + checks ownership (`VisitNotFound`) & `event.startsAt >= floor30m(now)` (`VisitAlreadyPassed`), validates new `guestIds`, replaces `visit_guests` rows.
+  - `reschedule`: inside `db.transaction`, locks visit + checks ownership & not passed, checks target `startsAt >= floor30m(now)`, calls `Events.getOrCreateImplicit(target.locationId, target.startsAt)`, updates `visits.eventId` (mapping unique violation → `VisitAlreadyExists`), and calls `Events.cleanupEmptyImplicit([oldEventId])`.
   - `cancel`: inside `db.transaction`, locks visit + checks ownership & not passed, deletes `visits` row (cascades to `visit_guests`), and calls `Events.cleanupEmptyImplicit([eventId])`.
 
 ---
