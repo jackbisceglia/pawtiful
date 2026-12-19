@@ -5,7 +5,7 @@ import { Router } from "effect/ui";
 import { BrowserHost, BrowserRouter } from "effect/ui/html";
 
 import { App } from "./App.js";
-import { AppRoute } from "./routes/index.js";
+import { AppRoute } from "./routes.js";
 
 const container = document.getElementById("app");
 

@@ -2,7 +2,7 @@ import { Option, Schema } from "effect";
 import { Component, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { AppRoute, type StorybookRoute } from "./routes/index.js";
+import { AppRoute, type StorybookRoute } from "./routes.js";
 
 // A literal ternary on DEV lets Vite drop the storybook chunk from production builds.
 const Storybook = import.meta.env.DEV
