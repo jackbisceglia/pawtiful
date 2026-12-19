@@ -1,4 +1,4 @@
-import { Array, Record } from "effect";
+import { Array, Boolean, Record } from "effect";
 
 import type { RowGuest } from "../ui/Avatar.js";
 
@@ -28,9 +28,14 @@ export const guestIds = Record.keys(guests);
 
 /** `count` Guests, cycling through the fixture (ids stay unique). */
 export const someGuests = (count: number): readonly RowGuest[] =>
-  Array.makeBy(count, (i) => {
-    const guest = guests[guestIds[i % guestIds.length] ?? "william"];
-    return { ...guest, id: `${guest.id}-${String(i)}` };
+  Boolean.match(count > 0, {
+    // makeBy always yields at least one element, so zero Guests has to skip it.
+    onTrue: () =>
+      Array.makeBy(count, (i) => {
+        const guest = guests[guestIds[i % guestIds.length] ?? "william"];
+        return { ...guest, id: `${guest.id}-${String(i)}` };
+      }),
+    onFalse: () => [],
   });
 
 /** Inputs that stress layouts: long names and labels, and a Guest without a photo. */
