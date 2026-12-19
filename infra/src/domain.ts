@@ -19,4 +19,4 @@ export class Domain {
   }
 }
 
-export const domain = new Domain("pawtiful.io");
+export const domain = new Domain("pawtiful.fyi");

@@ -28,6 +28,9 @@ The MVP is **location-centric** and seeded with **Griggs Park** (Brookline, MA),
   - Viewing a `Location`'s schedule (`Event`s and `Visit`s) is **public** (no login wall).
   - Creating/editing/canceling `Visit`s and managing `User`/`Guest` profiles requires signing in.
 - **Authentication:** Explicit signup with **email + display name + password**; returning `User`s sign in with their **password** or an **email verification code** (OTP). OTP sign-in never creates an account.
+- **Custom domains:** Production serves the Web app at `https://pawtiful.fyi` and the API at `https://api.pawtiful.fyi`. Other deployed stages prefix each hostname with the stage label, as in `staging.pawtiful.fyi` and `staging.api.pawtiful.fyi`. Local development stages (`dev_*`) skip custom domains.
+
+Before deploying, confirm that `pawtiful.fyi` is an active zone in the Cloudflare account used by Alchemy, that deployment credentials can manage the zone settings and Workers, and that the target hostnames are free of conflicting DNS records or Worker attachments. Cloudflare provisions the DNS records and TLS certificates when the Workers attach their [custom domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/). If production Alchemy state tracks the previous zone, review the zone replacement and Worker domain changes in the plan before applying it.
 
 ---
 
