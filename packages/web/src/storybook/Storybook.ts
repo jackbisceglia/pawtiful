@@ -33,7 +33,7 @@ const FakeSave = Command.make("FakeSave", {}, () =>
 
 type Href = (story: string) => string;
 
-const stories: Record<string, (h: H, model: Model, href: Href) => readonly View.Input<Message>[]> = {
+const Stories: Record<string, (h: H, model: Model, href: Href) => readonly View.Input<Message>[]> = {
   overview: (h, _, href) => OverviewStory(h, href),
   tokens: (h) => TokensStory(h),
   typography: (h) => TypographyStory(h),
@@ -55,7 +55,7 @@ const Unported = (h: H, id: string) =>
   });
 
 const Story = (h: H, model: Model, route: StorybookRoute, href: Href) =>
-  Option.match(Record.get(stories, storyOf(route)), {
+  Option.match(Record.get(Stories, storyOf(route)), {
     onNone: () => [Unported(h, storyOf(route))],
     onSome: (story) => story(h, model, href),
   });

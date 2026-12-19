@@ -4,7 +4,7 @@ import { worstCase } from "../fixtures.js";
 import { pinned } from "../pinned.js";
 import type { H } from "../model.js";
 
-const body = (h: H, title: string, text: string) => [
+const Body = (h: H, title: string, text: string) => [
   h.p.class("h4").children(title),
   h.p.class("small muted").children(text),
 ];
@@ -21,12 +21,12 @@ export const CardStory = (h: H) => [
     Specimen(
       h,
       { tint: true, layout: "grid-2" },
-      Card(h, {}, ...body(h, "Raised", ".card: default surface for grouped content.")),
-      Card(h, { variant: "flat" }, ...body(h, "Flat", ".card--flat: just the hairline ring, for cards nested inside other cards.")),
-      Card(h, { variant: "sunken" }, ...body(h, "Sunken", ".card--sunken: wells and empty states.")),
-      pinned(Card(h, { interactive: true }, ...body(h, "Interactive · hover", ".card--interactive: the whole card is the target.")), "hover"),
-      Card(h, { variant: "sunken" }, ...body(h, "Empty", "No visits yet. Pick a time on the schedule to add one.")),
-      Card(h, {}, ...body(h, worstCase.longTitle, worstCase.longDescription)),
+      Card(h, {}, ...Body(h, "Raised", ".card: default surface for grouped content.")),
+      Card(h, { variant: "flat" }, ...Body(h, "Flat", ".card--flat: just the hairline ring, for cards nested inside other cards.")),
+      Card(h, { variant: "sunken" }, ...Body(h, "Sunken", ".card--sunken: wells and empty states.")),
+      pinned(Card(h, { interactive: true }, ...Body(h, "Interactive · hover", ".card--interactive: the whole card is the target.")), "hover"),
+      Card(h, { variant: "sunken" }, ...Body(h, "Empty", "No visits yet. Pick a time on the schedule to add one.")),
+      Card(h, {}, ...Body(h, worstCase.longTitle, worstCase.longDescription)),
     ),
   ),
   Section(

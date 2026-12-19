@@ -7,7 +7,7 @@ import { type GuestId, guests, worstCase } from "../fixtures.js";
 import { pinned } from "../pinned.js";
 import { type H, Message, type Model } from "../model.js";
 
-const guestChip = (h: H, id: GuestId, state: State, pressed: boolean) =>
+const GuestChip = (h: H, id: GuestId, state: State, pressed: boolean) =>
   pinned(
     Chip(h, {
       pressed,
@@ -56,8 +56,8 @@ export const BadgeStory = (h: H, model: Model) => [
       h,
       {},
       StateMatrix(h, ["default", "hover", "focus", "active", "disabled", "long"], [
-        { label: "Off", cell: (state) => guestChip(h, "pepper", state, false) },
-        { label: "On", sub: "aria-pressed", cell: (state) => guestChip(h, "william", state, true) },
+        { label: "Off", cell: (state) => GuestChip(h, "pepper", state, false) },
+        { label: "On", sub: "aria-pressed", cell: (state) => GuestChip(h, "william", state, true) },
         {
           label: "Missing photo",
           cell: (state) =>

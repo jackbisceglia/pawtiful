@@ -3,7 +3,7 @@ import { Array, String as Str } from "effect";
 import { Hero, Note, Section, Specimen } from "../docs.js";
 import type { H } from "../model.js";
 
-const swatches = (h: H, tokens: readonly string[]) =>
+const Swatches = (h: H, tokens: readonly string[]) =>
   h.div.class("swatches").children(
     Array.map(tokens, (token) =>
       h.div
@@ -20,7 +20,7 @@ const swatches = (h: H, tokens: readonly string[]) =>
   );
 
 /** A colour ramp drawn from its CSS tokens, labelled with each step's hex. */
-const ramp = (h: H, name: string, prefix: string, steps: readonly (readonly [string, string])[]) =>
+const Ramp = (h: H, name: string, prefix: string, steps: readonly (readonly [string, string])[]) =>
   h.div.class("ramp").children(
     h.span.class("ramp__name").children(name),
     h.div.class("ramp__steps").children(
@@ -37,7 +37,7 @@ const ramp = (h: H, name: string, prefix: string, steps: readonly (readonly [str
     ),
   );
 
-const scaleRow = (h: H, token: string, value: string) =>
+const ScaleRow = (h: H, token: string, value: string) =>
   h.tr.key(token).children(
     h.td.style({ width: "120px" }).children(h.code.children(token)),
     h.td.class("tabular muted").style({ width: "60px" }).children(value),
@@ -52,7 +52,7 @@ const scaleRow = (h: H, token: string, value: string) =>
     ),
   );
 
-const typeScale = [
+const TypeScale = [
   ["--text-4xl", "40 / 44", "800", "Griggs Park"],
   ["--text-3xl", "30 / 36", "750", "Griggs Park"],
   ["--text-2xl", "23 / 26", "750", "Griggs Park · page title"],
@@ -63,7 +63,7 @@ const typeScale = [
   ["--text-xs", "12 / 16", "600", "Join · Going · +3"],
 ] as const;
 
-const radii = [
+const Radii = [
   ["--radius-xs", "4px · day arrows"],
   ["--radius-sm", "5px · dog tiles"],
   ["--radius-md", "6px · buttons"],
@@ -71,7 +71,7 @@ const radii = [
   ["--radius-xl", "14px · device frame"],
 ] as const;
 
-const depth = [
+const Depth = [
   ["--el-control", "Join, day arrows", "--radius-lg", "--color-surface"],
   ["--el-pressed", "a control, pressed", "--radius-lg", "--color-surface"],
   ["--el-tile", "a dog tile", "--radius-sm", "--color-surface"],
@@ -80,12 +80,12 @@ const depth = [
   ["--el-header", "header over the list", "--radius-lg", "--color-bg"],
 ] as const;
 
-const spacing = [
+const Spacing = [
   ["0-5", 2], ["1", 4], ["1-5", 6], ["2", 8], ["2-5", 10], ["3", 12], ["3-5", 14], ["4", 16],
   ["4-5", 18], ["5", 20], ["5-5", 22], ["6", 24], ["8", 32], ["10", 40], ["12", 48],
 ] as const;
 
-const motion = [
+const Motion = [
   ["--dur-hover", "140ms", "Overlays and shadows on hover and press"],
   ["--dur-fast", "140ms", "Popover in and out"],
   ["--dur-base", "200ms", "The Now pill showing"],
@@ -109,12 +109,12 @@ export const TokensStory = (h: H) => [
     Specimen(
       h,
       { layout: "stack" },
-      ramp(h, "Cobalt", "cobalt", [
+      Ramp(h, "Cobalt", "cobalt", [
         ["50", "#EEF2FA"], ["100", "#DFE6F6"], ["200", "#BFCDEC"], ["300", "#93A9DD"],
         ["400", "#6083CC"], ["500 · brand", "#3057B7"], ["600", "#29499A"], ["700", "#213B7C"],
       ]),
-      ramp(h, "Coral", "coral", [["100", "#FCE6E2"], ["400", "#F07E6F"], ["500 · now", "#E5604F"]]),
-      ramp(h, "Gray", "gray", [
+      Ramp(h, "Coral", "coral", [["100", "#FCE6E2"], ["400", "#F07E6F"], ["500 · now", "#E5604F"]]),
+      Ramp(h, "Gray", "gray", [
         ["50 · page", "#F9FAFB"], ["100", "#F3F4F6"], ["200", "#E5E7EB"], ["300", "#D1D5DB"], ["400", "#9CA3AF"],
         ["500", "#6B7280"], ["600", "#4B5563"], ["700", "#374151"], ["800", "#1F2937"], ["900 · ink", "#111827"],
       ]),
@@ -123,7 +123,7 @@ export const TokensStory = (h: H) => [
   Section(
     h,
     { title: "Semantic colour", description: "What components actually use. These change with the theme." },
-    swatches(h, [
+    Swatches(h, [
       "--color-bg",
       "--color-surface",
       "--color-surface-sunken",
@@ -159,7 +159,7 @@ export const TokensStory = (h: H) => [
     Specimen(
       h,
       { layout: "row" },
-      Array.map(depth, ([token, caption, radius, surface]) =>
+      Array.map(Depth, ([token, caption, radius, surface]) =>
         h.div
           .key(token)
           .style({ display: "grid", gap: "10px", justifyItems: "center" })
@@ -186,7 +186,7 @@ export const TokensStory = (h: H) => [
       h.table.class("token-table").children(
         h.thead.children(h.tr.children(h.th.children("Token"), h.th.children("Size / leading"), h.th.children("Sample"))),
         h.tbody.children(
-          Array.map(typeScale, ([token, size, weight, sample]) =>
+          Array.map(TypeScale, ([token, size, weight, sample]) =>
             h.tr.key(token).children(
               h.td.children(h.code.children(token)),
               h.td.class("tabular muted").children(size),
@@ -207,7 +207,7 @@ export const TokensStory = (h: H) => [
       {},
       h.table.class("token-table").children(
         h.tbody.children(
-          Array.map(spacing, ([step, px]) => scaleRow(h, `--space-${step}`, `${String(px)}px`)),
+          Array.map(Spacing, ([step, px]) => ScaleRow(h, `--space-${step}`, `${String(px)}px`)),
         ),
       ),
     ),
@@ -218,7 +218,7 @@ export const TokensStory = (h: H) => [
     Specimen(
       h,
       { layout: "row" },
-      Array.map(radii, ([token, caption]) =>
+      Array.map(Radii, ([token, caption]) =>
         h.div
           .key(token)
           .style({ display: "grid", gap: "8px", justifyItems: "center" })
@@ -245,7 +245,7 @@ export const TokensStory = (h: H) => [
       h.table.class("token-table").children(
         h.thead.children(h.tr.children(h.th.children("Token"), h.th.children("Value"), h.th.children("Used for"))),
         h.tbody.children(
-          Array.map(motion, ([token, value, use]) =>
+          Array.map(Motion, ([token, value, use]) =>
             h.tr.key(token).children(
               h.td.children(h.code.children(token)),
               h.td.class("tabular").children(value),

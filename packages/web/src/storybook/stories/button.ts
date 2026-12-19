@@ -16,14 +16,14 @@ type VariantSpec = {
 };
 
 const primary: VariantSpec = { variant: "primary", label: "Primary", text: "Done" };
-const variants: readonly VariantSpec[] = [
+const Variants: readonly VariantSpec[] = [
   { variant: "secondary", label: "Secondary", text: "Join" },
   primary,
   { variant: "ghost", label: "Ghost", text: "Cancel" },
   { variant: "danger", label: "Danger", text: "Cancel visit" },
 ];
 
-const specimen = (
+const VariantSpecimen = (
   h: H,
   v: VariantSpec,
   state: State,
@@ -59,7 +59,7 @@ export const ButtonStory = (h: H, model: Model) => [
       StateMatrix(
         h,
         ["default", "hover", "focus", "active", "disabled", "loading"],
-        Array.map(variants, (v) => ({ label: v.label, sub: `.btn--${v.variant}`, cell: (state) => specimen(h, v, state) })),
+        Array.map(Variants, (v) => ({ label: v.label, sub: `.btn--${v.variant}`, cell: (state) => VariantSpecimen(h, v, state) })),
       ),
     ),
   ),
@@ -78,18 +78,18 @@ export const ButtonStory = (h: H, model: Model) => [
           h.tr.children(h.th, h.th.children("XS"), h.th.children("Small"), h.th.children("Medium"), h.th.children("Large"), h.th.children("Icon sm / md / lg")),
         ),
         h.tbody.children(
-          Array.map(Array.take(variants, 4), (v) =>
+          Array.map(Array.take(Variants, 4), (v) =>
             h.tr.key(v.variant).children(
               h.td.children(v.label),
-              h.td.children(specimen(h, v, "default", "xs")),
-              h.td.children(specimen(h, v, "default", "sm")),
-              h.td.children(specimen(h, v, "default", "md")),
-              h.td.children(specimen(h, v, "default", "lg")),
+              h.td.children(VariantSpecimen(h, v, "default", "xs")),
+              h.td.children(VariantSpecimen(h, v, "default", "sm")),
+              h.td.children(VariantSpecimen(h, v, "default", "md")),
+              h.td.children(VariantSpecimen(h, v, "default", "lg")),
               h.td.children(
                 h.div.class("row").children(
-                  specimen(h, v, "default", "sm", true),
-                  specimen(h, v, "default", "md", true),
-                  specimen(h, v, "default", "lg", true),
+                  VariantSpecimen(h, v, "default", "sm", true),
+                  VariantSpecimen(h, v, "default", "md", true),
+                  VariantSpecimen(h, v, "default", "lg", true),
                 ),
               ),
             ),
@@ -101,7 +101,7 @@ export const ButtonStory = (h: H, model: Model) => [
   Section(
     h,
     { title: "Long text", description: "Labels never wrap; a long label widens the button, so keep them short." },
-    Specimen(h, { layout: "row" }, specimen(h, primary, "long")),
+    Specimen(h, { layout: "row" }, VariantSpecimen(h, primary, "long")),
   ),
   Section(
     h,

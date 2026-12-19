@@ -58,7 +58,7 @@ export type State =
   | "error"
   | "long";
 
-const stateLabel: Record<State, string> = {
+const StateLabels: Record<State, string> = {
   default: "Default",
   hover: "Hover",
   focus: "Focus-visible",
@@ -85,7 +85,7 @@ export const StateMatrix = <M>(
 ) =>
   h.table.class("state-grid").children(
     h.thead.children(
-      h.tr.children(h.th, ...Array.map(states, (state) => h.th.key(state).children(stateLabel[state]))),
+      h.tr.children(h.th, ...Array.map(states, (state) => h.th.key(state).children(StateLabels[state]))),
     ),
     h.tbody.children(
       Array.map(rows, (row) =>

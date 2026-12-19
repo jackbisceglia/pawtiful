@@ -16,7 +16,7 @@ import { type H, Message, type Model } from "../model.js";
 const sizes: readonly AvatarSize[] = ["xs", "sm", "md", "lg", "xl"];
 const newcomer = guests.william;
 const regulars = [guests.birdie, guests.mochi];
-const rowExamples = [
+const RowExamples = [
   [1, "md", false],
   [4, "md", false],
   [5, "md", false],
@@ -92,7 +92,7 @@ export const AvatarStory = (h: H, model: Model) => [
     Specimen(
       h,
       { layout: "stack" },
-      Array.map(rowExamples, ([count, size, muted]) =>
+      Array.map(RowExamples, ([count, size, muted]) =>
         h.div
           .class("row")
           .key(`${String(count)}-${size}-${String(muted)}`)
