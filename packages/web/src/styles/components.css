@@ -1,12 +1,13 @@
 /* Pawtiful components. Reads only semantic tokens; src/ui/ emits these classes. */
 
 /* State selectors
- *   hover           :hover          or .is-hover (pinned in /storybook; real hover needs a fine pointer)
+ *   hover           :hover          or .is-hover
  *   focus           :focus-visible  or .is-focus
  *   pressing        :active         or .is-active
  *   disabled        [disabled]      or [aria-disabled="true"]
  *   loading         [aria-busy="true"]
  *   on / selected   [aria-pressed="true"], [aria-current="page"]
+ * .is-hover/.is-focus/.is-active force a state that has no attribute.
  */
 
 /* ── Base ─────────────────────────────────────────────────────────────────── */

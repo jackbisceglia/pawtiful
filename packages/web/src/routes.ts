@@ -5,15 +5,13 @@ const appRoutes = {
   Home: Route.make("/"),
 };
 
-const storybookSearch = {
-  theme: Schema.optional(Schema.Literals(["light", "dark"])),
-};
-
 const storybookRoutes = {
-  StorybookIndex: Route.make("/storybook", { search: storybookSearch }),
+  StorybookIndex: Route.make("/storybook", {
+    search: { theme: Schema.optional(Schema.Literals(["light", "dark"])) },
+  }),
   Storybook: Route.make("/storybook/:story", {
     params: { story: Schema.String },
-    search: storybookSearch,
+    search: { theme: Schema.optional(Schema.Literals(["light", "dark"])) },
   }),
 };
 
