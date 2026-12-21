@@ -21,7 +21,6 @@ import { Hero, Note, Section } from "../docs.js";
 import { goingAt, NOW, park, slots } from "../fixtures.js";
 
 const current = Math.floor(NOW / 30) * 30;
-/** On load the list opens an hour before now; the Now pill goes back to half an hour before. */
 const OPEN_AT = current - 60;
 const BACK_TO_NOW_AT = current - 30;
 const whoId = (start: MinuteOfDay) => `who-${String(start)}`;
