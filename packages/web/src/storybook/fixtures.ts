@@ -1,7 +1,7 @@
 import { Array, Boolean, Option, Order, Record, String as Str } from "effect";
 
-import type { Coat, Ears, RowGuest } from "../ui/Avatar.js";
-import type { MinuteOfDay, User, WhoEntry } from "../ui/Schedule.js";
+import type { Coat, Ears, RowGuest } from "../components/GuestAvatar.js";
+import type { MinuteOfDay, User, WhoEntry } from "../components/Schedule.js";
 
 export const Guests = {
   william: { id: "william", name: "William", portrait: { coat: "black", ears: "flop" } },
@@ -29,7 +29,7 @@ export const guestIds = Record.keys(Guests);
 /** Builds `count` sample Guests. Ids stay unique when `count` exceeds the fixture. */
 export const someGuests = (count: number): readonly RowGuest[] =>
   Boolean.match(count > 0, {
-    // makeBy always yields at least one element, so zero Guests has to skip it.
+    // Guard zero to avoid a phantom Guest from makeBy’s nonempty result.
     onTrue: () =>
       Array.makeBy(count, (i) => {
         const guest = Guests[Option.getOrElse(Array.get(guestIds, i % guestIds.length), (): GuestId => "william")];
@@ -47,18 +47,18 @@ export const WorstCase = {
     "Enclosed lawn with a double gate, two water fountains, a shaded seating area and a separate small-dog run that is closed for reseeding until further notice.",
 };
 
-export type ParkGuest = WhoEntry & { readonly friend: boolean; readonly me: boolean };
+export type ScheduleGuest = WhoEntry & { readonly friend: boolean; readonly me: boolean };
 
 const Friends = ["Maya", "Jonah", "Elena"];
-const visitor = (
+const scheduleGuest = (
   name: string,
   coat: Coat,
   ears: Ears,
   user: readonly [string, string] | null,
-): ParkGuest => {
-  const owner = Option.fromNullOr(user);
-  const friend = Option.exists(owner, ([first]) => Array.contains(Friends, first));
-  const who = Option.match(owner, {
+): ScheduleGuest => {
+  const userName = Option.fromNullOr(user);
+  const friend = Option.exists(userName, ([first]) => Array.contains(Friends, first));
+  const who = Option.match(userName, {
     onNone: (): User => ({ kind: "hidden" }),
     onSome: ([first, last]): User => ({
       kind: Boolean.match(friend, { onTrue: () => "friend" as const, onFalse: () => "other" as const }),
@@ -68,32 +68,32 @@ const visitor = (
   return { guest: { id: Str.toLowerCase(name), name, portrait: { coat, ears } }, user: who, friend, me: false };
 };
 
-export const me: ParkGuest = {
+export const me: ScheduleGuest = {
   guest: { id: "guest", name: "William", portrait: { coat: "black", ears: "flop" } },
   user: { kind: "you" },
   friend: false,
   me: true,
 };
 
-const Visitors: readonly ParkGuest[] = [
-  visitor("Birdie", "golden", "flop", ["Maya", "R."]),
-  visitor("Mochi", "cream", "fold", ["Jonah", "K."]),
-  visitor("Biscuit", "red", "flop", null),
-  visitor("Olive", "grey", "perk", ["Sam", "P."]),
-  visitor("Rufus", "chocolate", "flop", ["Elena", "V."]),
-  visitor("Ziggy", "brindle", "perk", null),
-  visitor("Hazel", "golden", "fold", ["Nora", "B."]),
-  visitor("Bruno", "black", "perk", ["Dev", "S."]),
-  visitor("Clementine", "red", "fold", ["Ama", "O."]),
-  visitor("Winston", "brindle", "flop", null),
-  visitor("Juniper", "grey", "flop", ["Kai", "T."]),
-  visitor("Otis", "golden", "perk", ["Lena", "M."]),
-  visitor("Pickles", "spotted", "flop", ["Marco", "D."]),
-  visitor("Tofu", "cream", "perk", ["Jonah", "K."]),
-  visitor("Maple", "chocolate", "fold", ["Elena", "V."]),
+const OtherGuests: readonly ScheduleGuest[] = [
+  scheduleGuest("Birdie", "golden", "flop", ["Maya", "R."]),
+  scheduleGuest("Mochi", "cream", "fold", ["Jonah", "K."]),
+  scheduleGuest("Biscuit", "red", "flop", null),
+  scheduleGuest("Olive", "grey", "perk", ["Sam", "P."]),
+  scheduleGuest("Rufus", "chocolate", "flop", ["Elena", "V."]),
+  scheduleGuest("Ziggy", "brindle", "perk", null),
+  scheduleGuest("Hazel", "golden", "fold", ["Nora", "B."]),
+  scheduleGuest("Bruno", "black", "perk", ["Dev", "S."]),
+  scheduleGuest("Clementine", "red", "fold", ["Ama", "O."]),
+  scheduleGuest("Winston", "brindle", "flop", null),
+  scheduleGuest("Juniper", "grey", "flop", ["Kai", "T."]),
+  scheduleGuest("Otis", "golden", "perk", ["Lena", "M."]),
+  scheduleGuest("Pickles", "spotted", "flop", ["Marco", "D."]),
+  scheduleGuest("Tofu", "cream", "perk", ["Jonah", "K."]),
+  scheduleGuest("Maple", "chocolate", "fold", ["Elena", "V."]),
 ];
 
-export const Park = {
+export const Location = {
   name: "Griggs Park",
   address: "3 Griggs Rd, Brookline",
   description: "Neighborhood park with an off-leash area for dogs.",
@@ -114,12 +114,12 @@ const Counts: Record<string, number> = {
   1020: 6, 1050: 5, 1080: 4, 1110: 2, 1140: 3, 1170: 1, 1200: 0, 1230: 1, 1260: 0, 1290: 0,
 };
 
-/** Ordered: you, then Friends, then everyone else. */
-export const goingAt = (start: MinuteOfDay, joined: readonly MinuteOfDay[]): readonly ParkGuest[] => {
+/** Lists Guests at a start time, with yours first, then friends’ Guests, then everyone else’s. */
+export const goingAt = (start: MinuteOfDay, joined: readonly MinuteOfDay[]): readonly ScheduleGuest[] => {
   const count = Option.getOrElse(Record.get(Counts, String(start)), () => 0);
   const others = Boolean.match(count > 0, {
-    // makeBy always yields at least one element, so an empty slot has to skip it.
-    onTrue: () => Array.makeBy(count, (i) => Option.getOrElse(Array.get(Visitors, (start / 30 + i * 4) % Visitors.length), () => me)),
+    // An empty slot must stay empty even though makeBy always returns a nonempty array.
+    onTrue: () => Array.makeBy(count, (i) => Option.getOrElse(Array.get(OtherGuests, (start / 30 + i * 4) % OtherGuests.length), () => me)),
     onFalse: () => [],
   });
   const all = Boolean.match(Array.contains(joined, start), { onTrue: () => [me, ...others], onFalse: () => others });
@@ -127,8 +127,8 @@ export const goingAt = (start: MinuteOfDay, joined: readonly MinuteOfDay[]): rea
   return Array.sort(
     all,
     Order.combine(
-      Order.mapInput(Order.flip(Order.Boolean), (guest: ParkGuest) => guest.me),
-      Order.mapInput(Order.flip(Order.Boolean), (guest: ParkGuest) => guest.friend),
+      Order.mapInput(Order.flip(Order.Boolean), (guest: ScheduleGuest) => guest.me),
+      Order.mapInput(Order.flip(Order.Boolean), (guest: ScheduleGuest) => guest.friend),
     ),
   );
 };

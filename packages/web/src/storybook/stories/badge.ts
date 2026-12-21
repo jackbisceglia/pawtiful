@@ -1,6 +1,6 @@
 import { Array, Match } from "effect";
 
-import { GuestAvatar } from "../../ui/Avatar.js";
+import { GuestAvatar } from "../../components/GuestAvatar.js";
 import { Badge, Chip } from "../../ui/Badge.js";
 import { copyFor, Hero, pinOf, Section, Specimen, type State, StateMatrix } from "../docs.js";
 import { type GuestId, Guests, WorstCase } from "../fixtures.js";

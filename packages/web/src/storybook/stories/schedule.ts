@@ -3,7 +3,7 @@ import { Array, Boolean } from "effect";
 import {
   AboutContent,
   DayBar,
-  DogRow,
+  GuestRow,
   NowLine,
   NowPill,
   LocationHeader,
@@ -12,16 +12,16 @@ import {
   Slot,
   timeLabel,
   WhoList,
-} from "../../ui/Schedule.js";
+} from "../../components/Schedule.js";
 import { Hero, Note, pinOf, Section, Specimen, StateMatrix } from "../docs.js";
-import { goingAt, NOW, Park } from "../fixtures.js";
+import { goingAt, NOW, Location } from "../fixtures.js";
 import { pinned } from "../pinned.js";
 import { type H, Message, type Model } from "../model.js";
 
 const guestsAt = (start: MinuteOfDay, joined: readonly MinuteOfDay[] = []) =>
   Array.map(goingAt(start, joined), (entry) => entry.guest);
 const crowd = Array.map(
-  [...guestsAt(1020), ...guestsAt(1050), ...guestsAt(1080)],
+  Array.flatMap([1020, 1050, 1080], (start) => guestsAt(start)),
   (guest, i) => ({ ...guest, id: `${guest.id}-${String(i)}` }),
 );
 
@@ -41,8 +41,8 @@ export const ScheduleStory = (h: H, model: Model) => [
       h,
       { tint: true },
       h.div.class("slot-demo").style({ padding: "0" }).children(
-        LocationHeader(h, { name: Park.name, address: Park.address }),
-        DayBar(h, Park.day),
+        LocationHeader(h, { name: Location.name, address: Location.address }),
+        DayBar(h, Location.day),
         h.div.style({ height: "40px" }),
       ),
     ),
@@ -83,7 +83,7 @@ export const ScheduleStory = (h: H, model: Model) => [
           label: "Upcoming",
           cell: (state) =>
             pinned(
-              DogRow(h, { guests: guestsAt(1080), time: timeLabel(1080), expanded: state === "selected" }),
+              GuestRow(h, { guests: guestsAt(1080), time: timeLabel(1080), expanded: state === "selected" }),
               pinOf(state),
             ),
         },
@@ -91,7 +91,7 @@ export const ScheduleStory = (h: H, model: Model) => [
           label: "Past",
           cell: (state) =>
             pinned(
-              DogRow(h, { guests: Array.take(guestsAt(1020), 4), time: timeLabel(1020), past: true, expanded: state === "selected" }),
+              GuestRow(h, { guests: Array.take(guestsAt(1020), 4), time: timeLabel(1020), past: true, expanded: state === "selected" }),
               pinOf(state),
             ),
         },
@@ -149,7 +149,7 @@ export const ScheduleStory = (h: H, model: Model) => [
       h,
       { tint: true },
       h.div.style({ width: "390px", maxWidth: "100%" }).children(
-        h.div.class("sb-in-place").children(h.div.class("sheet").children(...AboutContent(h, Park))),
+        h.div.class("sb-in-place").children(h.div.class("sheet").children(...AboutContent(h, Location))),
       ),
     ),
   ),

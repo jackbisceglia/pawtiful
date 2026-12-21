@@ -1,13 +1,7 @@
 import { Array, Boolean, Predicate } from "effect";
 
-import {
-  type AvatarSize,
-  AvatarRow,
-  EmptyAvatar,
-  GuestAvatar,
-  initials,
-  LoadingAvatar,
-} from "../../ui/Avatar.js";
+import { AvatarRow, GuestAvatar } from "../../components/GuestAvatar.js";
+import { type AvatarSize, EmptyAvatar, initials, LoadingAvatar } from "../../ui/Avatar.js";
 import { Button } from "../../ui/Button.js";
 import { Hero, Section, Specimen } from "../docs.js";
 import { guestIds, Guests, someGuests, WorstCase } from "../fixtures.js";
