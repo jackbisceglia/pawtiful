@@ -93,7 +93,7 @@ const Visitors: readonly ParkGuest[] = [
   visitor("Maple", "chocolate", "fold", ["Elena", "V."]),
 ];
 
-export const park = {
+export const Park = {
   name: "Griggs Park",
   address: "3 Griggs Rd, Brookline",
   description: "Neighborhood park with an off-leash area for dogs.",

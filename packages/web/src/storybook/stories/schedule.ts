@@ -14,7 +14,7 @@ import {
   WhoList,
 } from "../../ui/Schedule.js";
 import { Hero, Note, pinOf, Section, Specimen, StateMatrix } from "../docs.js";
-import { goingAt, NOW, park } from "../fixtures.js";
+import { goingAt, NOW, Park } from "../fixtures.js";
 import { pinned } from "../pinned.js";
 import { type H, Message, type Model } from "../model.js";
 
@@ -41,8 +41,8 @@ export const ScheduleStory = (h: H, model: Model) => [
       h,
       { tint: true },
       h.div.class("slot-demo").style({ padding: "0" }).children(
-        LocationHeader(h, { name: park.name, address: park.address }),
-        DayBar(h, park.day),
+        LocationHeader(h, { name: Park.name, address: Park.address }),
+        DayBar(h, Park.day),
         h.div.style({ height: "40px" }),
       ),
     ),
@@ -149,7 +149,7 @@ export const ScheduleStory = (h: H, model: Model) => [
       h,
       { tint: true },
       h.div.style({ width: "390px", maxWidth: "100%" }).children(
-        h.div.class("sb-in-place").children(h.div.class("sheet").children(...AboutContent(h, park))),
+        h.div.class("sb-in-place").children(h.div.class("sheet").children(...AboutContent(h, Park))),
       ),
     ),
   ),

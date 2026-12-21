@@ -18,7 +18,7 @@ import {
   WhoList,
 } from "../../ui/Schedule.js";
 import { Hero, Note, Section } from "../docs.js";
-import { goingAt, NOW, park, slots } from "../fixtures.js";
+import { goingAt, NOW, Park, slots } from "../fixtures.js";
 
 const current = Math.floor(NOW / 30) * 30;
 const OPEN_AT = current - 60;
@@ -71,8 +71,8 @@ const ParkScreen = Html.component({
   view: (h, model) => {
     const shown = startOf(model.who);
     return h.div.class("device").children(
-      LocationHeader(h, { name: park.name, address: park.address, onInfo: ParkMessage.OpenedAbout() }),
-      DayBar(h, park.day),
+      LocationHeader(h, { name: Park.name, address: Park.address, onInfo: ParkMessage.OpenedAbout() }),
+      DayBar(h, Park.day),
       Popover(h, {
         props: { open: model.who !== null, triggerId: model.who, side: "bottom", align: "start", sideOffset: 4 },
         onEmit: {
@@ -155,8 +155,8 @@ const ParkScreen = Html.component({
               dialog.backdrop(h.div.class("sheet-scrim")),
               dialog
                 .popup(h.div.class("sheet"))
-                .attr("aria-label", `About ${park.name}`)
-                .children(...AboutContent(h, { ...park, onDone: ParkMessage.ClosedAbout() })),
+                .attr("aria-label", `About ${Park.name}`)
+                .children(...AboutContent(h, { ...Park, onDone: ParkMessage.ClosedAbout() })),
             ),
           ),
       }),
