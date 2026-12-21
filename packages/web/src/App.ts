@@ -2,7 +2,7 @@ import { Option, Schema } from "effect";
 import { Component, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { AppRoute, type StorybookRoute } from "./routes/index.js";
+import { SiteRoute, type StorybookRoute } from "./routes/index.js";
 
 const LazyStorybook = import.meta.env.DEV
   ? Option.some(
@@ -32,23 +32,23 @@ const StorybookPage = <M>(h: Html.H<M>, route: StorybookRoute) =>
       }),
   });
 
-const AppMessage = UiSchema.TaggedEnum({ ChangedRoute: { route: AppRoute } });
+const AppMessage = UiSchema.TaggedEnum({ ChangedRoute: { route: SiteRoute } });
 
 export const App = Html.component({
   name: "PawtifulApp",
-  props: Schema.Struct({ route: AppRoute }),
-  model: AppRoute,
+  props: Schema.Struct({ route: SiteRoute }),
+  model: SiteRoute,
   message: AppMessage,
 }).make({
   init: ($) => $.props.route,
   update: (_, message) => message.route,
   subscriptions: ({ model }) => [
-    Router.subscription(AppRoute, model, (route) =>
+    Router.subscription(SiteRoute, model, (route) =>
       AppMessage.ChangedRoute({ route }),
     ),
   ],
   view: (h, route) =>
-    AppRoute.match(route, {
+    SiteRoute.match(route, {
       Home: () => HomePage(h),
       StorybookIndex: (route) => StorybookPage(h, route),
       Storybook: (route) => StorybookPage(h, route),
