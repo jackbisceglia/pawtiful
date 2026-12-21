@@ -11,8 +11,6 @@ export type ButtonSize = "xs" | "sm" | "md" | "lg";
 export type ButtonLook = {
   readonly variant?: ButtonVariant | undefined;
   readonly size?: ButtonSize | undefined;
-  /** Requires `ariaLabel`. */
-  readonly iconOnly?: boolean | undefined;
   readonly block?: boolean | undefined;
 };
 
@@ -23,7 +21,6 @@ export const buttonClass = (look: ButtonLook = {}) =>
         "btn",
         `btn--${look.variant ?? "secondary"}`,
         `btn--${look.size ?? "md"}`,
-        look.iconOnly === true && "btn--icon",
         look.block === true && "btn--block",
       ],
       Predicate.isString,
@@ -61,12 +58,7 @@ export const Button = <M>(h: Html.H<M>, options: ButtonOptions<M>) => {
     },
     onPress: options.onPress,
   })
-    .class(
-      buttonClass({
-        ...options,
-        iconOnly: options.iconOnly ?? options.label === undefined,
-      }),
-    )
+    .class(buttonClass(options), options.label === undefined && "btn--icon")
     .attrs({
       "aria-label": options.ariaLabel,
       "aria-busy": ariaBusy(loading),
