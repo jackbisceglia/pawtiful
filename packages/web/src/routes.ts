@@ -1,11 +1,11 @@
 import { Schema } from "effect";
 import { Route } from "effect/ui";
 
-const appRoutes = {
+const CoreRoutes = {
   Home: Route.make("/"),
 };
 
-const storybookRoutes = {
+const StorybookRoutes = {
   StorybookIndex: Route.make("/storybook", {
     search: { theme: Schema.optional(Schema.Literals(["light", "dark"])) },
   }),
@@ -17,8 +17,8 @@ const storybookRoutes = {
 
 export type AppRoute = typeof AppRoute.Type;
 export const AppRoute = Route.union({
-  ...appRoutes,
-  ...storybookRoutes,
+  ...CoreRoutes,
+  ...StorybookRoutes,
   NotFound: Route.make("/*"),
 });
 

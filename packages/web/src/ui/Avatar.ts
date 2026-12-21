@@ -37,8 +37,10 @@ const INK = "#1B1A18";
 
 const Portrait = <M>(h: Html.H<M>, name: string, portrait: Portrait) => {
   const c: CoatColors = Coats[portrait.coat];
-  const ears = {
-    perk: [
+  const head = h.ellipse.attrs({ cx: "20", cy: "22.5", rx: "11", ry: "10.4", fill: c.coat });
+  const headAndEars = Match.value(portrait.ears).pipe(
+    // Perked ears stand behind the head; the others drape over it.
+    Match.when("perk", () => [
       h.path.attrs({
         d: "M9.2 18.5L10.6 7.2c.2-1.2 1.4-1.6 2.2-.8l5.6 6.3z",
         fill: c.ear,
@@ -53,21 +55,18 @@ const Portrait = <M>(h: Html.H<M>, name: string, portrait: Portrait) => {
         "stroke-width": "1.6",
         "stroke-linejoin": "round",
       }),
-    ],
-    flop: [
+      head,
+    ]),
+    Match.when("flop", () => [
+      head,
       h.ellipse.attrs({ cx: "10.2", cy: "21", rx: "4.4", ry: "8.6", transform: "rotate(16 10.2 21)", fill: c.ear }),
       h.ellipse.attrs({ cx: "29.8", cy: "21", rx: "4.4", ry: "8.6", transform: "rotate(-16 29.8 21)", fill: c.ear }),
-    ],
-    fold: [
+    ]),
+    Match.when("fold", () => [
+      head,
       h.path.attrs({ d: "M9.5 17c-.4-3.6 1-6.6 3.8-7.4 1.6-.4 3 .6 3.4 2.1L13 16.8c-1 1.2-2.8 1.4-3.5.2z", fill: c.ear }),
       h.path.attrs({ d: "M30.5 17c.4-3.6-1-6.6-3.8-7.4-1.6-.4-3 .6-3.4 2.1l3.7 5.1c1 1.2 2.8 1.4 3.5.2z", fill: c.ear }),
-    ],
-  }[portrait.ears];
-  const head = h.ellipse.attrs({ cx: "20", cy: "22.5", rx: "11", ry: "10.4", fill: c.coat });
-  const headAndEars = Match.value(portrait.ears).pipe(
-    // Perked ears stand behind the head; the others drape over it.
-    Match.when("perk", () => [...ears, head]),
-    Match.when(Match.is("flop", "fold"), () => [head, ...ears]),
+    ]),
     Match.exhaustive,
   );
   const patch = Option.map(Option.fromUndefinedOr(c.patch), (fill) =>
@@ -111,7 +110,11 @@ export const initials = (name: string): string => {
     (word) => Str.isNonEmpty(word) && !/^(jr|sr|ii|iii|iv)\.?$/i.test(word),
   );
   const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
-  const first = (word: string) => segmenter.segment(word)[Symbol.iterator]().next().value?.segment ?? "";
+  const first = (word: string) =>
+    Option.match(Option.fromUndefinedOr(segmenter.segment(word)[Symbol.iterator]().next().value), {
+      onNone: () => "",
+      onSome: (grapheme) => grapheme.segment,
+    });
   const ends = Array.getSomes([Array.head(words), Array.last(Array.drop(words, 1))]);
 
   return Array.match(ends, {
