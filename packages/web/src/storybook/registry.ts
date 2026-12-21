@@ -34,7 +34,13 @@ export const Groups: readonly Group[] = [
       { id: "input", label: "Input", icon: "leash", summary: "Label, hint, error", soon: true },
       { id: "select", label: "Native select", icon: "chevronDown", summary: "Picking a park", soon: true },
       { id: "segmented", label: "Segmented & tabs", icon: "busy", summary: "Switching views", soon: true },
-      { id: "schedule", label: "Schedule", icon: "calendar", summary: "Header, day bar, slots, paw trail, now, who’s going, About", soon: true },
+      { id: "schedule", label: "Schedule", icon: "calendar", summary: "Header, day bar, slots, paw trail, now, who’s going, About" },
+    ],
+  },
+  {
+    group: "Screens",
+    entries: [
+      { id: "park", label: "Park page", icon: "mapPin", summary: "The prototype, rebuilt from these components" },
     ],
   },
   {
