@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html";
 
 export type Pin = "hover" | "focus" | "active";
 
-/** Put the result in an `inert` container. */
+/** Holds a pointer state for display. Put the result in an `inert` container. */
 export const pinned = <B extends { class(...tokens: readonly Html.ClassToken[]): B }>(
   builder: B,
   pin: Pin | undefined,

@@ -7,8 +7,8 @@ requirement: Read the first sentence on its own. It must say what the
   summary covers the whole service. Allow one short additional sentence for a
   caller-visible constraint or consequence. Put side effects on the method and
   error semantics on the error. Put a field's contract in its type instead of a
-  comment: a named type for a unit or encoding, a union for options that depend
-  on each other, and required fields for requirements. Explain once, at the top
+  comment, using a named type for a unit or encoding, a union for options that
+  depend on each other, and required fields for requirements. Explain once, at the top
   of the declaration. Comment a single field only for something no type can
   express. Remove comments that only repeat a name, signature or validation
   code. Keep implementation rationale beside the code it explains.

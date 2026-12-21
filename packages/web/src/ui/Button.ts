@@ -79,7 +79,7 @@ export type JoinButtonOptions<M> = {
   readonly onPress?: M | undefined;
 };
 
-/** Its accessible name includes the time: "Join, 6:00 pm". */
+/** A slot's Join ⇄ Going toggle. Its accessible name includes the time: "Join, 6:00 pm". */
 export const JoinButton = <M>(h: Html.H<M>, options: JoinButtonOptions<M>) => {
   const loading = options.loading === true;
   const going = Boolean.match(options.going, {

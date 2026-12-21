@@ -132,7 +132,7 @@ export const IconSvg = <M>(h: Html.H<M>, name: IconName) =>
     })
     .children(Icons[name](h));
 
-/** Decorative: label the control it sits in. */
+/** A decorative icon in a reserved box. Label the control it sits in. */
 export const Icon = <M>(h: Html.H<M>, name: IconName) =>
   h.i
     .attrs({ "data-icon": name, "aria-hidden": "true" })
