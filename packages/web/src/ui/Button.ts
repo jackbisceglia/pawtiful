@@ -11,7 +11,7 @@ export type ButtonSize = "xs" | "sm" | "md" | "lg";
 export type ButtonLook = {
   readonly variant?: ButtonVariant | undefined;
   readonly size?: ButtonSize | undefined;
-  /** Icon-only: a square footprint. Give the button an `ariaLabel`. */
+  /** Requires `ariaLabel`. */
   readonly iconOnly?: boolean | undefined;
   readonly block?: boolean | undefined;
 };
@@ -49,7 +49,6 @@ export type ButtonOptions<M> = ButtonContent &
   ButtonLook & {
     readonly type?: "button" | "submit" | "reset" | undefined;
     readonly disabled?: boolean | undefined;
-    /** Shows a spinner over the label and disables the button, which keeps focus. */
     readonly loading?: boolean | undefined;
     readonly onPress?: M | undefined;
   };
@@ -84,11 +83,9 @@ export const Button = <M>(h: Html.H<M>, options: ButtonOptions<M>) => {
 
 export type JoinButtonOptions<M> = {
   readonly going: boolean;
-  /** The Event's time, e.g. "6:00 pm": only in the accessible name. */
   readonly time: string;
   readonly size?: ButtonSize | undefined;
   readonly disabled?: boolean | undefined;
-  /** Joining or leaving is in flight: same treatment as Button's `loading`. */
   readonly loading?: boolean | undefined;
   readonly onPress?: M | undefined;
 };

@@ -127,12 +127,9 @@ const avatarClass = (size: AvatarSize | undefined) => `avatar avatar--${size ?? 
 
 export type GuestAvatarOptions = {
   readonly name: string;
-  /** The drawn dog; initials when absent. */
   readonly portrait?: Portrait | undefined;
   readonly size?: AvatarSize | undefined;
-  /** Animates the tile in, for a dog that just joined a row. */
   readonly entering?: boolean | undefined;
-  /** Drops the lift, for a past slot. */
   readonly flat?: boolean | undefined;
 };
 
@@ -170,9 +167,7 @@ export type RowGuest = Omit<GuestAvatarOptions, "size" | "flat"> & { readonly id
 export type AvatarRowOptions = {
   readonly guests: readonly RowGuest[];
   readonly size?: AvatarSize | undefined;
-  /** Dogs shown (default 5); any more become one "+N" tile after them. */
   readonly max?: number | undefined;
-  /** Past: tiles lie flat and the row is greyed. */
   readonly muted?: boolean | undefined;
 };
 

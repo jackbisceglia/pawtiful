@@ -73,7 +73,6 @@ const StateLabels: Record<State, string> = {
 export type MatrixRow<M> = {
   readonly label: string;
   readonly sub?: string | undefined;
-  /** The cell for a state, or `undefined` when it doesn't apply. */
   readonly cell: (state: State) => View.Content<M> | undefined;
 };
 

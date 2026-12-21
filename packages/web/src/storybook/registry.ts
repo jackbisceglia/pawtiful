@@ -7,7 +7,6 @@ export type Entry = {
   readonly label: string;
   readonly icon: IconName;
   readonly summary: string;
-  /** Marks a page still waiting to be ported from tools/design-system. */
   readonly soon?: boolean;
 };
 

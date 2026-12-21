@@ -18,7 +18,6 @@ export type BadgeTone =
 export type BadgeOptions = {
   readonly tone?: BadgeTone | undefined;
   readonly icon?: IconName | undefined;
-  /** A leading dot; `live` pings to signal presence (off with reduced motion). */
   readonly dot?: "static" | "live" | undefined;
 };
 
@@ -53,7 +52,6 @@ export const Badge = <M>(
 export type ChipOptions<M> = {
   readonly pressed: boolean;
   readonly label: string;
-  /** An avatar before the label (a Guest). Without one it's a text chip. */
   readonly avatar?: View.Content<M> | undefined;
   readonly disabled?: boolean | undefined;
   readonly onPress?: M | undefined;

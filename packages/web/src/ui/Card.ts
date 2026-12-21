@@ -13,7 +13,6 @@ export const Card = <M>(
   h: Html.H<M>,
   options: {
     readonly variant?: CardVariant | undefined;
-    /** Responds to hover and press like a button. Prefer RowCard for a whole-card button. */
     readonly interactive?: boolean | undefined;
   },
   ...children: readonly (View.Content<M> | string | false | undefined)[]
@@ -34,7 +33,6 @@ export type RowCardOptions<M> = {
   readonly icon: IconName;
   readonly title: string;
   readonly description?: string | undefined;
-  /** The action's label. It's decoration: the whole card is the button. */
   readonly action: string;
   readonly onPress?: M | undefined;
 };
