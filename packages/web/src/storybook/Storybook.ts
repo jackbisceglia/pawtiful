@@ -4,7 +4,8 @@ import { Array, Boolean, Effect, Match, Option, Record, Schema } from "effect";
 import { Command, Head, Router, type View } from "effect/ui";
 import { Html, HtmlHead } from "effect/ui/html";
 
-import { SiteRoute, StorybookRoute } from "../routes/index.js";
+import { Routes } from "../routes/index.js";
+import { StorybookRoutes } from "../routes/storybook.js";
 import { Button } from "../ui/Button.js";
 import { Icon } from "../ui/Icon.js";
 import { Lockup } from "../ui/Mark.js";
@@ -18,6 +19,9 @@ import { CardStory } from "./stories/card.js";
 import { OverviewStory } from "./stories/overview.js";
 import { TokensStory } from "./stories/tokens.js";
 import { TypographyStory } from "./stories/typography.js";
+
+export type StorybookRoute = typeof StorybookRoute.Type;
+export const StorybookRoute = Routes.subset(Record.keys(StorybookRoutes));
 
 const storyOf = (route: StorybookRoute) =>
   StorybookRoute.match(route, {
@@ -70,7 +74,7 @@ export const Storybook = Html.component({
   update: {
     ToggledTheme: ($) =>
       $.run(
-        Router.patchSearch(SiteRoute, $.props.route, {
+        Router.patchSearch(Routes, $.props.route, {
           theme: Match.value(themeOf($.props.route)).pipe(
             Match.when("light", () => "dark" as const),
             Match.when("dark", () => undefined),
@@ -110,7 +114,7 @@ export const Storybook = Html.component({
     const current = storyOf(route);
     const theme = themeOf(route);
     const href: Href = (story) =>
-      SiteRoute.Storybook.href({ params: { story }, search: route.search });
+      Routes.Storybook.href({ params: { story }, search: route.search });
     const themeToggle = Match.value(theme).pipe(
       Match.when("light", () => ({ icon: "moon", ariaLabel: "Switch to dark mode" }) as const),
       Match.when("dark", () => ({ icon: "sun", ariaLabel: "Switch to light mode" }) as const),
