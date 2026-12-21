@@ -44,7 +44,6 @@
   --amber-700: #935806;
   --amber-100: #FEF3C7;
   --red-700: #B91C1C;
-  --red-600: #DC2626;
   --red-100: #FEE2E2;
 
   /* Type */
@@ -196,7 +195,7 @@
   --color-warning: var(--amber-700);
   --color-warning-soft: var(--amber-100);
   --color-danger: var(--red-700);
-  --color-danger-solid: var(--red-600);
+  --color-danger-solid: var(--red-700);
   --color-danger-soft: var(--red-100);
 
   --color-selection: color-mix(in srgb, var(--cobalt-500) 18%, #fff);
@@ -255,7 +254,7 @@
   --color-warning: #FBBF24;
   --color-warning-soft: rgb(251 191 36 / 0.14);
   --color-danger: #F87171;
-  --color-danger-solid: #DC2626;
+  --color-danger-solid: var(--red-700);
   --color-danger-soft: rgb(248 113 113 / 0.16);
   --color-selection: rgb(96 131 204 / 0.4);
   --color-selection-text: #FFFFFF;
