@@ -1,5 +1,3 @@
-/* Pawtiful components. Reads only semantic tokens; src/ui/ emits these classes. */
-
 /* State selectors
  *   hover           :hover          or .is-hover
  *   focus           :focus-visible  or .is-focus

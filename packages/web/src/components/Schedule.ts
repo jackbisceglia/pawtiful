@@ -3,11 +3,11 @@ import { Mount, type View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 import { Button as KitButton } from "effect/ui/kit";
 
-import { AvatarTiles, GuestAvatar, type RowGuest } from "./Avatar.js";
-import { ariaBoolean } from "./aria.js";
-import { Button, JoinButton } from "./Button.js";
-import { type Highlight, Highlights } from "./Card.js";
-import { Icon } from "./Icon.js";
+import { ariaBoolean } from "../ui/aria.js";
+import { Button, type ButtonOptions } from "../ui/Button.js";
+import { type Highlight, Highlights } from "../ui/Card.js";
+import { Icon } from "../ui/Icon.js";
+import { AvatarTiles, GuestAvatar, type RowGuest } from "./GuestAvatar.js";
 
 /** A time of day as minutes after midnight: 1080 is 6:00 pm. */
 export type MinuteOfDay = typeof MinuteOfDay.Type;
@@ -49,7 +49,7 @@ export const DayBar = <M>(h: Html.H<M>, options: DayBarOptions<M>) =>
     Button(h, { size: "sm", icon: "chevronRight", ariaLabel: "Next day", onPress: options.onNext }),
   );
 
-export type DogRowOptions<M> = {
+export type GuestRowOptions<M> = {
   readonly guests: readonly RowGuest[];
   readonly time: string;
   readonly past?: boolean | undefined;
@@ -58,8 +58,8 @@ export type DogRowOptions<M> = {
   readonly onPress?: M | undefined;
 };
 
-/** Pass it as a popover trigger's `element`. */
-export const DogRow = <M>(h: Html.H<M>, options: DogRowOptions<M>) => {
+/** A Guest row that doubles as the trigger for the attendance popover. */
+export const GuestRow = <M>(h: Html.H<M>, options: GuestRowOptions<M>) => {
   const button = h.button
     .class("dog-row", options.past === true && "dog-row--past")
     .attrs({
@@ -109,15 +109,30 @@ export const PawTrail = <M>(h: Html.H<M>, options: PawTrailOptions = {}) => {
     );
 };
 
+export type JoinButtonOptions<M> = Pick<ButtonOptions<M>, "size" | "disabled" | "loading" | "onPress"> & {
+  readonly going: boolean;
+  readonly time: string;
+};
+
+/** A slot’s Join or Going button with the state and time in its accessible name. */
+export const JoinButton = <M>(h: Html.H<M>, { size = "xs", going, time, ...options }: JoinButtonOptions<M>) => {
+  const state = Boolean.match(going, {
+    onTrue: () => ({ label: "Going", variant: "primary" }) as const,
+    onFalse: () => ({ label: "Join", variant: "secondary" }) as const,
+  });
+
+  return Button(h, { ...options, ...state, size, ariaLabel: `${state.label}, ${time}` });
+};
+
 export type SlotOptions<M> = {
   readonly start: MinuteOfDay;
   readonly guests: readonly RowGuest[];
   readonly past?: boolean | undefined;
   readonly going?: boolean | undefined;
   readonly onJoin?: M | undefined;
-  readonly dogs?: View.Content<M> | undefined;
-  readonly onDogs?: M | undefined;
-  readonly dogsExpanded?: boolean | undefined;
+  readonly guestRow?: View.Content<M> | undefined;
+  readonly onGuestRow?: M | undefined;
+  readonly guestRowExpanded?: boolean | undefined;
   readonly join?: View.Content<M> | undefined;
 };
 
@@ -152,13 +167,13 @@ export const Slot = <M>(h: Html.H<M>, options: SlotOptions<M>) => {
         Array.match(options.guests, {
           onEmpty: () => PawTrail(h, { seed: options.start / 30, past }),
           onNonEmpty: (guests) =>
-            options.dogs ??
-            DogRow(h, {
+            options.guestRow ??
+            GuestRow(h, {
               guests,
               time,
               past,
-              expanded: options.dogsExpanded,
-              onPress: options.onDogs,
+              expanded: options.guestRowExpanded,
+              onPress: options.onGuestRow,
             }),
         }),
       ),

@@ -1,5 +1,3 @@
-/* The park page pieces; src/ui/Schedule.ts emits these classes. */
-
 :root {
   --page-x: var(--space-4-5);
   --slot-inset: var(--space-2);

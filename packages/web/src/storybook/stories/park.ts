@@ -6,7 +6,7 @@ import { Dialog, Popover } from "effect/ui/kit";
 import {
   AboutContent,
   DayBar,
-  DogRow,
+  GuestRow,
   NowLine,
   NowPill,
   NowSide,
@@ -16,9 +16,9 @@ import {
   timeLabel,
   TrackNow,
   WhoList,
-} from "../../ui/Schedule.js";
+} from "../../components/Schedule.js";
 import { Hero, Note, Section } from "../docs.js";
-import { goingAt, NOW, Park, slots } from "../fixtures.js";
+import { goingAt, NOW, Location, slots } from "../fixtures.js";
 
 const current = Math.floor(NOW / 30) * 30;
 const OPEN_AT = current - 60;
@@ -71,8 +71,8 @@ const ParkScreen = Html.component({
   view: (h, model) => {
     const shown = startOf(model.who);
     return h.div.class("device").children(
-      LocationHeader(h, { name: Park.name, address: Park.address, onInfo: ParkMessage.OpenedAbout() }),
-      DayBar(h, Park.day),
+      LocationHeader(h, { name: Location.name, address: Location.address, onInfo: ParkMessage.OpenedAbout() }),
+      DayBar(h, Location.day),
       Popover(h, {
         props: { open: model.who !== null, triggerId: model.who, side: "bottom", align: "start", sideOffset: 4 },
         onEmit: {
@@ -91,11 +91,11 @@ const ParkScreen = Html.component({
               guests,
               going: Array.contains(model.joined, start),
               onJoin: ParkMessage.ToggledJoin({ start }),
-              dogs: Array.match(guests, {
+              guestRow: Array.match(guests, {
                 onEmpty: () => undefined,
                 onNonEmpty: (guests) =>
                   popover.trigger({
-                    element: DogRow(h, {
+                    element: GuestRow(h, {
                       guests,
                       time: timeLabel(start),
                       past,
@@ -155,8 +155,8 @@ const ParkScreen = Html.component({
               dialog.backdrop(h.div.class("sheet-scrim")),
               dialog
                 .popup(h.div.class("sheet"))
-                .attr("aria-label", `About ${Park.name}`)
-                .children(...AboutContent(h, { ...Park, onDone: ParkMessage.ClosedAbout() })),
+                .attr("aria-label", `About ${Location.name}`)
+                .children(...AboutContent(h, { ...Location, onDone: ParkMessage.ClosedAbout() })),
             ),
           ),
       }),
