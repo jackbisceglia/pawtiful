@@ -11,6 +11,7 @@ import {
   NowPill,
   NowSide,
   LocationHeader,
+  MinuteOfDay,
   Slot,
   timeLabel,
   TrackNow,
@@ -23,11 +24,11 @@ const current = Math.floor(NOW / 30) * 30;
 /** On load the list opens an hour before now; the Now pill goes back to half an hour before. */
 const OPEN_AT = current - 60;
 const BACK_TO_NOW_AT = current - 30;
-const whoId = (start: number) => `who-${String(start)}`;
+const whoId = (start: MinuteOfDay) => `who-${String(start)}`;
 const startOf = (id: string | null) => Option.map(Option.fromNullOr(id), (id) => Number(Str.replace(id, "who-", "")));
 
 const ParkMessage = UiSchema.TaggedEnum({
-  ToggledJoin: { start: Schema.Finite },
+  ToggledJoin: { start: MinuteOfDay },
   RequestedWho: { triggerId: Schema.NullOr(Schema.String) },
   ClosedWho: {},
   OpenedAbout: {},
@@ -38,7 +39,7 @@ const ParkMessage = UiSchema.TaggedEnum({
 });
 
 const ParkModel = Schema.Struct({
-  joined: Schema.Array(Schema.Finite),
+  joined: Schema.Array(MinuteOfDay),
   who: Schema.NullOr(Schema.String),
   about: Schema.Boolean,
   now: NowSide,
@@ -81,7 +82,7 @@ const ParkScreen = Html.component({
           Settled: () => undefined,
         },
         view: (popover) => {
-          const SlotRow = (start: number) => {
+          const SlotRow = (start: MinuteOfDay) => {
             const past = start + 30 <= NOW;
             const going = goingAt(start, model.joined);
             const guests = Array.map(going, (entry) => entry.guest);

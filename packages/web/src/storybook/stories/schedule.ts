@@ -7,6 +7,7 @@ import {
   NowLine,
   NowPill,
   LocationHeader,
+  type MinuteOfDay,
   PawTrail,
   Slot,
   timeLabel,
@@ -17,7 +18,7 @@ import { goingAt, NOW, park } from "../fixtures.js";
 import { pinned } from "../pinned.js";
 import { type H, Message, type Model } from "../model.js";
 
-const guestsAt = (start: number, joined: readonly number[] = []) =>
+const guestsAt = (start: MinuteOfDay, joined: readonly MinuteOfDay[] = []) =>
   Array.map(goingAt(start, joined), (entry) => entry.guest);
 const crowd = Array.map(
   [...guestsAt(1020), ...guestsAt(1050), ...guestsAt(1080)],

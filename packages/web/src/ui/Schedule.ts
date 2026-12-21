@@ -9,8 +9,11 @@ import { Button, JoinButton } from "./Button.js";
 import { type Highlight, Highlights } from "./Card.js";
 import { Icon } from "./Icon.js";
 
-/** "6:00 pm" from minutes after midnight. */
-export const timeLabel = (minutes: number) => {
+/** A time of day as minutes after midnight: 1080 is 6:00 pm. */
+export type MinuteOfDay = typeof MinuteOfDay.Type;
+export const MinuteOfDay = Schema.Int;
+
+export const timeLabel = (minutes: MinuteOfDay) => {
   const hours = Math.floor(minutes / 60);
   const mm = minutes % 60;
   const meridiem = Boolean.match(hours < 12, { onTrue: () => "am", onFalse: () => "pm" });
@@ -107,8 +110,7 @@ export const PawTrail = <M>(h: Html.H<M>, options: PawTrailOptions = {}) => {
 };
 
 export type SlotOptions<M> = {
-  /** Minutes after midnight. */
-  readonly start: number;
+  readonly start: MinuteOfDay;
   readonly guests: readonly RowGuest[];
   readonly past?: boolean | undefined;
   readonly going?: boolean | undefined;
@@ -163,7 +165,7 @@ export const Slot = <M>(h: Html.H<M>, options: SlotOptions<M>) => {
     );
 };
 
-export const NowLine = <M>(h: Html.H<M>, minutes: number) =>
+export const NowLine = <M>(h: Html.H<M>, minutes: MinuteOfDay) =>
   h.div.class("now-line").attrs({ role: "separator", "aria-label": `Now, ${timeLabel(minutes)}` });
 
 export type NowPillOptions<M> = {
@@ -202,11 +204,11 @@ export const NowSide = Schema.Literals(["above", "visible", "below"]);
 /** Opens the slot list at `openAt` and reports where the now line is. Raising `returns` scrolls back to `returnTo`. */
 export const TrackNow = Mount.makeStream(
   "TrackNow",
-  { args: { openAt: Schema.Finite, returnTo: Schema.Finite, returns: Schema.Finite } },
+  { args: { openAt: MinuteOfDay, returnTo: MinuteOfDay, returns: Schema.Finite } },
   (node: HTMLElement, { openAt, returns }, changes) =>
     Stream.callback<NowSide>(
       Effect.fnUntraced(function* (queue) {
-        const slotTop = (start: number) =>
+        const slotTop = (start: MinuteOfDay) =>
           Option.match(Option.fromNullOr(node.querySelector<HTMLElement>(`[data-slot="${String(start)}"]`)), {
             onNone: () => 0,
             onSome: (row) => row.offsetTop,

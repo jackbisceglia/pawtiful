@@ -1,7 +1,7 @@
 import { Array, Boolean, Option, Order, Record, String as Str } from "effect";
 
 import type { Coat, Ears, RowGuest } from "../ui/Avatar.js";
-import type { User, WhoEntry } from "../ui/Schedule.js";
+import type { MinuteOfDay, User, WhoEntry } from "../ui/Schedule.js";
 
 export const Guests = {
   william: { id: "william", name: "William", portrait: { coat: "black", ears: "flop" } },
@@ -106,9 +106,8 @@ export const park = {
   day: { label: "Today", date: "Friday, December 18" },
 } as const;
 
-/** 6:14 PM, in minutes after midnight. */
-export const NOW = 18 * 60 + 14;
-export const slots: readonly number[] = Array.makeBy(32, (i) => 6 * 60 + i * 30);
+export const NOW: MinuteOfDay = 18 * 60 + 14;
+export const slots: readonly MinuteOfDay[] = Array.makeBy(32, (i) => 6 * 60 + i * 30);
 const Counts: Record<string, number> = {
   360: 1, 390: 0, 420: 3, 450: 5, 480: 6, 510: 4, 540: 2, 570: 1, 600: 0, 630: 1, 660: 2, 690: 1,
   720: 1, 750: 0, 780: 2, 810: 1, 840: 0, 870: 1, 900: 2, 930: 3, 960: 4, 990: 3,
@@ -116,7 +115,7 @@ const Counts: Record<string, number> = {
 };
 
 /** Ordered: you, then Friends, then everyone else. */
-export const goingAt = (start: number, joined: readonly number[]): readonly ParkGuest[] => {
+export const goingAt = (start: MinuteOfDay, joined: readonly MinuteOfDay[]): readonly ParkGuest[] => {
   const count = Option.getOrElse(Record.get(Counts, String(start)), () => 0);
   const others = Boolean.match(count > 0, {
     // makeBy always yields at least one element, so an empty slot has to skip it.
