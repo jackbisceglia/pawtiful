@@ -55,7 +55,7 @@ export const TypographyStory = (h: H) => [
     Specimen(
       h,
       {},
-      StateMatrix(h, ["default", "hover", "focus", "active"], [
+      StateMatrix(h, ["default", "hover", "focus"], [
         {
           label: "Link",
           cell: (state) => pinned(h.a.class("link").attr("href", "#").children("Directions"), pinOf(state)),

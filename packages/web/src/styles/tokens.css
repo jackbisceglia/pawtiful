@@ -35,12 +35,13 @@
   --cobalt-700: #213B7C;
 
   /* Coral */
+  --coral-700: #B23A2B;
   --coral-500: #E5604F;
   --coral-400: #F07E6F;
   --coral-100: #FCE6E2;
 
   /* Semantic hues */
-  --amber-700: #A16207;
+  --amber-700: #935806;
   --amber-100: #FEF3C7;
   --red-700: #B91C1C;
   --red-600: #DC2626;
@@ -186,6 +187,7 @@
 
   --color-focus: var(--cobalt-500);
   --color-now: var(--coral-500);
+  --color-now-text: var(--coral-700);
   --color-now-soft: var(--coral-100);
 
   --color-trail: var(--gray-500);
@@ -240,12 +242,13 @@
   --color-text-disabled: var(--gray-600);
   --color-divider: rgb(255 255 255 / 0.08);
   --color-border-strong: rgb(255 255 255 / 0.18);
-  --color-brand: #4D74D6;
+  --color-brand: #466CCE;
   --color-brand-soft: rgb(96 131 204 / 0.16);
   --color-brand-soft-text: var(--cobalt-200);
   --color-brand-text: var(--cobalt-300);
   --color-focus: var(--cobalt-300);
   --color-now: var(--coral-400);
+  --color-now-text: var(--coral-400);
   --color-now-soft: rgb(240 126 111 / 0.16);
   --color-trail: var(--gray-400);
   --color-trail-past: var(--gray-600);

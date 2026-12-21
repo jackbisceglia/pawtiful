@@ -10,21 +10,17 @@ export type CardVariant = "raised" | "flat" | "sunken";
 
 export const Card = <M>(
   h: Html.H<M>,
-  options: {
-    readonly variant?: CardVariant | undefined;
-    readonly interactive?: boolean | undefined;
-  },
-  ...children: readonly (View.Content<M> | string | false | undefined)[]
+  { variant = "raised" }: { readonly variant?: CardVariant | undefined },
+  ...children: readonly View.Input<M>[]
 ) =>
   h.div
     .class(
       "card",
-      Match.value(options.variant ?? "raised").pipe(
+      Match.value(variant).pipe(
         Match.when("raised", () => false as const),
         Match.when(Match.is("flat", "sunken"), (variant) => `card--${variant}`),
         Match.exhaustive,
       ),
-      options.interactive === true && "card--interactive",
     )
     .children(...children);
 

@@ -11,7 +11,7 @@ import { Icon } from "../ui/Icon.js";
 import { Lockup } from "../ui/Mark.js";
 import { type H, initialModel, Message, Model } from "./model.js";
 import { Hero } from "./docs.js";
-import { defaultStory, entryOf, groups } from "./registry.js";
+import { defaultStory, entryOf, Groups } from "./registry.js";
 import { AvatarStory } from "./stories/avatar.js";
 import { BadgeStory } from "./stories/badge.js";
 import { ButtonStory } from "./stories/button.js";
@@ -29,7 +29,6 @@ const storyOf = (route: StorybookRoute) =>
     Storybook: (route) => route.params.story,
   });
 const themeOf = (route: StorybookRoute) => route.search.theme ?? "light";
-
 
 const FakeSave = Command.make("FakeSave", {}, () =>
   Effect.sleep("1200 millis").pipe(Effect.as(Message.FinishedSaving())),
@@ -140,7 +139,7 @@ export const Storybook = Html.component({
             }),
           ),
           h.ul.class("docs-nav__list").children(
-            Array.flatMap(groups, (group) => [
+            Array.flatMap(Groups, (group) => [
               h.li.class("eyebrow docs-nav__group").key(`group:${group.group}`).children(group.group),
               ...Array.map(group.entries, (entry) =>
                 h.li.key(entry.id).children(

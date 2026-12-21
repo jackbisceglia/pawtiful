@@ -290,14 +290,15 @@ img, svg { display: block; max-width: 100%; }
 .badge [data-icon] { width: var(--icon-xs); height: var(--icon-xs); }
 .badge--brand { background: var(--color-brand-soft); color: var(--color-brand-soft-text); box-shadow: none; }
 .badge--solid { background: var(--color-brand); color: var(--color-on-brand); box-shadow: none; }
-.badge--now { background: var(--color-now-soft); color: var(--color-now); box-shadow: none; }
+.badge--now { background: var(--color-now-soft); color: var(--color-now-text); box-shadow: none; }
 .badge--warning { background: var(--color-warning-soft); color: var(--color-warning); box-shadow: none; }
 .badge--danger { background: var(--color-danger-soft); color: var(--color-danger); box-shadow: none; }
 .badge--info { background: var(--color-brand-soft); color: var(--color-brand-soft-text); box-shadow: none; }
 .badge__dot { width: var(--dot); height: var(--dot); border-radius: var(--radius-round); background: currentColor; }
+.badge--now .badge__dot { background: var(--color-now); }
 .badge__dot--live { position: relative; }
 .badge__dot--live::after {
-  content: ""; position: absolute; inset: 0; border-radius: inherit; background: currentColor;
+  content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit;
   animation: paw-ping 1.8s var(--ease-out) infinite;
 }
 @keyframes paw-ping { 0% { transform: scale(1); opacity: 0.6; } 70%, 100% { transform: scale(2.6); opacity: 0; } }
@@ -316,7 +317,8 @@ img, svg { display: block; max-width: 100%; }
   transition: background-color var(--dur-hover) var(--ease-hover), box-shadow var(--dur-hover) var(--ease-hover);
 }
 .chip--text { padding: 0 var(--space-3); }
-.chip > .avatar { --_size: var(--avatar-sm); border-radius: var(--radius-xs); }
+.chip__avatar { display: flex; }
+.chip__avatar > .avatar { --_size: var(--avatar-sm); border-radius: var(--radius-xs); }
 .chip.is-hover { --_overlay: var(--overlay-hover); }
 @media (hover: hover) and (pointer: fine) { .chip:hover:not(:disabled) { --_overlay: var(--overlay-hover); } }
 .chip:active:not(:disabled), .chip.is-active { --_overlay: var(--overlay-press); box-shadow: var(--el-pressed); }
@@ -325,6 +327,9 @@ img, svg { display: block; max-width: 100%; }
   background-image: linear-gradient(var(--_overlay), var(--_overlay));
   background-color: var(--color-brand-soft); color: var(--color-brand-soft-text);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-brand) 45%, transparent);
+}
+.chip[aria-pressed="true"]:active:not(:disabled), .chip[aria-pressed="true"].is-active {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-brand) 45%, transparent), inset 0 0.5px 1px rgb(var(--ink) / 0.05);
 }
 .chip__check { width: var(--icon-md); height: var(--icon-md); margin-right: calc(var(--space-1) * -1); display: grid; place-items: center; overflow: hidden; }
 .chip__check [data-icon] { width: var(--icon-md); height: var(--icon-md); transition: transform var(--dur-base) var(--ease-out), opacity var(--dur-fast) ease; }
@@ -337,6 +342,5 @@ img, svg { display: block; max-width: 100%; }
   background: linear-gradient(90deg, var(--color-surface-sunken) 0%, var(--color-divider) 50%, var(--color-surface-sunken) 100%);
   background-size: 200% 100%; animation: paw-shimmer 1.4s linear infinite;
 }
-.skeleton--text { height: var(--space-3); margin: var(--space-1) 0; }
 @keyframes paw-shimmer { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }

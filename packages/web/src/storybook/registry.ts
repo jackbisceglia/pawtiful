@@ -15,7 +15,7 @@ export type Group = {
   readonly entries: readonly Entry[];
 };
 
-export const groups: readonly Group[] = [
+export const Groups: readonly Group[] = [
   {
     group: "Start",
     entries: [
@@ -47,6 +47,6 @@ export const groups: readonly Group[] = [
   },
 ];
 
-export const entries = Array.flatMap(groups, (group) => group.entries);
+export const entries = Array.flatMap(Groups, (group) => group.entries);
 export const defaultStory = "overview";
 export const entryOf = (id: string) => Array.findFirst(entries, (entry) => entry.id === id);

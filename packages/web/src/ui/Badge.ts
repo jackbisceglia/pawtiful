@@ -23,28 +23,32 @@ export type BadgeOptions = {
 
 export const Badge = <M>(
   h: Html.H<M>,
-  options: BadgeOptions,
+  { tone = "neutral", icon, dot }: BadgeOptions,
   label: string,
 ) =>
   h.span
     .class(
       "badge",
-      Match.value(options.tone ?? "neutral").pipe(
+      Match.value(tone).pipe(
         Match.when("neutral", () => false as const),
-        Match.orElse((tone) => `badge--${tone}`),
+        Match.when(
+          Match.is("brand", "solid", "now", "warning", "danger", "info"),
+          (tone) => `badge--${tone}`,
+        ),
+        Match.exhaustive,
       ),
     )
     .children(
-      options.dot !== undefined &&
+      dot !== undefined &&
         h.span.class(
           "badge__dot",
-          Match.value(options.dot).pipe(
+          Match.value(dot).pipe(
             Match.when("live", () => "badge__dot--live"),
             Match.when("static", () => false as const),
             Match.exhaustive,
           ),
         ),
-      options.icon !== undefined && Icon(h, options.icon),
+      icon !== undefined && Icon(h, icon),
       label,
     );
 
@@ -67,7 +71,8 @@ export const Chip = <M>(h: Html.H<M>, options: ChipOptions<M>) =>
     )
     .attr("aria-pressed", ariaBoolean(options.pressed))
     .children(
-      options.avatar,
+      options.avatar !== undefined &&
+        h.span.class("chip__avatar").attr("aria-hidden", "true").children(options.avatar),
       h.span.children(options.label),
       options.avatar !== undefined &&
         h.span.class("chip__check").children(Icon(h, "check")),

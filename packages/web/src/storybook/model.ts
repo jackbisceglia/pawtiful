@@ -2,7 +2,7 @@ import { Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
-import { guests } from "./fixtures.js";
+import { Guests } from "./fixtures.js";
 
 export type Message = typeof Message.Type;
 export const Message = UiSchema.TaggedEnum({
@@ -25,7 +25,7 @@ export const Model = Schema.Struct({
 export const initialModel: Model = {
   going: false,
   saving: false,
-  bringing: [guests.william.id],
+  bringing: [Guests.william.id],
   newcomerJoined: false,
 };
 

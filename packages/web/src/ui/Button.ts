@@ -2,7 +2,7 @@ import { Array, Boolean, Predicate } from "effect";
 import type { Html } from "effect/ui/html";
 import { Button as KitButton } from "effect/ui/kit";
 
-import { ariaBoolean, ariaBusy } from "./aria.js";
+import { ariaBusy } from "./aria.js";
 import { Icon, type IconName } from "./Icon.js";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
@@ -14,14 +14,14 @@ export type ButtonLook = {
   readonly block?: boolean | undefined;
 };
 
-export const buttonClass = (look: ButtonLook = {}) =>
+export const buttonClass = ({ variant = "secondary", size = "md", block }: ButtonLook = {}) =>
   Array.join(
     Array.filter(
       [
         "btn",
-        `btn--${look.variant ?? "secondary"}`,
-        `btn--${look.size ?? "md"}`,
-        look.block === true && "btn--block",
+        `btn--${variant}`,
+        `btn--${size}`,
+        block === true && "btn--block",
       ],
       Predicate.isString,
     ),
@@ -79,8 +79,8 @@ export type JoinButtonOptions<M> = {
   readonly onPress?: M | undefined;
 };
 
-/** A slot's Join ⇄ Going toggle. Its accessible name includes the time: "Join, 6:00 pm". */
-export const JoinButton = <M>(h: Html.H<M>, options: JoinButtonOptions<M>) => {
+/** A slot's Join ⇄ Going button. Its accessible name carries the state and the time: "Going, 6:00 pm". */
+export const JoinButton = <M>(h: Html.H<M>, { size = "xs", ...options }: JoinButtonOptions<M>) => {
   const loading = options.loading === true;
   const going = Boolean.match(options.going, {
     onTrue: () => ({ label: "Going", variant: "primary" }) as const,
@@ -94,12 +94,11 @@ export const JoinButton = <M>(h: Html.H<M>, options: JoinButtonOptions<M>) => {
     .class(
       buttonClass({
         variant: going.variant,
-        size: options.size ?? "xs",
+        size,
       }),
     )
     .attrs({
       "aria-label": `${going.label}, ${options.time}`,
-      "aria-pressed": ariaBoolean(options.going),
       "aria-busy": ariaBusy(loading),
     })
     .children(h.span.children(going.label), h.span.class("spinner"));

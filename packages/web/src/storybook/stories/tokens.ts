@@ -112,7 +112,7 @@ export const TokensStory = (h: H) => [
         ["50", "#EEF2FA"], ["100", "#DFE6F6"], ["200", "#BFCDEC"], ["300", "#93A9DD"],
         ["400", "#6083CC"], ["500 · brand", "#3057B7"], ["600", "#29499A"], ["700", "#213B7C"],
       ]),
-      Ramp(h, "Coral", "coral", [["100", "#FCE6E2"], ["400", "#F07E6F"], ["500 · now", "#E5604F"]]),
+      Ramp(h, "Coral", "coral", [["100", "#FCE6E2"], ["400", "#F07E6F"], ["500 · now", "#E5604F"], ["700 · text", "#B23A2B"]]),
       Ramp(h, "Gray", "gray", [
         ["50 · page", "#F9FAFB"], ["100", "#F3F4F6"], ["200", "#E5E7EB"], ["300", "#D1D5DB"], ["400", "#9CA3AF"],
         ["500", "#6B7280"], ["600", "#4B5563"], ["700", "#374151"], ["800", "#1F2937"], ["900 · ink", "#111827"],
@@ -137,6 +137,7 @@ export const TokensStory = (h: H) => [
       "--color-brand-text",
       "--color-focus",
       "--color-now",
+      "--color-now-text",
       "--color-trail",
       "--color-warning",
       "--color-danger",
@@ -200,7 +201,7 @@ export const TokensStory = (h: H) => [
   ),
   Section(
     h,
-    { title: "Spacing", description: "4px base. The page’s side margin is 18px (--page-x); a slot row insets its contents 8px more." },
+    { title: "Spacing", description: "4px base. The page’s side margin is 18px (--space-4-5); a slot row insets its contents 8px more." },
     Specimen(
       h,
       {},

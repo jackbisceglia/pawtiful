@@ -1,4 +1,4 @@
-import { Array, Match, Option, String as Str } from "effect";
+import { Array, Match, Number, Option, String as Str } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { Icon } from "./Icon.js";
@@ -122,7 +122,7 @@ export const initials = (name: string): string => {
   });
 };
 
-const avatarClass = (size: AvatarSize | undefined) => `avatar avatar--${size ?? "md"}`;
+const avatarClass = (size: AvatarSize = "md") => `avatar avatar--${size}`;
 
 export type GuestAvatarOptions = {
   readonly name: string;
@@ -169,9 +169,8 @@ export type AvatarRowOptions = {
 export const AVATAR_ROW_MAX = 5;
 
 /** AvatarRow without its wrapper. */
-export const AvatarTiles = <M>(h: Html.H<M>, options: AvatarRowOptions) => {
-  const max = Math.max(1, options.max ?? AVATAR_ROW_MAX);
-  const shown = Array.take(options.guests, max);
+export const AvatarTiles = <M>(h: Html.H<M>, { max = AVATAR_ROW_MAX, ...options }: AvatarRowOptions) => {
+  const shown = Array.take(options.guests, Number.max(1, max));
   const extra = options.guests.length - shown.length;
 
   return [
@@ -185,9 +184,17 @@ export const AvatarTiles = <M>(h: Html.H<M>, options: AvatarRowOptions) => {
   ];
 };
 
-/** Keeps the caller's order; past `max`, the rest become one "+N" tile. */
+/** A row of Guest avatars in the caller's order. Past `max`, the rest become one "+N" tile. */
 export const AvatarRow = <M>(h: Html.H<M>, options: AvatarRowOptions) =>
   h.span
     .class("avatar-row", options.muted === true && "avatar-row--muted")
-    .attrs({ role: "img", "aria-label": Array.join(Array.map(options.guests, (guest) => guest.name), ", ") })
+    .attrs(
+      Array.match(options.guests, {
+        onEmpty: () => ({}),
+        onNonEmpty: (guests) => ({
+          role: "img" as const,
+          "aria-label": Array.join(Array.map(guests, (guest) => guest.name), ", "),
+        }),
+      }),
+    )
     .children(...AvatarTiles(h, options));

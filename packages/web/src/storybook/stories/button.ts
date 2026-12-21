@@ -4,7 +4,7 @@ import { Button, type ButtonSize, type ButtonVariant, JoinButton } from "../../u
 import { RowCard } from "../../ui/Card.js";
 import type { IconName } from "../../ui/Icon.js";
 import { copyFor, Hero, Note, pinOf, Section, Specimen, type State, StateMatrix } from "../docs.js";
-import { worstCase } from "../fixtures.js";
+import { WorstCase } from "../fixtures.js";
 import { pinned } from "../pinned.js";
 import { type H, Message, type Model } from "../model.js";
 
@@ -36,7 +36,7 @@ const VariantSpecimen = (
       size,
       ...Boolean.match(iconOnly, {
         onTrue: () => ({ icon: "share", ariaLabel: "Share" }) as const,
-        onFalse: () => ({ label: copyFor(state, { usual: v.text, long: worstCase.longLabel }), icon: v.icon }),
+        onFalse: () => ({ label: copyFor(state, { usual: v.text, long: WorstCase.longLabel }), icon: v.icon }),
       }),
       disabled: state === "disabled",
       loading: state === "loading",
@@ -77,7 +77,7 @@ export const ButtonStory = (h: H, model: Model) => [
           h.tr.children(h.th, h.th.children("XS"), h.th.children("Small"), h.th.children("Medium"), h.th.children("Large"), h.th.children("Icon sm / md / lg")),
         ),
         h.tbody.children(
-          Array.map(Array.take(Variants, 4), (v) =>
+          Array.map(Variants, (v) =>
             h.tr.key(v.variant).children(
               h.td.children(v.label),
               h.td.children(VariantSpecimen(h, v, "default", "xs")),
@@ -107,7 +107,7 @@ export const ButtonStory = (h: H, model: Model) => [
     { title: "In a card", description: "A whole-card button: the card takes the same hover overlay and sinks on press. The small action inside is decoration." },
     Specimen(
       h,
-      { tint: true, layout: "grid-2" },
+      { tint: true, layout: "grid2" },
       RowCard(h, { icon: "tree", title: "About Griggs Park", description: "Fenced off-leash area · busiest 5–7 PM", action: "Details" }),
       h.div
         .attr("inert", "")
@@ -118,7 +118,7 @@ export const ButtonStory = (h: H, model: Model) => [
     h,
     {
       title: "Join ⇄ Going",
-      description: "A slot’s one action, 22px tall. Join is the raised neutral button with ink text; Going is the lit brand one. aria-pressed carries the state. Click it.",
+      description: "A slot’s one action, 22px tall. Join is the raised neutral button with ink text; Going is the lit brand one. The label carries the state, so there’s no aria-pressed. Click it.",
     },
     Specimen(
       h,

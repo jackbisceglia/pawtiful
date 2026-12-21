@@ -27,7 +27,7 @@ export const Section = <M>(
     ...children,
   );
 
-export type SpecimenLayout = "row" | "stack" | "grid-2" | "center";
+export type SpecimenLayout = "row" | "stack" | "grid2" | "center";
 
 export const Specimen = <M>(
   h: Html.H<M>,
@@ -41,7 +41,8 @@ export const Specimen = <M>(
       options.layout !== undefined &&
         Match.value(options.layout).pipe(
           Match.when("center", () => "specimen--center"),
-          Match.when(Match.is("row", "stack", "grid-2"), (layout) => layout),
+          Match.when(Match.is("row", "stack"), (layout) => layout),
+          Match.when("grid2", () => "grid-2"),
           Match.exhaustive,
         ),
     )
@@ -103,13 +104,15 @@ export const StateMatrix = <M>(
 export const copyFor = (state: State, copy: { readonly usual: string; readonly long: string }) =>
   Match.value(state).pipe(
     Match.when("long", () => copy.long),
-    Match.orElse(() => copy.usual),
+    Match.when(Match.is("default", "hover", "focus", "active", "disabled", "loading", "selected", "error"), () => copy.usual),
+    Match.exhaustive,
   );
 
 export const pinOf = (state: State) =>
   Match.value(state).pipe(
     Match.when(Match.is("hover", "focus", "active"), (pin) => pin),
-    Match.orElse(() => undefined),
+    Match.when(Match.is("default", "disabled", "loading", "selected", "error", "long"), () => undefined),
+    Match.exhaustive,
   );
 
 export const Note = <M>(

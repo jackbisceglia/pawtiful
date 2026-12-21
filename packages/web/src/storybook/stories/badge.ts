@@ -3,7 +3,7 @@ import { Array, Match } from "effect";
 import { GuestAvatar } from "../../ui/Avatar.js";
 import { Badge, Chip } from "../../ui/Badge.js";
 import { copyFor, Hero, pinOf, Section, Specimen, type State, StateMatrix } from "../docs.js";
-import { type GuestId, guests, worstCase } from "../fixtures.js";
+import { type GuestId, Guests, WorstCase } from "../fixtures.js";
 import { pinned } from "../pinned.js";
 import { type H, Message, type Model } from "../model.js";
 
@@ -11,8 +11,8 @@ const GuestChip = (h: H, id: GuestId, state: State, pressed: boolean) =>
   pinned(
     Chip(h, {
       pressed,
-      label: copyFor(state, { usual: guests[id].name, long: worstCase.longGuest.name }),
-      avatar: GuestAvatar(h, { ...guests[id], size: "sm" }),
+      label: copyFor(state, { usual: Guests[id].name, long: WorstCase.longGuest.name }),
+      avatar: GuestAvatar(h, { ...Guests[id], size: "sm" }),
       disabled: state === "disabled",
     }),
     pinOf(state),
@@ -41,7 +41,7 @@ export const BadgeStory = (h: H, model: Model) => [
       ),
       h.div.class("row").children(
         Badge(h, {}, "1 dog"),
-        Badge(h, { tone: "brand" }, worstCase.longGuest.name),
+        Badge(h, { tone: "brand" }, WorstCase.longGuest.name),
         Badge(h, { tone: "now", dot: "static" }, "Here now (static dot)"),
       ),
       h.p
@@ -63,17 +63,18 @@ export const BadgeStory = (h: H, model: Model) => [
           cell: (state) =>
             Match.value(state).pipe(
               Match.when("long", () => undefined),
-              Match.orElse(() =>
+              Match.when(Match.is("default", "hover", "focus", "active", "disabled", "loading", "selected", "error"), () =>
                 pinned(
                   Chip(h, {
                     pressed: false,
-                    label: worstCase.hyphenated.name,
-                    avatar: GuestAvatar(h, { ...worstCase.hyphenated, size: "sm" }),
+                    label: WorstCase.hyphenated.name,
+                    avatar: GuestAvatar(h, { ...WorstCase.hyphenated, size: "sm" }),
                     disabled: state === "disabled",
                   }),
                   pinOf(state),
                 ),
               ),
+              Match.exhaustive,
             ),
         },
         {
@@ -81,7 +82,7 @@ export const BadgeStory = (h: H, model: Model) => [
           cell: (state) =>
             pinned(
               Chip(h, {
-                pressed: state === "active",
+                pressed: false,
                 label: copyFor(state, { usual: "Mornings", long: "Weekday mornings before work" }),
                 disabled: state === "disabled",
               }),
@@ -105,8 +106,8 @@ export const BadgeStory = (h: H, model: Model) => [
           Array.map(["william", "pepper"] as const, (id) =>
             Chip(h, {
               pressed: Array.contains(model.bringing, id),
-              label: guests[id].name,
-              avatar: GuestAvatar(h, { ...guests[id], size: "sm" }),
+              label: Guests[id].name,
+              avatar: GuestAvatar(h, { ...Guests[id], size: "sm" }),
               onPress: Message.ToggledBringing({ guest: id }),
             }).key(id),
           ),

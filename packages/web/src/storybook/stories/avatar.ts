@@ -10,12 +10,12 @@ import {
 } from "../../ui/Avatar.js";
 import { Button } from "../../ui/Button.js";
 import { Hero, Section, Specimen } from "../docs.js";
-import { guestIds, guests, someGuests, worstCase } from "../fixtures.js";
+import { guestIds, Guests, someGuests, WorstCase } from "../fixtures.js";
 import { type H, Message, type Model } from "../model.js";
 
-const sizes: readonly AvatarSize[] = ["xs", "sm", "md", "lg", "xl"];
-const newcomer = guests.william;
-const regulars = [guests.birdie, guests.mochi];
+const Sizes: readonly AvatarSize[] = ["xs", "sm", "md", "lg", "xl"];
+const newcomer = Guests.william;
+const regulars = [Guests.birdie, Guests.mochi];
 const RowExamples = [
   [1, "md", false],
   [4, "md", false],
@@ -38,11 +38,11 @@ export const AvatarStory = (h: H, model: Model) => [
     Specimen(
       h,
       { layout: "row" },
-      Array.map(sizes, (size) =>
+      Array.map(Sizes, (size) =>
         h.div
           .key(size)
           .style({ display: "grid", gap: "8px", justifyItems: "center" })
-          .children(GuestAvatar(h, { ...guests.birdie, size }), h.code.children(`.avatar--${size}`)),
+          .children(GuestAvatar(h, { ...Guests.birdie, size }), h.code.children(`.avatar--${size}`)),
       ),
     ),
   ),
@@ -56,7 +56,7 @@ export const AvatarStory = (h: H, model: Model) => [
         h.div
           .key(id)
           .style({ display: "grid", gap: "6px", justifyItems: "center", width: "64px" })
-          .children(GuestAvatar(h, { ...guests[id], size: "lg" }), h.span.class("caption").children(guests[id].name)),
+          .children(GuestAvatar(h, { ...Guests[id], size: "lg" }), h.span.class("caption").children(Guests[id].name)),
       ),
     ),
   ),
@@ -68,12 +68,12 @@ export const AvatarStory = (h: H, model: Model) => [
       { layout: "row" },
       h.div
         .style({ display: "grid", gap: "8px", justifyItems: "center", maxWidth: "140px", textAlign: "center" })
-        .children(GuestAvatar(h, { ...worstCase.hyphenated, size: "lg" }), h.span.class("caption").children("Missing photo: “Zoë-Mae”")),
+        .children(GuestAvatar(h, { ...WorstCase.hyphenated, size: "lg" }), h.span.class("caption").children("Missing photo: “Zoë-Mae”")),
       h.div
         .style({ display: "grid", gap: "8px", justifyItems: "center", maxWidth: "140px", textAlign: "center" })
         .children(
-          GuestAvatar(h, { ...worstCase.longGuest, size: "lg" }),
-          h.span.class("caption").children(`Skips the suffix: “${worstCase.longGuest.name}” → ${initials(worstCase.longGuest.name)}`),
+          GuestAvatar(h, { ...WorstCase.longGuest, size: "lg" }),
+          h.span.class("caption").children(`Skips the suffix: “${WorstCase.longGuest.name}” → ${initials(WorstCase.longGuest.name)}`),
         ),
       h.div
         .style({ display: "grid", gap: "8px", justifyItems: "center", maxWidth: "140px", textAlign: "center" })

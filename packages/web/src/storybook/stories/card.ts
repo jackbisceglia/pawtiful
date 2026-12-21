@@ -1,6 +1,6 @@
 import { Card, Highlights, RowCard } from "../../ui/Card.js";
 import { Hero, pinOf, Section, Specimen, StateMatrix } from "../docs.js";
-import { worstCase } from "../fixtures.js";
+import { WorstCase } from "../fixtures.js";
 import { pinned } from "../pinned.js";
 import type { H } from "../model.js";
 
@@ -13,20 +13,19 @@ export const CardStory = (h: H) => [
   Hero(h, {
     eyebrow: "Component",
     title: "Card & highlights",
-    lead: "White surfaces with a 10px radius, a hairline ring and a 1px drop: an edge, not a float. Interactive cards take the buttons’ 4% ink overlay on hover and sink on press.",
+    lead: "White surfaces with a 10px radius, a hairline ring and a 1px drop: an edge, not a float. A card you can press is a row card: it takes the buttons’ 4% ink overlay on hover and sinks on press.",
   }),
   Section(
     h,
     { title: "Card variants" },
     Specimen(
       h,
-      { tint: true, layout: "grid-2" },
+      { tint: true, layout: "grid2" },
       Card(h, {}, ...Body(h, "Raised", ".card: default surface for grouped content.")),
       Card(h, { variant: "flat" }, ...Body(h, "Flat", ".card--flat: just the hairline ring, for cards nested inside other cards.")),
       Card(h, { variant: "sunken" }, ...Body(h, "Sunken", ".card--sunken: wells and empty states.")),
-      pinned(Card(h, { interactive: true }, ...Body(h, "Interactive · hover", ".card--interactive: the whole card is the target.")), "hover"),
       Card(h, { variant: "sunken" }, ...Body(h, "Empty", "No visits yet. Pick a time on the schedule to add one.")),
-      Card(h, {}, ...Body(h, worstCase.longTitle, worstCase.longDescription)),
+      Card(h, {}, ...Body(h, WorstCase.longTitle, WorstCase.longDescription)),
     ),
   ),
   Section(
@@ -68,8 +67,8 @@ export const CardStory = (h: H) => [
               pinned(
                 RowCard(h, {
                   icon: "tree",
-                  title: worstCase.longTitle,
-                  description: worstCase.longDescription,
+                  title: WorstCase.longTitle,
+                  description: WorstCase.longDescription,
                   action: "Details",
                 }),
                 pinOf(state),
@@ -94,7 +93,7 @@ export const CardStory = (h: H) => [
           { icon: "clock", title: "Off-leash hours", description: "See posted signs" },
           { icon: "droplet", title: "Water fountain", description: "Off November to April" },
           { icon: "tree", title: "Shade on the west side" },
-          { icon: "bench", title: worstCase.longTitle, description: worstCase.longDescription },
+          { icon: "bench", title: WorstCase.longTitle, description: WorstCase.longDescription },
         ]),
       ),
     ),
