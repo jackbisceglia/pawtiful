@@ -22,7 +22,7 @@ const render = async (view: (h: Html.H<never>) => View.Content<never>) => {
 };
 
 it("sizes a named image inside the avatar", async () => {
-  const html = await render((h) => Avatar(h, { name: "Ada", src: "/ada.jpg", size: "lg" }));
+  const html = await render((h) => Avatar(h, { name: "Ada", src: "  /ada.jpg  ", size: "lg" }));
 
   expect(html).toContain('class="avatar avatar--lg"><img src="/ada.jpg" alt="Ada"');
 });
@@ -32,6 +32,8 @@ it("labels initials with the full name for both Users and Guests", async () => {
   const initials = 'class="avatar avatar--md avatar--initials" role="img" aria-label="Zoë-Mae III">ZM</span>';
 
   expect(await render((h) => Avatar(h, { name }))).toContain(initials);
+  expect(await render((h) => Avatar(h, { name, src: "" }))).toContain(initials);
+  expect(await render((h) => Avatar(h, { name, src: "   " }))).toContain(initials);
   expect(await render((h) => GuestAvatar(h, { name }))).toContain(initials);
 });
 

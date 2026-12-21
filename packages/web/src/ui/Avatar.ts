@@ -37,7 +37,7 @@ export type AvatarLook = {
 export type AvatarOptions<M> = AvatarLook &
   (
     | { readonly name: string; readonly src?: string | undefined; readonly child?: undefined }
-    | { readonly child: View.Content<M>; readonly src?: undefined }
+    | { readonly child: View.Content<M>; readonly name?: undefined; readonly src?: undefined }
   );
 
 /** Shows a named image or initials, or a custom child that supplies its own accessible name. */
@@ -50,14 +50,13 @@ export const Avatar = <M>(h: Html.H<M>, options: AvatarOptions<M>) => {
 
   if (options.child !== undefined) return tile.children(options.child);
 
-  return Option.match(Option.fromUndefinedOr(options.src), {
-    onNone: () =>
-      tile
-        .class("avatar--initials")
-        .attrs({ role: "img", "aria-label": options.name })
-        .children(initials(options.name)),
-    onSome: (src) => tile.children(h.img.attrs({ src, alt: options.name })),
-  });
+  const src = Str.trim(options.src ?? "");
+  if (Str.isNonEmpty(src)) return tile.children(h.img.attrs({ src, alt: options.name }));
+
+  return tile
+    .class("avatar--initials")
+    .attrs({ role: "img", "aria-label": options.name })
+    .children(initials(options.name));
 };
 
 export const EmptyAvatar = <M>(h: Html.H<M>, size?: AvatarSize) =>
