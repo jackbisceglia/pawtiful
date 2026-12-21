@@ -47,7 +47,6 @@ export const WorstCase = {
     "Enclosed lawn with a double gate, two water fountains, a shaded seating area and a separate small-dog run that is closed for reseeding until further notice.",
 };
 
-/** A Guest at the prototype's park, with how the who's-going list should rank them. */
 export type ParkGuest = WhoEntry & { readonly friend: boolean; readonly me: boolean };
 
 const Friends = ["Maya", "Jonah", "Elena"];
@@ -107,9 +106,8 @@ export const park = {
   day: { label: "Today", date: "Friday, December 18" },
 } as const;
 
-/** The prototype's clock, 6:14 PM, in minutes after midnight. */
+/** 6:14 PM, in minutes after midnight. */
 export const NOW = 18 * 60 + 14;
-/** Every slot of the day, 6 AM to 9:30 PM. */
 export const slots: readonly number[] = Array.makeBy(32, (i) => 6 * 60 + i * 30);
 const Counts: Record<string, number> = {
   360: 1, 390: 0, 420: 3, 450: 5, 480: 6, 510: 4, 540: 2, 570: 1, 600: 0, 630: 1, 660: 2, 690: 1,
@@ -117,7 +115,7 @@ const Counts: Record<string, number> = {
   1020: 6, 1050: 5, 1080: 4, 1110: 2, 1140: 3, 1170: 1, 1200: 0, 1230: 1, 1260: 0, 1290: 0,
 };
 
-/** Who's at a slot: you, then Friends, then everyone else. */
+/** Ordered: you, then Friends, then everyone else. */
 export const goingAt = (start: number, joined: readonly number[]): readonly ParkGuest[] => {
   const count = Option.getOrElse(Record.get(Counts, String(start)), () => 0);
   const others = Boolean.match(count > 0, {

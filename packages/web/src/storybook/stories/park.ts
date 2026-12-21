@@ -164,7 +164,6 @@ const ParkScreen = Html.component({
   },
 });
 
-/** The Park page story: the screen, then what to try. */
 export const ParkStory = <M>(h: Html.H<M>) => [
   Hero(h, {
     eyebrow: "Screen",

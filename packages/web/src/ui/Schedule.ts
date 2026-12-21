@@ -23,7 +23,6 @@ export type LocationHeaderOptions<M> = {
   readonly onInfo?: M | undefined;
 };
 
-/** The Location's name, its address, and an info button. */
 export const LocationHeader = <M>(h: Html.H<M>, options: LocationHeaderOptions<M>) =>
   h.header.class("location-head").children(
     h.h1.class("location-head__title").children(options.name),
@@ -40,7 +39,6 @@ export type DayBarOptions<M> = {
   readonly onNext?: M | undefined;
 };
 
-/** The day you're looking at, with previous / next. Casts the header's shadow. */
 export const DayBar = <M>(h: Html.H<M>, options: DayBarOptions<M>) =>
   h.div.class("day-bar").children(
     h.span.class("day-bar__label").children(options.label, h.span.class("day-bar__date").children(options.date)),
@@ -57,7 +55,7 @@ export type DogRowOptions<M> = {
   readonly onPress?: M | undefined;
 };
 
-/** A slot's dogs as one button that opens who's going; pass it as a popover trigger's `element`. */
+/** Pass it as a popover trigger's `element`. */
 export const DogRow = <M>(h: Html.H<M>, options: DogRowOptions<M>) => {
   const button = h.button
     .class("dog-row", options.past === true && "dog-row--past")
@@ -91,7 +89,6 @@ export type PawTrailOptions = {
 
 const Drifts = [-1, 0, 1, 0.5, -0.5];
 
-/** Five faint, decorative paw prints for an open slot; hovering the slot walks them. */
 export const PawTrail = <M>(h: Html.H<M>, options: PawTrailOptions = {}) => {
   const drift = Option.getOrElse(Array.get(Drifts, (options.seed ?? 0) % Drifts.length), () => 0);
   return h.svg
@@ -129,7 +126,6 @@ const countLabel = (count: number, past: boolean) =>
     Match.orElse(() => `${String(count)} dogs`),
   );
 
-/** A 30-minute slot labelled by its start: time, count and Join, then its dogs or a paw trail. */
 export const Slot = <M>(h: Html.H<M>, options: SlotOptions<M>) => {
   const past = options.past === true;
   const time = timeLabel(options.start);
@@ -167,7 +163,6 @@ export const Slot = <M>(h: Html.H<M>, options: SlotOptions<M>) => {
     );
 };
 
-/** A hairline across the list at the current time, calendar style. */
 export const NowLine = <M>(h: Html.H<M>, minutes: number) =>
   h.div.class("now-line").attrs({ role: "separator", "aria-label": `Now, ${timeLabel(minutes)}` });
 
@@ -177,7 +172,6 @@ export type NowPillOptions<M> = {
   readonly onPress?: M | undefined;
 };
 
-/** "Now", floating at the bottom of the list while the now line is out of view. */
 export const NowPill = <M>(h: Html.H<M>, options: NowPillOptions<M>) =>
   KitButton(h, { onPress: options.onPress })
     .class(
@@ -202,7 +196,6 @@ export const NowPill = <M>(h: Html.H<M>, options: NowPillOptions<M>) =>
       "Now",
     );
 
-/** Where the now line is relative to the visible part of the list. */
 export type NowSide = typeof NowSide.Type;
 export const NowSide = Schema.Literals(["above", "visible", "below"]);
 
@@ -255,7 +248,6 @@ export const TrackNow = Mount.makeStream(
     ),
 );
 
-/** Whose Guest it is, as the who's-going list shows it. */
 export type User =
   | { readonly kind: "you" }
   | { readonly kind: "friend"; readonly name: string }
@@ -277,7 +269,6 @@ const UserLine = <M>(h: Html.H<M>, user: User) =>
     }),
   );
 
-/** Each dog and its owner: yours, a friend (brand), someone, or hidden. */
 export const WhoList = <M>(h: Html.H<M>, entries: readonly WhoEntry[]) =>
   h.ul.class("who-list").children(
     Array.map(entries, (entry) =>
@@ -298,7 +289,6 @@ export type AboutOptions<M> = {
   readonly onDone?: M | undefined;
 }
 
-/** The About sheet's content: title, a line, highlights, Done. */
 export const AboutContent = <M>(h: Html.H<M>, options: AboutOptions<M>) => [
   h.h2.class("sheet__title").children(options.name),
   h.p.class("sheet__body").children(options.description),
