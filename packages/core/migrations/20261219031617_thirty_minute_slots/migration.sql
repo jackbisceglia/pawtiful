@@ -1,0 +1,2 @@
+ALTER TABLE "events" DROP CONSTRAINT "events_starts_at_quarter_hour_chk";--> statement-breakpoint
+ALTER TABLE "events" ADD CONSTRAINT "events_starts_at_half_hour_chk" CHECK (EXTRACT(EPOCH FROM "starts_at") % 1800 = 0);

@@ -1,0 +1,65 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "98a4f773-4a08-4dbe-af45-59ca1275bc63",
+  "prevIds": [
+    "648e1ec3-d59e-4769-ac22-d158ec42e61b"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "events"
+      ],
+      "writes": [
+        "s|ck|public.events.events_starts_at_quarter_hour_chk",
+        "n|ck|public.events.events_starts_at_quarter_hour_chk",
+        "e|ck|public.events.events_starts_at_quarter_hour_chk",
+        "n|con|public.events.events_starts_at_quarter_hour_chk"
+      ],
+      "reads": [
+        "n|tbl|public.events",
+        "n|sch|public",
+        "e|col|public.events.starts_at"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "events"
+      ],
+      "writes": [
+        "s|ck|public.events.events_starts_at_half_hour_chk",
+        "n|ck|public.events.events_starts_at_half_hour_chk",
+        "e|ck|public.events.events_starts_at_half_hour_chk",
+        "n|con|public.events.events_starts_at_half_hour_chk"
+      ],
+      "reads": [
+        "n|tbl|public.events",
+        "n|sch|public",
+        "n|col|public.events.starts_at"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "events",
+        "name": "events_starts_at_half_hour_chk",
+        "value": "EXTRACT(EPOCH FROM \"starts_at\") % 1800 = 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"events\",\"events_starts_at_quarter_hour_chk\"]"
+    }
+  ]
+}

@@ -11,14 +11,14 @@ import {
   withDatabaseOperations,
 } from "../../../../__tests__/fixtures.js";
 import { Database } from "../../../../lib/database/service.js";
-import { QuarterHourUtcFromString } from "../../../../lib/schema.js";
+import { HalfHourUtcFromString } from "../../../../lib/schema.js";
 import { LocationId } from "../../../locations/contract/schema.js";
 
 import { visitsTable } from "../../../visits/contract/sql.js";
 import { EventId } from "../../contract/schema.js";
 import { Events } from "../../contract/service.js";
 
-const slot = Schema.decodeUnknownSync(QuarterHourUtcFromString);
+const slot = Schema.decodeUnknownSync(HalfHourUtcFromString);
 const onFeb1 = (time: string) => slot(`2026-02-01T${time}:00.000Z`);
 
 const eventIdsAt = Effect.fnUntraced(function* (locationId: LocationId) {
@@ -124,8 +124,8 @@ describe("Events", () => {
           yield* insertUsers([{ id: userId }]);
           yield* insertEvents([
             { id: emptyId, locationId, startsAt: onFeb1("14:00") },
-            { id: occupiedId, locationId, startsAt: onFeb1("14:15") },
-            { id: untargetedId, locationId, startsAt: onFeb1("14:30") },
+            { id: occupiedId, locationId, startsAt: onFeb1("14:30") },
+            { id: untargetedId, locationId, startsAt: onFeb1("15:00") },
           ]);
           yield* insertVisit({
             id: testId(0xc201),
@@ -172,7 +172,7 @@ describe("Events", () => {
             Effect.gen(function* () {
               const occupied = yield* events.getOrCreateImplicit(
                 locationId,
-                onFeb1("15:15"),
+                onFeb1("15:30"),
               );
               yield* database.insert(visitsTable).values({
                 id: testId(0xc301),

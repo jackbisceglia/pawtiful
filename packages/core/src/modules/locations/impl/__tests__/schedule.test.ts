@@ -11,13 +11,13 @@ import {
   TestLayer,
   withDatabaseOperations,
 } from "../../../../__tests__/fixtures.js";
-import { QuarterHourUtcFromString } from "../../../../lib/schema.js";
+import { HalfHourUtcFromString } from "../../../../lib/schema.js";
 import { EventId, EventTimeRange } from "../../../events/contract/schema.js";
 import { UserId } from "../../../users/contract/schema.js";
 import { LocationId } from "../../contract/schema.js";
 import { Locations } from "../../contract/service.js";
 
-const slot = Schema.decodeUnknownSync(QuarterHourUtcFromString);
+const slot = Schema.decodeUnknownSync(HalfHourUtcFromString);
 const range = Schema.decodeSync(EventTimeRange)({
   from: "2026-02-01T10:00:00.000Z",
   to: "2026-02-01T11:00:00.000Z",
@@ -60,7 +60,7 @@ describe("Locations", () => {
           },
         ]);
         yield* insertEvents([
-          { id: testId(0xe100), locationId, startsAt: onFeb1("09:45") },
+          { id: testId(0xe100), locationId, startsAt: onFeb1("09:30") },
           { id: firstId, locationId, startsAt: onFeb1("10:00") },
           { id: secondId, locationId, startsAt: onFeb1("10:30") },
           { id: testId(0xe103), locationId, startsAt: onFeb1("11:00") },

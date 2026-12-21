@@ -31,7 +31,7 @@ export class Visits extends Context.Service<
       Visit,
       VisitNotFound | DatabaseError | Schema.SchemaError
     >;
-    /** Lists Visits in start-time order, including the current 15-minute slot. */
+    /** Lists Visits in start-time order, including the current 30-minute slot. */
     readonly listUpcoming: (
       userId: UserId,
     ) => Effect.Effect<

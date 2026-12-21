@@ -1,7 +1,7 @@
 import { describe, expect, layer } from "@effect/vitest";
 import { Effect, Schema } from "effect";
 
-import { QuarterHourUtcFromString } from "../lib/schema.js";
+import { HalfHourUtcFromString } from "../lib/schema.js";
 import { EventTimeRange } from "../modules/events/contract/schema.js";
 import { Events } from "../modules/events/contract/service.js";
 import { CreateGuestInput } from "../modules/guests/contract/schema.js";
@@ -14,7 +14,7 @@ import { Visits } from "../modules/visits/contract/service.js";
 import { insertUsers, setTime, testId, TestLayer } from "./fixtures.js";
 
 const decodeGuest = Schema.decodeEffect(CreateGuestInput);
-const decodeSlot = Schema.decodeSync(QuarterHourUtcFromString);
+const decodeSlot = Schema.decodeSync(HalfHourUtcFromString);
 const fivePm = decodeSlot("2026-12-05T22:00:00.000Z");
 const range = Schema.decodeSync(EventTimeRange)({
   from: "2026-12-05T05:00:00.000Z",

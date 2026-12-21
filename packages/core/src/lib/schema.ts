@@ -26,21 +26,21 @@ export const PhotoUrl = Schema.String.check(
   ),
 ).pipe(Schema.brand("PhotoUrl"));
 
-export const QUARTER_HOUR_MILLIS = 15 * 60 * 1000;
+export const HALF_HOUR_MILLIS = 30 * 60 * 1000;
 
-export const isQuarterHourBoundary = Schema.makeFilter(
+export const isHalfHourBoundary = Schema.makeFilter(
   (dt: DateTime.Utc) =>
-    DateTime.toEpochMillis(dt) % QUARTER_HOUR_MILLIS === 0 ||
-    "Timestamp must fall on a 15-minute boundary (:00, :15, :30, :45)",
+    DateTime.toEpochMillis(dt) % HALF_HOUR_MILLIS === 0 ||
+    "Timestamp must fall on a 30-minute boundary (:00, :30)",
 );
 
-export type QuarterHourUtc = typeof QuarterHourUtcFromString.Type;
-export const QuarterHourUtcFromString = Schema.DateTimeUtcFromString.check(
-  isQuarterHourBoundary,
+export type HalfHourUtc = typeof HalfHourUtcFromString.Type;
+export const HalfHourUtcFromString = Schema.DateTimeUtcFromString.check(
+  isHalfHourBoundary,
 );
 
-export const floorToQuarterHour = (now: DateTime.DateTime): DateTime.Utc =>
+export const floorToHalfHour = (now: DateTime.DateTime): DateTime.Utc =>
   DateTime.makeUnsafe(
-    Math.floor(DateTime.toEpochMillis(now) / QUARTER_HOUR_MILLIS) *
-      QUARTER_HOUR_MILLIS,
+    Math.floor(DateTime.toEpochMillis(now) / HALF_HOUR_MILLIS) *
+      HALF_HOUR_MILLIS,
   );

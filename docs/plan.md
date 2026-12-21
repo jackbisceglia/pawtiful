@@ -63,10 +63,10 @@ All entities use generic domain names so the baseline model extends naturally be
 ### `Event`
 - **Fields:** `id` (UUID), `locationId`, `startsAt` (start time only—no end time or duration), `_tag`, `details` (discriminated union payload).
 - **Discriminated Union** (see [ADR 0002](./adr/0002-discriminated-union-events.md)):
-  - **Implicit `Event` (MVP):** Ownerless gathering representing a 15-minute start slot at a `Location`.
+  - **Implicit `Event` (MVP):** Ownerless gathering representing a 30-minute start slot at a `Location`.
   - **Explicit `Event` (Future):** Hosted gathering (e.g., birthday party, breed meetup) with host user ID, title, description, etc. encoded in its `details` variant—avoiding nullable host columns on the base entity.
 - **Invariants:**
-  - `startsAt` snaps to **15-minute increments** (`:00`, `:15`, `:30`, `:45`).
+  - `startsAt` snaps to **30-minute increments** (`:00`, `:30`).
   - At most **one implicit `Event` per `(locationId, startsAt)`**.
   - Implicit `Event`s are **server-managed** as part of the `Visit` lifecycle: atomically created when the first `Visit` schedules that slot, and deleted when the last `Visit` leaves.
 
@@ -75,9 +75,9 @@ All entities use generic domain names so the baseline model extends naturally be
 - **Invariants:**
   - **Min 1, max 10** `Guest`s per `Visit`, all owned by `userId` and non-archived.
   - At most **one `Visit` per `(eventId, userId)`**.
-  - Full CRUD for the owning `User` (create, view, edit `Guest`s or move to another 15-minute slot, cancel/delete).
+  - Full CRUD for the owning `User` (create, view, edit `Guest`s or move to another 30-minute slot, cancel/delete).
   - Moving a `Visit` to another time or canceling it deletes the implicit `Event` if no `Visit`s remain.
-  - `Visit`s can be created, edited, moved or canceled for the **current 15-minute slot or later** (checking in at 5:07 PM for 5:00 PM is allowed); earlier slots are read-only.
+  - `Visit`s can be created, edited, moved or canceled for the **current 30-minute slot or later** (checking in at 5:07 PM for 5:00 PM is allowed); earlier slots are read-only.
 
 ---
 
@@ -101,10 +101,10 @@ Exact routes, schemas, and Effect/Drizzle types will be finalized in the schema 
 
 ## 6. MVP Web UI Notes
 
-- **Park-centric timeline:** Google-Calendar-style 15-minute increment timeline centered vertically on the current time (e.g., showing ~1 hour span around "now": two 15-min slots above and two below).
+- **Park-centric timeline:** Google-Calendar-style timeline of 30-minute slots for the day, opened scrolled to about an hour before the current time, with a "now" line and a pill that scrolls back to it.
 - **Start-time rows (no duration blocks):** Each `Event` renders as a compact row at its start time showing the attending `Guest` photos + names (and `User` names), with a quick "+1 / I'm going" action.
 - **Optional active indicator:** UI may visually highlight `Event`s whose `startsAt` is within the past hour (purely a frontend presentation detail; the API remains time-range-based).
-- **Implicit `Event`s stay invisible:** Users simply pick a 15-minute start time and their `Guest`(s) to schedule a `Visit`, or tap "+1" on an existing time row.
+- **Implicit `Event`s stay invisible:** Users simply pick a 30-minute start time and their `Guest`(s) to schedule a `Visit`, or tap "+1" on an existing time row.
 
 ---
 

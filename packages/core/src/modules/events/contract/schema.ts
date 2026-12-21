@@ -5,7 +5,7 @@ import {
   TaggedUnion,
 } from "../../../lib/effect/index.js";
 import { Id } from "../../../lib/id/service.js";
-import { QuarterHourUtcFromString } from "../../../lib/schema.js";
+import { HalfHourUtcFromString } from "../../../lib/schema.js";
 import { LocationId } from "../../locations/contract/schema.js";
 import { ImplicitEventDetails } from "./variants/implicit.js";
 
@@ -24,7 +24,7 @@ const eventFields = {
   id: EventId,
   _tag: EventTag,
   locationId: LocationId,
-  startsAt: QuarterHourUtcFromString,
+  startsAt: HalfHourUtcFromString,
   details: EventDetails,
 };
 

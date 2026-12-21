@@ -176,7 +176,7 @@ describe("API contract DTO validation", () => {
     ).toSatisfy(Option.isNone);
   });
 
-  it("enforces mutually exclusive Visit create and update payloads and 15-minute slots", () => {
+  it("enforces mutually exclusive Visit create and update payloads and 30-minute slots", () => {
     const schedule = Schema.decodeSync(CreateVisitRequest)({
       locationId: LOCATION_ID,
       startsAt: SAMPLE_SLOT,
@@ -202,7 +202,7 @@ describe("API contract DTO validation", () => {
     expect(
       Schema.decodeOption(CreateVisitRequest)({
         locationId: LOCATION_ID,
-        startsAt: "2026-12-05T22:07:00.000Z",
+        startsAt: "2026-12-05T22:15:00.000Z",
         guestIds: [GUEST_ID_1],
       }),
     ).toSatisfy(Option.isNone);

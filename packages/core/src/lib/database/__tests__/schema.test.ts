@@ -130,7 +130,7 @@ describe("entity schema migration", () => {
       }),
     );
 
-    it.effect("rejects Event start times off the 15-minute grid", () =>
+    it.effect("rejects Event start times off the 30-minute grid", () =>
       Effect.gen(function* () {
         const database = yield* Database;
         const violation = yield* violationOf(
@@ -138,14 +138,14 @@ describe("entity schema migration", () => {
             id: "00000000-0000-4000-8000-0000000000e3",
             _tag: "implicit",
             locationId,
-            startsAt: new Date("2026-12-05T22:07:00.000Z"),
+            startsAt: new Date("2026-12-05T22:15:00.000Z"),
             details: { _tag: "implicit" },
           }),
         );
 
         expect(violation).toEqual({
           code: PostgresErrorCode.CheckViolation,
-          constraint: "events_starts_at_quarter_hour_chk",
+          constraint: "events_starts_at_half_hour_chk",
         });
       }),
     );
