@@ -1,0 +1,101 @@
+import { Card, Highlights, RowCard } from "../../ui/Card.js";
+import { Hero, pinOf, Section, Specimen, StateMatrix } from "../docs.js";
+import { WorstCase } from "../fixtures.js";
+import { pinned } from "../pinned.js";
+import type { H } from "../model.js";
+
+const Body = (h: H, title: string, text: string) => [
+  h.p.class("h4").children(title),
+  h.p.class("small muted").children(text),
+];
+
+export const CardStory = (h: H) => [
+  Hero(h, {
+    eyebrow: "Component",
+    title: "Card & highlights",
+    lead: "White surfaces with a 10px radius, a hairline ring and a 1px drop: an edge, not a float. A card you can press is a row card: it takes the buttons’ 4% ink overlay on hover and sinks on press.",
+  }),
+  Section(
+    h,
+    { title: "Card variants" },
+    Specimen(
+      h,
+      { tint: true, layout: "grid2" },
+      Card(h, {}, ...Body(h, "Raised", ".card: default surface for grouped content.")),
+      Card(h, { variant: "flat" }, ...Body(h, "Flat", ".card--flat: just the hairline ring, for cards nested inside other cards.")),
+      Card(h, { variant: "sunken" }, ...Body(h, "Sunken", ".card--sunken: wells and empty states.")),
+      Card(h, { variant: "sunken" }, ...Body(h, "Empty", "No visits yet. Pick a time on the schedule to add one.")),
+      Card(h, {}, ...Body(h, WorstCase.longTitle, WorstCase.longDescription)),
+    ),
+  ),
+  Section(
+    h,
+    {
+      title: "Row card",
+      description: "Media, a title with an optional muted line, and a small raised action. The whole card is the button, and the action is decoration (aria-hidden), so there’s never a button inside a button.",
+    },
+    Specimen(
+      h,
+      { tint: true },
+      StateMatrix(h, ["default", "hover", "focus", "active"], [
+        {
+          label: "Row card",
+          cell: (state) =>
+            h.div.style({ width: "300px" }).children(
+              pinned(
+                RowCard(h, {
+                  icon: "tree",
+                  title: "About Griggs Park",
+                  description: "Fenced · busiest 5–7 PM",
+                  action: "Details",
+                }),
+                pinOf(state),
+              ),
+            ),
+        },
+        {
+          label: "No description",
+          cell: (state) =>
+            h.div.style({ width: "300px" }).children(
+              pinned(RowCard(h, { icon: "calendar", title: "Your visits", action: "Open" }), pinOf(state)),
+            ),
+        },
+        {
+          label: "Long text",
+          cell: (state) =>
+            h.div.style({ width: "300px" }).children(
+              pinned(
+                RowCard(h, {
+                  icon: "tree",
+                  title: WorstCase.longTitle,
+                  description: WorstCase.longDescription,
+                  action: "Details",
+                }),
+                pinOf(state),
+              ),
+            ),
+        },
+      ]),
+    ),
+  ),
+  Section(
+    h,
+    {
+      title: "Highlights",
+      description: "A brand icon, a line and an optional muted detail. Used in the park’s About sheet.",
+    },
+    Specimen(
+      h,
+      {},
+      h.div.style({ maxWidth: "560px" }).children(
+        Highlights(h, [
+          { icon: "fence", title: "Fenced, double gate", description: "Griggs Rd entrance" },
+          { icon: "clock", title: "Off-leash hours", description: "See posted signs" },
+          { icon: "droplet", title: "Water fountain", description: "Off November to April" },
+          { icon: "tree", title: "Shade on the west side" },
+          { icon: "bench", title: WorstCase.longTitle, description: WorstCase.longDescription },
+        ]),
+      ),
+    ),
+  ),
+];

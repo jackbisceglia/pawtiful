@@ -1,0 +1,290 @@
+/* Pawtiful design tokens. Components read only the semantic layer. */
+
+/* Layers
+ *   1. Primitives: raw values.
+ *   2. Semantic: what a value is for.
+ *   3. Dark: [data-theme="dark"] re-points the semantic layer (storybook only for now).
+ */
+
+:root {
+  /* 1. Primitives */
+
+  /* Gray (Tailwind) */
+  --gray-50: #F9FAFB;
+  --gray-100: #F3F4F6;
+  --gray-200: #E5E7EB;
+  --gray-300: #D1D5DB;
+  --gray-400: #9CA3AF;
+  --gray-500: #6B7280;
+  --gray-600: #4B5563;
+  --gray-700: #374151;
+  --gray-800: #1F2937;
+  --gray-900: #111827;
+  --gray-950: #030712;
+  /* Bare channels, so rgb(var(--ink) / alpha) can set opacity. */
+  --ink: 17 24 39;
+
+  /* Cobalt */
+  --cobalt-50: #EEF2FA;
+  --cobalt-100: #DFE6F6;
+  --cobalt-200: #BFCDEC;
+  --cobalt-300: #93A9DD;
+  --cobalt-400: #6083CC;
+  --cobalt-500: #3057B7;
+  --cobalt-600: #29499A;
+  --cobalt-700: #213B7C;
+
+  /* Coral */
+  --coral-700: #B23A2B;
+  --coral-500: #E5604F;
+  --coral-400: #F07E6F;
+  --coral-100: #FCE6E2;
+
+  /* Semantic hues */
+  --amber-700: #935806;
+  --amber-100: #FEF3C7;
+  --red-700: #B91C1C;
+  --red-100: #FEE2E2;
+
+  /* Type */
+  --font-sans: "Bricolage Grotesque", "Bricolage Fallback", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-brand: var(--font-sans);
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, monospace;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-strong: 650;
+  --weight-bold: 700;
+  --weight-heavy: 750;
+  --weight-black: 800;
+
+  /* Type scale */
+  --text-xs:  0.75rem;    --leading-xs:  1rem;
+  --text-sm:  0.8125rem;  --leading-sm:  1.125rem;
+  --text-md:  0.875rem;   --leading-md:  1.375rem;
+  --text-lg:  0.9375rem;  --leading-lg:  1.5rem;
+  --text-xl:  1.3125rem;  --leading-xl:  1.625rem;
+  --text-2xl: 1.4375rem;  --leading-2xl: 1.625rem;
+  --text-3xl: 1.875rem;   --leading-3xl: 2.25rem;
+  --text-4xl: 2.5rem;     --leading-4xl: 2.75rem;
+  --text-label: 0.84375rem;
+  --text-tile: 0.78125rem;
+
+  --leading-none: 1;
+  --leading-tight: 1.15;
+  --leading-snug: 1.25;
+  --leading-normal: 1.35;
+  --leading-relaxed: 1.5;
+
+  --tracking-tight: -0.02em;
+  --tracking-snug: -0.015em;
+  --tracking-wide: 0.06em;
+  --tracking-control: -0.005em;
+  --tracking-brand: -0.03em;
+
+  /* Spacing */
+  --space-px: 1px;
+  --space-0-5: 2px;
+  --space-1: 4px;
+  --space-1-5: 6px;
+  --space-2: 8px;
+  --space-2-5: 10px;
+  --space-3: 12px;
+  --space-3-5: 14px;
+  --space-4: 16px;
+  --space-4-5: 18px;
+  --space-5: 20px;
+  --space-5-5: 22px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* Radius */
+  --radius-xs: 4px;
+  --radius-sm: 5px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-control: var(--radius-md);
+  --radius-round: 50%;
+
+  /* Sizing */
+  --control-xs: 22px;
+  --control-sm: 30px;
+  --control-md: 36px;
+  --control-lg: 44px;
+  --tap-min: 44px;
+  --tile: 34px;
+  --control-px-xs: 9px;
+  --control-px-sm: 12px;
+  --control-px-md: 14px;
+  --control-px-lg: 18px;
+  /* Avatars */
+  --avatar-xs: 22px;
+  --avatar-sm: 28px;
+  --avatar-md: var(--tile);
+  --avatar-list: 32px;
+  --avatar-lg: 48px;
+  --avatar-xl: 72px;
+  /* Icons */
+  --icon-xs: 12px;
+  --icon-sm: 15px;
+  --icon-md: 16px;
+  --icon-lg: 21px;
+  --icon-xl: 22px;
+  --badge-h: 20px;
+  --dot: 6px;
+  /* Focus */
+  --focus-width: 2px;
+  --focus-offset: 2px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-hover: ease-out;
+  --ease-step: cubic-bezier(0.4, 0, 0.3, 1);
+
+  --dur-hover: 140ms;
+  --dur-fast: 140ms;
+  --dur-base: 200ms;
+  --dur-settle: 180ms;
+  --dur-move: 250ms;
+  --dur-spin: 600ms;
+  --dur-sheet: 280ms;
+  --dur-step: 2.2s;
+  --step-stagger: 420ms;
+
+  /* Layering */
+  --z-header: 3;
+  --z-pill: 25;
+  --z-scrim: 40;
+  --z-sheet: 41;
+
+  /* 2. Semantic (light) */
+  color-scheme: light;
+
+  --color-bg: var(--gray-50);
+  --color-surface: #FFFFFF;
+  --color-surface-sunken: var(--gray-100);
+  --color-overlay: rgb(var(--ink) / 0.35);
+
+  --color-text: var(--gray-900);
+  --color-text-muted: var(--gray-600);
+  --color-text-soft: var(--gray-500);
+  --color-text-subtle: var(--gray-500);    /* not gray-400: it fails contrast */
+  --color-text-disabled: var(--gray-300);
+
+  --color-divider: var(--gray-200);
+  --color-border-strong: var(--gray-300);
+
+  --color-brand: var(--cobalt-500);
+  --color-on-brand: #FFFFFF;
+  --color-brand-soft: var(--cobalt-50);
+  --color-brand-soft-text: var(--cobalt-600);
+  --color-brand-text: var(--cobalt-500);
+
+  --color-focus: var(--cobalt-500);
+  --color-now: var(--coral-500);
+  --color-now-text: var(--coral-700);
+  --color-now-soft: var(--coral-100);
+
+  --color-trail: var(--gray-500);
+  --color-trail-past: var(--gray-400);
+
+  --color-warning: var(--amber-700);
+  --color-warning-soft: var(--amber-100);
+  --color-danger: var(--red-700);
+  --color-danger-solid: var(--red-700);
+  --color-danger-soft: var(--red-100);
+
+  --color-selection: color-mix(in srgb, var(--cobalt-500) 18%, #fff);
+  --color-selection-text: var(--color-text);
+  --mark-hardware: var(--coral-500);
+
+  /* Depth */
+  --ring: 0 0 0 0.5px rgb(var(--ink) / 0.13);
+  --surface-control: linear-gradient(#FFFFFF, var(--gray-50));
+  --el-control: var(--ring), 0 1px 1.5px rgb(var(--ink) / 0.075), inset 0 1px 0 rgb(255 255 255 / 0.9);
+  --el-pressed: var(--ring), inset 0 0.5px 1px rgb(var(--ink) / 0.05);
+  --el-tile: 0 0 0 0.5px rgb(var(--ink) / 0.09), 0 1px 1.5px rgb(var(--ink) / 0.08);
+  --el-tile-light: inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -1px 0 rgb(var(--ink) / 0.06);
+  --el-card: var(--ring), 0 1px 1.5px rgb(var(--ink) / 0.06);
+  --el-header: 0 0.5px 0 rgb(var(--ink) / 0.08), 0 2px 3px -1px rgb(var(--ink) / 0.045), 0 8px 14px -8px rgb(var(--ink) / 0.11);
+  --el-float: 0 0 0 0.5px rgb(var(--ink) / 0.12), 0 4px 8px rgb(var(--ink) / 0.08), 0 12px 24px -4px rgb(var(--ink) / 0.1);
+  --el-sheet: 0 0 0 0.5px rgb(var(--ink) / 0.12), 0 -8px 24px rgb(var(--ink) / 0.14);
+  --el-frame: 0 24px 48px -20px rgb(var(--ink) / 0.28);
+  --overlay-hover: rgb(var(--ink) / 0.04);
+  --overlay-press: rgb(var(--ink) / 0.045);
+
+  /* Mixed from one --_fill, so a filled control sets a single colour. */
+  --lit-top: 9%;
+  --lit-edge: 25%;
+  --lit-hover-top: 15%;
+  --lit-hover: 6%;
+  --lit-press-top: 6%;
+  --lit-press: 11%;
+}
+
+/* 3. Dark */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: 0 0 0;
+  --color-bg: #0B0E14;
+  --color-surface: #151922;
+  --color-surface-sunken: #10141B;
+  --color-overlay: rgb(0 0 0 / 0.6);
+  --color-text: var(--gray-50);
+  --color-text-muted: var(--gray-300);
+  --color-text-soft: var(--gray-400);
+  --color-text-subtle: var(--gray-400);
+  --color-text-disabled: var(--gray-600);
+  --color-divider: rgb(255 255 255 / 0.08);
+  --color-border-strong: rgb(255 255 255 / 0.18);
+  --color-brand: #466CCE;
+  --color-brand-soft: rgb(96 131 204 / 0.16);
+  --color-brand-soft-text: var(--cobalt-200);
+  --color-brand-text: var(--cobalt-300);
+  --color-focus: var(--cobalt-300);
+  --color-now: var(--coral-400);
+  --color-now-text: var(--coral-400);
+  --color-now-soft: rgb(240 126 111 / 0.16);
+  --color-trail: var(--gray-400);
+  --color-trail-past: var(--gray-600);
+  --color-warning: #FBBF24;
+  --color-warning-soft: rgb(251 191 36 / 0.14);
+  --color-danger: #F87171;
+  --color-danger-solid: var(--red-700);
+  --color-danger-soft: rgb(248 113 113 / 0.16);
+  --color-selection: rgb(96 131 204 / 0.4);
+  --color-selection-text: #FFFFFF;
+  --mark-hardware: var(--coral-400);
+  --ring: 0 0 0 0.5px rgb(255 255 255 / 0.12);
+  --surface-control: linear-gradient(#1C212B, #171B24);
+  --el-control: var(--ring), 0 1px 1.5px rgb(0 0 0 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.06);
+  --el-pressed: var(--ring), inset 0 0.5px 1px rgb(0 0 0 / 0.4);
+  --el-tile: 0 0 0 0.5px rgb(255 255 255 / 0.1), 0 1px 1.5px rgb(0 0 0 / 0.4);
+  --el-card: var(--ring), 0 1px 1.5px rgb(0 0 0 / 0.4);
+  --el-header: 0 0.5px 0 rgb(255 255 255 / 0.06), 0 8px 14px -8px rgb(0 0 0 / 0.5);
+  --el-float: 0 0 0 0.5px rgb(255 255 255 / 0.1), 0 12px 24px -4px rgb(0 0 0 / 0.5);
+  --el-sheet: 0 0 0 0.5px rgb(255 255 255 / 0.1), 0 -8px 24px rgb(0 0 0 / 0.5);
+  --el-frame: 0 24px 48px -20px rgb(0 0 0 / 0.6);
+  --overlay-hover: rgb(255 255 255 / 0.05);
+  --overlay-press: rgb(255 255 255 / 0.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-sheet: 180ms;
+  }
+}
+
+/* Metric-matched fallback, so the web-font swap shifts text less. */
+@font-face {
+  font-family: "Bricolage Fallback";
+  src: local("Arial"), local("Helvetica Neue"), local("Helvetica");
+  size-adjust: 100%;
+  ascent-override: 93%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+}

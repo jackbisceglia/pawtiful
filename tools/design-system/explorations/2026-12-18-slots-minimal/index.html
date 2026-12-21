@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pawtiful: today's slots (minimal)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap" rel="stylesheet">
+<style>
+  /* Locked from v1: Bricolage Grotesque, small radii, Petrol + Tangerine,
+     30-min slots by start time, only Join joins, tap the dogs for the list,
+     past slots muted, opens at now, title + address + info. */
+  :root {
+    --petrol-900: #072F3B; --petrol-700: #0C4A5C; --petrol-100: #DCEBEF; --petrol-50: #EEF5F7;
+    --tangerine: #E8651E;
+    --bg: #FFFFFF; --sunken: #F2F4F6; --line: #E6EAED; --line-strong: #C9D1D7;
+    --text: #13232B; --text-2: #55656E; --text-3: #8A979E;
+    --r-sm: 4px; --r: 6px; --r-lg: 10px;
+    --ease: cubic-bezier(.2, .8, .2, 1);
+    font-family: "Bricolage Grotesque", system-ui, sans-serif;
+    color: var(--text);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: #FFFFFF; display: grid; place-items: center; padding: 32px 16px; }
+  button { font: inherit; color: inherit; }
+
+  .phone { position: relative; width: 390px; height: 800px; background: var(--bg); border-radius: 14px; overflow: hidden;
+           display: flex; flex-direction: column; box-shadow: 0 24px 48px -20px rgba(7, 47, 59, .3); border: 1px solid #CDD5DB; }
+
+  /* header */
+  .head { padding: 22px 20px 14px; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: start; }
+  .head h1 { margin: 0; font-size: 23px; line-height: 1.15; font-weight: 750; letter-spacing: -.015em; }
+  .addr { grid-column: 1; margin: 0; font-size: 14px; color: var(--text-2); }
+  .info { grid-row: 1 / span 2; grid-column: 2; width: 36px; height: 36px; display: grid; place-items: center; border: 0; background: none;
+          color: var(--text-2); border-radius: var(--r); cursor: pointer; margin: -4px -8px 0 0; }
+  .info:hover { background: var(--sunken); color: var(--text); }
+  .info svg { width: 21px; height: 21px; }
+  .day { padding: 0 20px 8px; font-size: 13px; font-weight: 650; color: var(--text-3); border-bottom: 1px solid var(--line); }
+
+  /* list */
+  .list { flex: 1; overflow: auto; padding: 0 20px 40px; position: relative; }
+  .row { display: grid; grid-template-columns: 64px 1fr auto; align-items: center; gap: 12px; min-height: 60px; border-bottom: 1px solid var(--line); }
+  .time { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+  .time small { font-size: 12px; font-weight: 600; color: var(--text-3); margin-left: 2px; }
+
+  .who { display: flex; align-items: center; gap: 10px; min-width: 0; border: 0; background: none; padding: 6px; margin: 0 0 0 -6px;
+         border-radius: var(--r); text-align: left; cursor: pointer; justify-self: start; max-width: 100%; }
+  .who:hover, .who[aria-expanded="true"] { background: var(--sunken); }
+  .who:focus-visible, .join:focus-visible, .info:focus-visible { outline: 2px solid var(--petrol-700); outline-offset: 2px; }
+  .who__text { font-size: 14px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .who__text b { display: block; color: var(--text); font-weight: 700; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }
+  .who__text small { display: block; font-size: 12.5px; color: var(--text-3); line-height: 1.25; }
+  .empty { font-size: 14px; color: var(--text-3); }
+
+  .stack { display: flex; flex: none; }
+  .av { width: 26px; height: 26px; border-radius: var(--r-sm); overflow: hidden; flex: none; box-shadow: 0 0 0 2px var(--bg); }
+  .av + .av { margin-left: -7px; }
+  .av svg { display: block; width: 100%; height: 100%; }
+  .who:hover .av, .who[aria-expanded="true"] .av { box-shadow: 0 0 0 2px var(--sunken); }
+
+  .join { border: 1px solid var(--line-strong); background: var(--bg); border-radius: var(--r); padding: 7px 14px; font-size: 14px; font-weight: 700;
+          color: var(--petrol-700); cursor: pointer; min-width: 72px; transition: background .15s var(--ease), border-color .15s var(--ease); }
+  .join:hover { border-color: var(--petrol-700); }
+  .join:active { transform: scale(.96); }
+  .join[aria-pressed="true"] { background: var(--petrol-700); border-color: var(--petrol-700); color: #fff; }
+
+  /* past: quiet, no actions */
+  .row--past .time, .row--past .who__text, .row--past .who__text b { color: var(--text-3); font-weight: 600; }
+  .row--past .stack { filter: grayscale(1); opacity: .5; }
+
+  /* now: a hairline across the list at the current time, calendar-style */
+  .now { position: relative; height: 0; }
+  .now::before { content: ""; position: absolute; left: 0; right: 0; top: -1px; height: 2px; background: var(--tangerine); }
+  .now::after { content: ""; position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--tangerine); }
+
+  /* who's going card */
+  .pop { position: absolute; z-index: 30; width: 250px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-lg);
+         box-shadow: 0 16px 36px -10px rgba(7, 47, 59, .3); padding: 6px 0; opacity: 0; transform: translateY(4px); pointer-events: none;
+         transition: opacity .14s var(--ease), transform .14s var(--ease); }
+  .pop.open { opacity: 1; transform: none; pointer-events: auto; }
+  .pop ul { list-style: none; margin: 0; padding: 0; max-height: 300px; overflow: auto; }
+  .pop li { display: grid; grid-template-columns: 32px 1fr; gap: 10px; align-items: center; padding: 6px 12px; }
+  .pop li .av { width: 32px; height: 32px; box-shadow: none; }
+  .pop b { display: block; font-size: 15px; font-weight: 700; }
+  .pop span { display: block; font-size: 13px; color: var(--text-2); }
+  .pop span.friend { color: var(--petrol-700); font-weight: 650; }
+  .pop span.hidden { color: var(--text-3); }
+
+  /* about sheet */
+  .scrim { position: absolute; inset: 0; background: rgba(7, 47, 59, .35); z-index: 40; opacity: 0; pointer-events: none; transition: opacity .2s var(--ease); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 41; background: var(--bg); border-radius: var(--r-lg) var(--r-lg) 0 0;
+           padding: 22px 20px 20px; transform: translateY(100%); transition: transform .28s var(--ease); }
+  .phone.about .scrim { opacity: 1; pointer-events: auto; }
+  .phone.about .sheet { transform: none; }
+  .sheet h2 { margin: 0; font-size: 21px; font-weight: 750; }
+  .sheet p { margin: 10px 0 18px; color: var(--text-2); font-size: 15px; line-height: 1.5; }
+  .hl { list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 14px; }
+  .hl li { display: grid; grid-template-columns: 22px 1fr; gap: 12px; font-size: 15px; }
+  .hl svg { width: 22px; height: 22px; color: var(--petrol-700); }
+  .hl small { display: block; color: var(--text-2); font-size: 13.5px; margin-top: 1px; }
+  .done { width: 100%; border: 0; background: var(--petrol-700); color: #fff; font-weight: 700; font-size: 15px; padding: 11px; border-radius: var(--r); cursor: pointer; }
+  /* two-line slot: a small title line (time, count, Join), then the dogs get the full width */
+  .row { display: block; min-height: 0; padding: 12px 0 13px; }
+  .row--empty { padding: 9px 0; }
+  .row__top { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+  .time { font-size: 14px; font-weight: 650; letter-spacing: 0; color: var(--text); }
+  .count { font-size: 13px; color: var(--text-3); }
+  .count::before { content: "·"; margin-right: 8px; color: var(--line-strong); }
+  /* shadcn-style small button: 28px tall, 12px x-padding, 13px medium text */
+  .join { margin-left: auto; height: 28px; min-width: 0; padding: 0 12px; font-size: 13px; font-weight: 600; border-radius: var(--r); line-height: 1; }
+  .dogs { display: flex; flex-wrap: nowrap; gap: 5px; width: 100%; margin: 8px 0 0 -4px; padding: 4px; border: 0; background: none;
+          border-radius: var(--r); cursor: pointer; overflow: hidden; }
+  .dogs:hover, .dogs[aria-expanded="true"] { background: var(--sunken); }
+  .dogs:focus-visible { outline: 2px solid var(--petrol-700); outline-offset: 2px; }
+  .dogs .av { width: 30px; height: 30px; box-shadow: none; margin: 0; }
+  .dogs .av + .av { margin-left: 0; }
+  /* friends get a ring so they pop at a glance; yours too */
+  .av--friend { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--petrol-700) !important; margin: 0 3px !important; }
+  .av--me { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--tangerine) !important; margin: 0 3px !important; }
+  .av--friend:first-child, .av--me:first-child { margin-left: 3px !important; }
+  .av--more { display: grid; place-items: center; background: var(--sunken); color: var(--text-2); font-size: 12px; font-weight: 700; }
+  .row--past .time { color: var(--text-3); font-weight: 600; }
+  .row--past .dogs { filter: grayscale(1); opacity: .45; }
+  .now::after { top: -4px; }
+  /* every slot keeps the same shape: empty ones get a ghost avatar that joins */
+  .row--empty { padding: 12px 0 13px; }
+  .dogs--empty { cursor: default; }
+  .dogs--empty:hover { background: none; }
+  .slot-ghost { width: 30px; height: 30px; flex: none; display: grid; place-items: center; padding: 0; border: 1.5px dashed var(--line-strong);
+                border-radius: var(--r-sm); background: none; color: var(--text-3); cursor: pointer; transition: all .15s var(--ease); }
+  .slot-ghost svg { width: 16px; height: 16px; }
+  button.slot-ghost:hover { border-color: var(--petrol-700); border-style: solid; color: var(--petrol-700); background: var(--petrol-50); }
+  button.slot-ghost:active { transform: scale(.92); }
+  button.slot-ghost:focus-visible { outline: 2px solid var(--petrol-700); outline-offset: 2px; }
+  span.slot-ghost { border-color: var(--line); }
+  .av--me { animation: pop .3s var(--ease); }
+  @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+  body { grid-template-rows: auto auto; align-content: center; gap: 16px; }
+  .modes { display: flex; gap: 2px; padding: 3px; background: #D3DADF; border-radius: var(--r); }
+  .modes button { border: 0; background: none; padding: 7px 14px; border-radius: var(--r-sm); font-size: 14px; font-weight: 650; color: var(--text-2); cursor: pointer; }
+  .modes button[aria-pressed="true"] { background: var(--bg); color: var(--text); box-shadow: 0 1px 2px rgba(7, 47, 59, .15); }
+
+  .line { display: flex; align-items: center; gap: 5px; margin-top: 8px; min-height: 38px; }
+  .line .dogs { margin: 0; width: auto; flex: 0 1 auto; min-width: 0; }
+  .line > .slot-ghost, .line > .slot-me { flex: none; }
+  .line > .slot-ghost:first-child, .line > .slot-me:first-child { margin-right: 2px; }
+  .line .dogs + .slot-ghost { margin-left: -2px; }
+  .line > .dogs:first-child { margin-left: -4px; }
+  .line > .slot-me:first-child { margin-left: 3px; margin-right: 4px; }
+  .dogs--empty { padding: 4px; }
+  .slot-ghost--on { border: 1.5px solid var(--petrol-700); background: var(--petrol-700); color: #fff; }
+  button.slot-ghost--on:hover { background: var(--petrol-900); border-color: var(--petrol-900); color: #fff; }
+  .slot-me { border: 0; padding: 0; background: none; cursor: pointer; border-radius: var(--r-sm); display: grid; margin-left: 3px; }
+  .slot-me .av { width: 30px; height: 30px; }
+  .slot-me:hover .av { opacity: .8; }
+  .slot-me:focus-visible { outline: 2px solid var(--petrol-700); outline-offset: 4px; }
+  .empty-state { display: flex; align-items: center; gap: 10px; height: 38px; }
+  .trail { flex: none; fill: var(--petrol-700); }
+  .empty-state--past .trail { fill: var(--text-3); }
+  /* day line */
+  .day { display: flex; align-items: center; gap: 2px; padding: 0 14px 8px; color: var(--text); font-size: 14px; }
+  .day__label { font-weight: 700; padding: 0 4px; }
+  .day__label span { font-weight: 500; color: var(--text-3); margin-left: 6px; }
+  .day__arrow { width: 28px; height: 28px; display: grid; place-items: center; border: 0; background: none; color: var(--text-2); border-radius: var(--r); cursor: pointer; padding: 0; }
+  .day__arrow:hover { background: var(--sunken); color: var(--text); }
+  .day__arrow svg { width: 17px; height: 17px; }
+
+  /* paw trail: resting opacity per print, and on hover they press in left to right, once */
+  .trail { opacity: 1; }
+  .step { opacity: calc(var(--o) * .3); }
+  .empty-state--past .step { opacity: calc(var(--o) * .18); }
+  .row:hover .empty-state:not(.empty-state--past) .step { animation: step 2.2s cubic-bezier(.4, 0, .3, 1) calc(var(--i) * 420ms) both; }
+  @keyframes step {
+    0% { opacity: calc(var(--o) * .3); }
+    35% { opacity: calc(var(--o) * .62); }
+    100% { opacity: calc(var(--o) * .42); }
+  }
+  @media (prefers-reduced-motion: reduce) { .row:hover .step { animation: none; } }
+
+  /* back to now */
+  .to-now { position: absolute; left: 50%; bottom: 18px; z-index: 25; display: inline-flex; align-items: center; gap: 6px;
+            padding: 8px 14px 8px 11px; border: 0; border-radius: 999px; background: var(--text); color: #fff; font-size: 13.5px; font-weight: 650;
+            box-shadow: 0 6px 18px -6px rgba(7, 47, 59, .5); cursor: pointer;
+            opacity: 0; transform: translate(-50%, 10px); pointer-events: none; transition: opacity .2s var(--ease), transform .25s var(--ease); }
+  .to-now.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+  .to-now:hover { background: var(--petrol-900); }
+  .to-now__icon { display: grid; }
+  .to-now svg { width: 15px; height: 15px; }
+  /* day line: label left, arrows as little tiles on the right (same shape as the dog tiles) */
+  .day { gap: 6px; padding: 0 20px 10px; }
+  .day__label { padding: 0; margin-right: auto; }
+  .day__arrow { width: 30px; height: 30px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--bg); }
+  .day__arrow:hover { border-color: var(--text-3); background: var(--sunken); }
+  .day__arrow svg { width: 16px; height: 16px; }
+
+  /* past: a touch less grey */
+  .row--past .time { color: #74838B; }
+  .row--past .count { color: #95A1A8; }
+  .row--past .dogs { filter: grayscale(.85); opacity: .58; }
+  .toggles[hidden] { display: none; }
+  .toggles { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+
+  /* header separation */
+  .day { position: relative; z-index: 2; background: var(--bg); transition: box-shadow .2s var(--ease); }
+  .phone[data-sep="shadow"] .day, .phone[data-sep="tint"] .day, .phone[data-sep="none"] .day { border-bottom-color: transparent; }
+  .phone[data-sep="shadow"] .day { box-shadow: 0 10px 18px -14px rgba(7, 47, 59, .45); }
+  .phone[data-sep="tint"] .list { background: #F3F5F7; }
+  .phone[data-sep="tint"] .row--past { --bg: #F3F5F7; }
+
+  /* cards: each slot is its own small card, about the same footprint as a flat row */
+  /* cards: padding is measured to what you see. Top/right = the Join button's box, left = the time
+     and the first dog, bottom = the dogs. The dog row's 4px hover pad is pulled back out with negative
+     margins so it doesn't add invisible space. --pad-x / --pad-y / --gap (cards) and --fpad-x / --fpad-y (flat) come from the sliders. */
+  .phone { --pad-x: 12px; --pad-y: 10px; --gap: 12px; }
+  .phone[data-layout="cards"] .list { display: grid; align-content: start; grid-auto-rows: max-content; gap: var(--gap); padding: 12px 14px 40px; }
+  /* The time's letters sit ~6px lower than the Join button's top edge (the button is centered on the
+     text). To make the top read as even with the sides and bottom, the top inset splits that difference:
+     the button pokes 3px into the padding and the letters sit 3px below it. */
+  .phone[data-layout="cards"] .row { border: 1px solid var(--line); border-radius: var(--r); background: var(--bg);
+    padding: calc(var(--pad-y) - 3px) var(--pad-x) var(--pad-y); }
+  /* shared by both layouts: same title line, button and dog row, so the insides balance the same way */
+  .phone .row__top { min-height: 22px; }
+  .phone .time, .phone .count { line-height: 22px; }
+  .phone .join { height: 22px; padding: 0 9px; font-size: 12px; }
+  .phone .line { margin-top: 7px; min-height: 30px; }
+  .phone .dogs { margin: -4px 0 -4px -4px; }
+  .phone .empty-state { height: 30px; }
+  .phone .trail { height: 30px; width: 101px; }
+  /* The header's side margin is fixed (--head-x) and is the widest anything gets. Rows are at most as
+     wide as the header; the flat X slider only insets them further (0 = same width as the header). */
+  .phone { --head-x: 18px; --fpad-x: 8px; --fpad-y: 16px; }
+  .phone .head, .phone .day { padding-left: var(--head-x); padding-right: var(--head-x); }
+  /* dividers span the header's width; the inset only pads the row's contents */
+  .phone[data-layout="flat"] .list { padding-left: var(--head-x); padding-right: var(--head-x); }
+  .phone[data-layout="flat"] .row { padding: calc(var(--fpad-y) - 3px) var(--fpad-x) var(--fpad-y); }
+  /* cards: the card edges line up with the header's text edge */
+  .phone[data-layout="cards"] .list { padding-left: var(--head-x); padding-right: var(--head-x); }
+  .phone[data-layout="cards"] .now { margin: -1px 2px; }
+  .phone[data-layout="cards"] .row--past { background: transparent; border-style: solid; border-color: var(--line); }
+  .phone[data-layout="cards"][data-sep="tint"] .row { border-color: #E3E8EC; box-shadow: 0 1px 1px rgba(7, 47, 59, .03); }
+  .phone[data-layout="cards"][data-sep="tint"] .row--past { background: #F8F9FA; box-shadow: none; }
+  .phone[data-layout="cards"] .row--past .dogs .av { box-shadow: none; }
+  .sliders { display: flex; gap: 16px; align-items: center; padding: 6px 12px; background: #D3DADF; border-radius: var(--r); font-size: 13px; font-weight: 650; color: var(--text-2); }
+  .sliders label { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .sliders input { width: 80px; accent-color: var(--petrol-700); }
+  .sliders label[hidden] { display: none; }
+  .sliders output { min-width: 18px; font-variant-numeric: tabular-nums; color: var(--text); }
+  /* test hook ?inspect=<minutes>: just one card, big, for checking the padding */
+  .phone[data-inspect] { height: auto; width: 390px; }
+  .phone[data-inspect] .head, .phone[data-inspect] .day, .phone[data-inspect] .to-now, .phone[data-inspect] .now,
+  .phone[data-inspect] .list .row:not(.inspect), .phone[data-inspect] .past:not(:has(.inspect)) { display: none; }
+  .phone[data-inspect] .list { overflow: visible; padding-bottom: 12px; }
+  .past { display: contents; }
+
+  /* ═══════════════════════ DEPTH ═══════════════════════════════════════════
+     Principles taken from Cloudflare Kumo and OpenCode's v2 UI tokens:
+     1. Edges are hairline rings made of shadow (0.5px, ~12–16% ink), not solid grey borders,
+        so they sit on any background and read as an edge, not a line.
+     2. Elevation is a ring + a very tight drop (1px y, 1.5px blur, ~10%). Raised surfaces add a
+        second, softer layer. Nothing has a big blurry shadow except things that float (popover, sheet).
+     3. Filled buttons are lit from above: a slightly lighter top, a 1px inner highlight, a faint inner
+        shade at the bottom and a darker ring. You don't see a gradient, it just looks solid.
+     4. Hover and press are overlays (≈4% / 8% ink) on top of the surface, not new colours.
+        Pressing drops the shadow and adds an inner one, so the control sinks instead of scaling.
+     5. Past things aren't raised: their tiles lie flat (no lift), the rest is just muted.
+     6. Motion is short (120–180ms), ease-out, no bounce. */
+  .looks { display: inline-flex; padding: 3px; gap: 2px; border-radius: 8px; background: #DDE2E6;
+           box-shadow: inset 0 0 0 .5px rgba(13, 32, 41, .10), inset 0 1px 2px rgba(13, 32, 41, .08); }
+  .looks button { border: 0; background: none; padding: 6px 16px; border-radius: 6px; font-size: 14px; font-weight: 650; color: var(--text-2); cursor: pointer;
+                  transition: background-color .15s ease-out, box-shadow .15s ease-out, color .15s ease-out; }
+  .looks button:hover { color: var(--text); }
+  .looks button[aria-selected="true"] { background: linear-gradient(#fff, #FAFBFC); color: var(--text);
+    box-shadow: 0 0 0 .5px rgba(13, 32, 41, .16), 0 1px 1.5px rgba(13, 32, 41, .12), inset 0 1px 0 #fff; }
+
+  .phone[data-look="depth"] {
+    --ink: 13, 32, 41;
+    --ring: 0 0 0 .5px rgba(var(--ink), .13);
+    --el-control: var(--ring), 0 1px 1.5px rgba(var(--ink), .075), inset 0 1px 0 rgba(255, 255, 255, .9);
+    --el-pressed: var(--ring), inset 0 .5px 1px rgba(var(--ink), .05);
+    --el-tile: 0 0 0 .5px rgba(var(--ink), .09), 0 1px 1.5px rgba(var(--ink), .08), inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -1px 0 rgba(var(--ink), .05);
+    --el-float: 0 0 0 .5px rgba(var(--ink), .12), 0 4px 8px rgba(var(--ink), .08), 0 12px 24px -4px rgba(var(--ink), .10);
+    --overlay-hover: rgba(var(--ink), .04);
+    --overlay-press: rgba(var(--ink), .045);
+    --t: 140ms ease-out;
+  }
+
+  /* header: one lifted surface, casting a soft layered shadow onto the list */
+  .phone[data-look="depth"] .head { background: var(--bg); position: relative; z-index: 3; }
+  .phone[data-look="depth"] .day { border-bottom-color: transparent; z-index: 3;
+    box-shadow: 0 .5px 0 rgba(var(--ink), .08), 0 2px 3px -1px rgba(var(--ink), .045), 0 8px 14px -8px rgba(var(--ink), .11); }
+
+  /* neutral controls: day arrows, Join */
+  .phone[data-look="depth"] .day__arrow,
+  .phone[data-look="depth"] .join {
+    border: 0; background-color: #fff; background-image: linear-gradient(#fff, #F9FAFB); box-shadow: var(--el-control);
+    transition: background-color var(--t), box-shadow var(--t), color var(--t); }
+  .phone[data-look="depth"] .day__arrow:hover,
+  .phone[data-look="depth"] .join:hover {
+    background-image: linear-gradient(var(--overlay-hover), var(--overlay-hover)), linear-gradient(#fff, #F7F9FA); }
+  .phone[data-look="depth"] .day__arrow:active,
+  .phone[data-look="depth"] .join:active { transform: none;
+    background-image: linear-gradient(var(--overlay-press), var(--overlay-press)), linear-gradient(#fff, #F9FAFB); box-shadow: var(--el-pressed); }
+
+  /* filled (Going, Now pill): lit from above */
+  .phone[data-look="depth"] .join[aria-pressed="true"],
+  .phone[data-look="depth"] .to-now {
+    color: #fff; background-color: var(--petrol-700); background-image: linear-gradient(#17596C, var(--petrol-700));
+    box-shadow: 0 0 0 .5px var(--petrol-900), 0 1px 1.5px rgba(7, 47, 59, .28), inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 -1px 1px rgba(0, 0, 0, .14); }
+  .phone[data-look="depth"] .join[aria-pressed="true"]:hover,
+  .phone[data-look="depth"] .to-now:hover { background-image: linear-gradient(#1C6478, #0F5163); }
+  .phone[data-look="depth"] .join[aria-pressed="true"]:active,
+  .phone[data-look="depth"] .to-now:active {
+    background-image: linear-gradient(#135366, #0B4657); box-shadow: 0 0 0 .5px var(--petrol-900), inset 0 .5px 1px rgba(0, 0, 0, .12); }
+  /* Now pill: same lit petrol as Going (it was near-black, and only hover switched it to petrol), plus a float shadow */
+  .phone[data-look="depth"] .to-now { box-shadow: 0 0 0 .5px var(--petrol-900), 0 4px 10px -2px rgba(7, 47, 59, .32), inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 -1px 1px rgba(0, 0, 0, .14); }
+
+  /* ghost (info): no surface until touched, then an overlay */
+  .phone[data-look="depth"] .info { transition: background-color var(--t); }
+  .phone[data-look="depth"] .info:hover { background: var(--overlay-hover); }
+  .phone[data-look="depth"] .info:active { background: var(--overlay-press); }
+
+  /* dog tiles: tiny tactile chips */
+  .phone[data-look="depth"] .dogs .av:not(.av--friend):not(.av--me) { box-shadow: var(--el-tile); }
+  .phone[data-look="depth"] .dogs .av--friend { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--petrol-700), 0 2px 2px rgba(var(--ink), .14) !important; }
+  .phone[data-look="depth"] .dogs .av--me { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--tangerine), 0 2px 2px rgba(var(--ink), .14) !important; }
+  .phone[data-look="depth"] .dogs { transition: background-color var(--t); }
+  .phone[data-look="depth"] .dogs:hover, .phone[data-look="depth"] .dogs[aria-expanded="true"] { background: var(--overlay-hover); }
+  .phone[data-look="depth"] .dogs:active { background: var(--overlay-press); }
+  .phone[data-look="depth"] .dogs:hover .av, .phone[data-look="depth"] .dogs[aria-expanded="true"] .av { }
+  .phone[data-look="depth"] .av--me { animation: settle .18s ease-out; }
+  @keyframes settle { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+
+  /* past: no grouping, just plain rows whose tiles lose their lift (flat = not something you can act on) */
+  .phone[data-look="depth"] .past .av { box-shadow: none !important; }
+  .phone[data-look="depth"] .past .dogs:hover { background: rgba(var(--ink), .03); }
+  .phone[data-look="depth"] .row--past .dogs { filter: grayscale(.9); opacity: .5; }
+  .phone[data-look="depth"] .past .empty-state--past .step { opacity: calc(var(--o) * .12); }
+
+  /* the now line: a hair of glow so it reads as light, not ink */
+  .phone[data-look="depth"] .now::before { box-shadow: 0 1px 3px rgba(232, 101, 30, .35); }
+  .phone[data-look="depth"] .now::after { box-shadow: 0 0 0 2px var(--bg), 0 1px 3px rgba(232, 101, 30, .45); }
+
+  /* floating surfaces */
+  .phone[data-look="depth"] .pop { border: 0; box-shadow: var(--el-float); }
+  .phone[data-look="depth"] .sheet { box-shadow: 0 0 0 .5px rgba(var(--ink), .12), 0 -8px 24px rgba(var(--ink), .14); }
+  .phone[data-look="depth"] .done { background-image: linear-gradient(#17596C, var(--petrol-700));
+    box-shadow: 0 0 0 .5px var(--petrol-900), 0 1px 1.5px rgba(7, 47, 59, .28), inset 0 1px 0 rgba(255, 255, 255, .16); }
+
+  /* focus stays a plain 2px ring, offset, in every look */
+  .phone[data-look="depth"] :focus-visible { outline: 2px solid var(--petrol-700); outline-offset: 2px; }
+  /* depth: slightly bigger dog tiles so the lift reads */
+  .phone[data-look="depth"] .dogs .av { width: 34px; height: 34px; border-radius: 5px; position: relative; }
+  .phone[data-look="depth"] .dogs { gap: 6px; }
+  .phone[data-look="depth"] .line { min-height: 34px; }
+  .phone[data-look="depth"] .av--more { font-size: 12.5px; }
+  /* the highlight has to sit above the SVG, so it's drawn as an overlay */
+  .phone[data-look="depth"] .dogs .av::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), inset 0 -1px 0 rgba(var(--ink), .06); }
+  .phone[data-look="depth"] .past .av::after { box-shadow: none; }
+  /* Join: neutral raised button with ink text instead of brand teal, lighter weight */
+  .phone[data-look="depth"] .join { color: var(--text); font-weight: 600; letter-spacing: -.005em; }
+  .phone[data-look="depth"] .join[aria-pressed="true"] { color: #fff; }
+  .to-now { border-radius: var(--r); padding: 7px 13px 7px 10px; }
+ 
+  .bgpick { display: flex; gap: 14px; align-items: stretch; padding: 8px; border-radius: 10px; background: #DDE2E6; font-size: 13px; font-weight: 650; color: var(--text-2); }
+  .plot { position: relative; width: 280px; height: 120px; border-radius: 6px; overflow: hidden; cursor: crosshair; touch-action: none;
+          box-shadow: 0 0 0 .5px rgba(13, 32, 41, .2); outline-offset: 2px; }
+  .plot canvas { display: block; width: 100%; height: 100%; }
+  .plot__dot { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; pointer-events: none;
+               box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgba(13, 32, 41, .45), 0 2px 4px rgba(13, 32, 41, .3); }
+  .bgpick__side { display: flex; flex-direction: column; gap: 8px; justify-content: center; }
+  .bgpick__row { display: flex; align-items: center; gap: 6px; }
+  .bgpick__side label { display: flex; align-items: center; gap: 6px; }
+  /* Accent tab: the depth look with a swappable main accent (Going, Now pill, Done, focus ring,
+     info icons, paw trail). All shades come from one base colour, computed in JS (setAccent).
+     Friend rings stay petrol and your ring stays tangerine, so those meanings don't move. */
+  .phone[data-accent] .join[aria-pressed="true"],
+  .phone[data-accent] .to-now,
+  .phone[data-accent] .done {
+    color: var(--acc-ink); background-color: var(--acc); background-image: linear-gradient(var(--acc-top), var(--acc));
+    box-shadow: 0 0 0 .5px var(--acc-edge), 0 1px 1.5px rgba(var(--acc-shadow), .3), inset 0 1px 0 rgba(255, 255, 255, .2), inset 0 -1px 1px rgba(0, 0, 0, .12); }
+  .phone[data-accent] .join[aria-pressed="true"]:hover,
+  .phone[data-accent] .to-now:hover,
+  .phone[data-accent] .done:hover { background-image: linear-gradient(var(--acc-hov-top), var(--acc-hov)); }
+  .phone[data-accent] .join[aria-pressed="true"]:active,
+  .phone[data-accent] .to-now:active,
+  .phone[data-accent] .done:active {
+    background-image: linear-gradient(var(--acc-pr-top), var(--acc-pr)); box-shadow: 0 0 0 .5px var(--acc-edge), inset 0 .5px 1px rgba(0, 0, 0, .14); }
+  .phone[data-accent] .to-now { box-shadow: 0 0 0 .5px var(--acc-edge), 0 4px 10px -2px rgba(var(--acc-shadow), .35), inset 0 1px 0 rgba(255, 255, 255, .2), inset 0 -1px 1px rgba(0, 0, 0, .12); }
+  .phone[data-accent] :focus-visible { outline-color: var(--acc); }
+  .phone[data-accent] .hl svg { color: var(--acc); }
+  .phone[data-accent] .trail { fill: var(--acc); }
+  .phone[data-accent] .empty-state--past .trail { fill: var(--text-3); }
+  /* Locked palette: every neutral comes from the Tailwind/shadcn gray scale
+     (50 F9FAFB, 100 F3F4F6, 200 E5E7EB, 300 D1D5DB, 400 9CA3AF, 500 6B7280, 600 4B5563, 900 111827).
+     Friend rings take the primary, your ring takes the tertiary. */
+  .phone[data-theme="locked"] {
+    --text: #111827; --text-2: #4B5563; --text-3: #9CA3AF; --line: #E5E7EB; --line-strong: #D1D5DB; --sunken: #F3F4F6;
+    --ink: 17, 24, 39; --petrol-700: var(--acc); --petrol-900: var(--acc-edge); --petrol-50: #F3F4F6; --tangerine: var(--now);
+    border-color: #D1D5DB; box-shadow: 0 24px 48px -20px rgba(17, 24, 39, .28); }
+  .phone[data-theme="locked"] .trail { fill: #6B7280; }
+  .phone[data-theme="locked"] .empty-state--past .trail { fill: #9CA3AF; }
+  .phone[data-theme="locked"] .row--past .time { color: #6B7280; }
+  .phone[data-theme="locked"] .row--past .count { color: #9CA3AF; }
+  .phone[data-theme="locked"] .pop, .phone[data-theme="locked"] .sheet { background: #fff; }
+  .phone[data-theme="locked"] .scrim { background: rgba(17, 24, 39, .35); }
+  .phone[data-theme="locked"] .day__arrow, .phone[data-theme="locked"] .join { background-image: linear-gradient(#fff, #F9FAFB); }
+  /* Now pill toggle: tertiary (coral) instead of primary */
+  .phone[data-theme="locked"][data-nowpill="coral"] .to-now {
+    color: var(--ter-ink); background-color: var(--ter); background-image: linear-gradient(var(--ter-top), var(--ter));
+    box-shadow: 0 0 0 .5px var(--ter-edge), 0 4px 10px -2px rgba(var(--ter-shadow), .35), inset 0 1px 0 rgba(255, 255, 255, .2), inset 0 -1px 1px rgba(0, 0, 0, .12); }
+  .phone[data-theme="locked"][data-nowpill="coral"] .to-now:hover { background-image: linear-gradient(var(--ter-hov-top), var(--ter-hov)); }
+  .phone[data-theme="locked"][data-nowpill="coral"] .to-now:active {
+    background-image: linear-gradient(var(--ter-pr-top), var(--ter-pr)); box-shadow: 0 0 0 .5px var(--ter-edge), inset 0 .5px 1px rgba(0, 0, 0, .14); }
+  /* accent swatches (only on the Accent tab) */
+  .accents { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 8px; max-width: 760px; margin: 0 0 18px; }
+  .pickrow { display: grid; justify-items: center; gap: 6px; margin-bottom: 4px; }
+  .pickrow[hidden] { display: none; }
+  .pickrow__label { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
+  .nows i { height: 6px; border-radius: 3px; margin: 8px 0; }
+  .nows i.match { background: repeating-linear-gradient(90deg, var(--text-3) 0 4px, transparent 4px 7px) !important; box-shadow: none; }
+  /* Now line colour (Accent tab only) */
+  .phone[data-accent] .now::before, .phone[data-accent] .now::after { background: var(--now); }
+  .phone[data-accent] .now::before { box-shadow: 0 1px 3px rgba(var(--now-rgb), .35); }
+  .phone[data-accent] .now::after { box-shadow: 0 0 0 2px var(--bg), 0 1px 3px rgba(var(--now-rgb), .45); }
+  .accents button { display: grid; justify-items: center; gap: 4px; border: 0; background: none; padding: 4px 4px 2px; border-radius: 6px; cursor: pointer;
+    font: inherit; font-size: 12px; font-weight: 600; color: var(--text-2); min-width: 62px; }
+  .accents button:hover { background: rgba(13, 32, 41, .04); color: var(--text); }
+  .accents i { width: 40px; height: 22px; border-radius: 5px; box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 0 0 .5px rgba(0,0,0,.25); }
+  .accents small { font-size: 10.5px; font-weight: 500; color: var(--text-3); font-variant-numeric: tabular-nums; }
+  .accents small.low { color: #B3261E; }
+  .accents button[aria-pressed="true"] { background: #fff; color: var(--text); box-shadow: 0 0 0 .5px rgba(13,32,41,.18), 0 1px 2px rgba(13,32,41,.08); }
+  .bgpick__side input[type="range"] { width: 96px; accent-color: var(--petrol-700); }
+  .bgpick__swatch { width: 24px; height: 24px; border-radius: 5px; background: #fff; box-shadow: 0 0 0 .5px rgba(13, 32, 41, .2), 0 1px 1.5px rgba(13, 32, 41, .1); }
+  .bgpick__hex { width: 78px; font: 600 12.5px ui-monospace, monospace; color: var(--text); padding: 4px 6px; border: 0; border-radius: 5px; background: #fff;
+                 box-shadow: 0 0 0 .5px rgba(13, 32, 41, .18); text-transform: uppercase; }
+  .bgpick__hex.bad { box-shadow: 0 0 0 1.5px #D9442B; }
+  .bgpick__native { width: 26px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; }
+  .bgpick__reset { align-self: flex-start; border: 0; background: #fff; border-radius: 5px; padding: 4px 10px; font: inherit; cursor: pointer; box-shadow: 0 0 0 .5px rgba(13, 32, 41, .15); }
+  .presets { display: flex; flex-wrap: wrap; gap: 12px 22px; justify-content: center; max-width: 760px; }
+  .presets__group { display: flex; align-items: flex-start; gap: 4px; flex-wrap: wrap; }
+  .presets__label { flex-basis: 100%; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text-3); }
+  .presets__col { display: grid; gap: 3px; justify-items: center; }
+  .presets__col span { font-size: 9.5px; color: var(--text-3); font-weight: 600; }
+  .presets__sw { width: 26px; height: 20px; border: 0; padding: 0; border-radius: 4px; cursor: pointer; box-shadow: 0 0 0 .5px rgba(13, 32, 41, .18); }
+  .presets__sw:hover { box-shadow: 0 0 0 1px rgba(13, 32, 41, .4); }
+  .presets__sw.on { box-shadow: 0 0 0 1.5px var(--petrol-700), 0 0 0 3px #fff, 0 0 0 4px var(--petrol-700); }
+</style>
+</head>
+<body>
+<!-- Locked 2026-12-18: flat list, inset 8, Y 16, line separator. Controls hidden; add ?controls to bring them back
+     (the full toggle version is layout-toggles.html). -->
+<div class="toggles" hidden>
+  <div class="modes" data-group="layout" role="group" aria-label="Layout"></div>
+  <div class="modes" data-group="sep" role="group" aria-label="Header separation"></div>
+  <div class="sliders">
+    <label>X <input type="range" min="4" max="28" data-key="x"><output></output></label>
+    <label>Y <input type="range" min="4" max="24" data-key="y"><output></output></label>
+    <label data-only="cards">Gap <input type="range" min="2" max="24" data-key="gap"><output></output></label>
+  </div>
+</div>
+<div class="phone" id="phone"></div>
+
+<script>
+/* dog portraits, from tools/design-system/pawtiful.js */
+const COATS = {
+  golden: { coat: '#DDA75E', ear: '#B9813D', muzzle: '#F5DDB4', bg: '#FBEAD0' },
+  black: { coat: '#2F2B28', ear: '#1E1B19', muzzle: '#6B5E52', bg: '#DDE6DA', brows: '#B98A5E' },
+  chocolate: { coat: '#7C4B2F', ear: '#5C3620', muzzle: '#BE8C68', bg: '#F3E1D3' },
+  cream: { coat: '#F2E4C8', ear: '#D8BF96', muzzle: '#FFF9EE', bg: '#DCEDE2' },
+  grey: { coat: '#A3A8AD', ear: '#73797F', muzzle: '#DCDFE2', bg: '#E0E8F1' },
+  red: { coat: '#C4703F', ear: '#9E5129', muzzle: '#F2CBA9', bg: '#FBE1D3' },
+  spotted: { coat: '#FBF8F3', ear: '#3A332E', muzzle: '#FFFFFF', bg: '#EDE4F1', patch: '#3A332E' },
+  brindle: { coat: '#8E6A4A', ear: '#5E4430', muzzle: '#D9B996', bg: '#EFE6CF' },
+};
+function dog(g) {
+  const c = COATS[g.coat], ink = '#1B1A18';
+  const ears = {
+    perk: `<path d="M9.2 18.5L10.6 7.2c.2-1.2 1.4-1.6 2.2-.8l5.6 6.3z" fill="${c.ear}"/><path d="M30.8 18.5L29.4 7.2c-.2-1.2-1.4-1.6-2.2-.8l-5.6 6.3z" fill="${c.ear}"/>`,
+    flop: `<ellipse cx="10.2" cy="21" rx="4.4" ry="8.6" transform="rotate(16 10.2 21)" fill="${c.ear}"/><ellipse cx="29.8" cy="21" rx="4.4" ry="8.6" transform="rotate(-16 29.8 21)" fill="${c.ear}"/>`,
+    fold: `<path d="M9.5 17c-.4-3.6 1-6.6 3.8-7.4 1.6-.4 3 .6 3.4 2.1L13 16.8c-1 1.2-2.8 1.4-3.5.2z" fill="${c.ear}"/><path d="M30.5 17c.4-3.6-1-6.6-3.8-7.4-1.6-.4-3 .6-3.4 2.1l3.7 5.1c1 1.2 2.8 1.4 3.5.2z" fill="${c.ear}"/>`,
+  };
+  const head = `<ellipse cx="20" cy="22.5" rx="11" ry="10.4" fill="${c.coat}"/>`;
+  const patch = c.patch ? `<ellipse cx="15.4" cy="20" rx="4.2" ry="3.8" fill="${c.patch}"/>` : '';
+  const brows = c.brows ? `<circle cx="15.6" cy="17.6" r="1.1" fill="${c.brows}"/><circle cx="24.4" cy="17.6" r="1.1" fill="${c.brows}"/>` : '';
+  const face = `<ellipse cx="20" cy="27.4" rx="6.4" ry="4.9" fill="${c.muzzle}"/><circle cx="15.8" cy="21" r="1.55" fill="${ink}"/><circle cx="24.2" cy="21" r="1.55" fill="${ink}"/><path d="M17.5 24.9c1.5-.9 3.5-.9 5 0 .2 1.4-1 2.5-2.5 2.6-1.5-.1-2.7-1.2-2.5-2.6z" fill="${ink}"/>`;
+  const body = g.ears === 'fold' ? head + ears.fold : g.ears === 'perk' ? ears.perk + head : ears.flop + head;
+  return `<svg viewBox="0 0 40 40" role="img" aria-label="${g.name}"><rect width="40" height="40" fill="${c.bg}"/>${body}${patch}${brows}${face}</svg>`;
+}
+
+const ME = { name: 'William', coat: 'black', ears: 'flop', owner: 'You', me: true };
+const FRIENDS = new Set(['Maya', 'Jonah', 'Elena']);
+// [dog, coat, ears, owner first name, last initial or null if not on their profile]
+const GUESTS = [
+  ['Birdie', 'golden', 'flop', 'Maya', 'R.'], ['Mochi', 'cream', 'fold', 'Jonah', 'K.'], ['Biscuit', 'red', 'flop', null],
+  ['Olive', 'grey', 'perk', 'Sam', 'P.'], ['Rufus', 'chocolate', 'flop', 'Elena', 'V.'], ['Ziggy', 'brindle', 'perk', null],
+  ['Hazel', 'golden', 'fold', 'Nora', 'B.'], ['Bruno', 'black', 'perk', 'Dev', 'S.'], ['Clementine', 'red', 'fold', 'Ama', 'O.'],
+  ['Winston', 'brindle', 'flop', null], ['Juniper', 'grey', 'flop', 'Kai', 'T.'], ['Otis', 'golden', 'perk', 'Lena', 'M.'],
+  ['Pickles', 'spotted', 'flop', 'Marco', 'D.'], ['Tofu', 'cream', 'perk', 'Jonah', 'K.'], ['Maple', 'chocolate', 'fold', 'Elena', 'V.'],
+].map(([name, coat, ears, owner, last]) => ({ name, coat, ears, owner, last, friend: FRIENDS.has(owner) }));
+
+const NOW = 18 * 60 + 14; // 6:14 PM
+const COUNTS = { 360: 1, 390: 0, 420: 3, 450: 5, 480: 6, 510: 4, 540: 2, 570: 1, 600: 0, 630: 1, 660: 2, 690: 1,
+  720: 1, 750: 0, 780: 2, 810: 1, 840: 0, 870: 1, 900: 2, 930: 3, 960: 4, 990: 3,
+  1020: 6, 1050: 5, 1080: 4, 1110: 2, 1140: 3, 1170: 1, 1200: 0, 1230: 1, 1260: 0, 1290: 0 };
+const others = (m) => Array.from({ length: COUNTS[m] || 0 }, (_, i) => GUESTS[(m / 30 + i * 4) % GUESTS.length]);
+const joined = new Set([18 * 60 + 30]);
+const goingAt = (m) => {
+  const all = (joined.has(m) ? [ME] : []).concat(others(m));
+  return all.sort((a, b) => (b.me - a.me) || (b.friend - a.friend)); // you, then friends, then everyone else
+};
+const fmt = (m) => { const h = Math.floor(m / 60), mm = m % 60; return { t: `${((h + 11) % 12) + 1}:${String(mm).padStart(2, '0')}`, ap: h < 12 ? 'am' : 'pm' }; };
+
+const ic = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICON = {
+  left: ic('<path d="M14.5 6l-6 6 6 6"/>'),
+  right: ic('<path d="M9.5 6l6 6-6 6"/>'),
+  up: ic('<path d="M12 19V5M6 11l6-6 6 6"/>'),
+  down: ic('<path d="M12 5v14M6 13l6 6 6-6"/>'),
+  check: ic('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+  plus: ic('<path d="M12 6v12M6 12h12"/>'),
+  info: ic('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.8v.1"/>'),
+  fence: ic('<path d="M5 21V8l2-3 2 3v13M15 21V8l2-3 2 3v13M3 11h18M3 17h18"/>'),
+  clock: ic('<circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/>'),
+  droplet: ic('<path d="M12 3.2s6 6.4 6 11a6 6 0 0 1-12 0c0-4.6 6-11 6-11z"/>'),
+  tree: ic('<path d="M12 21.5v-6"/><path d="M12 15.5c-4.1 0-7-2.6-7-6.1a7 7 0 0 1 14 0c0 3.5-2.9 6.1-7 6.1z"/>'),
+};
+
+/* Locked 2026-12-18: Join button in the title line; empty slots show a paw-print trail.
+   The other join placements live in join-modes.html. */
+
+/* empty slot: a faint trail of paw prints; on hover they press in one step after another */
+const paw = (x, y, r) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(1.45)"><ellipse cx="0" cy="2.2" rx="3.1" ry="2.6"/><circle cx="-3.4" cy="-1.6" r="1.25"/><circle cx="-1.2" cy="-3.6" r="1.25"/><circle cx="1.2" cy="-3.6" r="1.25"/><circle cx="3.4" cy="-1.6" r="1.25"/></g>`;
+function emptyState(m, past) {
+  const seed = m / 30;
+  // left/right steps, drifting up or down a little per slot so no two rows look stamped
+  const drift = [-1, 0, 1, 0.5, -0.5][seed % 5];
+  const prints = Array.from({ length: 5 }, (_, i) => paw(12 + i * 26, 19 + (i % 2 ? -6 : 6) + drift * (i - 2), 90 + (i % 2 ? -10 : 10)));
+  return `<div class="empty-state${past ? ' empty-state--past' : ''}" aria-hidden="true">
+    <svg class="trail" viewBox="0 0 128 38" width="128" height="38">${prints.map((p, i) =>
+      `<g class="step" style="--i:${i};--o:${(0.3 + i * 0.17).toFixed(2)}">${p}</g>`).join('')}</svg></div>`;
+}
+
+// no friend / your-dog rings on the tiles: every dog looks the same in the row (the tap-to-open list still names owners)
+const avatar = (g) => `<span class="av">${dog(g)}</span>`;
+function dogsButton(m, list, past, t, max) {
+  if (!list.length) return '';
+  const shown = list.length > max ? list.slice(0, max - 1) : list;
+  return `<button class="dogs" data-who="${m}" aria-expanded="false" aria-haspopup="dialog" aria-label="See who's ${past ? 'went' : 'going'} at ${t.t} ${t.ap}">${
+    shown.map(avatar).join('')}${list.length > shown.length ? `<span class="av av--more">+${list.length - shown.length}</span>` : ''}</button>`;
+}
+
+function row(m) {
+  const past = m + 30 <= NOW, all = goingAt(m), mine = joined.has(m), t = fmt(m);
+  const count = all.length ? `${all.length} ${all.length === 1 ? 'dog' : 'dogs'}` : (past ? 'No one' : 'Open');
+  const line = all.length ? dogsButton(m, all, past, t, 10) : emptyState(m, past);
+  const join = past ? '' : `<button class="join" data-join="${m}" aria-pressed="${mine}">${mine ? 'Going' : 'Join'}</button>`;
+  return `<div class="row${past ? ' row--past' : ''}" data-row="${m}">
+    <div class="row__top"><span class="time">${t.t} ${t.ap}</span><span class="count">${count}</span>${join}</div><div class="line">${line}</div></div>`;
+}
+
+const phone = document.getElementById('phone');
+// the last past slot shows above the now line
+// scroll so the slot `before` minutes ahead of the current one sits at the top of the list
+const topAt = (before) => { const cur = Math.floor(NOW / 30) * 30, r = phone.querySelector(`[data-row="${cur - before}"]`); return r ? r.offsetTop : 0; };
+const OPEN_AT = 60, BACK_TO_NOW_AT = 30; // on load: an hour before now; the Now pill: half an hour before
+function render() {
+  const slots = []; for (let m = 6 * 60; m < 22 * 60; m += 30) slots.push(m);
+  const current = Math.floor(NOW / 30) * 30;
+  phone.innerHTML = `
+    <header class="head">
+      <h1>Griggs Park</h1>
+      <p class="addr">3 Griggs Rd, Brookline</p>
+      <button class="info" data-about aria-label="About this park">${ICON.info}</button>
+    </header>
+    <div class="day">
+      <span class="day__label">Today<span>Friday, December 18</span></span>
+      <button class="day__arrow" aria-label="Previous day">${ICON.left}</button>
+      <button class="day__arrow" aria-label="Next day">${ICON.right}</button>
+    </div>
+    <div class="list"><div class="past">${slots.filter((m) => m < current).map(row).join('')}</div><div class="now" role="separator" aria-label="Now, ${fmt(NOW).t} ${fmt(NOW).ap}"></div>${slots.filter((m) => m >= current).map(row).join('')}</div>
+    <button class="to-now" data-to-now aria-hidden="true" tabindex="-1"><span class="to-now__icon"></span>Now</button>
+    <div class="pop" role="dialog" aria-label="Who's going"></div>
+    <div class="scrim" data-close></div>
+    <div class="sheet" role="dialog" aria-label="About Griggs Park">
+      <h2>Griggs Park</h2>
+      <!-- placeholder copy: real Griggs Park details still to be filled in -->
+      <p>Neighborhood park with an off-leash area for dogs.</p>
+      <ul class="hl">
+        <li>${ICON.fence}<div>Fenced, double gate<small>Griggs Rd entrance</small></div></li>
+        <li>${ICON.clock}<div>Off-leash hours<small>See posted signs</small></div></li>
+        <li>${ICON.droplet}<div>Water fountain<small>Off November to April</small></div></li>
+        <li>${ICON.tree}<div>Shade on the west side</div></li>
+      </ul>
+      <button class="done" data-close>Done</button>
+    </div>`;
+  const list = phone.querySelector('.list');
+  list.scrollTop = topAt(OPEN_AT);
+  list.addEventListener('scroll', closePop, { passive: true });
+  // "Now" pill: only while the now line is out of view; the arrow points the way back
+  const pill = phone.querySelector('.to-now'), nowEl = phone.querySelector('.now');
+  const syncPill = () => {
+    const y = nowEl.offsetTop - list.scrollTop, above = y < 8, below = y > list.clientHeight - 8, show = above || below;
+    pill.classList.toggle('show', show);
+    pill.setAttribute('aria-hidden', String(!show)); pill.tabIndex = show ? 0 : -1;
+    if (show) pill.querySelector('.to-now__icon').innerHTML = above ? ICON.up : ICON.down;
+  };
+  list.addEventListener('scroll', syncPill, { passive: true });
+  syncPill();
+}
+
+/* who's-going card, opened by tapping the dogs */
+let popFor = null;
+function openPop(btn) {
+  const m = +btn.dataset.who, pop = phone.querySelector('.pop');
+  if (popFor === m) return closePop();
+  popFor = m;
+  pop.innerHTML = `<ul>${goingAt(m).map((g) => `<li><span class="av">${dog(g)}</span><div><b>${g.name}</b>${
+    g.me ? '<span class="friend">Yours</span>'
+    : g.owner ? `<span class="${g.friend ? 'friend' : ''}">${g.owner} ${g.last}</span>`
+    : '<span class="hidden">Owner hidden</span>'}</div></li>`).join('')}</ul>`;
+  phone.querySelectorAll('[data-who]').forEach((b) => b.setAttribute('aria-expanded', String(b === btn)));
+  const pr = phone.getBoundingClientRect(), br = btn.getBoundingClientRect();
+  pop.style.left = Math.min(br.left - pr.left, pr.width - 266) + 'px';
+  pop.classList.add('open');
+  const h = pop.offsetHeight, below = br.bottom - pr.top + 4;
+  pop.style.top = (below + h > pr.height - 16 ? br.top - pr.top - h - 4 : below) + 'px';
+}
+function closePop() {
+  popFor = null;
+  phone.querySelector('.pop')?.classList.remove('open');
+  phone.querySelectorAll('[data-who]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+}
+
+phone.addEventListener('click', (e) => {
+  if (e.target.closest('[data-close]')) return phone.classList.remove('about');
+  const b = e.target.closest('button');
+  if (b && 'about' in b.dataset) { closePop(); return phone.classList.add('about'); }
+  if (b && 'toNow' in b.dataset) { closePop(); return phone.querySelector('.list').scrollTo({ top: topAt(BACK_TO_NOW_AT), behavior: 'smooth' }); }
+  if (b && b.dataset.who) return openPop(b);
+  if (b && b.dataset.join) {
+    const m = +b.dataset.join; joined.has(m) ? joined.delete(m) : joined.add(m);
+    closePop(); b.closest('.row').outerHTML = row(m); return;
+  }
+  if (!e.target.closest('.pop')) closePop();
+});
+
+if (new URLSearchParams(location.search).has('tall')) phone.style.height = '1240px';
+/* layout + header-separation toggles, stored as data attributes on the phone */
+const qs0 = new URLSearchParams(location.search);
+/* Locked palette: the depth look, Mid cobalt primary (buttons, Now pill, friend rings), Coral tertiary
+   (Now line, your-dog ring), Tailwind/shadcn gray-50 background, gray scale for every neutral. */
+const LOCKED = { primary: '#3057B7', tertiary: '#E5604F', bg: '#F9FAFB' };
+const hx = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const mixc = (a, b, t) => '#' + a.map((v, i) => Math.round(v + (b[i] - v) * t).toString(16).padStart(2, '0')).join('');
+/* lit-button shades from one base colour: --<p>, -top, -edge, -hov-top, -hov, -pr-top, -pr, -shadow, -ink */
+const setShades = (p, h) => { const c = hx(h), W = [255, 255, 255], K = [0, 0, 0], st = phone.style;
+  st.setProperty(`--${p}`, h); st.setProperty(`--${p}-top`, mixc(c, W, .09)); st.setProperty(`--${p}-edge`, mixc(c, K, .25));
+  st.setProperty(`--${p}-hov-top`, mixc(c, W, .15)); st.setProperty(`--${p}-hov`, mixc(c, W, .06));
+  st.setProperty(`--${p}-pr-top`, mixc(c, K, .06)); st.setProperty(`--${p}-pr`, mixc(c, K, .11));
+  st.setProperty(`--${p}-shadow`, hx(mixc(c, K, .4)).join(',')); st.setProperty(`--${p}-ink`, '#fff'); };
+setShades('acc', LOCKED.primary);
+phone.style.setProperty('--now', LOCKED.tertiary);
+phone.style.setProperty('--now-rgb', hx(LOCKED.tertiary).join(','));
+phone.style.setProperty('--bg', LOCKED.bg);
+Object.assign(phone.dataset, { look: 'depth', accent: '', theme: 'locked', nowpill: 'primary' });
+document.body.dataset.look = 'depth';
+if (qs0.has('controls')) document.querySelector('.toggles').hidden = false;
+const TOGGLES = {
+  layout: [['flat', 'Flat list'], ['cards', 'Cards']],
+  sep: [['line', 'Line'], ['shadow', 'Shadow'], ['tint', 'Tint'], ['none', 'None']],
+};
+for (const [group, opts] of Object.entries(TOGGLES)) {
+  const el = document.querySelector(`[data-group="${group}"]`);
+  const set = (v) => {
+    phone.dataset[group] = v; if (group === 'layout' && window.syncSliders) syncSliders();
+    el.innerHTML = opts.map(([id, label]) => `<button data-v="${id}" aria-pressed="${v === id}">${label}</button>`).join('');
+  };
+  el.addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b) return;
+    const list = phone.querySelector('.list'), cur = Math.floor(NOW / 30) * 30;
+    // keep the same slot at the top while the layout changes
+    const anchor = [...list.querySelectorAll('.row')].find((r) => r.offsetTop + r.offsetHeight > list.scrollTop);
+    set(b.dataset.v); if (anchor) list.scrollTop = anchor.offsetTop; });
+  set(qs0.get(group) || opts[0][0]);
+}
+/* padding sliders: each layout keeps its own values; the sliders show whichever layout is on */
+const PAD = {
+  flat: { x: ['--fpad-x', 8, 0, 24], y: ['--fpad-y', 16] },
+  cards: { x: ['--pad-x', 12, 4, 24], y: ['--pad-y', 10], gap: ['--gap', 12] },
+};
+for (const [lay, keys] of Object.entries(PAD)) for (const [k, v] of Object.entries(keys)) {
+  const q = qs0.get(`${lay}-${k}`); if (q) v[1] = +q;
+  phone.style.setProperty(v[0], v[1] + 'px');
+}
+window.syncSliders = () => {
+  const keys = PAD[phone.dataset.layout];
+  document.querySelectorAll('.sliders input').forEach((inp) => {
+    const v = keys[inp.dataset.key];
+    inp.closest('label').hidden = !v;
+    if (v) { if (v[2] != null) { inp.min = v[2]; inp.max = v[3]; } inp.value = v[1]; inp.nextElementSibling.textContent = v[1]; }
+    if (inp.dataset.key === 'x') inp.previousSibling.textContent = phone.dataset.layout === 'flat' ? 'Inset ' : 'X ';
+  });
+};
+document.querySelectorAll('.sliders input').forEach((inp) => inp.addEventListener('input', () => {
+  const v = PAD[phone.dataset.layout][inp.dataset.key]; v[1] = +inp.value;
+  phone.style.setProperty(v[0], v[1] + 'px'); inp.nextElementSibling.textContent = inp.value;
+}));
+syncSliders();
+render();
+const inspect = new URLSearchParams(location.search).get('inspect');
+if (inspect) { phone.dataset.inspect = inspect; phone.querySelector(`[data-row="${inspect}"]`).classList.add('inspect');
+  document.querySelector('.toggles').style.display = 'none'; document.querySelector('.looks').style.display = 'none'; document.body.style.cssText = 'zoom:3;display:block;min-height:0;padding:8px'; }
+const scrollTo = new URLSearchParams(location.search).get('scroll'); // test hook: ?scroll=2000
+if (scrollTo) setTimeout(() => { phone.querySelector('.list').scrollTop = +scrollTo; }, 200);
+if (new URLSearchParams(location.search).has('demo')) setTimeout(() => phone.querySelector('[data-who="1020"]').click(), 300);
+</script>
+</body>
+</html>
