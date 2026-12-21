@@ -97,7 +97,6 @@ const Visitors: readonly ParkGuest[] = [
 export const park = {
   name: "Griggs Park",
   address: "3 Griggs Rd, Brookline",
-  // Placeholder copy until the real Griggs Park details are in.
   description: "Neighborhood park with an off-leash area for dogs.",
   highlights: [
     { icon: "fence", title: "Fenced, double gate", description: "Griggs Rd entrance" },
@@ -123,7 +122,7 @@ export const goingAt = (start: number, joined: readonly number[]): readonly Park
   const count = Option.getOrElse(Record.get(Counts, String(start)), () => 0);
   const others = Boolean.match(count > 0, {
     // makeBy always yields at least one element, so an empty slot has to skip it.
-    onTrue: () => Array.makeBy(count, (i) => Visitors[(start / 30 + i * 4) % Visitors.length] ?? me),
+    onTrue: () => Array.makeBy(count, (i) => Option.getOrElse(Array.get(Visitors, (start / 30 + i * 4) % Visitors.length), () => me)),
     onFalse: () => [],
   });
   const all = Boolean.match(Array.contains(joined, start), { onTrue: () => [me, ...others], onFalse: () => others });

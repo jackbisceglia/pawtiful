@@ -20,7 +20,7 @@ export const timeLabel = (minutes: number) => {
 export type LocationHeaderOptions<M> = {
   readonly name: string;
   readonly address: string;
-  /** The info button opens the About sheet. */
+  /** Sent when the info button is pressed, to open the About sheet. */
   readonly onInfo?: M | undefined;
 };
 
@@ -95,9 +95,11 @@ export type PawTrailOptions = {
   readonly past?: boolean | undefined;
 };
 
+const Drifts = [-1, 0, 1, 0.5, -0.5];
+
 /** Five faint, decorative paw prints for an open slot; hovering the slot walks them. */
 export const PawTrail = <M>(h: Html.H<M>, options: PawTrailOptions = {}) => {
-  const drift = [-1, 0, 1, 0.5, -0.5][(options.seed ?? 0) % 5] ?? 0;
+  const drift = Option.getOrElse(Array.get(Drifts, (options.seed ?? 0) % Drifts.length), () => 0);
   return h.svg
     .class("paw-trail", options.past === true && "paw-trail--past")
     .attrs({ viewBox: "0 0 128 38", width: "128", height: "38", "aria-hidden": "true" })
@@ -223,7 +225,10 @@ export const TrackNow = Mount.makeStream(
     Stream.callback<NowSide>(
       Effect.fnUntraced(function* (queue) {
         const slotTop = (start: number) =>
-          node.querySelector<HTMLElement>(`[data-slot="${String(start)}"]`)?.offsetTop ?? 0;
+          Option.match(Option.fromNullOr(node.querySelector<HTMLElement>(`[data-slot="${String(start)}"]`)), {
+            onNone: () => 0,
+            onSome: (row) => row.offsetTop,
+          });
         let last: NowSide | undefined;
         const report = () => {
           const line = node.querySelector<HTMLElement>(".now-line");
