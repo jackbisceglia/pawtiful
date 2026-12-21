@@ -14,7 +14,6 @@ type CoatColors = {
   readonly patch?: string;
 };
 
-/** Placeholder portrait colours by coat, until Guests have photos. */
 const Coats = {
   golden: { coat: "#DDA75E", ear: "#B9813D", muzzle: "#F5DDB4", bg: "#FBEAD0" },
   black: { coat: "#2F2B28", ear: "#1E1B19", muzzle: "#6B5E52", bg: "#DDE6DA", brows: "#B98A5E" },
@@ -133,7 +132,6 @@ export type GuestAvatarOptions = {
   readonly flat?: boolean | undefined;
 };
 
-/** A Guest's tile. Same box with or without a photo. */
 export const GuestAvatar = <M>(h: Html.H<M>, options: GuestAvatarOptions) => {
   const tile = h.span.class(
     avatarClass(options.size),
@@ -150,18 +148,15 @@ export const GuestAvatar = <M>(h: Html.H<M>, options: GuestAvatarOptions) => {
   });
 };
 
-/** An empty slot: "add a Guest". */
 export const EmptyAvatar = <M>(h: Html.H<M>, size?: AvatarSize) =>
   h.span.class(avatarClass(size), "avatar--empty").children(Icon(h, "plus"));
 
-/** A placeholder tile while a photo loads. */
 export const LoadingAvatar = <M>(h: Html.H<M>, size?: AvatarSize) =>
   h.span
     .class(avatarClass(size))
     .attr("aria-hidden", "true")
     .children(h.span.class("skeleton").style({ width: "100%", height: "100%", borderRadius: "inherit" }));
 
-/** A Guest in a row: `id` keys its tile, so joining doesn't rebuild the others. */
 export type RowGuest = Omit<GuestAvatarOptions, "size" | "flat"> & { readonly id: string };
 
 export type AvatarRowOptions = {
@@ -171,10 +166,9 @@ export type AvatarRowOptions = {
   readonly muted?: boolean | undefined;
 };
 
-/** Dogs a row shows before "+N". */
 export const AVATAR_ROW_MAX = 5;
 
-/** The tiles and the "+N" tile, for a row that already has a wrapper. */
+/** AvatarRow without its wrapper. */
 export const AvatarTiles = <M>(h: Html.H<M>, options: AvatarRowOptions) => {
   const max = Math.max(1, options.max ?? AVATAR_ROW_MAX);
   const shown = Array.take(options.guests, max);
@@ -191,7 +185,7 @@ export const AvatarTiles = <M>(h: Html.H<M>, options: AvatarRowOptions) => {
   ];
 };
 
-/** Dogs side by side, never overlapping, up to `max` then one "+N" tile. Keeps the caller's order. */
+/** Keeps the caller's order; past `max`, the rest become one "+N" tile. */
 export const AvatarRow = <M>(h: Html.H<M>, options: AvatarRowOptions) =>
   h.span
     .class("avatar-row", options.muted === true && "avatar-row--muted")

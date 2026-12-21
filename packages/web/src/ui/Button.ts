@@ -16,7 +16,6 @@ export type ButtonLook = {
   readonly block?: boolean | undefined;
 };
 
-/** The button's classes, for something that only looks like one. */
 export const buttonClass = (look: ButtonLook = {}) =>
   Array.join(
     Array.filter(
@@ -32,7 +31,6 @@ export const buttonClass = (look: ButtonLook = {}) =>
     " ",
   );
 
-/** A visible label with an optional icon, or an icon alone with an `ariaLabel`. */
 export type ButtonContent =
   | {
       readonly label: string;
@@ -53,7 +51,6 @@ export type ButtonOptions<M> = ButtonContent &
     readonly onPress?: M | undefined;
   };
 
-/** A button; secondary unless `variant` says otherwise. */
 export const Button = <M>(h: Html.H<M>, options: ButtonOptions<M>) => {
   const loading = options.loading === true;
   return KitButton(h, {
@@ -90,7 +87,7 @@ export type JoinButtonOptions<M> = {
   readonly onPress?: M | undefined;
 };
 
-/** A slot's Join ⇄ Going toggle, named with its time ("Join, 6:00 pm"). */
+/** Its accessible name includes the time: "Join, 6:00 pm". */
 export const JoinButton = <M>(h: Html.H<M>, options: JoinButtonOptions<M>) => {
   const loading = options.loading === true;
   const going = Boolean.match(options.going, {

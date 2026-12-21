@@ -2,7 +2,6 @@ import { Array, Boolean, Option, Record } from "effect";
 
 import type { RowGuest } from "../ui/Avatar.js";
 
-/** Sample Guests from tools/design-system/data.js, with placeholder portraits. */
 export const guests = {
   william: { id: "william", name: "William", portrait: { coat: "black", ears: "flop" } },
   pepper: { id: "pepper", name: "Pepper", portrait: { coat: "spotted", ears: "perk" } },
@@ -26,7 +25,7 @@ export const guests = {
 export type GuestId = keyof typeof guests;
 export const guestIds = Record.keys(guests);
 
-/** `count` Guests, cycling through the fixture (ids stay unique). */
+/** Ids stay unique when `count` exceeds the fixture. */
 export const someGuests = (count: number): readonly RowGuest[] =>
   Boolean.match(count > 0, {
     // makeBy always yields at least one element, so zero Guests has to skip it.
@@ -38,7 +37,6 @@ export const someGuests = (count: number): readonly RowGuest[] =>
     onFalse: () => [],
   });
 
-/** Inputs that stress layouts: long names and labels, and a Guest without a photo. */
 export const worstCase = {
   longGuest: { id: "longGuest", name: "Sir Reginald Barksworth III" },
   hyphenated: { id: "hyphenated", name: "Zoë-Mae" },

@@ -76,7 +76,6 @@ export type MatrixRow<M> = {
   readonly cell: (state: State) => View.Content<M> | undefined;
 };
 
-/** A rows × states table of specimens, inert so they aren't tab stops. */
 export const StateMatrix = <M>(
   h: Html.H<M>,
   states: readonly State[],
@@ -101,21 +100,18 @@ export const StateMatrix = <M>(
     ),
   );
 
-/** A specimen's copy: the worst-case text in the "long" column, the usual text elsewhere. */
 export const copyFor = (state: State, copy: { readonly usual: string; readonly long: string }) =>
   Match.value(state).pipe(
     Match.when("long", () => copy.long),
     Match.orElse(() => copy.usual),
   );
 
-/** Pinned pointer state for a matrix cell. */
 export const pinOf = (state: State) =>
   Match.value(state).pipe(
     Match.when(Match.is("hover", "focus", "active"), (pin) => pin),
     Match.orElse(() => undefined),
   );
 
-/** A usage note: a check (or info) icon and a line of text. */
 export const Note = <M>(
   h: Html.H<M>,
   icon: "check" | "info",

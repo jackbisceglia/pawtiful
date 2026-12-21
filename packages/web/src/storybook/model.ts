@@ -14,7 +14,6 @@ export const Message = UiSchema.TaggedEnum({
   ToggledNewcomer: {},
 });
 
-/** State for the live demos under each states matrix. */
 export type Model = typeof Model.Type;
 export const Model = Schema.Struct({
   going: Schema.Boolean,

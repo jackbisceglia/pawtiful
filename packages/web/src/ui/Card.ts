@@ -8,7 +8,6 @@ import { Icon, type IconName } from "./Icon.js";
 
 export type CardVariant = "raised" | "flat" | "sunken";
 
-/** A surface that groups related content. */
 export const Card = <M>(
   h: Html.H<M>,
   options: {
@@ -37,7 +36,6 @@ export type RowCardOptions<M> = {
   readonly onPress?: M | undefined;
 };
 
-/** A whole-card button: media, a title with a muted line, and a small action. */
 export const RowCard = <M>(h: Html.H<M>, options: RowCardOptions<M>) =>
   KitButton(h, { onPress: options.onPress })
     .class("card card--interactive promo")
@@ -59,7 +57,6 @@ export type Highlight = {
   readonly description?: string | undefined;
 };
 
-/** Brand icon · line · muted detail, as a list (the About sheet). */
 export const Highlights = <M>(h: Html.H<M>, items: readonly Highlight[]) =>
   h.ul.class("highlights").children(
     Array.map(items, (item) =>

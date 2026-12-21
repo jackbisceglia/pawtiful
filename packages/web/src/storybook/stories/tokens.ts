@@ -19,7 +19,6 @@ const Swatches = (h: H, tokens: readonly string[]) =>
     ),
   );
 
-/** A colour ramp drawn from its CSS tokens, labelled with each step's hex. */
 const Ramp = (h: H, name: string, prefix: string, steps: readonly (readonly [string, string])[]) =>
   h.div.class("ramp").children(
     h.span.class("ramp__name").children(name),

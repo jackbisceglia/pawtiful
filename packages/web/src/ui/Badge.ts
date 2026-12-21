@@ -21,7 +21,6 @@ export type BadgeOptions = {
   readonly dot?: "static" | "live" | undefined;
 };
 
-/** A label. Not interactive. */
 export const Badge = <M>(
   h: Html.H<M>,
   options: BadgeOptions,
@@ -57,7 +56,6 @@ export type ChipOptions<M> = {
   readonly onPress?: M | undefined;
 };
 
-/** A selectable pill (`aria-pressed`), e.g. which Guests come along. */
 export const Chip = <M>(h: Html.H<M>, options: ChipOptions<M>) =>
   KitButton(h, {
     props: { disabled: options.disabled === true },

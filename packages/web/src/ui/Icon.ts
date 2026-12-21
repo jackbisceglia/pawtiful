@@ -1,7 +1,6 @@
 import { Record } from "effect";
 import type { Html } from "effect/ui/html";
 
-/** Icon drawings on a 24px grid, stroked at 1.75px. */
 const Icons = {
   plus: <M>(h: Html.H<M>) => [
     h.path.attr("d", "M12 5v14M5 12h14"),
@@ -118,7 +117,6 @@ const Icons = {
 export type IconName = keyof typeof Icons;
 export const iconNames = Record.keys(Icons);
 
-/** The bare `<svg>`, for places that size it themselves. */
 export const IconSvg = <M>(h: Html.H<M>, name: IconName) =>
   h.svg
     .attrs({
@@ -134,7 +132,7 @@ export const IconSvg = <M>(h: Html.H<M>, name: IconName) =>
     })
     .children(Icons[name](h));
 
-/** A decorative icon in its reserved 1.25em box; label the control it sits in. */
+/** Decorative: label the control it sits in. */
 export const Icon = <M>(h: Html.H<M>, name: IconName) =>
   h.i
     .attrs({ "data-icon": name, "aria-hidden": "true" })
