@@ -72,7 +72,6 @@ export const ButtonStory = (h: H, model: Model) => [
     Specimen(
       h,
       {},
-      // Inert so the specimens stay out of the tab order.
       h.table.class("state-grid").attr("inert", "").children(
         h.thead.children(
           h.tr.children(h.th, h.th.children("XS"), h.th.children("Small"), h.th.children("Medium"), h.th.children("Large"), h.th.children("Icon sm / md / lg")),

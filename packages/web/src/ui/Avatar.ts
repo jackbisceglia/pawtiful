@@ -124,12 +124,12 @@ const avatarClass = (size: AvatarSize | undefined) => `avatar avatar--${size ?? 
 
 export type GuestAvatarOptions = {
   readonly name: string;
-  /** Without a portrait (a missing photo) it falls back to initials. */
+  /** The drawn dog; initials when absent. */
   readonly portrait?: Portrait | undefined;
   readonly size?: AvatarSize | undefined;
-  /** Settles in from 2px below: a dog that just joined a row. */
+  /** Animates the tile in, for a dog that just joined a row. */
   readonly entering?: boolean | undefined;
-  /** Lies flat, without the lift: past, nothing to act on. */
+  /** Drops the lift, for a past slot. */
   readonly flat?: boolean | undefined;
 };
 

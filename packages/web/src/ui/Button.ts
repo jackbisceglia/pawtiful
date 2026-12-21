@@ -54,7 +54,7 @@ export type ButtonOptions<M> = ButtonContent &
     readonly onPress?: M | undefined;
   };
 
-/** The Pawtiful button, secondary unless a variant is given. */
+/** A button; secondary unless `variant` says otherwise. */
 export const Button = <M>(h: Html.H<M>, options: ButtonOptions<M>) => {
   const loading = options.loading === true;
   return KitButton(h, {

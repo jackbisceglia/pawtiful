@@ -10,7 +10,7 @@
  * .is-hover/.is-focus/.is-active force a state that has no attribute.
  */
 
-/* ── Base ─────────────────────────────────────────────────────────────────── */
+/* Base */
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
@@ -37,20 +37,20 @@ img, svg { display: block; max-width: 100%; }
 }
 .tabular { font-variant-numeric: tabular-nums; }
 
-/* Icons are inline SVG in <i data-icon>; the box is reserved up front. */
+/* Reserve the icon box so text doesn't shift before the SVG renders. */
 .icon, [data-icon] {
   display: inline-block; flex-shrink: 0;
   width: 1.25em; height: 1.25em; vertical-align: -0.25em;
 }
 [data-icon] > svg, .icon > svg { width: 100%; height: 100%; }
 
-/* ── Lockup: mark + wordmark (Bricolage 800) ─────────────────────────────  */
+/* Lockup */
 .lockup { display: inline-flex; align-items: center; gap: var(--space-2); text-decoration: none; border-radius: var(--radius-xs); color: var(--color-brand); }
 .lockup__mark { width: var(--avatar-sm); height: var(--avatar-sm); color: var(--color-brand); }
 .lockup__mark svg { width: 100%; height: 100%; }
 .lockup__word { font-family: var(--font-brand); font-weight: var(--weight-black); font-size: var(--text-xl); letter-spacing: var(--tracking-brand); line-height: var(--leading-none); color: var(--color-brand); }
 
-/* ── Typography ───────────────────────────────────────────────────────────── */
+/* Typography */
 .display, .h1, .h2, .h3, .h4 { margin: 0; color: var(--color-text); text-wrap: balance; }
 .display { font-size: var(--text-4xl); line-height: var(--leading-4xl); font-weight: var(--weight-black); letter-spacing: var(--tracking-tight); }
 .h1 { font-size: var(--text-3xl); line-height: var(--leading-3xl); font-weight: var(--weight-heavy); letter-spacing: var(--tracking-tight); }
@@ -78,7 +78,7 @@ img, svg { display: block; max-width: 100%; }
 @media (hover: hover) and (pointer: fine) { .link:hover { text-decoration-color: currentColor; } }
 .link.is-focus { outline: var(--focus-width) solid var(--color-focus); outline-offset: var(--focus-offset); }
 
-/* ── Spinner ──────────────────────────────────────────────────────────────── */
+/* Spinner */
 .spinner {
   width: 1.125em; height: 1.125em; border-radius: var(--radius-round);
   border: 2px solid currentColor; border-right-color: transparent;
@@ -87,14 +87,7 @@ img, svg { display: block; max-width: 100%; }
 @keyframes paw-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 1.4s; } }
 
-/* ── Button ───────────────────────────────────────────────────────────────────
- * Two surfaces:
- *   secondary – a white raised control (Join, day arrows): ring + tight drop
- *               + a 1px inner top highlight.
- *   primary   – filled and lit from above (Going, Done, the Now pill). Every
- *               shade is mixed from --_fill, so danger is primary in red.
- * Hover lays an ink overlay over the surface; press drops the shadow for an
- * inner one, so the control sinks. Nothing scales. */
+/* Button */
 .btn {
   --_h: var(--control-md);
   --_px: var(--control-px-md);
@@ -134,19 +127,17 @@ img, svg { display: block; max-width: 100%; }
 }
 .btn:focus-visible, .btn.is-focus { outline: var(--focus-width) solid var(--color-focus); outline-offset: var(--focus-offset); }
 
-/* disabled: flat and quiet */
 .btn:disabled, .btn[aria-disabled="true"]:not([aria-busy="true"]) {
   --_fg: var(--color-text-disabled); --_surface: none; --_shadow: var(--ring);
   background-color: var(--color-surface-sunken); cursor: not-allowed;
 }
 
-/* loading: label keeps its width (no layout shift), spinner sits on top */
+/* Hide the label instead of removing it, so a loading button keeps its width. */
 .btn[aria-busy="true"] { cursor: progress; }
 .btn[aria-busy="true"] > :not(.spinner) { opacity: 0; }
 .btn > .spinner { position: absolute; inset: 0; margin: auto; display: none; }
 .btn[aria-busy="true"] > .spinner { display: block; }
 
-/* filled, lit from above */
 .btn--primary, .btn--danger {
   --_fill: var(--color-brand);
   --_fg: var(--color-on-brand);
@@ -180,7 +171,6 @@ img, svg { display: block; max-width: 100%; }
 .btn--primary:disabled, .btn--primary[aria-disabled="true"]:not([aria-busy="true"]),
 .btn--danger:disabled, .btn--danger[aria-disabled="true"]:not([aria-busy="true"]) { --_fill: var(--color-surface-sunken); --_edge: transparent; }
 
-/* ghost: no surface until touched */
 .btn--ghost {
   --_fg: var(--color-text-muted); --_surface: none; --_shadow: none; --_shadow-press: none;
   background-color: transparent;
@@ -191,14 +181,12 @@ img, svg { display: block; max-width: 100%; }
 }
 .btn--ghost:disabled, .btn--ghost[aria-disabled="true"] { background-color: transparent; --_shadow: none; }
 
-/* sizes */
 .btn--xs { --_h: var(--control-xs); --_px: var(--control-px-xs); --_fs: var(--text-xs); }
 .btn--sm { --_h: var(--control-sm); --_px: var(--control-px-sm); --_fs: var(--text-sm); }
 .btn--md { --_h: var(--control-md); }
 .btn--lg { --_h: var(--control-lg); --_px: var(--control-px-lg); --_fs: var(--text-lg); --_fw: var(--weight-bold); }
 .btn--block { width: 100%; }
 
-/* icon-only: square. Raised icon buttons are tiles (4px); ghost ones keep 6px. */
 .btn--icon { --_px: 0; width: var(--_h); }
 .btn--icon:not(.btn--ghost) { --_radius: var(--radius-xs); }
 .btn--icon > [data-icon] { width: var(--icon-md); height: var(--icon-md); }
@@ -213,9 +201,7 @@ img, svg { display: block; max-width: 100%; }
   }
 }
 
-/* ── Avatar: a dog tile ───────────────────────────────────────────────────────
- * Rounded squares, lifted like tiny chips. The highlight is drawn over the
- * picture (::after) so it reads on any photo. `--flat` lies flat (past). */
+/* Avatar */
 .avatar {
   --_size: var(--tile);
   position: relative; flex-shrink: 0;
@@ -246,7 +232,6 @@ img, svg { display: block; max-width: 100%; }
   font-size: var(--text-tile); font-variant-numeric: tabular-nums;
 }
 
-/* A row of tiles: no overlap, every dog fully visible. */
 .avatar-row { display: flex; align-items: center; gap: var(--space-1-5); min-width: 0; }
 .avatar-row--muted { filter: grayscale(0.9); opacity: 0.5; }
 .avatar.is-entering { animation: paw-settle var(--dur-settle) var(--ease-out) both; }
@@ -254,7 +239,7 @@ img, svg { display: block; max-width: 100%; }
 @media (prefers-reduced-motion: reduce) { .avatar.is-entering { animation: paw-fade-in var(--dur-settle) ease both; } }
 @keyframes paw-fade-in { from { opacity: 0; } }
 
-/* ── Card ─────────────────────────────────────────────────────────────────── */
+/* Card */
 .card {
   position: relative;
   background: var(--color-surface);
@@ -264,7 +249,6 @@ img, svg { display: block; max-width: 100%; }
 }
 .card--flat { box-shadow: var(--ring); }
 .card--sunken { background: var(--color-surface-sunken); box-shadow: none; }
-/* Interactive: the overlay language of the buttons. Press sinks it. */
 .card--interactive {
   --_overlay: transparent;
   cursor: pointer;
@@ -277,7 +261,6 @@ img, svg { display: block; max-width: 100%; }
 .card--interactive:is(button, a) { display: flex; width: 100%; border: 0; font: inherit; color: inherit; text-align: left; text-decoration: none; }
 .card--interactive:focus-visible, .card--interactive.is-focus { outline: var(--focus-width) solid var(--color-focus); outline-offset: var(--focus-offset); }
 
-/* Row card: media · text · action */
 .promo { display: flex; align-items: center; gap: var(--space-3); }
 .promo__media {
   flex-shrink: 0; width: var(--space-10); height: var(--space-10); display: grid; place-items: center;
@@ -288,7 +271,6 @@ img, svg { display: block; max-width: 100%; }
 .promo__title { display: block; margin: 0; font-weight: var(--weight-bold); font-size: var(--text-lg); line-height: var(--leading-lg); }
 .promo__desc { display: block; margin: 0; font-size: var(--text-sm); line-height: var(--leading-sm); color: var(--color-text-muted); }
 
-/* Highlights (the About sheet): brand icon · line · muted detail */
 .highlights { display: grid; gap: var(--space-3-5); margin: 0; padding: 0; list-style: none; }
 .highlight { display: grid; grid-template-columns: var(--icon-xl) minmax(0, 1fr); gap: var(--space-3); font-size: var(--text-lg); line-height: var(--leading-normal); }
 .highlight__icon { color: var(--color-brand); }
@@ -296,7 +278,7 @@ img, svg { display: block; max-width: 100%; }
 .highlight__title { margin: 0; }
 .highlight__desc { display: block; margin: var(--space-px) 0 0; color: var(--color-text-muted); font-size: var(--text-label); line-height: var(--leading-normal); text-wrap: pretty; }
 
-/* ── Badge & Chip ─────────────────────────────────────────────────────────── */
+/* Badge & Chip */
 .badge {
   display: inline-flex; align-items: center; gap: var(--space-1); flex-shrink: 0;
   height: var(--badge-h); padding: 0 var(--space-1-5); border-radius: var(--radius-xs);
@@ -321,7 +303,6 @@ img, svg { display: block; max-width: 100%; }
 @keyframes paw-ping { 0% { transform: scale(1); opacity: 0.6; } 70%, 100% { transform: scale(2.6); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .badge__dot--live::after { animation: none; } }
 
-/* Chip: a selectable raised control (aria-pressed), e.g. which Guests come. */
 .chip {
   --_overlay: transparent;
   position: relative; display: inline-flex; align-items: center; gap: var(--space-2);
@@ -350,7 +331,7 @@ img, svg { display: block; max-width: 100%; }
 .chip[aria-pressed="false"] .chip__check [data-icon] { transform: scale(0.6); opacity: 0; }
 .chip:disabled { opacity: 0.5; cursor: not-allowed; }
 
-/* ── Skeleton ─────────────────────────────────────────────────────────────── */
+/* Skeleton */
 .skeleton {
   display: block; border-radius: var(--radius-xs);
   background: linear-gradient(90deg, var(--color-surface-sunken) 0%, var(--color-divider) 50%, var(--color-surface-sunken) 100%);

@@ -1,4 +1,4 @@
-import { Array, Boolean, Record } from "effect";
+import { Array, Boolean, Option, Record } from "effect";
 
 import type { RowGuest } from "../ui/Avatar.js";
 
@@ -32,7 +32,7 @@ export const someGuests = (count: number): readonly RowGuest[] =>
     // makeBy always yields at least one element, so zero Guests has to skip it.
     onTrue: () =>
       Array.makeBy(count, (i) => {
-        const guest = guests[guestIds[i % guestIds.length] ?? "william"];
+        const guest = guests[Option.getOrElse(Array.get(guestIds, i % guestIds.length), (): GuestId => "william")];
         return { ...guest, id: `${guest.id}-${String(i)}` };
       }),
     onFalse: () => [],

@@ -8,12 +8,12 @@ import { Icon, type IconName } from "./Icon.js";
 
 export type CardVariant = "raised" | "flat" | "sunken";
 
-/** A white surface: 10px radius, a hairline ring and a tight drop. */
+/** A surface that groups related content. */
 export const Card = <M>(
   h: Html.H<M>,
   options: {
     readonly variant?: CardVariant | undefined;
-    /** Takes the button overlays on hover and sinks on press. Prefer RowCard for a whole-card button. */
+    /** Responds to hover and press like a button. Prefer RowCard for a whole-card button. */
     readonly interactive?: boolean | undefined;
   },
   ...children: readonly (View.Content<M> | string | false | undefined)[]
@@ -39,7 +39,7 @@ export type RowCardOptions<M> = {
   readonly onPress?: M | undefined;
 };
 
-/** Media · title and muted line · a small raised action. The whole card is the button. */
+/** A whole-card button: media, a title with a muted line, and a small action. */
 export const RowCard = <M>(h: Html.H<M>, options: RowCardOptions<M>) =>
   KitButton(h, { onPress: options.onPress })
     .class("card card--interactive promo")
