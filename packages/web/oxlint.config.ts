@@ -6,15 +6,24 @@ export default defineConfig({
   extends: [base],
   overrides: [
     {
-      files: ["src/ui/**/*.ts"],
+      files: ["src/ui/**/*.ts", "src/ui/**/*.tsx"],
       rules: {
         "no-restricted-imports": [
           "error",
           {
             patterns: [
               {
-                group: ["**/components", "**/components/**"],
-                message: "Keep UI primitives independent of application components.",
+                group: [
+                  "**/components",
+                  "**/components/**",
+                  "**/routes",
+                  "**/routes/**",
+                  "**/storybook",
+                  "**/storybook/**",
+                  "**/App.*",
+                  "**/main.*",
+                ],
+                message: "Keep UI primitives independent of application code.",
               },
             ],
           },
