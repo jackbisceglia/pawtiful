@@ -20,7 +20,6 @@ export const timeLabel = (minutes: number) => {
 export type LocationHeaderOptions<M> = {
   readonly name: string;
   readonly address: string;
-  /** Sent when the info button is pressed, to open the About sheet. */
   readonly onInfo?: M | undefined;
 };
 
@@ -35,9 +34,7 @@ export const LocationHeader = <M>(h: Html.H<M>, options: LocationHeaderOptions<M
   );
 
 export type DayBarOptions<M> = {
-  /** "Today", "Tomorrow" or the weekday. */
   readonly label: string;
-  /** "Friday, December 18" */
   readonly date: string;
   readonly onPrevious?: M | undefined;
   readonly onNext?: M | undefined;
@@ -53,10 +50,8 @@ export const DayBar = <M>(h: Html.H<M>, options: DayBarOptions<M>) =>
 
 export type DogRowOptions<M> = {
   readonly guests: readonly RowGuest[];
-  /** "6:00 pm", for the label. */
   readonly time: string;
   readonly past?: boolean | undefined;
-  /** Tiles before "+N". */
   readonly max?: number | undefined;
   readonly expanded?: boolean | undefined;
   readonly onPress?: M | undefined;
@@ -90,7 +85,6 @@ const Paw = <M>(h: Html.H<M>, x: number, y: number, r: number) =>
   );
 
 export type PawTrailOptions = {
-  /** Varies the drift, so no two rows look stamped. A slot's index works. */
   readonly seed?: number | undefined;
   readonly past?: boolean | undefined;
 };
@@ -116,18 +110,15 @@ export const PawTrail = <M>(h: Html.H<M>, options: PawTrailOptions = {}) => {
 };
 
 export type SlotOptions<M> = {
-  /** Minutes after midnight; also the row's `data-slot`. */
+  /** Minutes after midnight. */
   readonly start: number;
   readonly guests: readonly RowGuest[];
   readonly past?: boolean | undefined;
-  /** You've joined. */
   readonly going?: boolean | undefined;
   readonly onJoin?: M | undefined;
-  /** The dogs, when they need more than a plain button (a popover trigger). */
   readonly dogs?: View.Content<M> | undefined;
   readonly onDogs?: M | undefined;
   readonly dogsExpanded?: boolean | undefined;
-  /** Replaces the Join button, when it needs more than the default. */
   readonly join?: View.Content<M> | undefined;
 };
 
@@ -181,9 +172,7 @@ export const NowLine = <M>(h: Html.H<M>, minutes: number) =>
   h.div.class("now-line").attrs({ role: "separator", "aria-label": `Now, ${timeLabel(minutes)}` });
 
 export type NowPillOptions<M> = {
-  /** Which way now is: the arrow points back to it. */
   readonly direction: "up" | "down";
-  /** Only while the now line is off screen. */
   readonly shown: boolean;
   readonly onPress?: M | undefined;
 };
@@ -271,7 +260,6 @@ export type User =
   | { readonly kind: "you" }
   | { readonly kind: "friend"; readonly name: string }
   | { readonly kind: "other"; readonly name: string }
-  /** Not on their profile. */
   | { readonly kind: "hidden" };
 
 export type WhoEntry = {
