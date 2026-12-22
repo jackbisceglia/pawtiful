@@ -6,6 +6,6 @@
       "~/*": ["./src/*"]
     }
   },
-  "include": ["src", "scripts", "resource.ts", "vite.config.ts"],
+  "include": ["src", "build", "scripts", "resource.ts", "vite.config.ts"],
   "exclude": ["dist"]
 }

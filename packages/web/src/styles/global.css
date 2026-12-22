@@ -3,3 +3,4 @@
 @import "./components.css";
 @import "./schedule.css";
 @import "../pages/landing/marketing.css";
+@import "../../generated/landing/frames.css";

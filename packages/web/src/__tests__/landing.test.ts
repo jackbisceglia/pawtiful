@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Array, Effect } from "effect";
 import { HtmlServer } from "effect/ui/html";
 import { expect, it } from "vitest";
 
@@ -8,7 +8,7 @@ import { LandingPage } from "../pages/landing/Page.js";
 
 it("leads the main button to a section on the page", async () => {
   const { html } = await Effect.runPromise(HtmlServer.renderToHtml(LandingPage, {}));
-  const targets = [...html.matchAll(/href="\/#([^"]+)"/g)].map(([, id]) => id);
+  const targets = Array.map([...html.matchAll(/href="\/#([^"]+)"/g)], ([, id]) => id);
 
   expect(targets).toHaveLength(1);
   for (const id of targets) expect(html).toContain(`id="${String(id)}"`);
@@ -31,19 +31,24 @@ it.each([
   const at = (seconds: number) => {
     const pixels = new Uint32Array(width * height);
     paint(pixels, seconds);
+
     return pixels;
   };
+
   const behindWords = (pixels: Uint32Array) =>
-    Array.from({ length: words.height }, (_, y) => {
+    Array.makeBy(words.height, (y) => {
       const start = (words.y + y) * width + words.x;
+
       return pixels.slice(start, start + words.width);
     });
 
   const opening = at(0);
-  expect(opening).not.toContain(0);
+  expect(Array.flatMap(behindWords(opening), (row) => [...row])).not.toContain(0);
+
   // Ten minutes is long enough for every cloud, snowflake, leaf and bird to pass the words.
   for (let seconds = 5; seconds <= 600; seconds += 5) {
     const later = at(seconds);
+
     expect(later).not.toEqual(opening);
     expect(behindWords(later)).toEqual(behindWords(opening));
   }

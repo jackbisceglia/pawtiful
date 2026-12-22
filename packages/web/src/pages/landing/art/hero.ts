@@ -1,7 +1,7 @@
-import { Array } from "effect";
+import { Array, Match } from "effect";
 
 import { at, clamp, EMPTY, noise, random, shade, threshold, type Ramp, type Shape } from "./dither.js";
-import { DogFigure, type Breed, type DogShape } from "./dogs.js";
+import { DogFigure, type Breed, type DogShape, type Rasterizer } from "./dogs.js";
 import { Winter as palette, type Coat } from "./palettes.js";
 import { BareTree, Meetinghouse, Pine, Rowhouse, stamp, TripleDecker, Trolley, Woods, type Sprite } from "./scenery.js";
 import { Clearing, Clouds, type Box } from "./sky.js";
@@ -65,11 +65,13 @@ export const Park = ({ width, height, ground, scale, words, dogs }: ParkOptions)
   const build = (sprite: Sprite, left: number) => {
     stamp(town, width, height, sprite, Math.round(left), hill(left + sprite.width / 2) - sprite.height - unit(5));
   };
+
   const meetinghouse = Meetinghouse((length) => unit(length * 0.85));
   // The steeple stands past the last dog, or over the first dog's back where there's no room, as on a phone.
   const past = Math.max(0, ...Array.map(dogs, ({ shape, x }) => x + shape.body.width)) + unit(4);
   const steeple =
     past + meetinghouse.width < width ? past : Math.max(4, (dogs[0]?.x ?? width * 0.4) - meetinghouse.width * 0.62);
+
   for (let x = -unit(6), i = 0; x < width; i++) {
     const seed = i * 7 + 5;
     const row = random(seed, 4) > 0.3;
@@ -79,6 +81,7 @@ export const Park = ({ width, height, ground, scale, words, dogs }: ParkOptions)
     x += sprite.width + (row && random(seed, 6) > 0.35 ? 0 : unit(3 + random(seed, 8) * 12));
   }
   build(meetinghouse, steeple);
+
   const trolley = Trolley(unit);
   const track = horizon - unit(4);
 
@@ -87,6 +90,7 @@ export const Park = ({ width, height, ground, scale, words, dogs }: ParkOptions)
     ramps.push(ramp);
     return ramps.length;
   };
+
   const land = new Uint8Array(size);
   const tones = new Float32Array(size);
   const plot = (x: number, y: number, what: number, tone: number) => {
@@ -94,6 +98,7 @@ export const Park = ({ width, height, ground, scale, words, dogs }: ParkOptions)
     land[y * width + x] = what;
     tones[y * width + x] = tone;
   };
+
   const plant = (shape: Shape, left: number, top: number, what: number) => {
     for (let y = 0; y < shape.height; y++) {
       for (let x = 0; x < shape.width; x++) {
@@ -170,14 +175,19 @@ export const Park = ({ width, height, ground, scale, words, dogs }: ParkOptions)
   for (const tree of Trees) {
     const x = Math.round(tree.x * width);
     const foot = hill(clamp(x, 0, width - 1)) + Math.round(4 * tree.size * scale);
-    if (tree.kind === "pine") {
-      const shape = Pine(Math.round(tree.x * 1000), 24 * tree.size * scale, 52 * tree.size * scale);
-      plant(shape, x - Math.round(shape.width / 2), foot - shape.height - unit(2), needles);
-      for (let y = foot - unit(2); y < foot; y++) for (let dx = -1; dx <= 1; dx++) plot(x + dx, y, bark, 0.4);
-      continue;
-    }
-    const shape = BareTree(Math.round(tree.x * 1000) + 5, 50 * tree.size * scale);
-    plant(shape, x - Math.round(shape.width / 2), foot - shape.height, bark);
+
+    Match.value(tree.kind).pipe(
+      Match.when("pine", () => {
+        const shape = Pine(Math.round(tree.x * 1000), 24 * tree.size * scale, 52 * tree.size * scale);
+        plant(shape, x - Math.round(shape.width / 2), foot - shape.height - unit(2), needles);
+        for (let y = foot - unit(2); y < foot; y++) for (let dx = -1; dx <= 1; dx++) plot(x + dx, y, bark, 0.4);
+      }),
+      Match.when("bare", () => {
+        const shape = BareTree(Math.round(tree.x * 1000) + 5, 50 * tree.size * scale);
+        plant(shape, x - Math.round(shape.width / 2), foot - shape.height, bark);
+      }),
+      Match.exhaustive,
+    );
   }
 
   // A soft shadow holds each dog to the ground.
@@ -207,6 +217,7 @@ export const Park = ({ width, height, ground, scale, words, dogs }: ParkOptions)
     const dot = (x: number, y: number, color: number) => {
       if (x >= 0 && x < width && y >= 0 && y < height) pixels[y * width + x] = color;
     };
+
     pixels.set(sky);
 
     clouds(pixels, seconds);
@@ -216,6 +227,7 @@ export const Park = ({ width, height, ground, scale, words, dogs }: ParkOptions)
       if (building !== 0) pixels[i] = building;
       else if (ridge[i] !== 0) pixels[i] = at(ridge, i);
     }
+
     const line = width + trolley.width + 420 * scale;
     const ahead = Math.round(((width * 0.2 + trolley.width + seconds * 13 * scale) % line) - trolley.width);
     stamp(pixels, width, height, trolley, ahead, track - trolley.height);
@@ -284,8 +296,9 @@ type HeroOptions = Pick<ParkOptions, "width" | "height" | "words"> & {
 };
 
 /** Fits the dogs to the space the page leaves for them, and the park to the dogs. */
-export const HeroPark = ({ width, height, pixel, words, stage }: HeroOptions) => {
+export const HeroPark = ({ width, height, pixel, words, stage }: HeroOptions, rasterize?: Rasterizer) => {
   const fit = stage.width / Greeting.width;
+
   return Park({
     width,
     height,
@@ -294,7 +307,8 @@ export const HeroPark = ({ width, height, pixel, words, stage }: HeroOptions) =>
     words,
     dogs: Array.map(Greeting.dogs, ({ breed, x, height: size, coat }): PlacedDog => {
       const tall = Math.round(size * fit);
-      return { shape: DogFigure(breed, tall), coat, x: stage.x + Math.round(x * fit), y: stage.y + stage.height - tall };
+
+      return { shape: DogFigure(breed, tall, rasterize), coat, x: stage.x + Math.round(x * fit), y: stage.y + stage.height - tall };
     }),
   });
 };

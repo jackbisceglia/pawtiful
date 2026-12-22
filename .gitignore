@@ -1,6 +1,7 @@
 # dependencies
 node_modules/
 dist/
+/packages/web/generated/
 .output/
 
 # scratchpad

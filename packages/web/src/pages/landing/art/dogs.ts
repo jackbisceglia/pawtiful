@@ -45,21 +45,36 @@ const inflate = (mask: Float32Array, width: number, height: number, radius: numb
 
 export type DogShape = { readonly far: Shape; readonly body: Shape; readonly collar: Shape };
 
-/** A dog at `height` pixels tall, given volume by lighting a blurred copy of its outline. */
-export const DogFigure = (breed: Breed, height: number): DogShape => {
-  const outline = Outlines[breed];
-  const width = Math.max(1, Math.round((outline.width / OUTLINE_HEIGHT) * height));
+export type Rasterizer = (width: number, height: number) =>
+  (path: string, scaleX: number, scaleY: number) => Uint8ClampedArray;
+
+const browserRasterizer: Rasterizer = (width, height) => {
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
   const context = canvas.getContext("2d", { willReadFrequently: true });
-  const cover = (path: string) => {
-    if (context === null) return new Float32Array(width * height);
-    context.setTransform(1, 0, 0, 1, 0, 0);
+
+  return (path, scaleX, scaleY) => {
+    if (context === null) return new Uint8ClampedArray(0);
+
+    context.resetTransform();
     context.clearRect(0, 0, width, height);
-    context.scale(width / outline.width, height / OUTLINE_HEIGHT);
+    context.scale(scaleX, scaleY);
     context.fill(new Path2D(path));
-    const { data } = context.getImageData(0, 0, width, height);
+
+    return context.getImageData(0, 0, width, height).data;
+  };
+};
+
+/** Produces shaded masks for the dog’s far legs, body and collar at the requested pixel height. */
+export const DogFigure = (breed: Breed, height: number, rasterize = browserRasterizer): DogShape => {
+  const outline = Outlines[breed];
+  const width = Math.max(1, Math.round((outline.width / OUTLINE_HEIGHT) * height));
+
+  const draw = rasterize(width, height);
+  const cover = (path: string) => {
+    const data = draw(path, width / outline.width, height / OUTLINE_HEIGHT);
+
     return Float32Array.from({ length: width * height }, (_, i) => ((data[i * 4 + 3] ?? 0) > 127 ? 1 : 0));
   };
 
@@ -67,14 +82,17 @@ export const DogFigure = (breed: Breed, height: number): DogShape => {
   const light = (mask: Float32Array) => {
     const relief = inflate(mask, width, height, radius);
     const reliefAt = (x: number, y: number) => at(relief, clamp(y, 0, height - 1) * width + clamp(x, 0, width - 1));
+
     return Float32Array.from(mask, (_, i) => {
       const x = i % width;
       const y = Math.floor(i / width);
       const slopeX = (reliefAt(x + 1, y) - reliefAt(x - 1, y)) * radius;
       const slopeY = (reliefAt(x, y + 1) - reliefAt(x, y - 1)) * radius;
+
       return clamp(0.34 + slopeX * 0.75 + slopeY * 0.95 + (noise(x * 0.35, y * 0.14) - 0.5) * 0.2);
     });
   };
+
   const cut = (mask: Float32Array, tones: Float32Array): Shape => ({
     width,
     height,
@@ -84,6 +102,7 @@ export const DogFigure = (breed: Breed, height: number): DogShape => {
   const far = cover(outline.far);
   const body = cover(outline.body);
   const coat = light(body);
+
   return {
     // The body shades the far legs, which sets them apart from the near ones.
     far: cut(far, light(far).map((tone) => tone * 0.42)),
