@@ -1,5 +1,3 @@
-import "./marketing.css";
-
 import { Array, Schema } from "effect";
 import { UiSchema, type View } from "effect/ui";
 import { Html, HtmlCommand } from "effect/ui/html";
