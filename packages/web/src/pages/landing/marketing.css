@@ -1,0 +1,169 @@
+/* Landing page only. Everything is scoped to .landing and imported by Landing.ts. */
+
+.landing {
+  /* Tailwind stone, re-pointed here so the app keeps its own neutrals. */
+  --color-bg: #FAFAF9;
+  --color-text: #1C1917;
+  --color-text-muted: #57534E;
+
+  --wrap: 1200px;
+  --gutter: clamp(20px, 5vw, 64px);
+
+  min-height: 100dvh;
+  overflow-x: clip;
+  background: var(--color-bg);
+  color: var(--color-text);
+  /* The text cut of the typeface at every size: the display cut is too characterful here. */
+  font-optical-sizing: none;
+  font-variation-settings: "opsz" 20;
+}
+html:has(.landing) { scroll-behavior: smooth; }
+
+.landing .wrap { width: 100%; max-width: calc(var(--wrap) + var(--gutter) * 2); margin-inline: auto; padding-inline: var(--gutter); }
+.landing p { margin: 0; }
+.landing .display {
+  margin: 0; text-wrap: balance; color: inherit;
+  font-size: clamp(29px, min(calc(6.143px + 7.143vw), calc(24.36px + 2.472vw)), 56px);
+  line-height: 1.06; font-weight: var(--weight-medium); letter-spacing: -0.035em;
+}
+.landing .heading__line { display: block; }
+
+/* Masthead */
+.landing .masthead {
+  position: absolute; inset: 0 0 auto; z-index: 1;
+  display: flex; align-items: center; height: 80px;
+}
+.landing .masthead__home { border-radius: var(--radius-xs); text-decoration: none; }
+/* On a line of text the logo would sit above center, out of step with the words across from it. */
+.landing :is(.masthead, .footer) .lockup { display: flex; }
+.landing :is(.masthead, .footer) :is(.lockup, .lockup__mark, .lockup__word) { color: #fff; }
+.landing .masthead__note { margin-left: auto; padding-left: 16px; font-size: 15px; line-height: 1.3; text-align: right; text-wrap: balance; color: #fff; }
+
+/* The canvas fills its section, behind the words. Backdrop.ts sets its size. */
+.landing .backdrop { position: absolute; top: 0; left: 0; image-rendering: pixelated; }
+.landing .hero, .landing .footer { position: relative; overflow: clip; }
+.landing .hero__inner, .landing .footer__inner { position: relative; }
+
+/* The clouds clear a space the size of the words' box, so it hugs them. */
+.landing .hero__words { width: fit-content; }
+
+/* Hero. The background shows until the canvas draws. */
+.landing .hero { background: var(--cobalt-700); color: #fff; }
+.landing .hero__layout { display: flex; flex-direction: column; padding: 106px 0 22px; }
+.landing .hero__words { position: relative; z-index: 1; display: grid; justify-items: start; }
+.landing .hero__lead { max-width: 350px; margin-top: 24px; font-size: 18px; line-height: 1.45; text-wrap: balance; }
+/* The stock white button gets its depth from faint gray edges, which vanish on a dark sky. */
+.landing .hero__words .btn {
+  --_surface: linear-gradient(#fff 40%, var(--gray-200));
+  --_shadow:
+    0 0 0 0.5px rgb(var(--ink) / 0.35),
+    0 1px 1.5px rgb(var(--ink) / 0.2),
+    inset 0 1px 0 #fff,
+    inset 0 -1px 1px rgb(var(--ink) / 0.16);
+  --_shadow-press: 0 0 0 0.5px rgb(var(--ink) / 0.35), inset 0 1px 2px rgb(var(--ink) / 0.24);
+  margin-top: 32px;
+}
+.landing .hero__dogs { width: min(91.5%, 494px); aspect-ratio: 675 / 382; margin: 56px 4.25% 0 auto; }
+@media (min-width: 900px) {
+  .landing .hero__layout { position: relative; display: block; height: 680px; padding-top: 174px; }
+  .landing .hero__lead { max-width: none; font-size: 19px; }
+  .landing .hero__dogs { position: absolute; right: 0; bottom: 26px; width: max(540px, 53.1%); max-width: 58.5%; margin: 0; }
+}
+
+/* How it works, in two pictures made of the app's own parts */
+.landing .steps { padding-top: 64px; padding-bottom: 72px; }
+.landing .steps:focus { outline: none; }
+.landing .steps__title { margin: 0; font-size: 32px; line-height: 1.08; font-weight: var(--weight-medium); letter-spacing: -0.03em; }
+.landing .steps__list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 48px; margin: 40px 0 0; padding: 0; list-style: none; }
+.landing .step__picture { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; height: 316px; padding-inline: 16px; border-radius: var(--radius-xl); background: #EBEDF5; }
+.landing .step__title { margin: 24px 0 0; font-size: 20px; line-height: 1.25; font-weight: var(--weight-medium); letter-spacing: -0.015em; }
+.landing .step__detail { margin: 6px 0 0; max-width: 46ch; font-size: 16px; line-height: 24px; color: var(--color-text-muted); text-wrap: pretty; }
+@media (min-width: 720px) {
+  .landing .steps__list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(20px, 3vw, 40px); }
+}
+@media (min-width: 900px) {
+  .landing .steps { padding-block: 88px 96px; }
+  .landing .steps__title { font-size: clamp(34px, 3.5vw, 44px); }
+  .landing .steps__list { margin-top: 48px; }
+  .landing .step__picture { height: 360px; }
+}
+
+/* The park dropdown */
+.landing .picker { width: min(100%, 380px); font-size: var(--text-lg); line-height: var(--leading-snug); }
+.landing .picker__field { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px; border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--el-control); outline: var(--focus-width) solid var(--color-brand); outline-offset: -1px; }
+.landing .picker__field > [data-icon] { flex: none; width: 18px; height: 18px; color: var(--color-text-soft); }
+.landing .picker__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--weight-semibold); }
+.landing .picker__list { margin-top: 8px; padding: 6px; border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--el-float); }
+.landing .picker__park { display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 8px; border-radius: var(--radius-md); }
+.landing .picker__park .picker__name { font-weight: var(--weight-medium); }
+.landing .picker__park--chosen { background: var(--color-brand-soft); }
+.landing .picker__park--chosen .picker__name { font-weight: var(--weight-semibold); color: var(--color-brand-soft-text); }
+.landing .picker__going { font-size: var(--text-sm); color: var(--color-text-subtle); font-variant-numeric: tabular-nums; }
+.landing .picker__check { display: flex; width: 16px; color: var(--color-brand); }
+.landing .picker__check > [data-icon] { width: 16px; height: 16px; }
+/* Long names need the whole row on the narrowest screens. */
+@container (max-width: 300px) {
+  .landing .picker__going { display: none; }
+  .landing .picker__field { gap: 8px; padding-inline: 10px; }
+}
+
+/* The visit being planned. Walkthrough.ts moves it from one moment to the next. */
+.landing .visit { position: relative; width: min(100%, 380px); padding: 0 var(--space-3); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--el-float); }
+.landing .visit__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 14px var(--space-2) 12px; border-bottom: 1px solid var(--color-divider); }
+.landing .visit__park { font-size: var(--text-lg); font-weight: var(--weight-bold); letter-spacing: var(--tracking-snug); }
+.landing .visit__day { font-size: var(--text-sm); color: var(--color-text-subtle); }
+.landing .visit .slot:nth-of-type(3) { border-bottom: 0; }
+.landing .visit .slot { transition: opacity 240ms ease-out; }
+.landing .visit--clearing .slot { opacity: 0; }
+.landing .visit__pointer { position: absolute; top: 76px; right: 24px; transform: translate(-64px, 96px); opacity: 0; transition: transform 700ms cubic-bezier(0.3, 0, 0.2, 1), opacity 240ms ease-out; }
+.landing .visit__pointer--over { transform: none; opacity: 1; }
+.landing .visit__pointer--press { transform: scale(0.88); opacity: 1; transition-duration: 100ms; }
+.landing .visit__pointer path { fill: #1C1917; stroke: #fff; stroke-width: 1.5; stroke-linejoin: round; }
+@media (prefers-reduced-motion: no-preference) {
+  /* A new dog makes its own room, so the others slide over instead of jumping. */
+  .landing .visit .avatar.is-entering { animation: visit-arrive 360ms var(--ease-out) both; }
+}
+@keyframes visit-arrive { from { opacity: 0; transform: scale(0.7); margin-right: calc((var(--tile) + var(--space-1-5)) * -1); } }
+
+/* Footer: a stretch of October sky. The background shows until the canvas draws. */
+.landing .footer { background: var(--color-brand); color: #fff; }
+.landing .footer__inner { display: flex; align-items: center; justify-content: space-between; height: 140px; font-size: var(--text-md); }
+
+/* Large screens scale the whole composition up, from 1440px to 1920px, instead of widening its margins. */
+@media (min-width: 1440px) {
+  .landing {
+    --wide: clamp(0px, calc(100vw - 1440px), 480px);
+    --wrap: calc(1200px + var(--wide) / 2);
+  }
+
+  .landing .hero__layout {
+    height: calc(680px + var(--wide) / 4);
+    padding-top: calc(174px + var(--wide) / 15);
+  }
+
+  .landing .display {
+    font-size: calc(56px + var(--wide) / 40);
+  }
+
+  .landing .hero__lead {
+    font-size: calc(19px + var(--wide) / 240);
+  }
+
+  .landing .steps__title {
+    font-size: calc(44px + var(--wide) / 60);
+  }
+
+  .landing .footer__inner {
+    height: calc(140px + var(--wide) / 12);
+  }
+}
+
+/* The words settle once as the page opens. */
+@media (prefers-reduced-motion: no-preference) {
+  .landing .hero__words { animation: landing-in 350ms ease-out both; }
+}
+@keyframes landing-in {
+  from { opacity: 0.85; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) { html:has(.landing) { scroll-behavior: auto; } }
