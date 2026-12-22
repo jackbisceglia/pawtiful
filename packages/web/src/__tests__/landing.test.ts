@@ -2,12 +2,12 @@ import { Effect } from "effect";
 import { HtmlServer } from "effect/ui/html";
 import { expect, it } from "vitest";
 
-import { FooterSky } from "../landing/art/footer.js";
-import { Park } from "../landing/art/hero.js";
-import { Landing } from "../landing/Landing.js";
+import { FooterSky } from "../pages/landing/art/footer.js";
+import { Park } from "../pages/landing/art/hero.js";
+import { LandingPage } from "../pages/landing/Page.js";
 
 it("leads the main button to a section on the page", async () => {
-  const { html } = await Effect.runPromise(HtmlServer.renderToHtml(Landing, {}));
+  const { html } = await Effect.runPromise(HtmlServer.renderToHtml(LandingPage, {}));
   const targets = [...html.matchAll(/href="\/#([^"]+)"/g)].map(([, id]) => id);
 
   expect(targets).toHaveLength(1);
@@ -15,7 +15,7 @@ it("leads the main button to a section on the page", async () => {
 });
 
 it("shows the visit already joined before any motion starts", async () => {
-  const { html } = await Effect.runPromise(HtmlServer.renderToHtml(Landing, {}));
+  const { html } = await Effect.runPromise(HtmlServer.renderToHtml(LandingPage, {}));
 
   expect(html).toContain('aria-label="Going, 6:00 pm"');
 });

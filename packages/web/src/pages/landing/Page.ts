@@ -4,8 +4,8 @@ import { Array, Schema } from "effect";
 import { UiSchema, type View } from "effect/ui";
 import { Html, HtmlCommand } from "effect/ui/html";
 
-import { Lockup } from "../components/Mark.js";
-import { buttonClass } from "../ui/Button.js";
+import { Lockup } from "../../components/Mark.js";
+import { buttonClass } from "../../ui/Button.js";
 import { Backdrop } from "./art/Backdrop.js";
 import { ParkPicker, VisitDemo } from "./Walkthrough.js";
 
@@ -36,8 +36,8 @@ const Step = (h: H, { title, detail, picture }: StepOptions) =>
     h.p.class("step__detail").children(detail),
   );
 
-export const Landing = Html.component({
-  name: "Landing",
+export const LandingPage = Html.component({
+  name: "LandingPage",
   model: Schema.Struct({}),
   message: LandingMessage,
 }).make({
