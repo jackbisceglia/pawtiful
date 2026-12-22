@@ -40,5 +40,4 @@ export const Fall = {
   leaves: Array.map(["#B93426", "#E2672E", "#F0A33A", "#F7CF5E"], pack),
 } as const;
 
-export type Palette = typeof Winter;
 export type Coat = keyof typeof Coats;

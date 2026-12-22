@@ -1,15 +1,14 @@
 import "./marketing.css";
 
 import { Array, Schema } from "effect";
-import { UiSchema } from "effect/ui";
+import { UiSchema, type View } from "effect/ui";
 import { Html, HtmlCommand } from "effect/ui/html";
 
 import { Lockup } from "../components/Mark.js";
 import { buttonClass } from "../ui/Button.js";
+import { Backdrop } from "./art/Backdrop.js";
 import { Copy } from "./copy.js";
-import { Backdrop } from "./park/Backdrop.js";
-import { ParkPicker } from "./ParkPicker.js";
-import { VisitDemo } from "./VisitDemo.js";
+import { ParkPicker, VisitDemo } from "./Walkthrough.js";
 
 /** Where the main button leads. Point it at the parks once the app has a page for them. */
 const ENTRY_ID = "how-it-works";
@@ -28,17 +27,14 @@ type H = Html.H<LandingMessage>;
 const HeadingLines = (h: H, lines: readonly string[]) =>
   Array.map(lines, (line) => h.span.class("heading__line").key(line).children(line, " "));
 
-const StepPictures = {
-  park: (h: H) => ParkPicker(h),
-  visit: (h: H) => VisitDemo(h, { key: "visit" }),
-};
+type StepOptions = { readonly title: string; readonly detail: string; readonly picture: View.Input<LandingMessage> };
 
-const Step = (h: H, step: (typeof Copy.steps.items)[number]) =>
+const Step = (h: H, { title, detail, picture }: StepOptions) =>
   h.li.class("step").children(
     // A picture of the app, not controls: the words beside it say the same thing.
-    h.div.class("step__picture").attrs({ inert: "", "aria-hidden": "true" }).children(StepPictures[step.picture](h)),
-    h.h3.class("step__title").children(step.title),
-    h.p.class("step__detail").children(step.detail),
+    h.div.class("step__picture").attrs({ inert: "", "aria-hidden": "true" }).children(picture),
+    h.h3.class("step__title").children(title),
+    h.p.class("step__detail").children(detail),
   );
 
 export const Landing = Html.component({
@@ -61,7 +57,7 @@ export const Landing = Html.component({
       ),
       h.main.children(
         h.section.class("hero").children(
-          Backdrop(h, "park"),
+          Backdrop(h),
           h.div.class("hero__inner wrap").children(
             h.div.class("hero__layout").children(
               h.div.class("hero__words").attr("data-backdrop", "words").children(
@@ -84,12 +80,13 @@ export const Landing = Html.component({
           .children(
             h.h2.class("steps__title").attrs({ id: STEPS_TITLE_ID }).children(HeadingLines(h, Copy.steps.title)),
             h.ol.class("steps__list").children(
-              ...Array.map(Copy.steps.items, (step) => Step(h, step)),
+              Step(h, { ...Copy.steps.park, picture: ParkPicker(h) }),
+              Step(h, { ...Copy.steps.visit, picture: VisitDemo(h, { key: "visit" }) }),
             ),
           ),
       ),
       h.footer.class("footer").children(
-        Backdrop(h, "sky"),
+        Backdrop(h),
         h.div.class("footer__inner wrap").children(
           h.div.attr("data-backdrop", "words").children(Lockup(h)),
           h.p.attr("data-backdrop", "words").children(Copy.footer),

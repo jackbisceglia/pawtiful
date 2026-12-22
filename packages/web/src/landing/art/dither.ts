@@ -47,3 +47,11 @@ export const noise = (x: number, y: number) => {
   const d = random(left + 1, top + 1);
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 };
+
+/** A lit shape: a tone from 0 to 1 per pixel, or `EMPTY` outside it. */
+export type Shape = {
+  readonly width: number;
+  readonly height: number;
+  readonly tones: Float32Array;
+};
+export const EMPTY = -1;

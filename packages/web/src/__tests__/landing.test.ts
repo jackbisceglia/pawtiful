@@ -2,9 +2,9 @@ import { Effect } from "effect";
 import { HtmlServer } from "effect/ui/html";
 import { expect, it } from "vitest";
 
+import { FooterSky } from "../landing/art/footer.js";
+import { Park } from "../landing/art/hero.js";
 import { Landing } from "../landing/Landing.js";
-import { Park } from "../landing/park/scene.js";
-import { FallSky } from "../landing/park/sky.js";
 
 it("leads the main button to a section on the page", async () => {
   const { html } = await Effect.runPromise(HtmlServer.renderToHtml(Landing, {}));
@@ -25,8 +25,8 @@ const height = 160;
 const words = { x: 20, y: 30, width: 110, height: 60 };
 
 it.each([
-  { scene: "park", paint: Park({ width, height, ground: 34, scale: 1, words: [words], dogs: [] }) },
-  { scene: "sky", paint: FallSky({ width, height, scale: 1, words: [words] }) },
+  { scene: "hero", paint: Park({ width, height, ground: 34, scale: 1, words: [words], dogs: [] }) },
+  { scene: "footer", paint: FooterSky({ width, height, scale: 1, words: [words] }) },
 ])("moves the $scene but never what is behind the words", ({ paint }) => {
   const at = (seconds: number) => {
     const pixels = new Uint32Array(width * height);

@@ -1,15 +1,15 @@
 import { Array } from "effect";
 
-import { at, clamp, noise, random, shade, threshold, type Ramp } from "./dither.js";
+import { at, clamp, EMPTY, noise, random, shade, threshold, type Ramp, type Shape } from "./dither.js";
+import { DogFigure, type Breed, type DogShape } from "./dogs.js";
 import { Winter as palette, type Coat } from "./palettes.js";
-import { BareTree, EMPTY, Pine, Woods, type DogShape, type Shape } from "./shapes.js";
+import { BareTree, Meetinghouse, Pine, Rowhouse, stamp, TripleDecker, Trolley, Woods, type Sprite } from "./scenery.js";
 import { Clearing, Clouds, type Box } from "./sky.js";
-import { Meetinghouse, Rowhouse, stamp, TripleDecker, Trolley, type Sprite } from "./town.js";
 
-export type PlacedDog = { readonly shape: DogShape; readonly coat: Coat; readonly x: number; readonly y: number };
+type PlacedDog = { readonly shape: DogShape; readonly coat: Coat; readonly x: number; readonly y: number };
 
 /** Everything is in canvas pixels, which the page shows a few CSS pixels wide. */
-export type SceneOptions = {
+type ParkOptions = {
   readonly width: number;
   readonly height: number;
   /** How deep the snow is, up from the bottom edge. */
@@ -40,7 +40,7 @@ const Trees = [
 ] as const;
 
 /** Plans the park at dusk after the first snow, once, and returns a function that paints it as it looks after some seconds. */
-export const Park = ({ width, height, ground, scale, words, dogs }: SceneOptions) => {
+export const Park = ({ width, height, ground, scale, words, dogs }: ParkOptions) => {
   const size = width * height;
   const horizon = height - ground;
   const unit = (length: number) => Math.max(1, Math.round(length * scale));
@@ -66,19 +66,19 @@ export const Park = ({ width, height, ground, scale, words, dogs }: SceneOptions
   const build = (sprite: Sprite, left: number) => {
     stamp(town, width, height, sprite, Math.round(left), hill(left + sprite.width / 2) - sprite.height - unit(5));
   };
-  const meetinghouse = Meetinghouse({ palette, seed: 0, unit: (length) => unit(length * 0.85) });
+  const meetinghouse = Meetinghouse((length) => unit(length * 0.85));
   // The steeple rises over the first dog's back.
   const steeple = Math.max(4, (dogs[0]?.x ?? width * 0.4) - meetinghouse.width * 0.62);
   for (let x = -unit(6), i = 0; x < width; i++) {
     const seed = i * 7 + 5;
     const row = random(seed, 4) > 0.3;
-    const sprite = row ? Rowhouse({ palette, seed, unit }) : TripleDecker({ palette, seed, unit });
+    const sprite = row ? Rowhouse({ seed, unit }) : TripleDecker({ seed, unit });
     const clear = x > steeple + meetinghouse.width || x + sprite.width < steeple;
     if (clear) build(sprite, x);
     x += sprite.width + (row && random(seed, 6) > 0.35 ? 0 : unit(3 + random(seed, 8) * 12));
   }
   build(meetinghouse, steeple);
-  const trolley = Trolley({ palette, unit });
+  const trolley = Trolley(unit);
   const track = horizon - unit(4);
 
   const ramps: Ramp[] = [];
@@ -261,4 +261,39 @@ export const Park = ({ width, height, ground, scale, words, dogs }: SceneOptions
       }
     }
   };
+};
+
+/** A dog in the hero: its left edge, its height, and its coat color. */
+type Dog = { readonly breed: Breed; readonly x: number; readonly height: number; readonly coat: Coat };
+
+/** The seated doodle and approaching terrier that meet in the hero. */
+const Greeting: { readonly width: number; readonly dogs: readonly Dog[] } = {
+  width: 675,
+  dogs: [
+    { breed: "doodle", x: 0, height: 372, coat: "white" },
+    { breed: "terrier", x: 324, height: 382, coat: "golden" },
+  ],
+};
+
+type HeroOptions = Pick<ParkOptions, "width" | "height" | "words"> & {
+  /** How many CSS pixels wide one canvas pixel is. */
+  readonly pixel: number;
+  /** The space the page leaves for the dogs. */
+  readonly stage: Box;
+};
+
+/** Fits the dogs to the space the page leaves for them, and the park to the dogs. */
+export const HeroPark = ({ width, height, pixel, words, stage }: HeroOptions) => {
+  const fit = stage.width / Greeting.width;
+  return Park({
+    width,
+    height,
+    ground: Math.round(clamp(stage.height * pixel * 0.346, 64, 140) / pixel),
+    scale: (4 / pixel) * clamp((stage.height * pixel) / 359, 0.6, 1.2),
+    words,
+    dogs: Array.map(Greeting.dogs, ({ breed, x, height: size, coat }): PlacedDog => {
+      const tall = Math.round(size * fit);
+      return { shape: DogFigure(breed, tall), coat, x: stage.x + Math.round(x * fit), y: stage.y + stage.height - tall };
+    }),
+  });
 };

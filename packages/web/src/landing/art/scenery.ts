@@ -1,5 +1,127 @@
-import { at, random, shade, threshold, type Ramp } from "./dither.js";
-import type { Palette } from "./palettes.js";
+import { Array } from "effect";
+
+import { at, clamp, EMPTY, random, shade, threshold, type Ramp, type Shape } from "./dither.js";
+import { Winter as palette } from "./palettes.js";
+
+type Puff = { readonly x: number; readonly y: number; readonly radius: number; readonly depth: number };
+
+const dice = (seed: number) => {
+  let roll = 0;
+  return () => random(seed, (roll += 1));
+};
+
+/** Draws overlapping balls lit from the upper left, cropped to their bounds and to a flat `base`. */
+const lump = (puffs: readonly Puff[], grain: number, base = Infinity): Shape => {
+  const left = Math.min(...Array.map(puffs, ({ x, radius }) => x - radius)) - 1;
+  const top = Math.min(...Array.map(puffs, ({ y, radius }) => y - radius)) - 1;
+  const width = Math.ceil(Math.max(...Array.map(puffs, ({ x, radius }) => x + radius)) - left) + 1;
+  const height = Math.ceil(Math.min(base, Math.max(...Array.map(puffs, ({ y, radius }) => y + radius))) - top) + 1;
+  const tones = new Float32Array(width * height).fill(EMPTY);
+  const nearest = new Float32Array(width * height).fill(-Infinity);
+
+  for (const puff of puffs) {
+    const cx = puff.x - left;
+    const cy = puff.y - top;
+    for (let y = Math.max(0, Math.floor(cy - puff.radius)); y < Math.min(height, cy + puff.radius); y++) {
+      for (let x = Math.max(0, Math.floor(cx - puff.radius)); x < Math.min(width, cx + puff.radius); x++) {
+        const dx = (x - cx) / puff.radius;
+        const dy = (y - cy) / puff.radius;
+        const reach = dx * dx + dy * dy;
+        if (reach > 1) continue;
+        const facing = Math.sqrt(1 - reach);
+        const depth = puff.depth + facing * puff.radius;
+        const i = y * width + x;
+        if (depth < at(nearest, i)) continue;
+        nearest[i] = depth;
+        tones[i] = clamp(0.42 - 0.3 * dx - 0.5 * dy + 0.12 * facing + (random(x, y) - 0.5) * grain);
+      }
+    }
+  }
+  return { width, height, tones };
+};
+
+/** A clump of distant woods: heaps of foliage, each budding smaller ones along its top. */
+export const Woods = (seed: number, width: number, height: number): Shape => {
+  const heaps = 4;
+  const roll = dice(seed);
+  const puffs = Array.flatMap(Array.range(0, heaps - 1), (i): readonly Puff[] => {
+    const across = (i + 0.5) / heaps;
+    const rise = 0.78 + 0.22 * Math.sin(Math.PI * across);
+    const radius = Math.max(2, rise * height * 0.42 * (0.75 + roll() * 0.5));
+    const x = width * (0.1 + 0.8 * across);
+    const y = height - rise * height * 0.55;
+    const buds = Array.flatMap(Array.range(0, 6), (k): readonly Puff[] => {
+      const angle = Math.PI * (1.03 + (k / 6) * 0.95 + (roll() - 0.5) * 0.25);
+      const bud = {
+        x: x + Math.cos(angle) * radius * 0.82,
+        y: y + Math.sin(angle) * radius * 0.82,
+        radius: radius * (0.34 + roll() * 0.26),
+        depth: radius * (0.35 + roll() * 0.3),
+      };
+      const crumbs = Array.map(Array.range(0, 2), (): Puff => {
+        const turn = angle + (roll() - 0.5) * 1.9;
+        return {
+          x: bud.x + Math.cos(turn) * bud.radius * 0.85,
+          y: bud.y + Math.sin(turn) * bud.radius * 0.85,
+          radius: bud.radius * (0.35 + roll() * 0.3),
+          depth: radius * (0.5 + roll() * 0.3),
+        };
+      });
+      return [bud, ...crumbs];
+    });
+    // Uneven depths, so neighboring heaps meet along a curve instead of a straight line.
+    return [{ x, y, radius, depth: radius * 0.6 * roll() }, ...buds];
+  });
+  return lump(puffs, 0.1, height);
+};
+
+/** A white pine: ragged tiers of needles around a straight trunk. */
+export const Pine = (seed: number, width: number, height: number): Shape => {
+  const w = Math.round(width);
+  const h = Math.round(height);
+  const tones = new Float32Array(w * h).fill(EMPTY);
+  const tier = Math.max(3, Math.round(h / 7));
+  for (let y = 0; y < h; y++) {
+    const within = (y % tier) / tier;
+    const reach = (w / 2) * (0.12 + 0.88 * (y / h)) * (0.62 + 0.38 * within) + (random(seed, y) - 0.5) * 2;
+    for (let x = 0; x < w; x++) {
+      const dx = x - w / 2;
+      if (Math.abs(dx) > reach) continue;
+      tones[y * w + x] = clamp(0.95 - within * 0.75 - (dx / w) * 0.5 + (random(x, y) - 0.5) * 0.25);
+    }
+  }
+  return { width: w, height: h, tones };
+};
+
+/** A tree in winter: a trunk that keeps splitting into thinner branches. */
+export const BareTree = (seed: number, size: number): Shape => {
+  const roll = dice(seed);
+  const width = Math.ceil(size * 1.5);
+  const height = Math.ceil(size * 1.25);
+  const tones = new Float32Array(width * height).fill(EMPTY);
+  const grow = (x: number, y: number, angle: number, length: number, thick: number) => {
+    const steps = Math.ceil(length);
+    for (let step = 0; step <= steps; step++) {
+      const cx = x + Math.cos(angle) * step;
+      const cy = y + Math.sin(angle) * step;
+      const half = thick * (1 - (0.3 * step) / steps);
+      for (let dx = -half; dx <= half; dx++) {
+        const px = Math.round(cx + dx);
+        const py = Math.round(cy);
+        if (px >= 0 && px < width && py >= 0 && py < height) tones[py * width + px] = 0.55 - 0.4 * (dx / (half + 0.5));
+      }
+    }
+    if (length < Math.max(3, size * 0.075)) return;
+    const forks = roll() > 0.55 ? 3 : 2;
+    for (let i = 0; i < forks; i++) {
+      const turn = ((i + 0.5) / forks - 0.5) * 1.5 + (roll() - 0.5) * 0.35;
+      const reach = length * (0.66 + roll() * 0.16);
+      grow(x + Math.cos(angle) * length, y + Math.sin(angle) * length, angle + turn, reach, thick * 0.55);
+    }
+  };
+  grow(width / 2, height - 1, -Math.PI / 2, size * 0.27, size * 0.028);
+  return { width, height, tones };
+};
 
 /** A finished picture: one color per pixel, 0 where it's clear. */
 export type Sprite = { readonly width: number; readonly height: number; readonly colors: Uint32Array };
@@ -22,10 +144,11 @@ const Easel = (width: number, height: number) => {
   return { box, dot, peak, sprite: { width, height, colors } satisfies Sprite };
 };
 
-type Building = { readonly palette: Palette; readonly seed: number; readonly unit: (size: number) => number };
+type Unit = (size: number) => number;
+type Building = { readonly seed: number; readonly unit: Unit };
 
 /** An attached brick rowhouse: a bowed front, a pale cornice and chimneys. */
-export const Rowhouse = ({ palette, seed, unit }: Building): Sprite => {
+export const Rowhouse = ({ seed, unit }: Building): Sprite => {
   const bays = 3;
   const bay = unit(4);
   const floor = unit(4.6);
@@ -54,7 +177,7 @@ export const Rowhouse = ({ palette, seed, unit }: Building): Sprite => {
 };
 
 /** A triple-decker: three stacked apartments, each with its own front porch. */
-export const TripleDecker = ({ palette, seed, unit }: Building): Sprite => {
+export const TripleDecker = ({ seed, unit }: Building): Sprite => {
   const siding = palette.clapboards[Math.floor(random(seed, 3) * palette.clapboards.length)] ?? palette.trim;
   const width = unit(14);
   const porch = unit(6);
@@ -78,7 +201,7 @@ export const TripleDecker = ({ palette, seed, unit }: Building): Sprite => {
 };
 
 /** A white meetinghouse with a clock, a belfry and a tall steeple. */
-export const Meetinghouse = ({ palette, unit }: Building): Sprite => {
+export const Meetinghouse = (unit: Unit): Sprite => {
   const [white] = palette.clapboards;
   const nave = unit(22);
   const tower = unit(7);
@@ -113,7 +236,7 @@ export const Meetinghouse = ({ palette, unit }: Building): Sprite => {
 };
 
 /** A two-car streetcar in the Green Line's colors. */
-export const Trolley = ({ palette, unit }: Omit<Building, "seed">): Sprite => {
+export const Trolley = (unit: Unit): Sprite => {
   const car = unit(27);
   const height = unit(10);
   const { box, sprite } = Easel(car * 2 + unit(2), height + unit(2));

@@ -1,59 +1,22 @@
-import { Array, Effect, Schema } from "effect";
+import { Array, Effect } from "effect";
 import { Component, Mount } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
-import { clamp } from "./dither.js";
-import type { Breed } from "./outlines.js";
-import type { Coat } from "./palettes.js";
-import { Park, type PlacedDog } from "./scene.js";
-import { DogFigure } from "./shapes.js";
-import { FallSky, type Box } from "./sky.js";
+import { FooterSky } from "./footer.js";
+import { HeroPark } from "./hero.js";
 
 const FRAMES_PER_SECOND = 12;
-
-/** A dog in the hero: its left edge, its height, and its coat color. */
-type Dog = { readonly breed: Breed; readonly x: number; readonly height: number; readonly coat: Coat };
-
-/** The seated doodle and approaching terrier that meet in the hero. */
-const Greeting: { readonly width: number; readonly dogs: readonly Dog[] } = {
-  width: 675,
-  dogs: [
-    { breed: "doodle", x: 0, height: 372, coat: "white" },
-    { breed: "terrier", x: 324, height: 382, coat: "golden" },
-  ],
-};
-
-const Scene = Schema.Literals(["park", "sky"]);
-type Scene = typeof Scene.Type;
 
 /** How many CSS pixels wide one drawn pixel is. */
 const pixelSize = (width: number) => (width < 600 ? 2 : width < 1800 ? 3 : 4);
 
-type Frame = { readonly width: number; readonly height: number; readonly pixel: number; readonly words: readonly Box[] };
-
-/** Fits the dogs to the space the page leaves for them, and the park to the dogs. */
-const HeroPark = (stage: Box, { width, height, pixel, words }: Frame) => {
-  const fit = stage.width / Greeting.width;
-  return Park({
-    width,
-    height,
-    ground: Math.round(clamp(stage.height * pixel * 0.346, 64, 140) / pixel),
-    scale: (4 / pixel) * clamp((stage.height * pixel) / 359, 0.6, 1.2),
-    words,
-    dogs: Array.map(Greeting.dogs, ({ breed, x, height: size, coat }): PlacedDog => {
-      const tall = Math.round(size * fit);
-      return { shape: DogFigure(breed, tall), coat, x: stage.x + Math.round(x * fit), y: stage.y + stage.height - tall };
-    }),
-  });
-};
-
 /**
- * Draws a scene behind a section, at the size of the canvas's parent. The page marks words with
- * `data-backdrop="words"` and the space for the dogs with `data-backdrop="dogs"`, so CSS places both. */
+ * Draws behind the canvas's parent. The page marks words with `data-backdrop="words"` and the space for the
+ * dogs with `data-backdrop="dogs"`, so CSS places both. A section without dogs gets the footer's sky. */
 const DrawBackdrop = Mount.make(
   "DrawBackdrop",
-  { args: { scene: Scene } },
-  Effect.fnUntraced(function* (canvas: HTMLCanvasElement, { scene }: { readonly scene: Scene }) {
+  {},
+  Effect.fnUntraced(function* (canvas: HTMLCanvasElement) {
     const section = canvas.parentElement;
     // The header's words lie over the hero without being inside it, so look through the whole page.
     const words = [...document.querySelectorAll('[data-backdrop="words"]')];
@@ -87,9 +50,9 @@ const DrawBackdrop = Mount.make(
       if (width === 0 || height === 0 || dogs?.width === 0) return;
       const boxes = Array.map(words, place);
       const draw =
-        scene === "sky" || dogs === undefined
-          ? FallSky({ width, height, scale: Math.min(width / 600, height / 85), words: boxes })
-          : HeroPark(dogs, { width, height, pixel, words: boxes });
+        dogs === undefined
+          ? FooterSky({ width, height, scale: Math.min(width / 600, height / 85), words: boxes })
+          : HeroPark({ width, height, pixel, words: boxes, stage: dogs });
       canvas.width = width;
       canvas.height = height;
       canvas.style.width = `${String(width * pixel)}px`;
@@ -140,6 +103,6 @@ const DrawBackdrop = Mount.make(
   }),
 );
 
-/** The dithered scene behind a section. It holds still for people who ask for less motion. */
-export const Backdrop = <M>(h: Html.H<M>, scene: Scene) =>
-  h.canvas.class("backdrop").attr("aria-hidden", "true").onMount(DrawBackdrop({ scene }));
+/** The dithered art behind a section. It holds still for people who ask for less motion. */
+export const Backdrop = <M>(h: Html.H<M>) =>
+  h.canvas.class("backdrop").attr("aria-hidden", "true").onMount(DrawBackdrop());

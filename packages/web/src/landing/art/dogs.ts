@@ -1,6 +1,8 @@
+import { at, clamp, EMPTY, noise, type Shape } from "./dither.js";
+
 /** Dog outlines, each 800 tall, adapted from PhyloPic (phylopic.org), all CC0 1.0. Terrier by David Orr
  * (legs and flank redrawn), doodle redrawn from an uncredited pup. `far` is the legs on the side facing away. */
-export const Outlines = {
+const Outlines = {
   terrier: {
     width: 735,
     far: "M306 440L366 440C368 500 364 560 362 620C360 680 361 720 361 750C361 775 357 784 341 784L290 784C268 784 264 772 270 760C280 746 298 742 302 722C308 690 305 640 305 590C304 540 303 490 306 440ZM496 420C494 470 504 515 530 550C556 582 562 620 562 665C562 700 560 722 552 736C540 748 518 752 516 768C515 780 526 784 546 784L590 784C606 784 610 776 608 758C605 720 612 675 622 635C632 605 632 585 624 562L640 420Z",
@@ -15,5 +17,77 @@ export const Outlines = {
   },
 } as const;
 
-export const OUTLINE_HEIGHT = 800;
+const OUTLINE_HEIGHT = 800;
 export type Breed = keyof typeof Outlines;
+
+/** Blurs a mask into a rounded height map: three box blurs come close to a Gaussian. */
+const inflate = (mask: Float32Array, width: number, height: number, radius: number) => {
+  let from = mask;
+  for (let pass = 0; pass < 6; pass++) {
+    const to = new Float32Array(mask.length);
+    const [stepX, stepY] = pass % 2 === 0 ? [1, 0] : [0, 1];
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        let sum = 0;
+        for (let k = -radius; k <= radius; k++) {
+          const sx = x + k * stepX;
+          // Below the paws counts as more dog, so the light doesn't round off the feet.
+          const sy = Math.min(height - 1, y + k * stepY);
+          if (sx >= 0 && sx < width && sy >= 0) sum += at(from, sy * width + sx);
+        }
+        to[y * width + x] = sum / (2 * radius + 1);
+      }
+    }
+    from = to;
+  }
+  return from;
+};
+
+export type DogShape = { readonly far: Shape; readonly body: Shape; readonly collar: Shape };
+
+/** A dog at `height` pixels tall, given volume by lighting a blurred copy of its outline. */
+export const DogFigure = (breed: Breed, height: number): DogShape => {
+  const outline = Outlines[breed];
+  const width = Math.max(1, Math.round((outline.width / OUTLINE_HEIGHT) * height));
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  const cover = (path: string) => {
+    if (context === null) return new Float32Array(width * height);
+    context.setTransform(1, 0, 0, 1, 0, 0);
+    context.clearRect(0, 0, width, height);
+    context.scale(width / outline.width, height / OUTLINE_HEIGHT);
+    context.fill(new Path2D(path));
+    const { data } = context.getImageData(0, 0, width, height);
+    return Float32Array.from({ length: width * height }, (_, i) => ((data[i * 4 + 3] ?? 0) > 127 ? 1 : 0));
+  };
+
+  const radius = Math.max(2, Math.round(height / 22));
+  const light = (mask: Float32Array) => {
+    const relief = inflate(mask, width, height, radius);
+    const reliefAt = (x: number, y: number) => at(relief, clamp(y, 0, height - 1) * width + clamp(x, 0, width - 1));
+    return Float32Array.from(mask, (_, i) => {
+      const x = i % width;
+      const y = Math.floor(i / width);
+      const slopeX = (reliefAt(x + 1, y) - reliefAt(x - 1, y)) * radius;
+      const slopeY = (reliefAt(x, y + 1) - reliefAt(x, y - 1)) * radius;
+      return clamp(0.34 + slopeX * 0.75 + slopeY * 0.95 + (noise(x * 0.35, y * 0.14) - 0.5) * 0.2);
+    });
+  };
+  const cut = (mask: Float32Array, tones: Float32Array): Shape => ({
+    width,
+    height,
+    tones: tones.map((tone, i) => (at(mask, i) === 1 ? tone : EMPTY)),
+  });
+
+  const far = cover(outline.far);
+  const body = cover(outline.body);
+  const coat = light(body);
+  return {
+    // The body shades the far legs, which sets them apart from the near ones.
+    far: cut(far, light(far).map((tone) => tone * 0.42)),
+    body: cut(body, coat),
+    collar: cut(cover(outline.collar), coat),
+  };
+};
