@@ -2,6 +2,7 @@ import { Option, Schema } from "effect";
 import { Component, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Landing } from "./landing/Landing.js";
 import { Routes } from "./routes/index.js";
 import type { StorybookRoute } from "./storybook/Storybook.js";
 
@@ -12,12 +13,6 @@ const LazyStorybook = import.meta.env.DEV
       ),
     )
   : Option.none();
-
-const HomePage = <M>(h: Html.H<M>) =>
-  h.main.children(
-    h.h1.children("Pawtiful"),
-    h.p.children("Location-based visit coordination."),
-  );
 
 const NotFoundPage = <M>(h: Html.H<M>) =>
   h.main.children(h.h1.children("Not found"));
@@ -50,7 +45,7 @@ export const App = Html.component({
   ],
   view: (h, route) =>
     Routes.match(route, {
-      Home: () => HomePage(h),
+      Home: () => Landing(h, { key: "landing" }),
       StorybookIndex: (route) => StorybookPage(h, route),
       Storybook: (route) => StorybookPage(h, route),
       NotFound: () => NotFoundPage(h),
