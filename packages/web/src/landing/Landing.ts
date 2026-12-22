@@ -7,7 +7,6 @@ import { Html, HtmlCommand } from "effect/ui/html";
 import { Lockup } from "../components/Mark.js";
 import { buttonClass } from "../ui/Button.js";
 import { Backdrop } from "./art/Backdrop.js";
-import { Copy } from "./copy.js";
 import { ParkPicker, VisitDemo } from "./Walkthrough.js";
 
 /** Where the main button leads. Point it at the parks once the app has a page for them. */
@@ -53,7 +52,7 @@ export const Landing = Html.component({
     h.div.class("landing").children(
       h.header.class("masthead wrap").children(
         h.a.attrs({ href: "/", "aria-label": "Pawtiful" }).class("masthead__home").attr("data-backdrop", "words").children(Lockup(h)),
-        h.p.class("masthead__note").attr("data-backdrop", "words").children(Copy.hero.note),
+        h.p.class("masthead__note").attr("data-backdrop", "words").children("Coming soon"),
       ),
       h.main.children(
         h.section.class("hero").children(
@@ -61,13 +60,15 @@ export const Landing = Html.component({
           h.div.class("hero__inner wrap").children(
             h.div.class("hero__layout").children(
               h.div.class("hero__words").attr("data-backdrop", "words").children(
-                h.h1.class("display").children(HeadingLines(h, Copy.hero.title)),
-                h.p.class("hero__lead").children(Copy.hero.lead),
+                h.h1.class("display").children(HeadingLines(h, ["The dog park is better", "with company."])),
+                h.p
+                  .class("hero__lead")
+                  .children("See who’s going to your dog park and when. Pick a time and say which dogs you’ll bring."),
                 h.a
                   .class(buttonClass({ variant: "secondary", size: "lg" }))
                   .attr("href", ENTRY_HREF)
                   .on("click", LandingMessage.FollowedEntryLink())
-                  .children(h.span.children(Copy.hero.action)),
+                  .children(h.span.children("See how it works")),
               ),
               h.div.class("hero__dogs").attr("data-backdrop", "dogs"),
             ),
@@ -78,10 +79,18 @@ export const Landing = Html.component({
           .ref(Entry)
           .attrs({ id: ENTRY_ID, tabindex: "-1", "aria-labelledby": STEPS_TITLE_ID })
           .children(
-            h.h2.class("steps__title").attrs({ id: STEPS_TITLE_ID }).children(HeadingLines(h, Copy.steps.title)),
+            h.h2.class("steps__title").attrs({ id: STEPS_TITLE_ID }).children(HeadingLines(h, ["A shared schedule", "for your dog park."])),
             h.ol.class("steps__list").children(
-              Step(h, { ...Copy.steps.park, picture: ParkPicker(h) }),
-              Step(h, { ...Copy.steps.visit, picture: VisitDemo(h, { key: "visit" }) }),
+              Step(h, {
+                title: "Find your park",
+                detail: "Choose your dog park to see today’s schedule. No\u00a0account needed to look.",
+                picture: ParkPicker(h),
+              }),
+              Step(h, {
+                title: "Plan your visit",
+                detail: "See which dogs are going, then join them. You can change your plans at any time.",
+                picture: VisitDemo(h, { key: "visit" }),
+              }),
             ),
           ),
       ),
@@ -89,7 +98,7 @@ export const Landing = Html.component({
         Backdrop(h),
         h.div.class("footer__inner wrap").children(
           h.div.attr("data-backdrop", "words").children(Lockup(h)),
-          h.p.attr("data-backdrop", "words").children(Copy.footer),
+          h.p.attr("data-backdrop", "words").children("© 2026"),
         ),
       ),
     ),
