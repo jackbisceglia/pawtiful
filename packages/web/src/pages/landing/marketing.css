@@ -127,7 +127,7 @@ html:has(.landing) { scroll-behavior: smooth; }
 
 /* Footer: a stretch of October sky. The background shows until the canvas draws. */
 .landing .footer { background: var(--color-brand); color: #fff; }
-.landing .footer__inner { display: flex; align-items: center; justify-content: space-between; height: 140px; font-size: var(--text-md); }
+.landing .footer__inner { display: flex; align-items: center; justify-content: space-between; min-height: 92px; font-size: var(--text-md); }
 
 /* Large screens scale the whole composition up, from 1440px to 1920px, instead of widening its margins. */
 @media (min-width: 1440px) {
@@ -154,7 +154,7 @@ html:has(.landing) { scroll-behavior: smooth; }
   }
 
   .landing .footer__inner {
-    height: calc(140px + var(--wide) / 12);
+    min-height: calc(92px + var(--wide) / 24);
   }
 }
 
