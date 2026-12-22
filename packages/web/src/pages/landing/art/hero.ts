@@ -35,7 +35,6 @@ const Trees = [
   { x: 0.255, size: 0.72, kind: "pine" },
   { x: 0.35, size: 0.7, kind: "bare" },
   { x: 0.665, size: 0.72, kind: "bare" },
-  { x: 0.9, size: 0.8, kind: "pine" },
   { x: 1, size: 1.75, kind: "bare" },
 ] as const;
 
@@ -67,8 +66,10 @@ export const Park = ({ width, height, ground, scale, words, dogs }: ParkOptions)
     stamp(town, width, height, sprite, Math.round(left), hill(left + sprite.width / 2) - sprite.height - unit(5));
   };
   const meetinghouse = Meetinghouse((length) => unit(length * 0.85));
-  // The steeple rises over the first dog's back.
-  const steeple = Math.max(4, (dogs[0]?.x ?? width * 0.4) - meetinghouse.width * 0.62);
+  // The steeple stands past the last dog, or over the first dog's back where there's no room, as on a phone.
+  const past = Math.max(0, ...Array.map(dogs, ({ shape, x }) => x + shape.body.width)) + unit(4);
+  const steeple =
+    past + meetinghouse.width < width ? past : Math.max(4, (dogs[0]?.x ?? width * 0.4) - meetinghouse.width * 0.62);
   for (let x = -unit(6), i = 0; x < width; i++) {
     const seed = i * 7 + 5;
     const row = random(seed, 4) > 0.3;

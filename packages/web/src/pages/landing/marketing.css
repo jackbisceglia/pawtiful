@@ -65,9 +65,9 @@ html:has(.landing) { scroll-behavior: smooth; }
 }
 .landing .hero__dogs { width: min(91.5%, 494px); aspect-ratio: 675 / 382; margin: 56px 4.25% 0 auto; }
 @media (min-width: 900px) {
-  .landing .hero__layout { position: relative; display: block; height: 680px; padding-top: 174px; }
+  .landing .hero__layout { position: relative; display: block; height: 620px; padding-top: 144px; }
   .landing .hero__lead { max-width: none; font-size: 19px; }
-  .landing .hero__dogs { position: absolute; right: 0; bottom: 26px; width: max(540px, 53.1%); max-width: 58.5%; margin: 0; }
+  .landing .hero__dogs { position: absolute; right: 6%; bottom: 26px; width: max(480px, 53.1%); max-width: 58.5%; margin: 0; }
 }
 
 /* How it works, in two pictures made of the app's own parts */
@@ -137,8 +137,8 @@ html:has(.landing) { scroll-behavior: smooth; }
   }
 
   .landing .hero__layout {
-    height: calc(680px + var(--wide) / 4);
-    padding-top: calc(174px + var(--wide) / 15);
+    height: calc(620px + var(--wide) / 4);
+    padding-top: calc(144px + var(--wide) / 15);
   }
 
   .landing .display {
