@@ -46,7 +46,7 @@ const signUp = Effect.fnUntraced(function* (
   );
 });
 
-layer(TestLayer, { timeout: "30 seconds" })("Better Auth signup", (it) => {
+layer(TestLayer, { timeout: "30 seconds" })("Better Auth", (it) => {
   it.effect(
     "forwards the session cookie from typed signup through Auth.use",
     () =>
@@ -114,6 +114,68 @@ layer(TestLayer, { timeout: "30 seconds" })("Better Auth signup", (it) => {
       expect(
         yield* database.query.usersTable.findFirst({ where: { email } }),
       ).toBeUndefined();
+    }),
+  );
+
+  it.effect("signs in with a password and revokes the session on sign-out", () =>
+    Effect.gen(function* () {
+      const auth = yield* makeAuthInstance(
+        Redacted.value(yield* DatabaseTestUrl),
+      );
+
+      const request = (path: string, body?: unknown, cookie = "") =>
+        auth.handler(
+          new Request("http://localhost:8080/api/auth/" + path, {
+            headers: {
+              origin: "http://localhost:3000",
+              cookie,
+              "content-type": "application/json",
+            },
+            ...(body === undefined
+              ? {}
+              : { method: "POST", body: JSON.stringify(body) }),
+          }),
+        );
+
+      const session = Effect.fnUntraced(function* (cookie: string) {
+        const response = yield* request("get-session", undefined, cookie);
+        expect(response.status).toBe(200);
+
+        return yield* Effect.promise(() => response.json());
+      });
+
+      const getCookie = (response: Response) => {
+        expect(response.status).toBe(200);
+
+        const cookie = response.headers.get("set-cookie") ?? "";
+        expect(cookie).toContain("HttpOnly");
+        expect(cookie).toContain("session_token=");
+
+        return cookie.split(";")[0] ?? "";
+      };
+
+      const email = "returning@example.com";
+      const password = "test-password";
+
+      const signup = getCookie(
+        yield* request("sign-up/email", { name: "Robin", email, password }),
+      );
+      expect(yield* session(signup)).toMatchObject({
+        user: { name: "Robin", email },
+      });
+
+      expect((yield* request("sign-out", {}, signup)).status).toBe(200);
+      expect(yield* session(signup)).toBeNull();
+
+      expect(
+        (yield* request("sign-in/email", { email, password: "wrong-password" }))
+          .status,
+      ).toBe(401);
+
+      const signedIn = getCookie(
+        yield* request("sign-in/email", { email, password }),
+      );
+      expect(yield* session(signedIn)).toMatchObject({ user: { email } });
     }),
   );
 });
