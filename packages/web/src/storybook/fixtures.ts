@@ -1,4 +1,5 @@
 import { Array, Boolean, Option, Order, Record, String as Str } from "effect";
+import type { Validation } from "effect/ui";
 
 import type { Coat, Ears, RowGuest } from "../components/GuestAvatar.js";
 import type { MinuteOfDay, User, WhoEntry } from "../components/Schedule.js";
@@ -46,6 +47,16 @@ export const WorstCase = {
   longDescription:
     "Enclosed lawn with a double gate, two water fountains, a shaded seating area and a separate small-dog run that is closed for reseeding until further notice.",
 };
+
+export const emptyField: Validation.Field<string> = { _tag: "NotValidated", value: "", empty: true, required: false };
+
+export const invalidField = (error: string): Validation.Field<string> => ({
+  _tag: "Invalid",
+  value: "",
+  empty: true,
+  required: true,
+  errors: [error],
+});
 
 export type ScheduleGuest = WhoEntry & { readonly friend: boolean; readonly me: boolean };
 

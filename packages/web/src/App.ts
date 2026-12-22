@@ -47,6 +47,8 @@ export const App = Html.component({
       Home: () => LandingPage(h, {}),
       StorybookIndex: (route) => StorybookPage(h, route),
       Storybook: (route) => StorybookPage(h, route),
+      SignIn: () => NotFoundPage(h),
+      SignUp: () => NotFoundPage(h),
       NotFound: () => NotFoundPage(h),
     }),
 });

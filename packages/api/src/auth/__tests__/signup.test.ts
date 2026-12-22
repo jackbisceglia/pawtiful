@@ -5,6 +5,7 @@ import {
   DatabaseTestUrl,
 } from "@pawtiful/core/lib/database/testing";
 import { IdLayer } from "@pawtiful/core/lib/id/service";
+import { constraints as passwordConstraints } from "@pawtiful/core/modules/auth/contract/password";
 import { EventsLayer } from "@pawtiful/core/modules/events/impl/layer";
 import { UserId } from "@pawtiful/core/modules/users/contract/schema";
 import { Users } from "@pawtiful/core/modules/users/contract/service";
@@ -36,11 +37,12 @@ const signUp = Effect.fnUntraced(function* (
   email: string,
   name: string,
   image?: string,
+  password?: string,
 ) {
   const auth = yield* makeAuthInstance(Redacted.value(yield* DatabaseTestUrl));
   return yield* Effect.promise(() =>
     auth.client.api.signUpEmail({
-      body: { email, name, image, password: "test-password" },
+      body: { email, name, image, password: password ?? "test-password" },
       asResponse: true,
     }),
   );
@@ -114,6 +116,27 @@ layer(TestLayer, { timeout: "30 seconds" })("Better Auth", (it) => {
       expect(
         yield* database.query.usersTable.findFirst({ where: { email } }),
       ).toBeUndefined();
+    }),
+  );
+
+  it.effect("limits the length of a new password", () =>
+    Effect.gen(function* () {
+      for (const [length, status] of [
+        [passwordConstraints.length.min - 1, 400],
+        [passwordConstraints.length.min, 200],
+        [passwordConstraints.length.max, 200],
+        [passwordConstraints.length.max + 1, 400],
+      ] as const) {
+        const email = `length-${length.toString()}@example.com`;
+        const response = yield* signUp(
+          email,
+          "Alice",
+          undefined,
+          "a".repeat(length),
+        );
+
+        expect(response.status).toBe(status);
+      }
     }),
   );
 

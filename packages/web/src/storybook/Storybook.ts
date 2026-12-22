@@ -46,8 +46,8 @@ const Stories: Record<string, (h: H, model: Model, href: Href) => readonly View.
   button: (h, model) => ButtonStory(h, model),
   badge: (h, model) => BadgeStory(h, model),
   avatar: (h, model) => AvatarStory(h, model),
-  card: (h) => CardStory(h),
-  input: (h) => InputStory(h),
+  card: (h, model) => CardStory(h, model),
+  input: (h, model) => InputStory(h, model),
   schedule: (h, model) => ScheduleStory(h, model),
   park: (h) => ParkStory(h),
 };
@@ -103,6 +103,7 @@ export const Storybook = Html.component({
           }),
       }),
     ToggledNewcomer: ($) => $.evolve({ newcomerJoined: (joined) => !joined }),
+    TypedField: ($, { field, value }) => $.evolve({ typed: (typed) => ({ ...typed, [field]: value }) }),
   },
   head: ($) => {
     const label = Option.match(entryOf(storyOf($.props.route)), {

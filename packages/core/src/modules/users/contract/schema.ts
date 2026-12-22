@@ -1,7 +1,7 @@
-import { Schema, Struct } from "effect";
+import { Schema, SchemaTransformation, Struct } from "effect";
 
 import { Id } from "../../../lib/id/service.js";
-import { fromTrimmedString, PhotoUrl } from "../../../lib/schema.js";
+import { PhotoUrl } from "../../../lib/schema.js";
 
 export type UserId = typeof UserId.Type;
 export const UserId = Id.SchemaBranded("UserId");
@@ -11,15 +11,26 @@ export const EmailAddress = Schema.String.check(
   Schema.isPattern(/^[^@\sA-Z]+@[^@\sA-Z]+\.[^@\sA-Z]+$/, {
     identifier: "EmailAddress",
     description: "a lowercase email address",
+    message: "Email must be a valid address",
   }),
 ).pipe(Schema.brand("EmailAddress"));
+
+export const EmailAddressFromString = Schema.String.pipe(
+  Schema.decode(SchemaTransformation.toLowerCase()),
+  Schema.decodeTo(EmailAddress),
+);
 
 export type DisplayName = typeof DisplayName.Type;
 export const DisplayName = Schema.String.check(
   Schema.isTrimmed(),
   Schema.isMinLength(1),
-  Schema.isMaxLength(80),
+  Schema.isMaxLength(80, { message: "Name must be at most 80 characters" }),
 ).pipe(Schema.brand("DisplayName"));
+
+export const DisplayNameFromString = Schema.String.pipe(
+  Schema.decode(SchemaTransformation.trim()),
+  Schema.decodeTo(DisplayName),
+);
 
 export type User = typeof User.Type;
 export const User = Schema.Struct({
@@ -39,6 +50,6 @@ export const PublicUser = User.mapFields(
 
 export type UpdateUserInput = typeof UpdateUserInput.Type;
 export const UpdateUserInput = Schema.Struct({
-  displayName: Schema.optional(fromTrimmedString(DisplayName)),
+  displayName: Schema.optional(DisplayNameFromString),
   photo: Schema.optional(Schema.NullOr(PhotoUrl)),
 });

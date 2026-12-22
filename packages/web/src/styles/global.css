@@ -4,3 +4,4 @@
 @import "./schedule.css";
 @import "../pages/landing/marketing.css";
 @import "../../generated/landing/frames.css";
+@import "../features/auth/index.css";

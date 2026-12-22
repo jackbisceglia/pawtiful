@@ -14,6 +14,7 @@
   "dependencies": {
     "@pawtiful/core": "workspace:*",
     "@pawtiful/infra": "workspace:*",
+    "better-auth": "catalog:",
     "effect": "catalog:"
   },
   "devDependencies": {
