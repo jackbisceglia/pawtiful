@@ -63,7 +63,7 @@ export const LandingPage = Html.component({
                 h.h1.class("display").children(HeadingLines(h, ["The dog park is better", "with company."])),
                 h.p
                   .class("hero__lead")
-                  .children("Find out who’s going to your park, and when."),
+                  .children("Pick a time, bring your\u00a0dog, and see some friends."),
                 h.a
                   .class(buttonClass({ variant: "secondary", size: "lg" }))
                   .attr("href", ENTRY_HREF)
