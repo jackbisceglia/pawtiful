@@ -43,7 +43,7 @@ export const App = Html.component({
   ],
   view: (h, route) =>
     Routes.match(route, {
-      Home: () => LandingPage(h, { key: "landing" }),
+      Home: () => LandingPage(h, {}),
       StorybookIndex: (route) => StorybookPage(h, route),
       Storybook: (route) => StorybookPage(h, route),
       NotFound: () => NotFoundPage(h),

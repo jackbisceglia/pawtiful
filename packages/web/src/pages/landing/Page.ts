@@ -89,7 +89,7 @@ export const LandingPage = Html.component({
               Step(h, {
                 title: "Plan your visit",
                 detail: "See which dogs are going, then join them. You can change your plans at any time.",
-                picture: VisitDemo(h, { key: "visit" }),
+                picture: VisitDemo(h, {}),
               }),
             ),
           ),
