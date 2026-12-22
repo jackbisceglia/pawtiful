@@ -5,3 +5,5 @@
 @import "../pages/landing/marketing.css";
 @import "../../generated/landing/frames.css";
 @import "../features/auth/index.css";
+@import "../pages/(app)/shell.css";
+@import "../pages/(app)/account.css";

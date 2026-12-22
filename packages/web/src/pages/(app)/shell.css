@@ -1,0 +1,128 @@
+
+.profile { display: flex; min-width: 0; }
+.profile__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--tap-min);
+  max-width: 100%;
+  padding: 0 var(--space-2-5) 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  transition: background-color var(--dur-base) var(--ease-hover);
+}
+:is(.profile__trigger, .profile__identity) .avatar {
+  border-radius: var(--radius-xs);
+  background: linear-gradient(color-mix(in srgb, var(--color-brand), white var(--lit-top)), var(--color-brand));
+  color: var(--color-on-brand);
+}
+.profile__trigger :is([data-icon], .spinner) { flex: none; color: var(--color-text-muted); }
+.profile__trigger [data-icon] { transition: transform var(--dur-base) var(--ease-out); }
+.profile__trigger .spinner { width: 1.25em; height: 1.25em; }
+@media (hover: hover) and (pointer: fine) {
+  .profile__trigger:where(:hover:not(:disabled)) { background: var(--overlay-hover); }
+}
+.profile__trigger:is(:active, [aria-expanded="true"]) { background: var(--overlay-press); }
+.profile__trigger[aria-expanded="true"] [data-icon] { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) {
+  .profile__trigger [data-icon] { transition: none; }
+}
+.profile__name {
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.profile__positioner {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+}
+.profile__popup {
+  --profile-column: var(--avatar-list);
+  --profile-inset: var(--space-2-5);
+  --color-text: light-dark(#1B1C1E, var(--gray-50));
+  --color-text-muted: light-dark(#656769, var(--gray-300));
+  width: min(17rem, 100vw - var(--space-8));
+  max-height: var(--available-height);
+  padding: var(--space-1-5);
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow:
+    var(--ring),
+    0 2px 4px light-dark(rgb(var(--ink) / 0.04), rgb(0 0 0 / 0.2)),
+    0 8px 16px -4px light-dark(rgb(var(--ink) / 0.07), rgb(0 0 0 / 0.26)),
+    0 20px 40px -12px light-dark(rgb(var(--ink) / 0.13), rgb(0 0 0 / 0.4));
+  animation: paw-settle var(--dur-settle) var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .profile__popup { animation-name: paw-fade-in; }
+}
+.profile__identity {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--profile-inset);
+}
+.profile__identity .avatar {
+  --_size: var(--profile-column);
+  margin-top: 3px;
+}
+.profile__details { display: grid; flex: 1; min-width: 0; }
+.profile__username {
+  color: var(--color-text);
+  font-size: var(--text-md);
+  line-height: 1.25rem;
+  font-weight: 550;
+  letter-spacing: var(--tracking-control);
+}
+.profile__email {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+}
+.profile__separator {
+  height: 1px;
+  margin: var(--space-1-5) var(--profile-inset);
+  background: var(--color-divider);
+}
+.profile__action {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 2.5rem;
+  padding: var(--space-1-5) var(--profile-inset);
+  border-radius: var(--radius-control-lg);
+  color: var(--color-text);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--dur-base) var(--ease-hover);
+}
+.profile__action [data-icon] {
+  margin-inline: calc((var(--profile-column) - 1.25em) / 2);
+  color: var(--color-text-muted);
+  transition: color var(--dur-base) var(--ease-hover);
+}
+.profile__action[data-highlighted] { background: var(--overlay-hover); }
+.profile__action[data-highlighted] [data-icon] { color: var(--color-text); }
+.profile__action:active { background: var(--overlay-press); }
+/* Keep the ring inside the popup, which clips its overflow. */
+.profile__action:focus-visible { outline-offset: calc(-1 * var(--focus-width)); }
+@media (pointer: coarse) {
+  .profile__action { min-height: var(--tap-min); }
+}
+/* Forced colours drop shadows and tints, so draw the edge and the highlighted item. */
+@media (forced-colors: active) {
+  .profile__popup { border: 1px solid; }
+  .profile__action[data-highlighted] { outline: var(--focus-width) solid Highlight; }
+  .profile__action[data-highlighted]:not(:focus-visible) { outline-offset: calc(-1 * var(--focus-width)); }
+}

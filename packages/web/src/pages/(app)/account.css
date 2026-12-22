@@ -1,0 +1,210 @@
+.account {
+  --color-text-subtle: var(--color-text-muted);
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  overflow-x: clip;
+  padding: var(--space-4) max(var(--space-4), (100% - 68rem) / 2) calc(6.5rem + env(safe-area-inset-bottom));
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+.account :is(h1, h2, .lockup__word) { font-optical-sizing: none; font-variation-settings: "opsz" 20; }
+.account__header {
+  display: flex;
+  align-items: center;
+  position: relative;
+  z-index: var(--z-header);
+  /* The same height before and after the session check, so the page doesn't move. */
+  min-height: var(--tap-min);
+  gap: var(--space-6);
+}
+.account__home { display: flex; flex: none; border-radius: var(--radius-xs); text-decoration: none; }
+.account__home :is(.lockup, .lockup__mark, .lockup__word) { color: #fff; }
+.account__header .profile { margin: 0 calc(-1 * var(--space-2-5)) 0 auto; }
+.account__header .profile__trigger { color: #fff; }
+.account__header .profile__trigger :is([data-icon], .spinner) { color: inherit; }
+:is(.account__home, .profile__trigger) {
+  --color-focus: #fff;
+  --overlay-hover: rgb(255 255 255 / 0.12);
+  --overlay-press: rgb(255 255 255 / 0.2);
+}
+.account__content { margin-top: 2rem; }
+.account__content :focus-visible { scroll-margin-block: var(--space-4) calc(6rem + env(safe-area-inset-bottom)); }
+/* An error floats, so it can't push the title off its sky. */
+.account > .feedback {
+  position: fixed;
+  z-index: var(--z-header);
+  left: 50%;
+  bottom: calc(6rem + env(safe-area-inset-bottom));
+  translate: -50% 0;
+  width: max-content;
+  max-width: calc(100% - var(--space-8));
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--el-float);
+}
+
+.account__nav {
+  --color-focus: #fff;
+  --overlay-hover: rgb(255 255 255 / 0.12);
+  --overlay-press: rgb(255 255 255 / 0.2);
+  --_link: rgb(255 255 255 / 0.72);
+  --_current: #fff;
+  display: flex;
+  gap: var(--space-1);
+}
+.account__tab {
+  display: flex;
+  align-items: center;
+  height: var(--control-md);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-md);
+  text-decoration: none;
+  color: var(--_link);
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--dur-hover) var(--ease-hover), color var(--dur-hover) var(--ease-hover);
+}
+@media (hover: hover) and (pointer: fine) {
+  .account__tab:hover { background: var(--overlay-hover); color: var(--_current); }
+}
+.account__tab[aria-current="page"] { color: var(--_current); }
+.account__tab:active { background: var(--overlay-press); }
+.account__sign-in { margin-left: auto; }
+
+@media (width < 40rem) {
+  .account__nav--bar {
+    --color-focus: inherit;
+    --overlay-hover: inherit;
+    --overlay-press: inherit;
+    --_link: var(--color-text-muted);
+    --_current: var(--color-brand-soft-text);
+    position: fixed;
+    left: 50%;
+    bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: min(17rem, 100% - var(--space-8));
+    padding: var(--space-1);
+    background: var(--color-surface);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--el-float);
+  }
+  .account__nav--bar .account__tab {
+    height: auto;
+    min-height: var(--space-12);
+    padding-inline: 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-0-5);
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
+  }
+  .account__nav--bar [data-icon] { width: 20px; height: 20px; }
+  .account__nav:not(.account__nav--bar) [data-icon] { display: none; }
+}
+@media (width >= 40rem) {
+  .account { padding-block: var(--space-5) var(--space-12); }
+  .account__content { margin-top: 2rem; }
+  .account__content :focus-visible { scroll-margin-bottom: var(--space-4); }
+  .account__tab [data-icon], .account__tab--phone { display: none; }
+}
+
+.page { --page-gap: var(--space-5); display: grid; gap: var(--page-gap); min-width: 0; }
+.dashboard { --page-gap: var(--space-8); }
+/* Every page reserves the same title and detail lines, so its sky and content never move. */
+.page__head {
+  --sky-top: 5.75rem;
+  --sky-tail: 5.5rem;
+  position: relative;
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  min-height: 4.125rem;
+  gap: var(--space-1);
+  margin-bottom: calc(var(--sky-tail) - var(--page-gap));
+  color: #fff;
+}
+.page__head .h1 { font-size: 2.125rem; line-height: 1.1; font-weight: var(--weight-medium); letter-spacing: -0.03em; color: inherit; }
+.page__meta { margin: 0; line-height: 1.5rem; }
+.sky {
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1 * var(--sky-top)) calc(50% - 50vw) calc(-1 * var(--sky-tail));
+  pointer-events: none;
+}
+.sky canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+/* Keep the title readable until the canvas draws. */
+.sky:has(canvas:not([width])) { background: linear-gradient(#233678 50%, transparent); }
+@media (width >= 40rem) {
+  .page__head { --sky-top: 6rem; }
+}
+
+.section { display: grid; gap: var(--space-3); min-width: 0; }
+.section__title {
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: var(--leading-lg);
+  font-weight: var(--weight-medium);
+  letter-spacing: -0.02em;
+}
+
+.account-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (width >= 23rem) {
+  .account-list--pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.account-list > li { min-width: 0; }
+.account-list .card {
+  padding: var(--space-3);
+  border-radius: var(--radius-control-lg);
+  -webkit-tap-highlight-color: transparent;
+}
+.account-list .row { height: 100%; align-items: center; gap: var(--space-3); }
+.row__tile { flex: none; }
+.row__body { flex: 1; display: grid; min-width: 0; }
+.row__title { margin: 0; font-size: var(--text-lg); line-height: var(--leading-snug); font-weight: var(--weight-semibold); }
+.row__meta { font-size: var(--text-sm); line-height: var(--leading-sm); color: var(--color-text-muted); }
+.row__trailing { flex: none; font-size: var(--text-md); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+@media (forced-colors: active) {
+  .account-list .card { border: 1px solid; }
+}
+
+.parks__visit-head { display: flex; flex-wrap: wrap; gap: var(--space-1); justify-content: space-between; align-items: center; }
+.parks__going { color: var(--color-brand-soft-text); font-size: var(--text-sm); font-weight: var(--weight-medium); }
+.parks__going [data-icon] { margin-right: var(--space-1); }
+.parks__guests { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: var(--space-2) 0 0; padding: 0; }
+.parks__guest { display: flex; gap: var(--space-2); align-items: center; font-size: var(--text-sm); }
+.parks__guest--yours { font-weight: var(--weight-semibold); }
+.parks__empty { display: grid; justify-items: center; gap: var(--space-3); padding: var(--space-6); text-align: center; }
+
+@media (width >= 56rem) {
+  .page { --page-gap: var(--space-6); }
+  .dashboard { --page-gap: var(--space-10); }
+  .page__head { min-height: 5.25rem; }
+  .page__head .h1 { font-size: 3.25rem; line-height: 1.06; }
+  .page__meta { font-size: 1rem; }
+  .section { gap: var(--space-4); }
+  .section__title { font-size: 1.5rem; }
+  .account-list .card { padding: var(--space-4); }
+  .account-list .row { gap: var(--space-4); }
+  .account-list--grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .row__tile .avatar { --_size: var(--avatar-lg); }
+  .row__body { gap: var(--space-0-5); }
+  .row__title { font-size: 1.0625rem; }
+  .row__meta { font-size: var(--text-md); }
+  .row__trailing { font-size: 1rem; }
+  .account-list .parks__visit { display: grid; grid-template-columns: 6rem minmax(0, 1fr) auto; align-items: center; }
+  .parks__visit-head { display: contents; }
+  .parks__going { grid-area: 1 / 3; }
+  .parks__guests { grid-area: 1 / 2; margin: 0; }
+  .parks__guest { font-size: var(--text-md); }
+}

@@ -2,6 +2,7 @@ import { Array, Effect } from "effect";
 import { HtmlServer } from "effect/ui/html";
 import { expect, it } from "vitest";
 
+import { DuskSky } from "../pages/landing/art/dusk.js";
 import { FooterSky } from "../pages/landing/art/footer.js";
 import { Park } from "../pages/landing/art/hero.js";
 import { LandingPage } from "../pages/landing/Page.js";
@@ -26,6 +27,7 @@ const words = { x: 20, y: 30, width: 110, height: 60 };
 
 it.each([
   { scene: "hero", paint: Park({ width, height, ground: 34, scale: 1, words: [words], dogs: [] }) },
+  { scene: "dusk sky", paint: DuskSky({ width, height, scale: 1, words: [words], night: 90 }) },
   { scene: "footer", paint: FooterSky({ width, height, scale: 1, words: [words] }) },
 ])("moves the $scene but never what is behind the words", ({ paint }) => {
   const at = (seconds: number) => {
@@ -52,4 +54,12 @@ it.each([
     expect(later).not.toEqual(opening);
     expect(behindWords(later)).toEqual(behindWords(opening));
   }
+});
+
+it("fades the dusk sky to nothing by its last row", () => {
+  const pixels = new Uint32Array(width * height);
+  DuskSky({ width, height, scale: 1, words: [words], night: 90 })(pixels, 0);
+
+  expect(pixels.slice(0, (words.y + words.height) * width)).not.toContain(0);
+  expect(new Set(pixels.slice(-width))).toEqual(new Set([0]));
 });
