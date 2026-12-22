@@ -6,19 +6,19 @@ import { Button as KitButton } from "effect/ui/kit";
 import { buttonClass } from "./Button.js";
 import { Icon, type IconName } from "./Icon.js";
 
-export type CardVariant = "raised" | "flat" | "sunken";
+export type CardVariant = "raised" | "flat" | "sunken" | "dialog";
 
-export const Card = <M>(
+export const Card = <M, R = never>(
   h: Html.H<M>,
   { variant = "raised" }: { readonly variant?: CardVariant | undefined },
-  ...children: readonly View.Input<M>[]
+  ...children: readonly View.Input<M, R>[]
 ) =>
   h.div
     .class(
       "card",
       Match.value(variant).pipe(
         Match.when("raised", () => false as const),
-        Match.when(Match.is("flat", "sunken"), (variant) => `card--${variant}`),
+        Match.when(Match.is("flat", "sunken", "dialog"), (variant) => `card--${variant}`),
         Match.exhaustive,
       ),
     )

@@ -53,9 +53,9 @@
   background: var(--_overlay); cursor: pointer;
   transition: background-color var(--dur-hover) var(--ease-hover);
 }
-.dog-row.is-hover, .dog-row[aria-expanded="true"], .dog-row[data-popup-open] { --_overlay: var(--overlay-hover); }
+.dog-row.is-hover { --_overlay: var(--overlay-hover); }
 @media (hover: hover) and (pointer: fine) { .dog-row:hover { --_overlay: var(--overlay-hover); } }
-.dog-row:active, .dog-row.is-active { --_overlay: var(--overlay-press); }
+.dog-row:is(:active, .is-active, [aria-expanded="true"], [data-popup-open]) { --_overlay: var(--overlay-press); }
 .dog-row.is-focus { outline: var(--focus-width) solid var(--color-focus); outline-offset: var(--focus-offset); }
 .dog-row--past > .avatar { box-shadow: none; }
 .dog-row--past > .avatar::after { box-shadow: none; }

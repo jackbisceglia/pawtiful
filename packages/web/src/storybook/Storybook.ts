@@ -16,6 +16,7 @@ import { AvatarStory } from "./stories/avatar.js";
 import { BadgeStory } from "./stories/badge.js";
 import { ButtonStory } from "./stories/button.js";
 import { CardStory } from "./stories/card.js";
+import { InputStory } from "./stories/input.js";
 import { OverviewStory } from "./stories/overview.js";
 import { ParkStory } from "./stories/park.js";
 import { ScheduleStory } from "./stories/schedule.js";
@@ -46,6 +47,7 @@ const Stories: Record<string, (h: H, model: Model, href: Href) => readonly View.
   badge: (h, model) => BadgeStory(h, model),
   avatar: (h, model) => AvatarStory(h, model),
   card: (h) => CardStory(h),
+  input: (h) => InputStory(h),
   schedule: (h, model) => ScheduleStory(h, model),
   park: (h) => ParkStory(h),
 };
@@ -107,6 +109,7 @@ export const Storybook = Html.component({
       onNone: () => "Storybook",
       onSome: (entry) => entry.label,
     });
+
     return [
       Head.title(`${label} · Pawtiful storybook`),
       HtmlHead.htmlData("data-theme", themeOf($.props.route)),
@@ -118,6 +121,7 @@ export const Storybook = Html.component({
     const theme = themeOf(route);
     const href: Href = (story) =>
       Routes.Storybook.href({ params: { story }, search: route.search });
+
     const themeToggle = Match.value(theme).pipe(
       Match.when("light", () => ({ icon: "moon", ariaLabel: "Switch to dark mode" }) as const),
       Match.when("dark", () => ({ icon: "sun", ariaLabel: "Switch to light mode" }) as const),

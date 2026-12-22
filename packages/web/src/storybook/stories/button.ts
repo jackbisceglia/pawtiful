@@ -2,7 +2,7 @@ import { Array, Boolean } from "effect";
 
 import { JoinButton } from "../../components/Schedule.js";
 import { Button, type ButtonSize, type ButtonVariant } from "../../ui/Button.js";
-import { RowCard } from "../../ui/Card.js";
+import { Card, RowCard } from "../../ui/Card.js";
 import type { IconName } from "../../ui/Icon.js";
 import { copyFor, Hero, Note, pinOf, Section, Specimen, type State, StateMatrix } from "../docs.js";
 import { WorstCase } from "../fixtures.js";
@@ -49,7 +49,7 @@ export const ButtonStory = (h: H, model: Model) => [
   Hero(h, {
     eyebrow: "Component",
     title: "Button",
-    lead: "Two surfaces. Secondary is a white raised control: a hairline ring, a tight drop and a 1px inner highlight. Primary is filled and lit from above, mixed from one colour. Hover lays a 4% ink overlay on top; press drops the shadow for an inner one, so the button sinks instead of scaling. Hover only applies on devices with a real pointer.",
+    lead: "Secondary buttons use a 1px inset edge and a small shadow to stay visible on cards. Primary buttons use a brand fill lit from above. Pressing either moves the shadow inside.",
   }),
   Section(
     h,
@@ -96,6 +96,14 @@ export const ButtonStory = (h: H, model: Model) => [
           ),
         ),
       ),
+    ),
+  ),
+  Section(
+    h,
+    { title: "On a card", description: "Large, full-width actions on the surface colour." },
+    Specimen(h, { tint: true, layout: "grid2" },
+      Card(h, {}, Button(h, { variant: "primary", size: "lg", block: true, label: "Sign in" })),
+      Card(h, {}, Button(h, { variant: "secondary", size: "lg", block: true, label: "Email me a code instead" })),
     ),
   ),
   Section(

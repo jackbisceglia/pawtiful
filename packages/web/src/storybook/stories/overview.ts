@@ -51,10 +51,10 @@ export const OverviewStory = (h: H, href: (story: string) => string) => [
     h,
     { title: "Locked decisions" },
     h.ul.class("notes").children(
-      Note(h, "check", h.b.children("Colour"), ": Cobalt #3057B7 for buttons and the Now pill, Coral #E5604F only for the now line, the Tailwind / shadcn gray scale for every neutral, on a gray-50 (#F9FAFB) page."),
+      Note(h, "check", h.b.children("Colour"), " pairs a gray-50 (#F9FAFB) page with white surfaces and gray text. Buttons and the Now pill use cobalt #3057B7. Coral #E5604F marks the now line."),
       Note(h, "check", h.b.children("Depth"), ": hairline rings, tight drops, filled buttons lit from above, hover and press as overlays. See Tokens."),
       Note(h, "check", h.b.children("Shape"), ": minimal radii: 4–6px on controls and tiles, 10px on floating surfaces."),
-      Note(h, "check", h.b.children("Type"), ": Bricolage Grotesque everywhere, the wordmark included (800)."),
+      Note(h, "check", h.b.children("Type"), " pairs Bricolage Grotesque headings and wordmark with Geist for body text and controls."),
       Note(h, "check", h.b.children("Schedule"), ": 30-minute slots labelled by their start, a flat list with dividers, only Join joins, tap the dogs for who’s going, a paw trail for open slots."),
       Note(h, "info", h.b.children("Dark mode"), " exists here only; the app is light-only for now."),
     ),
