@@ -51,7 +51,7 @@ html:has(.landing) { scroll-behavior: smooth; }
 .landing .hero { background: var(--cobalt-700); color: #fff; }
 .landing .hero__layout { display: flex; flex-direction: column; padding: 106px 0 22px; }
 .landing .hero__words { position: relative; z-index: 1; display: grid; justify-items: start; }
-.landing .hero__lead { margin-top: 24px; font-size: 18px; line-height: 1.45; text-wrap: balance; }
+.landing .hero__lead { max-width: 350px; margin-top: 24px; font-size: 18px; line-height: 1.45; text-wrap: balance; }
 /* The stock white button gets its depth from faint gray edges, which vanish on a dark sky. */
 .landing .hero__words .btn {
   --_surface: linear-gradient(#fff 40%, var(--gray-200));
@@ -66,7 +66,7 @@ html:has(.landing) { scroll-behavior: smooth; }
 .landing .hero__dogs { width: min(91.5%, 494px); aspect-ratio: 675 / 382; margin: 56px 4.25% 0 auto; }
 @media (min-width: 900px) {
   .landing .hero__layout { position: relative; display: block; height: 680px; padding-top: 174px; }
-  .landing .hero__lead { font-size: 19px; }
+  .landing .hero__lead { max-width: none; font-size: 19px; }
   .landing .hero__dogs { position: absolute; right: 0; bottom: 26px; width: max(540px, 53.1%); max-width: 58.5%; margin: 0; }
 }
 
