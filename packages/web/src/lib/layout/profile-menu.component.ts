@@ -9,7 +9,7 @@ import { Avatar } from "../../ui/Avatar.js";
 import { Icon } from "../../ui/Icon.js";
 import { User } from "../auth/schema.js";
 
-const Message = UiSchema.TaggedEnum({ MenuOpened: {}, MenuClosed: {}, ProfileChosen: {}, SignOutClicked: {} });
+const Message = UiSchema.TaggedEnum({ MenuOpened: {}, MenuClosed: {}, ProfileSpaceKeyPressed: {}, SignOutClicked: {} });
 
 const Events = UiSchema.TaggedEnum({ SignOutRequested: {} });
 
@@ -25,7 +25,7 @@ export const ProfileMenu = Html.component({
   update: {
     MenuOpened: () => ({ open: true }),
     MenuClosed: () => ({ open: false }),
-    ProfileChosen: ($) => $.run(Router.push(Routes, Routes.Profile()).pipe(Command.asNoop)),
+    ProfileSpaceKeyPressed: ($) => $.run(Router.push(Routes, Routes.Profile()).pipe(Command.asNoop)),
     SignOutClicked: ($) => $.set({ open: false }).emit(Events.SignOutRequested()),
   },
   view: (h, { open }) => {
@@ -77,7 +77,7 @@ export const ProfileMenu = Html.component({
                   .class("profile__action")
                   .attr("href", Routes.Profile.href())
                   // The menu picks an item on Space, but only Enter follows a link.
-                  .on("keydown", ({ key, repeat }) => key === " " && !repeat ? Message.ProfileChosen() : undefined),
+                  .on("keydown", ({ key, repeat }) => key === " " && !repeat ? Message.ProfileSpaceKeyPressed() : undefined),
                 value: "profile",
                 closeOnClick: true,
               }).children(Icon(h, "profile"), "Profile"),
