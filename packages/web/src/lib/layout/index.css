@@ -16,7 +16,7 @@
   z-index: var(--z-header);
   /* The same height before and after the session check, so the page doesn't move. */
   min-height: var(--tap-min);
-  gap: var(--space-6);
+  gap: var(--space-3);
 }
 .account__home { display: flex; flex: none; border-radius: var(--radius-xs); text-decoration: none; }
 .account__home :is(.lockup, .lockup__mark, .lockup__word) { color: #fff; }
@@ -72,7 +72,7 @@
 }
 .account__tab[aria-current="page"] { color: var(--_current); }
 .account__tab:active { background: var(--overlay-press); }
-.account__sign-in { margin-left: auto; }
+.account__sign-in { --color-focus: #fff; margin-left: auto; }
 
 @media (width < 40rem) {
   .account__nav--bar {
@@ -108,6 +108,7 @@
 }
 @media (width >= 40rem) {
   .account { padding-block: var(--space-5) var(--space-12); }
+  .account__header { gap: var(--space-6); }
   .account__content { margin-top: 2rem; }
   .account__content :focus-visible { scroll-margin-bottom: var(--space-4); }
   .account__tab [data-icon], .account__tab--phone { display: none; }
@@ -275,7 +276,7 @@
 }
 /* Forced colours drop shadows and tints, so draw the edge and the highlighted item. */
 @media (forced-colors: active) {
-  .profile__popup { border: 1px solid; }
+  :is(.profile__popup, .account__nav--bar, .account > .feedback) { border: 1px solid; }
   .profile__action[data-highlighted] { outline: var(--focus-width) solid Highlight; }
   .profile__action[data-highlighted]:not(:focus-visible) { outline-offset: calc(-1 * var(--focus-width)); }
 }

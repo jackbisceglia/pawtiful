@@ -5,8 +5,9 @@ import { Html } from "effect/ui/html";
 import { LocationList } from "../../../features/locations/list.component.js";
 import { PageHead } from "../../../lib/layout/page-head.component.js";
 import { Locations } from "../../../lib/locations/preview.js";
+import { focusSearch } from "../../../ui/Search.js";
 
-const Message = UiSchema.TaggedEnum({ QueryChanged: { query: Schema.String } });
+const Message = UiSchema.TaggedEnum({ QueryChanged: { query: Schema.String }, QueryCleared: {} });
 
 export const LocationsPage = Html.component({
   name: "LocationsPage",
@@ -14,10 +15,18 @@ export const LocationsPage = Html.component({
   message: Message,
 }).make({
   init: () => ({ query: "" }),
-  update: { QueryChanged: ($, { query }) => $.evolve({ query }) },
+  update: {
+    QueryChanged: ($, { query }) => $.evolve({ query }),
+    QueryCleared: ($) => $.set({ query: "" }).run(focusSearch),
+  },
   view: (h, { query }) =>
     h.main.class("page").children(
       PageHead(h, { title: "Parks" }),
-      LocationList(h, { locations: Locations, query, onQuery: (query) => Message.QueryChanged({ query }) }),
+      LocationList(h, {
+        locations: Locations,
+        query,
+        onQuery: (query) => Message.QueryChanged({ query }),
+        onClear: Message.QueryCleared(),
+      }),
     ),
 });

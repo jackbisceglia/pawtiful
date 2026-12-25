@@ -21,7 +21,7 @@ Always use canonical terms from [docs/GLOSSARY.md](./docs/GLOSSARY.md) and [docs
 
 A component starts in the feature or route that uses it, and moves to `ui/` when a second one needs it. Storybook doesn't count.
 
-Imports go `App -> routes -> features -> lib, ui`. Features don't import each other; the route composes them. Anyone may import the URLs in `routes/index.ts`.
+Imports go `App -> routes -> features -> lib, ui`. Features don't import each other; the route composes them. Features and `lib/layout/` may also import the URLs in `routes/index.ts`.
 
 One per folder: name the file after its role (`page.ts`, `service.ts`, `layer.ts`, `schema.ts`, `errors.ts`, `index.css`). Many per folder: name it after the thing plus a suffix: `.component.ts` (anything that draws), `.query.ts` (server data and how to read it), `.command.ts`. The file name leaves out what the folder already says: `features/auth/dialog.component.ts`, not `auth-dialog.component.ts`. Exports keep their full name and capitals: `AuthDialog`.
 

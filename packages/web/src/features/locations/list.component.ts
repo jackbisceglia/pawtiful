@@ -19,7 +19,7 @@ const LocationRow = <M>(h: Html.H<M>, { id, art, name }: LocationPreview, meta: 
 
 type LocationListOptions<M> = Search<M> & { readonly locations: readonly LocationPreview[] };
 
-export const LocationList = <M>(h: Html.H<M>, { locations, query, onQuery }: LocationListOptions<M>) => {
+export const LocationList = <M>(h: Html.H<M>, { locations, query, onQuery, onClear }: LocationListOptions<M>) => {
   if (locations.length === 0) {
     return h.div.class("card empty").children(h.p.class("p muted").children("There are no parks yet."));
   }
@@ -35,7 +35,7 @@ export const LocationList = <M>(h: Html.H<M>, { locations, query, onQuery }: Loc
       onQuery,
     }),
     shown.length === 0
-      ? NoResults(h, { things: "parks", query, onQuery })
+      ? NoResults(h, { things: "parks", query, onClear })
       : h.ul
           .class("list list--grid")
           .children(Array.map(shown, (location) => LocationRow(h, location, location.address))),

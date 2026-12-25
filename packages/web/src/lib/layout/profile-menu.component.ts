@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { UiSchema } from "effect/ui";
+import { Command, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Menu } from "effect/ui/kit";
 
@@ -9,7 +9,7 @@ import { Avatar } from "../../ui/Avatar.js";
 import { Icon } from "../../ui/Icon.js";
 import { User } from "../auth/schema.js";
 
-const Message = UiSchema.TaggedEnum({ MenuOpened: {}, MenuClosed: {}, SignOutClicked: {} });
+const Message = UiSchema.TaggedEnum({ MenuOpened: {}, MenuClosed: {}, ProfileChosen: {}, SignOutClicked: {} });
 
 const Events = UiSchema.TaggedEnum({ SignOutRequested: {} });
 
@@ -25,6 +25,7 @@ export const ProfileMenu = Html.component({
   update: {
     MenuOpened: () => ({ open: true }),
     MenuClosed: () => ({ open: false }),
+    ProfileChosen: ($) => $.run(Router.push(Routes, Routes.Profile()).pipe(Command.asNoop)),
     SignOutClicked: ($) => $.set({ open: false }).emit(Events.SignOutRequested()),
   },
   view: (h, { open }) => {
@@ -33,7 +34,6 @@ export const ProfileMenu = Html.component({
     return Menu(h, {
       props: {
         open,
-        disabled: signingOut,
         items: [
           { value: "profile", label: "Profile" },
           { value: "signOut", label: "Sign out" },
@@ -54,7 +54,7 @@ export const ProfileMenu = Html.component({
         h.div.class("profile").children(
           menu.trigger({
             element: h.button.class("profile__trigger").attrs({
-              "aria-label": "Profile menu",
+              "aria-label": `${user.name}, profile menu`,
               "aria-busy": ariaBusy(signingOut),
             }),
           }).children(
@@ -73,7 +73,11 @@ export const ProfileMenu = Html.component({
               ),
               menu.separator(h.div.class("profile__separator")),
               menu.linkItem({
-                element: h.a.class("profile__action").attr("href", Routes.Profile.href()),
+                element: h.a
+                  .class("profile__action")
+                  .attr("href", Routes.Profile.href())
+                  // The menu picks an item on Space, but only Enter follows a link.
+                  .on("keydown", ({ key, repeat }) => key === " " && !repeat ? Message.ProfileChosen() : undefined),
                 value: "profile",
                 closeOnClick: true,
               }).children(Icon(h, "profile"), "Profile"),

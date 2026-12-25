@@ -46,21 +46,40 @@ export default defineConfig({
       ["src/features/**/*.ts"],
       servicesOnly,
       {
-        group: ["**/routes/*/**", "**/routes/not-found.js", "**/storybook/**", "**/App.*", "**/main.*"],
+        group: [
+          "**/routes/*/**",
+          "**/routes/not-found.js",
+          "**/routes/storybook.js",
+          "**/storybook/**",
+          "**/App.*",
+          "**/main.*",
+        ],
         message: "Routes compose features, not the other way round.",
       },
       {
-        regex: "^\\.\\./[^.]",
+        regex: "^\\.\\./[^.]|/features/",
         message: "Features don't import each other. Compose them in the route.",
       },
     ),
     restrictImports(["src/lib/**/*.ts"], servicesOnly, libStaysShared, libNeverDraws),
     // The app's frame is the one part of lib that draws, and its links need the URLs.
     restrictImports(["src/lib/layout/*.ts"], servicesOnly, {
-      group: ["**/features/**", "**/routes/*/**", "**/routes/not-found.js", "**/storybook/**", "**/App.*", "**/main.*"],
+      group: [
+        "**/features/**",
+        "**/routes/*/**",
+        "**/routes/not-found.js",
+        "**/routes/storybook.js",
+        "**/storybook/**",
+        "**/App.*",
+        "**/main.*",
+      ],
       message: "Keep lib independent of pages and features.",
     }),
     restrictImports(["src/lib/*/layer.ts"], libStaysShared, libNeverDraws),
-    restrictImports(["src/App.ts", "src/routes/**/*.ts"], servicesOnly),
+    restrictImports(["src/App.ts"], servicesOnly),
+    restrictImports(["src/routes/**/*.ts"], servicesOnly, {
+      group: ["**/storybook/**", "**/App.*", "**/main.*"],
+      message: "App composes routes, not the other way round.",
+    }),
   ],
 });

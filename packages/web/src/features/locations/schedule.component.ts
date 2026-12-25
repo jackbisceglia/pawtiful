@@ -43,7 +43,11 @@ type ScheduleOptions<M> = Search<M> & {
   readonly signedIn: boolean;
 };
 
-export const Schedule = <M>(h: Html.H<M>, { events, signedIn, query, onQuery }: ScheduleOptions<M>) => {
+export const Schedule = <M>(h: Html.H<M>, { events, signedIn, query, onQuery, onClear }: ScheduleOptions<M>) => {
+  if (events.length === 0) {
+    return h.div.class("card empty").children(h.p.class("p muted").children("No visits planned yet."));
+  }
+
   const shown = Array.filter(events, (event) => matches(query, Array.map(guestsOf(event), ({ name }) => name)));
 
   return [
@@ -55,7 +59,7 @@ export const Schedule = <M>(h: Html.H<M>, { events, signedIn, query, onQuery }: 
       onQuery,
     }),
     shown.length === 0
-      ? NoResults(h, { things: "guests", query, onQuery })
+      ? NoResults(h, { things: "guests", query, onClear })
       : h.ol.class("list").children(Array.map(shown, (event) => EventRow(h, event, signedIn))),
   ];
 };

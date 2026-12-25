@@ -6,8 +6,9 @@ import { Schedule } from "../../../../features/locations/schedule.component.js";
 import { User } from "../../../../lib/auth/schema.js";
 import { PageHead } from "../../../../lib/layout/page-head.component.js";
 import { Locations } from "../../../../lib/locations/preview.js";
+import { focusSearch } from "../../../../ui/Search.js";
 
-const Message = UiSchema.TaggedEnum({ QueryChanged: { query: Schema.String } });
+const Message = UiSchema.TaggedEnum({ QueryChanged: { query: Schema.String }, QueryCleared: {} });
 
 export const LocationPage = Html.component({
   name: "LocationPage",
@@ -16,7 +17,10 @@ export const LocationPage = Html.component({
   message: Message,
 }).make({
   init: () => ({ query: "" }),
-  update: { QueryChanged: ($, { query }) => $.evolve({ query }) },
+  update: {
+    QueryChanged: ($, { query }) => $.evolve({ query }),
+    QueryCleared: ($) => $.set({ query: "" }).run(focusSearch),
+  },
   view: (h, { query }) => {
     const { id, session } = h.props;
     const page = h.main.class("page");
@@ -34,6 +38,7 @@ export const LocationPage = Html.component({
               signedIn: Option.isSome(session),
               query,
               onQuery: (query) => Message.QueryChanged({ query }),
+              onClear: Message.QueryCleared(),
             }),
           ),
       },
