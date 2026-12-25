@@ -1,11 +1,11 @@
 import { Option } from "effect";
 import type { Html } from "effect/ui/html";
 
-import type { User } from "../../lib/auth/schema.js";
+import { Routes } from "../../routes/index.js";
 import { buttonClass } from "../../ui/Button.js";
 import { Icon, type IconName } from "../../ui/Icon.js";
 import { Lockup } from "../../ui/Mark.js";
-import { Routes } from "../index.js";
+import type { User } from "../auth/schema.js";
 import { ProfileMenu } from "./profile-menu.component.js";
 
 type TabLinkOptions = {

@@ -4,8 +4,8 @@ import { Html } from "effect/ui/html";
 
 import { Schedule } from "../../../../features/locations/schedule.component.js";
 import { User } from "../../../../lib/auth/schema.js";
+import { PageHead } from "../../../../lib/layout/page-head.component.js";
 import { Locations } from "../../../../lib/locations/preview.js";
-import { PageHead } from "../../page-head.component.js";
 
 const Message = UiSchema.TaggedEnum({ QueryChanged: { query: Schema.String } });
 

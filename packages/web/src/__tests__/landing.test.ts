@@ -2,7 +2,7 @@ import { Array, Effect } from "effect";
 import { HtmlServer } from "effect/ui/html";
 import { expect, it } from "vitest";
 
-import { DuskSky } from "../routes/(app)/dusk.js";
+import { DuskSky } from "../lib/art/dusk.js";
 import { FooterSky } from "../routes/(marketing)/landing/art/footer.js";
 import { Park } from "../routes/(marketing)/landing/art/hero.js";
 import { LandingPage } from "../routes/(marketing)/landing/page.js";

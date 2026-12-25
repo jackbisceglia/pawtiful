@@ -3,11 +3,11 @@ import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Menu } from "effect/ui/kit";
 
-import { User } from "../../lib/auth/schema.js";
+import { Routes } from "../../routes/index.js";
 import { ariaBusy } from "../../ui/aria.js";
 import { Avatar } from "../../ui/Avatar.js";
 import { Icon } from "../../ui/Icon.js";
-import { Routes } from "../index.js";
+import { User } from "../auth/schema.js";
 
 const Message = UiSchema.TaggedEnum({ MenuOpened: {}, MenuClosed: {}, SignOutClicked: {} });
 

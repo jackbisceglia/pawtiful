@@ -55,6 +55,11 @@ export default defineConfig({
       },
     ),
     restrictImports(["src/lib/**/*.ts"], servicesOnly, libStaysShared, libNeverDraws),
+    // The app's frame is the one part of lib that draws, and its links need the URLs.
+    restrictImports(["src/lib/layout/*.ts"], servicesOnly, {
+      group: ["**/features/**", "**/routes/*/**", "**/storybook/**", "**/App.*", "**/main.*"],
+      message: "Keep lib independent of pages and features.",
+    }),
     restrictImports(["src/lib/*/layer.ts"], libStaysShared, libNeverDraws),
     restrictImports(["src/App.ts", "src/routes/**/*.ts"], servicesOnly),
   ],

@@ -4,8 +4,8 @@ import type { Html } from "effect/ui/html";
 import { YourLocations } from "../../../features/locations/list.component.js";
 import { UpcomingVisits } from "../../../features/visits/upcoming.component.js";
 import type { User } from "../../../lib/auth/schema.js";
+import { PageHead } from "../../../lib/layout/page-head.component.js";
 import { Locations } from "../../../lib/locations/preview.js";
-import { PageHead } from "../page-head.component.js";
 
 const date = new Intl.DateTimeFormat("en-US", {
   timeZone: "America/New_York",

@@ -2,8 +2,8 @@ import { Array, Effect } from "effect";
 import { Component, Mount } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
-import { animate } from "../../lib/art/animate.js";
-import { DuskSky } from "./dusk.js";
+import { animate } from "../art/animate.js";
+import { DuskSky } from "../art/dusk.js";
 
 const Labels = ".account__home, .account__tab, .profile__trigger, .page__head > :not(.sky)";
 

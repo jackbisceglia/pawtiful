@@ -5,5 +5,5 @@
 @import "../routes/(marketing)/landing/index.css";
 @import "../../generated/landing/frames.css";
 @import "../features/auth/index.css";
-@import "../routes/(app)/index.css";
+@import "../lib/layout/index.css";
 @import "../features/locations/index.css";

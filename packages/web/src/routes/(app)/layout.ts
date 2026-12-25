@@ -4,9 +4,9 @@ import type { Html } from "effect/ui/html";
 
 import type { RequestError } from "../../lib/auth/errors.js";
 import type { User } from "../../lib/auth/schema.js";
+import { Navbar } from "../../lib/layout/navbar.component.js";
 import { Feedback } from "../../ui/Feedback.js";
 import type { Routes } from "../index.js";
-import { Navbar } from "./navbar.component.js";
 
 type LayoutOptions<M> = {
   readonly route: Routes;
