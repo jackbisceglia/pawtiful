@@ -3,7 +3,7 @@ import { Mount } from "effect/ui";
 import type { Html } from "effect/ui/html";
 import { Button as KitButton } from "effect/ui/kit";
 
-import { MinuteOfDay, timeLabel } from "../routes/(marketing)/landing/slot.component.js";
+import { MinuteOfDay, timeLabel } from "../routes/(marketing)/landing/demo/slot.component.js";
 import { Button } from "../ui/Button.js";
 import { type Highlight, Highlights } from "../ui/Card.js";
 import { GuestAvatar, type RowGuest } from "../ui/GuestAvatar.js";

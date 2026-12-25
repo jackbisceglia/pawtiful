@@ -4,7 +4,7 @@ import { Html } from "effect/ui/html";
 
 import { LandingPage } from "./routes/(marketing)/landing/page.js";
 import { Routes } from "./routes/index.js";
-import { NotFoundPage } from "./routes/not-found/page.js";
+import { NotFoundPage } from "./routes/not-found.js";
 import type { StorybookRoute } from "./storybook/Storybook.js";
 
 const LazyStorybook = import.meta.env.DEV

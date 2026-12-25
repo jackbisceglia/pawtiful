@@ -4,9 +4,9 @@ import { Html, HtmlCommand, HtmlHead } from "effect/ui/html";
 
 import { buttonClass } from "../../../ui/Button.js";
 import { Lockup } from "../../../ui/Mark.js";
+import { Backdrop } from "./art/backdrop.component.js";
 import { layouts } from "./art/scene.js";
-import { Backdrop } from "./backdrop.component.js";
-import { ParkPicker, VisitDemo } from "./walkthrough.component.js";
+import { ParkPicker, VisitDemo } from "./demo/walkthrough.component.js";
 
 // Without a preload the browser waits for CSS before requesting the hero image.
 const frames = import.meta.glob<string>("../../../../generated/landing/hero-*.webp", {

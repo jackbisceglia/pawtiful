@@ -1,6 +1,6 @@
 import { Array, Boolean } from "effect";
 
-import { JoinButton } from "../../routes/(marketing)/landing/slot.component.js";
+import { JoinButton } from "../../routes/(marketing)/landing/demo/slot.component.js";
 import { Button, type ButtonSize, type ButtonVariant } from "../../ui/Button.js";
 import { Card, RowCard } from "../../ui/Card.js";
 import type { IconName } from "../../ui/Icon.js";

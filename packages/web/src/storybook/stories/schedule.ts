@@ -1,6 +1,6 @@
 import { Array, Boolean } from "effect";
 
-import { GuestRow, type MinuteOfDay, PawTrail, Slot, timeLabel } from "../../routes/(marketing)/landing/slot.component.js";
+import { GuestRow, type MinuteOfDay, PawTrail, Slot, timeLabel } from "../../routes/(marketing)/landing/demo/slot.component.js";
 import { Hero, Note, pinOf, Section, Specimen, StateMatrix } from "../docs.js";
 import { goingAt, NOW, Location } from "../fixtures.js";
 import { type H, Message, type Model } from "../model.js";

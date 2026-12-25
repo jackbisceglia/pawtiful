@@ -2,8 +2,8 @@ import { Effect } from "effect";
 import { Component, Mount } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
-import { animate } from "../../../lib/art/animate.js";
-import { layouts, scene } from "./art/scene.js";
+import { animate } from "../../../../lib/art/animate.js";
+import { layouts, scene } from "./scene.js";
 
 const DrawBackdrop = Mount.make(
   "DrawBackdrop",

@@ -2,9 +2,9 @@ import { Array, Boolean, Match, Option, Schema, String as Str } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
-import { ariaBoolean } from "../../../ui/aria.js";
-import { Button, type ButtonOptions } from "../../../ui/Button.js";
-import { AvatarTiles, type RowGuest } from "../../../ui/GuestAvatar.js";
+import { ariaBoolean } from "../../../../ui/aria.js";
+import { Button, type ButtonOptions } from "../../../../ui/Button.js";
+import { AvatarTiles, type RowGuest } from "../../../../ui/GuestAvatar.js";
 
 /** A time of day as minutes after midnight: 1080 is 6:00 pm. */
 export type MinuteOfDay = typeof MinuteOfDay.Type;
