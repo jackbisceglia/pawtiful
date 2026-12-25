@@ -1,4 +1,4 @@
-import { Record, Schema } from "effect";
+import { Schema } from "effect";
 import { Route } from "effect/ui";
 
 import { StorybookRoutes } from "./storybook.js";
@@ -20,6 +20,3 @@ const publicRoutes = {
 
 export type Routes = typeof Routes.Type;
 export const Routes = Route.union({ ...appRoutes, ...publicRoutes });
-
-export const AppRouteKeys = Record.keys(appRoutes);
-export const PublicRouteKeys = Record.keys(publicRoutes);
