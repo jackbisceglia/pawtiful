@@ -1,8 +1,7 @@
-import { Effect, Layer, Option, Redacted } from "effect";
-import { KeyValueStore } from "effect/persistence";
+import { Effect, Option, Redacted } from "effect";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { AuthLive } from "../lib/auth/layer.js";
+import { AuthLayer } from "../lib/auth/layer.js";
 import { Auth } from "../lib/auth/service.js";
 
 const user = { name: "Robin", email: "robin@example.com" };
@@ -29,25 +28,26 @@ const signOut = Auth.use((auth) => auth.signOut());
 const getSession = Auth.use((auth) => auth.getSession());
 
 const HINT = "pawtiful.authenticated";
-const hint = KeyValueStore.KeyValueStore.use((store) => store.get(HINT));
-const setHint = KeyValueStore.KeyValueStore.use((store) => store.set(HINT, "1"));
+const stored = new Map<string, string>();
 
-const run = <A, E>(effect: Effect.Effect<A, E, Auth | KeyValueStore.KeyValueStore>) =>
-  effect.pipe(
-    Effect.provide(AuthLive.pipe(Layer.provideMerge(KeyValueStore.layerMemory))),
-    Effect.runPromise,
-  );
+const run = <A, E>(effect: Effect.Effect<A, E, Auth>) => effect.pipe(Effect.provide(AuthLayer), Effect.runPromise);
 
 beforeEach(() => {
   vi.stubEnv("VITE_API_URL_BASE", "https://api.example.com");
   vi.stubEnv("VITE_API_URL_PORT", undefined);
   vi.stubGlobal("fetch", fetch);
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) => stored.get(key) ?? null,
+    setItem: (key: string, value: string) => stored.set(key, value),
+    removeItem: (key: string) => stored.delete(key),
+  });
 });
 
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   fetch.mockReset();
+  stored.clear();
 });
 
 it("reads the session back after signing in or up", async () => {
@@ -101,46 +101,39 @@ it("explains a session it cannot read", async () => {
 it("remembers whether the User is signed in for the next page load", async () => {
   respond({ signOut: () => Response.json({ success: true }) });
 
-  const hints = await run(
-    Effect.gen(function* () {
-      yield* signIn;
-      const afterSignIn = yield* hint;
+  await run(signIn);
+  expect(stored.get(HINT)).toBe("1");
 
-      yield* signOut;
-
-      return [afterSignIn, yield* hint];
-    }),
-  );
-
-  expect(hints).toEqual(["1", undefined]);
+  await run(signOut);
+  expect(stored.has(HINT)).toBe(false);
 });
 
 it("keeps the hint when the server doesn’t confirm signing out", async () => {
   respond({ signOut: () => Response.json({ success: false }) });
 
-  const [error, stored] = await run(
-    Effect.gen(function* () {
-      yield* setHint;
+  stored.set(HINT, "1");
 
-      return [yield* Effect.flip(signOut), yield* hint] as const;
-    }),
-  );
-
-  expect(error._tag).toBe("AuthUnavailable");
-  expect(stored).toBe("1");
+  expect((await run(Effect.flip(signOut)))._tag).toBe("AuthUnavailable");
+  expect(stored.get(HINT)).toBe("1");
 });
 
 it("forgets an expired session", async () => {
   respond({ session: signedOut });
 
-  const [session, stored] = await run(
-    Effect.gen(function* () {
-      yield* setHint;
+  stored.set(HINT, "1");
 
-      return [yield* getSession, yield* hint] as const;
-    }),
-  );
+  expect(await run(getSession)).toEqual(Option.none());
+  expect(stored.has(HINT)).toBe(false);
+});
 
-  expect(session).toEqual(Option.none());
-  expect(stored).toBeUndefined();
+it("still signs in when the browser blocks site data", async () => {
+  respond({});
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    get: () => {
+      throw new DOMException("Access is denied", "SecurityError");
+    },
+  });
+
+  expect(await run(signIn)).toEqual(user);
 });

@@ -51,7 +51,12 @@ const toRequestError = (rejection: Rejection): RequestError =>
     ),
   );
 
-export const AuthLive = Layer.effect(
+// Reading `localStorage` throws when the browser blocks site data.
+const BrowserStorage = KeyValueStore.layerStorage(() => localStorage).pipe(
+  Layer.catchCause(() => KeyValueStore.layerMemory),
+);
+
+export const AuthLayer = Layer.effect(
   Auth,
   Effect.gen(function* () {
     const store = yield* KeyValueStore.KeyValueStore;
@@ -134,4 +139,4 @@ export const AuthLive = Layer.effect(
 
     return Auth.of({ getSession, signIn, signUp, signOut });
   }),
-).pipe(Layer.provide(ViteConfigProvider));
+).pipe(Layer.provide([ViteConfigProvider, BrowserStorage]));
