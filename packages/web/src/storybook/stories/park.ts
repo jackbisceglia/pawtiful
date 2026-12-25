@@ -16,7 +16,7 @@ import {
   timeLabel,
   TrackNow,
   WhoList,
-} from "../../components/Schedule.js";
+} from "../../lib/events/schedule.component.js";
 import { Hero, Note, Section } from "../docs.js";
 import { goingAt, NOW, Location, slots } from "../fixtures.js";
 

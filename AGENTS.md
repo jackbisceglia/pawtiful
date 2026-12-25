@@ -17,7 +17,7 @@ Always use canonical terms from [docs/GLOSSARY.md](./docs/GLOSSARY.md) and [docs
 
 ## Web structure
 
-`App.ts` maps each route to its page and draws the sign-in dialog over it. `routes/index.ts` holds only URLs, in two groups: app routes wait for the session behind a splash and share `Layout`, public routes draw at once. `routes/<route>/page.ts` composes features. `features/<feature>/` holds a feature's components and CSS, flat. `lib/<thing>/` holds shared code and services. `ui/` is the design system.
+`App.ts` maps each route to its page and draws the sign-in dialog over it. `routes/index.ts` holds only URLs, in two groups: app routes wait for the session behind a splash and share `Layout`, public routes draw at once. Folders under `routes/` follow the URLs, so `/parks/:id` is `parks/[id]/page.ts`. A group in parentheses isn't part of the URL: `(app)` pages share `(app)/layout.ts`, `(marketing)` pages don't. A `page.ts` composes features. `features/<feature>/` holds a feature's components and CSS, flat. `lib/<thing>/` holds shared code and services. `ui/` is the design system.
 
 Imports go `App -> routes -> features -> lib, ui`. Features don't import each other; the route composes them. Anyone may import the URLs in `routes/index.ts`.
 
@@ -32,8 +32,6 @@ State goes down as props and arguments; messages and events come up. `App` owns 
 Server data lives in a query's result, never in a Model. A command that changes it writes the new value into the query. Errors stay typed up to the view, which matches the result.
 
 Anything that calls an API is a service: `service.ts` says what it does, `layer.ts` how. Only `main.ts` and tests import a `layer.ts`.
-
-Older code in `pages/` and `components/` moves to this layout as it is touched.
 
 ## Working agreements
 

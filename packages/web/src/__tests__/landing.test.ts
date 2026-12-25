@@ -2,10 +2,10 @@ import { Array, Effect } from "effect";
 import { HtmlServer } from "effect/ui/html";
 import { expect, it } from "vitest";
 
-import { DuskSky } from "../pages/landing/art/dusk.js";
-import { FooterSky } from "../pages/landing/art/footer.js";
-import { Park } from "../pages/landing/art/hero.js";
-import { LandingPage } from "../pages/landing/Page.js";
+import { FooterSky } from "../features/landing/art/footer.js";
+import { Park } from "../features/landing/art/hero.js";
+import { DuskSky } from "../lib/art/dusk.js";
+import { LandingPage } from "../routes/(marketing)/landing/page.js";
 
 it("leads the main button to a section on the page", async () => {
   const { html } = await Effect.runPromise(HtmlServer.renderToHtml(LandingPage, {}));

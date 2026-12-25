@@ -12,7 +12,7 @@ import {
   Slot,
   timeLabel,
   WhoList,
-} from "../../components/Schedule.js";
+} from "../../lib/events/schedule.component.js";
 import { Hero, Note, pinOf, Section, Specimen, StateMatrix } from "../docs.js";
 import { goingAt, NOW, Location } from "../fixtures.js";
 import { pinned } from "../pinned.js";

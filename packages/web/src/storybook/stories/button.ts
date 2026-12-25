@@ -1,6 +1,6 @@
 import { Array, Boolean } from "effect";
 
-import { JoinButton } from "../../components/Schedule.js";
+import { JoinButton } from "../../lib/events/schedule.component.js";
 import { Button, type ButtonSize, type ButtonVariant } from "../../ui/Button.js";
 import { Card, RowCard } from "../../ui/Card.js";
 import type { IconName } from "../../ui/Icon.js";

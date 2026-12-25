@@ -4,7 +4,7 @@ import { Array, Boolean, Effect, Match, Option, Record, Schema } from "effect";
 import { Command, Head, Router, type View } from "effect/ui";
 import { Html, HtmlHead } from "effect/ui/html";
 
-import { Lockup } from "../components/Mark.js";
+import { Lockup } from "../lib/brand/mark.component.js";
 import { Routes } from "../routes/index.js";
 import { StorybookRoutes } from "../routes/storybook.js";
 import { Button } from "../ui/Button.js";

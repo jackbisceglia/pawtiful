@@ -2,9 +2,9 @@ import { Option, Schema } from "effect";
 import { Component, Head, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { LandingPage } from "./pages/landing/Page.js";
-import { NotFoundPage } from "./pages/not-found/Page.js";
+import { LandingPage } from "./routes/(marketing)/landing/page.js";
 import { Routes } from "./routes/index.js";
+import { NotFoundPage } from "./routes/not-found/page.js";
 import type { StorybookRoute } from "./storybook/Storybook.js";
 
 const LazyStorybook = import.meta.env.DEV
