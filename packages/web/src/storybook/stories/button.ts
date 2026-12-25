@@ -1,13 +1,13 @@
 import { Array, Boolean } from "effect";
 
-import { JoinButton } from "../../lib/events/schedule.component.js";
+import { JoinButton } from "../../routes/(marketing)/landing/slot.component.js";
 import { Button, type ButtonSize, type ButtonVariant } from "../../ui/Button.js";
 import { Card, RowCard } from "../../ui/Card.js";
 import type { IconName } from "../../ui/Icon.js";
 import { copyFor, Hero, Note, pinOf, Section, Specimen, type State, StateMatrix } from "../docs.js";
 import { WorstCase } from "../fixtures.js";
-import { pinned } from "../pinned.js";
 import { type H, Message, type Model } from "../model.js";
+import { pinned } from "../pinned.js";
 
 type VariantSpec = {
   readonly variant: ButtonVariant;

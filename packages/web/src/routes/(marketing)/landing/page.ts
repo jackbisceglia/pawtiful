@@ -2,11 +2,11 @@ import { Array, Schema } from "effect";
 import { UiSchema, type View } from "effect/ui";
 import { Html, HtmlCommand, HtmlHead } from "effect/ui/html";
 
-import { layouts } from "../../../features/landing/art/scene.js";
-import { Backdrop } from "../../../features/landing/backdrop.component.js";
-import { ParkPicker, VisitDemo } from "../../../features/landing/walkthrough.component.js";
-import { Lockup } from "../../../lib/brand/mark.component.js";
 import { buttonClass } from "../../../ui/Button.js";
+import { Lockup } from "../../../ui/Mark.js";
+import { layouts } from "./art/scene.js";
+import { Backdrop } from "./backdrop.component.js";
+import { ParkPicker, VisitDemo } from "./walkthrough.component.js";
 
 // Without a preload the browser waits for CSS before requesting the hero image.
 const frames = import.meta.glob<string>("../../../../generated/landing/hero-*.webp", {

@@ -1,8 +1,8 @@
 import { Array } from "effect";
 import type { Html } from "effect/ui/html";
 
-import { GuestAvatar, type RowGuest } from "../../lib/guests/avatar.component.js";
 import type { EventPreview } from "../../lib/locations/preview.js";
+import { GuestAvatar, type RowGuest } from "../../ui/GuestAvatar.js";
 import { Icon } from "../../ui/Icon.js";
 import { matches, NoResults, type Search, SearchField } from "../../ui/Search.js";
 

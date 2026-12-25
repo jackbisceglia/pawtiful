@@ -3,7 +3,7 @@ import { Component, Mount } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import { animate } from "../../lib/art/animate.js";
-import { DuskSky } from "../../lib/art/dusk.js";
+import { DuskSky } from "./dusk.js";
 
 const Labels = ".account__home, .account__tab, .profile__trigger, .page__head > :not(.sky)";
 

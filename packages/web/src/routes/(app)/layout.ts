@@ -2,11 +2,11 @@ import type { Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import type { Html } from "effect/ui/html";
 
-import { Navbar } from "../../features/layout/navbar.component.js";
 import type { RequestError } from "../../lib/auth/errors.js";
 import type { User } from "../../lib/auth/schema.js";
 import { Feedback } from "../../ui/Feedback.js";
 import type { Routes } from "../index.js";
+import { Navbar } from "./navbar.component.js";
 
 type LayoutOptions<M> = {
   readonly route: Routes;

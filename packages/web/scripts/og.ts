@@ -3,8 +3,8 @@ import { writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 
 import { at, EMPTY, shade, threshold, type Ramp, type Shape } from "../src/lib/art/dither.js";
-import { DogFigure, type Breed } from "../src/features/landing/art/dogs.js";
-import { Park } from "../src/features/landing/art/hero.js";
+import { DogFigure, type Breed } from "../src/routes/(marketing)/landing/art/dogs.js";
+import { Park } from "../src/routes/(marketing)/landing/art/hero.js";
 import { Winter, type Coat } from "../src/lib/art/palettes.js";
 
 const card = { width: 1200, height: 630 };

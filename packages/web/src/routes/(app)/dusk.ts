@@ -1,8 +1,8 @@
 import { Array } from "effect";
 
-import { at, clamp, noise, ramp, random, shade, smoothstep, threshold } from "./dither.js";
-import { Winter } from "./palettes.js";
-import { Clearing, Clouds, type SkyOptions } from "./sky.js";
+import { at, clamp, noise, ramp, random, shade, smoothstep, threshold } from "../../lib/art/dither.js";
+import { Winter } from "../../lib/art/palettes.js";
+import { Clearing, Clouds, type SkyOptions } from "../../lib/art/sky.js";
 
 const EveningClouds = [
   { seed: 3, width: 210, height: 12, x: 0.6, y: 0.5, speed: 0.9 },

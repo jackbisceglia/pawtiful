@@ -14,6 +14,11 @@ const servicesOnly = {
   message: "Use the service. Only main.ts and tests import a layer.",
 };
 
+const libNeverDraws = {
+  group: ["effect/ui/html", "effect/ui/kit"],
+  message: "Draw in a feature, a route or ui. Lib holds services, data and rules.",
+};
+
 const libStaysShared = {
   group: ["**/features/**", "**/routes/**", "**/storybook/**", "**/App.*", "**/main.*"],
   message: "Keep lib independent of routes and features.",
@@ -23,10 +28,9 @@ const libStaysShared = {
 export default defineConfig({
   extends: [base],
   overrides: [
-    restrictImports(["src/ui/**/*.ts", "src/ui/**/*.tsx"], {
+    restrictImports(["src/ui/**/*.ts", "src/ui/**/*.tsx"], servicesOnly, {
       group: [
         "@pawtiful/**",
-        "**/assets/**",
         "**/features/**",
         "**/lib/**",
         "**/routes",
@@ -50,8 +54,8 @@ export default defineConfig({
         message: "Features don't import each other. Compose them in the route.",
       },
     ),
-    restrictImports(["src/lib/**/*.ts"], servicesOnly, libStaysShared),
-    restrictImports(["src/lib/*/layer.ts"], libStaysShared),
+    restrictImports(["src/lib/**/*.ts"], servicesOnly, libStaysShared, libNeverDraws),
+    restrictImports(["src/lib/*/layer.ts"], libStaysShared, libNeverDraws),
     restrictImports(["src/App.ts", "src/routes/**/*.ts"], servicesOnly),
   ],
 });

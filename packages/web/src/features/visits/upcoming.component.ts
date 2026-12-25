@@ -1,10 +1,10 @@
 import { Array } from "effect";
 import type { Html } from "effect/ui/html";
 
-import { GuestAvatar, type RowGuest } from "../../lib/guests/avatar.component.js";
 import type { EventPreview, LocationPreview } from "../../lib/locations/preview.js";
 import { Routes } from "../../routes/index.js";
 import { buttonClass } from "../../ui/Button.js";
+import { GuestAvatar, type RowGuest } from "../../ui/GuestAvatar.js";
 import { Row } from "../../ui/Row.js";
 
 const attendance = (yours: RowGuest, others: readonly RowGuest[]) =>

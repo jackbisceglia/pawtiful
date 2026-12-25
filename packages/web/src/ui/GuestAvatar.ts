@@ -1,7 +1,7 @@
 import { Array, Match, Number, Option } from "effect";
 import type { Html } from "effect/ui/html";
 
-import { Avatar, avatarClass, type AvatarLook, type AvatarSize } from "../../ui/Avatar.js";
+import { Avatar, avatarClass, type AvatarLook, type AvatarSize } from "./Avatar.js";
 
 type CoatColors = {
   readonly coat: string;

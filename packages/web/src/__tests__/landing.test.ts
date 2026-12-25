@@ -2,9 +2,9 @@ import { Array, Effect } from "effect";
 import { HtmlServer } from "effect/ui/html";
 import { expect, it } from "vitest";
 
-import { FooterSky } from "../features/landing/art/footer.js";
-import { Park } from "../features/landing/art/hero.js";
-import { DuskSky } from "../lib/art/dusk.js";
+import { DuskSky } from "../routes/(app)/dusk.js";
+import { FooterSky } from "../routes/(marketing)/landing/art/footer.js";
+import { Park } from "../routes/(marketing)/landing/art/hero.js";
 import { LandingPage } from "../routes/(marketing)/landing/page.js";
 
 it("leads the main button to a section on the page", async () => {

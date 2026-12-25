@@ -3,7 +3,7 @@ import type { View } from "effect/ui";
 import { Html, HtmlServer } from "effect/ui/html";
 import { expect, it } from "vitest";
 
-import { AvatarRow, GuestAvatar } from "../lib/guests/avatar.component.js";
+import { AvatarRow, GuestAvatar } from "../ui/GuestAvatar.js";
 import { Avatar } from "../ui/Avatar.js";
 
 const render = async (view: (h: Html.H<never>) => View.Content<never>) => {

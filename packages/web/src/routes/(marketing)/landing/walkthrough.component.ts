@@ -2,9 +2,9 @@ import { Array, Effect, Queue, Record, Schema, Stream } from "effect";
 import { Mount, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import type { Coat, Ears, RowGuest } from "../../lib/guests/avatar.component.js";
-import { JoinButton, Slot, timeLabel } from "../../lib/events/schedule.component.js";
-import { Icon } from "../../ui/Icon.js";
+import type { Coat, Ears, RowGuest } from "../../../ui/GuestAvatar.js";
+import { Icon } from "../../../ui/Icon.js";
+import { JoinButton, Slot, timeLabel } from "./slot.component.js";
 
 /** Made-up parks. The first is the one chosen, and the one the visit beside it is planned for. */
 const Parks = [

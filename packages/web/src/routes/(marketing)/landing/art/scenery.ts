@@ -1,7 +1,7 @@
 import { Array } from "effect";
 
-import { at, clamp, EMPTY, random, shade, threshold, type Ramp, type Shape } from "../../../lib/art/dither.js";
-import { Winter as palette } from "../../../lib/art/palettes.js";
+import { at, clamp, EMPTY, random, shade, threshold, type Ramp, type Shape } from "../../../../lib/art/dither.js";
+import { Winter as palette } from "../../../../lib/art/palettes.js";
 
 type Puff = { readonly x: number; readonly y: number; readonly radius: number; readonly depth: number };
 

@@ -2,10 +2,10 @@ import { Array, Option, Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { PageHead } from "../../../../features/layout/page-head.component.js";
 import { Schedule } from "../../../../features/locations/schedule.component.js";
 import { User } from "../../../../lib/auth/schema.js";
 import { Locations } from "../../../../lib/locations/preview.js";
+import { PageHead } from "../../page-head.component.js";
 
 const Message = UiSchema.TaggedEnum({ QueryChanged: { query: Schema.String } });
 

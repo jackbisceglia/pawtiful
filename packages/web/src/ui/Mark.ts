@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html";
 
 // no-inline keeps a file URL: <use> can't reference a data: URI.
-import markSprite from "../../assets/mark.svg?no-inline";
+import markSprite from "../assets/mark.svg?no-inline";
 
 /** The Pawtiful mark in `currentColor`. The buckle and clip use `--mark-hardware`. */
 export const Mark = <M>(h: Html.H<M>) =>

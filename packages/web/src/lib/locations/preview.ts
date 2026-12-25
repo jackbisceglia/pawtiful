@@ -1,5 +1,6 @@
-import type { RowGuest } from "../guests/avatar.component.js";
-import type { LocationArt } from "./tile.component.js";
+import type { RowGuest } from "../../ui/GuestAvatar.js";
+
+export type LocationArt = "tree" | "hill" | "pond";
 
 export type EventPreview = {
   readonly time: string;

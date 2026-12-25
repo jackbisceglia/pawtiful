@@ -1,9 +1,8 @@
 import { Match } from "effect";
 import type { Html } from "effect/ui/html";
 
+import type { LocationArt } from "../../lib/locations/preview.js";
 import { Avatar } from "../../ui/Avatar.js";
-
-export type LocationArt = "tree" | "hill" | "pond";
 
 const Scene = <M>(h: Html.H<M>, art: LocationArt) =>
   Match.value(art).pipe(

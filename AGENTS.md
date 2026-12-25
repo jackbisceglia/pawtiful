@@ -17,7 +17,9 @@ Always use canonical terms from [docs/GLOSSARY.md](./docs/GLOSSARY.md) and [docs
 
 ## Web structure
 
-`App.ts` maps each route to its page and draws the sign-in dialog over it. `routes/index.ts` holds only URLs, in two groups: app routes wait for the session behind a splash and share `Layout`, public routes draw at once. Folders under `routes/` follow the URLs, so `/parks/:id` is `parks/[id]/page.ts`. A group in parentheses isn't part of the URL: `(app)` pages share `(app)/layout.ts`, `(marketing)` pages don't. A `page.ts` composes features. `features/<feature>/` holds a feature's components and CSS, flat. `lib/<thing>/` holds shared code and services. `ui/` is the design system.
+`App.ts` maps each route to its page and draws the sign-in dialog over it. `routes/index.ts` holds only URLs, in two groups: app routes wait for the session behind a splash and share `Layout`, public routes draw at once. Folders under `routes/` follow the URLs, so `/parks/:id` is `parks/[id]/page.ts`. A group in parentheses isn't part of the URL: `(app)` pages share `(app)/layout.ts`, `(marketing)` pages don't. A `page.ts` composes features. Pieces only one page or layout draws sit beside it, such as the navbar in `(app)/`. `features/<feature>/` holds what people do in the app (sign in, find a park, plan a visit), flat, with its CSS. `lib/<thing>/` holds services, data and rules, and never draws. `ui/` is the design system.
+
+A component starts in the feature or route that uses it, and moves to `ui/` when a second one needs it. Storybook doesn't count.
 
 Imports go `App -> routes -> features -> lib, ui`. Features don't import each other; the route composes them. Anyone may import the URLs in `routes/index.ts`.
 

@@ -3,22 +3,19 @@ import { Mount, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Dialog, Popover } from "effect/ui/kit";
 
+import { GuestRow, MinuteOfDay, Slot, timeLabel } from "../../routes/(marketing)/landing/slot.component.js";
+import { Hero, Note, Section } from "../docs.js";
+import { goingAt, NOW, Location, slots } from "../fixtures.js";
 import {
   AboutContent,
   DayBar,
-  GuestRow,
   NowLine,
   NowPill,
   NowSide,
   LocationHeader,
-  MinuteOfDay,
-  Slot,
-  timeLabel,
   TrackNow,
   WhoList,
-} from "../../lib/events/schedule.component.js";
-import { Hero, Note, Section } from "../docs.js";
-import { goingAt, NOW, Location, slots } from "../fixtures.js";
+} from "../schedule.js";
 
 const current = Math.floor(NOW / 30) * 30;
 const OPEN_AT = current - 60;

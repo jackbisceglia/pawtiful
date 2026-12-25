@@ -2,10 +2,10 @@ import { Array, String as Str } from "effect";
 import type { Html } from "effect/ui/html";
 
 import type { LocationPreview } from "../../lib/locations/preview.js";
-import { LocationTile } from "../../lib/locations/tile.component.js";
 import { Routes } from "../../routes/index.js";
 import { Row } from "../../ui/Row.js";
 import { matches, NoResults, type Search, SearchField } from "../../ui/Search.js";
+import { LocationTile } from "./tile.component.js";
 
 const LocationRow = <M>(h: Html.H<M>, { id, art, name }: LocationPreview, meta: string) =>
   h.li.key(id).children(

@@ -1,8 +1,8 @@
 import { Array } from "effect";
 
-import { at, clamp, noise, random, shade, threshold } from "../../../lib/art/dither.js";
-import { Fall } from "../../../lib/art/palettes.js";
-import { Clearing, Clouds, type CloudBand, type SkyOptions } from "../../../lib/art/sky.js";
+import { at, clamp, noise, random, shade, threshold } from "../../../../lib/art/dither.js";
+import { Fall } from "../../../../lib/art/palettes.js";
+import { Clearing, Clouds, type CloudBand, type SkyOptions } from "../../../../lib/art/sky.js";
 
 const FallClouds: readonly CloudBand[] = [
   { seed: 3, width: 230, height: 26, x: 0.23, y: 0.5, speed: 0.9 },
