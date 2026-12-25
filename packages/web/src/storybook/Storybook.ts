@@ -74,6 +74,7 @@ export const Storybook = Html.component({
   props: Schema.Struct({ route: StorybookRoute }),
   model: Model,
   message: Message,
+  restore: false,
 }).make({
   init: () => initialModel,
   update: {

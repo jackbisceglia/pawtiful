@@ -8,10 +8,10 @@ import { InputField, type InputFieldOptions } from "../../ui/Input.js";
 
 type EmailFieldOptions<M> = Pick<InputFieldOptions<M>, "onUpdate"> & {
   readonly state: Validation.Field<string>;
-  readonly disabled: boolean;
+  readonly readOnly: boolean;
 };
 
-export const EmailField = <M>(h: Html.H<M>, { state, disabled, onUpdate }: EmailFieldOptions<M>) =>
+export const EmailField = <M>(h: Html.H<M>, { state, readOnly, onUpdate }: EmailFieldOptions<M>) =>
   InputField(h, {
     label: "Email",
     state,
@@ -23,7 +23,8 @@ export const EmailField = <M>(h: Html.H<M>, { state, disabled, onUpdate }: Email
       autocapitalize: "none",
       spellcheck: "false",
     },
-    props: { value: state.value, disabled },
+    readOnly,
+    props: { value: state.value },
     onUpdate,
   });
 

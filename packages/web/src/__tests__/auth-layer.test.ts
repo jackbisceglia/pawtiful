@@ -40,6 +40,7 @@ const run = <A, E>(effect: Effect.Effect<A, E, Auth | KeyValueStore.KeyValueStor
 
 beforeEach(() => {
   vi.stubEnv("VITE_API_URL_BASE", "https://api.example.com");
+  vi.stubEnv("VITE_API_URL_PORT", undefined);
   vi.stubGlobal("fetch", fetch);
 });
 
@@ -49,17 +50,19 @@ afterEach(() => {
   fetch.mockReset();
 });
 
-it("reads the session back after signing in", async () => {
+it("reads the session back after signing in or up", async () => {
   respond({});
 
   expect(await run(signIn)).toEqual(user);
-  expect(fetch).toHaveBeenCalledTimes(2);
+  expect(await run(signUp)).toEqual(user);
+  expect(fetch).toHaveBeenCalledTimes(4);
 });
 
 it("explains a refused cookie", async () => {
   respond({ session: signedOut });
 
   expect((await run(Effect.flip(signIn)))._tag).toBe("CookiesBlocked");
+  expect((await run(Effect.flip(signUp)))._tag).toBe("CookiesBlocked");
 });
 
 it.each([

@@ -17,6 +17,8 @@ export type InputFieldOptions<M> = InputOptions<M> & {
   readonly label: string;
   readonly hint?: string | undefined;
   readonly state: Validation.Field<unknown>;
+  /** Holds the value still but keeps the focus, which `disabled` drops. */
+  readonly readOnly?: boolean | undefined;
 };
 
 const firstError = Match.type<Validation.Field<unknown>>().pipe(
@@ -24,17 +26,17 @@ const firstError = Match.type<Validation.Field<unknown>>().pipe(
   Match.orElse(() => undefined),
 );
 
-export const InputField = <M>(h: Html.H<M>, { label, hint, state, attrs, ...input }: InputFieldOptions<M>) =>
+export const InputField = <M>(h: Html.H<M>, { label, hint, state, readOnly, attrs, ...input }: InputFieldOptions<M>) =>
   Field(h, {
     key: attrs.name,
     props: { ...fieldValidationProps(state), disabled: input.props.disabled, described: hint !== undefined },
     view: (field) =>
       field.root(h.div.class("field")).children(
         field.label(h.label).children(label),
-        KitInput(h, { ...input, element: field.control(Input(h, attrs, input.element)) }).attr(
-          "aria-required",
-          state.required ? "true" : undefined,
-        ),
+        KitInput(h, { ...input, element: field.control(Input(h, attrs, input.element)) }).attrs({
+          "aria-required": state.required ? "true" : undefined,
+          readonly: readOnly === true ? "" : undefined,
+        }),
         hint && field.description(h.span.class("small", "muted")).children(hint),
         field.error(h.span.class("small", "field__error"))?.children(Icon(h, "alert"), firstError(state)),
       ),

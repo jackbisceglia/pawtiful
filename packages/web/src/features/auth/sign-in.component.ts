@@ -95,7 +95,7 @@ export const SignInForm = Html.component({
         .ref(Form)
         .on("submit", Message.FormSubmitted())
         .children(
-          EmailField(h, { state: email, disabled: submission.waiting, onUpdate: Message.EmailChanged }),
+          EmailField(h, { state: email, readOnly: submission.waiting, onUpdate: Message.EmailChanged }),
           InputField(h, {
             label: "Password",
             state: password,
@@ -105,7 +105,8 @@ export const SignInForm = Html.component({
               autocomplete: "current-password",
               placeholder: "Your password",
             },
-            props: { value: Redacted.value(password.value), disabled: submission.waiting },
+            readOnly: submission.waiting,
+            props: { value: Redacted.value(password.value) },
             onUpdate: ({ value }) => Message.PasswordChanged({ value: Redacted.make(value) }),
           }),
           SubmitButton(h, { label: "Sign in", submission }),

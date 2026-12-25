@@ -6,9 +6,13 @@ import { PhotoUrl } from "../../../lib/schema.js";
 export type UserId = typeof UserId.Type;
 export const UserId = Id.SchemaBranded("UserId");
 
+// Better Auth rejects addresses outside this pattern, so accepting more would only fail later.
+const emailPattern =
+  /^(?:[a-z0-9_'+-]+\.)*[a-z0-9_'+-]*[a-z0-9_+-]@(?:[a-z0-9][a-z0-9-]*\.)+[a-z]{2,}$/;
+
 export type EmailAddress = typeof EmailAddress.Type;
 export const EmailAddress = Schema.String.check(
-  Schema.isPattern(/^[^@\sA-Z]+@[^@\sA-Z]+\.[^@\sA-Z]+$/, {
+  Schema.isPattern(emailPattern, {
     identifier: "EmailAddress",
     description: "a lowercase email address",
     message: "Email must be a valid address",

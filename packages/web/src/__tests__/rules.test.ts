@@ -29,6 +29,9 @@ const errors = (values: Partial<typeof valid>) => {
 it.each([
   ["robin@example.com", []],
   ["Robin@Example.com", []],
+  ["robin+dog@example.co.uk", []],
+  ["robin..b@example.com", ["Email must be a valid address"]],
+  ["robin@example.c", ["Email must be a valid address"]],
   ["robin@example", ["Email must be a valid address"]],
   ["robin example.com", ["Email must be a valid address"]],
   ["", ["Enter your email address."]],
