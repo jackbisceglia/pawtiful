@@ -27,11 +27,11 @@ export const Groups: readonly Group[] = [
   {
     group: "Components",
     entries: [
+      { id: "card", label: "Card", icon: "tree", summary: "Dialog surface, raised, flat, sunken, row card, highlights" },
       { id: "button", label: "Button", icon: "plus", summary: "Secondary, primary, ghost, danger, icon, Join ⇄ Going" },
       { id: "badge", label: "Badge & chip", icon: "dot", summary: "Status, live dot, Guest picker" },
       { id: "avatar", label: "Avatar & row", icon: "paw", summary: "Dog tiles, fallbacks, overflow" },
-      { id: "card", label: "Card & highlights", icon: "tree", summary: "Cards, row card, highlight rows" },
-      { id: "input", label: "Input", icon: "leash", summary: "Label, hint, error", soon: true },
+      { id: "input", label: "Input", icon: "leash", summary: "Recessed field, label, hint, error" },
       { id: "select", label: "Native select", icon: "chevronDown", summary: "Picking a park", soon: true },
       { id: "segmented", label: "Segmented & tabs", icon: "busy", summary: "Switching views", soon: true },
       { id: "schedule", label: "Schedule", icon: "calendar", summary: "Header, day bar, slots, paw trail, now, who’s going, About" },

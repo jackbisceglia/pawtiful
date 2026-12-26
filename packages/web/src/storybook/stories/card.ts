@@ -1,4 +1,6 @@
+import { Button } from "../../ui/Button.js";
 import { Card, Highlights, RowCard } from "../../ui/Card.js";
+import { Input, InputField } from "../../ui/Input.js";
 import { Hero, pinOf, Section, Specimen, StateMatrix } from "../docs.js";
 import { WorstCase } from "../fixtures.js";
 import { pinned } from "../pinned.js";
@@ -12,8 +14,8 @@ const Body = (h: H, title: string, text: string) => [
 export const CardStory = (h: H) => [
   Hero(h, {
     eyebrow: "Component",
-    title: "Card & highlights",
-    lead: "White surfaces with a 10px radius, a hairline ring and a 1px drop: an edge, not a float. A card you can press is a row card: it takes the buttons’ 4% ink overlay on hover and sinks on press.",
+    title: "Card",
+    lead: "Use a raised card to group related content, a flat card inside another surface, or a sunken card for an empty state. Dialog cards cast a wider shadow over the page.",
   }),
   Section(
     h,
@@ -26,6 +28,53 @@ export const CardStory = (h: H) => [
       Card(h, { variant: "sunken" }, ...Body(h, "Sunken", ".card--sunken: wells and empty states.")),
       Card(h, { variant: "sunken" }, ...Body(h, "Empty", "No visits yet. Pick a time on the schedule to add one.")),
       Card(h, {}, ...Body(h, WorstCase.longTitle, WorstCase.longDescription)),
+    ),
+  ),
+  Section(
+    h,
+    {
+      title: "Dialog surface",
+      description: "Use the dialog variant for a floating form. Padding adjusts from 28px to 22px on narrow or short screens. The dialog handles focus and dismissal separately.",
+    },
+    Specimen(
+      h,
+      { tint: true, layout: "center" },
+      h.div.style({ width: "min(100%, 29.5rem)" }).children(
+        Card(
+          h,
+          { variant: "dialog" },
+          h.div.style({ display: "grid", gap: "var(--space-4)" }).children(
+            h.h2.class("h2").children("Sign in"),
+            InputField(
+              h,
+              { id: "card-dialog-email", label: "Email" },
+              Input(h, {
+                name: "email",
+                type: "email",
+                autocomplete: "email",
+                placeholder: "Your email address",
+              }),
+            ),
+            InputField(
+              h,
+              { id: "card-dialog-password", label: "Password" },
+              Input(h, {
+                name: "password",
+                type: "password",
+                autocomplete: "current-password",
+                placeholder: "Your password",
+              }),
+            ),
+            Button(h, {
+              type: "button",
+              variant: "primary",
+              size: "lg",
+              block: true,
+              label: "Sign in",
+            }),
+          ),
+        ),
+      ),
     ),
   ),
   Section(

@@ -47,8 +47,9 @@
   --red-100: #FEE2E2;
 
   /* Type */
-  --font-sans: "Bricolage Grotesque", "Bricolage Fallback", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-brand: var(--font-sans);
+  --font-sans: "Geist", "Geist Fallback", "Geist DejaVu", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-heading: "Bricolage Grotesque", "Bricolage Fallback", "Bricolage DejaVu", var(--font-sans);
+  --font-brand: var(--font-heading);
   --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, monospace;
 
   --weight-regular: 400;
@@ -70,6 +71,7 @@
   --text-4xl: 2.5rem;     --leading-4xl: 2.75rem;
   --text-label: 0.84375rem;
   --text-tile: 0.78125rem;
+  --text-field: 1rem;    /* iOS zooms the page when a focused field is under 16px */
 
   --leading-none: 1;
   --leading-tight: 1.15;
@@ -108,6 +110,7 @@
   --radius-lg: 10px;
   --radius-xl: 14px;
   --radius-control: var(--radius-md);
+  --radius-control-lg: 8px;
   --radius-round: 50%;
 
   /* Sizing */
@@ -177,6 +180,10 @@
 
   --color-divider: var(--gray-200);
   --color-border-strong: var(--gray-300);
+  --color-field: var(--color-surface);
+  --color-field-rim: rgb(var(--ink) / 0.17);
+  --color-field-rim-hover: rgb(var(--ink) / 0.24);
+  --color-dialog: var(--color-surface);
 
   --color-brand: var(--cobalt-500);
   --color-on-brand: #FFFFFF;
@@ -207,20 +214,22 @@
   --surface-control: linear-gradient(#FFFFFF, var(--gray-50));
   --el-control: var(--ring), 0 1px 1.5px rgb(var(--ink) / 0.075), inset 0 1px 0 rgb(255 255 255 / 0.9);
   --el-pressed: var(--ring), inset 0 0.5px 1px rgb(var(--ink) / 0.05);
+  --el-field: 0 1px 1.5px rgb(var(--ink) / 0.075);
   --el-tile: 0 0 0 0.5px rgb(var(--ink) / 0.09), 0 1px 1.5px rgb(var(--ink) / 0.08);
   --el-tile-light: inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -1px 0 rgb(var(--ink) / 0.06);
   --el-card: var(--ring), 0 1px 1.5px rgb(var(--ink) / 0.06);
   --el-header: 0 0.5px 0 rgb(var(--ink) / 0.08), 0 2px 3px -1px rgb(var(--ink) / 0.045), 0 8px 14px -8px rgb(var(--ink) / 0.11);
-  --el-float: 0 0 0 0.5px rgb(var(--ink) / 0.12), 0 4px 8px rgb(var(--ink) / 0.08), 0 12px 24px -4px rgb(var(--ink) / 0.1);
+  --el-float: var(--ring), 0 4px 8px rgb(var(--ink) / 0.07), 0 8px 16px rgb(var(--ink) / 0.04);
+  --el-dialog: var(--ring), 0 8px 16px rgb(var(--ink) / 0.08), 0 16px 32px rgb(var(--ink) / 0.08);
   --el-sheet: 0 0 0 0.5px rgb(var(--ink) / 0.12), 0 -8px 24px rgb(var(--ink) / 0.14);
   --el-frame: 0 24px 48px -20px rgb(var(--ink) / 0.28);
   --overlay-hover: rgb(var(--ink) / 0.04);
-  --overlay-press: rgb(var(--ink) / 0.045);
+  --overlay-press: rgb(var(--ink) / 0.08);
 
   /* Mixed from one --_fill, so a filled control sets a single colour. */
-  --lit-top: 9%;
+  --lit-top: 6%;
   --lit-edge: 25%;
-  --lit-hover-top: 15%;
+  --lit-hover-top: 11%;
   --lit-hover: 6%;
   --lit-press-top: 6%;
   --lit-press: 11%;
@@ -241,6 +250,10 @@
   --color-text-disabled: var(--gray-600);
   --color-divider: rgb(255 255 255 / 0.08);
   --color-border-strong: rgb(255 255 255 / 0.18);
+  --color-field: var(--color-surface-sunken);
+  --color-field-rim: rgb(255 255 255 / 0.19);
+  --color-field-rim-hover: rgb(255 255 255 / 0.26);
+  --color-dialog: var(--color-surface);
   --color-brand: #466CCE;
   --color-brand-soft: rgb(96 131 204 / 0.16);
   --color-brand-soft-text: var(--cobalt-200);
@@ -263,10 +276,12 @@
   --surface-control: linear-gradient(#1C212B, #171B24);
   --el-control: var(--ring), 0 1px 1.5px rgb(0 0 0 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.06);
   --el-pressed: var(--ring), inset 0 0.5px 1px rgb(0 0 0 / 0.4);
+  --el-field: 0 1px 1.5px rgb(0 0 0 / 0.3);
   --el-tile: 0 0 0 0.5px rgb(255 255 255 / 0.1), 0 1px 1.5px rgb(0 0 0 / 0.4);
   --el-card: var(--ring), 0 1px 1.5px rgb(0 0 0 / 0.4);
   --el-header: 0 0.5px 0 rgb(255 255 255 / 0.06), 0 8px 14px -8px rgb(0 0 0 / 0.5);
-  --el-float: 0 0 0 0.5px rgb(255 255 255 / 0.1), 0 12px 24px -4px rgb(0 0 0 / 0.5);
+  --el-float: var(--ring), 0 4px 8px rgb(0 0 0 / 0.24), 0 8px 16px rgb(0 0 0 / 0.16);
+  --el-dialog: var(--ring), 0 8px 16px rgb(0 0 0 / 0.28), 0 16px 32px rgb(0 0 0 / 0.22);
   --el-sheet: 0 0 0 0.5px rgb(255 255 255 / 0.1), 0 -8px 24px rgb(0 0 0 / 0.5);
   --el-frame: 0 24px 48px -20px rgb(0 0 0 / 0.6);
   --overlay-hover: rgb(255 255 255 / 0.05);
@@ -277,14 +292,4 @@
   :root {
     --dur-sheet: 180ms;
   }
-}
-
-/* Metric-matched fallback, so the web-font swap shifts text less. */
-@font-face {
-  font-family: "Bricolage Fallback";
-  src: local("Arial"), local("Helvetica Neue"), local("Helvetica");
-  size-adjust: 100%;
-  ascent-override: 93%;
-  descent-override: 24%;
-  line-gap-override: 0%;
 }

@@ -11,6 +11,16 @@ const Icons = {
   x: <M>(h: Html.H<M>) => [
     h.path.attr("d", "M6.5 6.5l11 11M17.5 6.5l-11 11"),
   ],
+  profile: <M>(h: Html.H<M>) => [
+    h.circle.attrs({ cx: "12", cy: "8", r: "4" }),
+    h.path.attr("d", "M4.5 20.5c0-3.6 3.4-6 7.5-6s7.5 2.4 7.5 6"),
+  ],
+  home: <M>(h: Html.H<M>) => [
+    h.path.attr("d", "M4 10.5L12 4l8 6.5M6 9.5V20h12V9.5M10 20v-5h4v5"),
+  ],
+  signOut: <M>(h: Html.H<M>) => [
+    h.path.attr("d", "M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5M10 12h11m-4-4 4 4-4 4"),
+  ],
   chevronDown: <M>(h: Html.H<M>) => [
     h.path.attr("d", "M6.5 9.5l5.5 5.5 5.5-5.5"),
   ],

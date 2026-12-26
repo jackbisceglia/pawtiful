@@ -52,30 +52,33 @@ const ScaleRow = (h: H, token: string, value: string) =>
   );
 
 const TypeScale = [
-  ["--text-4xl", "40 / 44", "800", "Griggs Park"],
-  ["--text-3xl", "30 / 36", "750", "Griggs Park"],
-  ["--text-2xl", "23 / 26", "750", "Griggs Park · page title"],
-  ["--text-xl", "21 / 26", "750", "Griggs Park · sheet title"],
-  ["--text-lg", "15 / 24", "400", "Neighborhood park with an off-leash area."],
-  ["--text-md", "14 / 22", "650", "6:00 pm · Today · 3 Griggs Rd, Brookline"],
-  ["--text-sm", "13 / 18", "400", "4 dogs · Maya R. · Open"],
-  ["--text-xs", "12 / 16", "600", "Join · Going · +3"],
+  ["--text-4xl", "--font-heading", "40 / 44", "800", "Griggs Park"],
+  ["--text-3xl", "--font-heading", "30 / 36", "750", "Griggs Park"],
+  ["--text-2xl", "--font-heading", "23 / 26", "750", "Griggs Park · page title"],
+  ["--text-xl", "--font-heading", "21 / 26", "750", "Griggs Park · sheet title"],
+  ["--text-lg", "--font-sans", "15 / 24", "400", "Neighborhood park with an off-leash area."],
+  ["--text-md", "--font-sans", "14 / 22", "650", "6:00 pm · Today · 3 Griggs Rd, Brookline"],
+  ["--text-sm", "--font-sans", "13 / 18", "400", "4 dogs · Maya R. · Open"],
+  ["--text-xs", "--font-sans", "12 / 16", "600", "Join · Going · +3"],
 ] as const;
 
 const Radii = [
   ["--radius-xs", "4px · day arrows"],
   ["--radius-sm", "5px · dog tiles"],
-  ["--radius-md", "6px · buttons"],
+  ["--radius-md", "6px · fields, buttons"],
+  ["--radius-control-lg", "8px · large buttons"],
   ["--radius-lg", "10px · popovers, cards"],
-  ["--radius-xl", "14px · device frame"],
+  ["--radius-xl", "14px · dialogs, device frame"],
 ] as const;
 
 const Depth = [
   ["--el-control", "Join, day arrows", "--radius-lg", "--color-surface"],
   ["--el-pressed", "a control, pressed", "--radius-lg", "--color-surface"],
+  ["--el-field", "text fields", "--radius-control", "--color-field"],
   ["--el-tile", "a dog tile", "--radius-sm", "--color-surface"],
   ["--el-card", "cards", "--radius-lg", "--color-surface"],
-  ["--el-float", "the who’s-going popover", "--radius-lg", "--color-surface"],
+  ["--el-float", "menus and popovers", "--radius-lg", "--color-surface"],
+  ["--el-dialog", "dialogs", "--radius-xl", "--color-dialog"],
   ["--el-header", "header over the list", "--radius-lg", "--color-bg"],
 ] as const;
 
@@ -103,7 +106,7 @@ export const TokensStory = (h: H) => [
     h,
     {
       title: "Colour",
-      description: "Cobalt is the one brand colour: filled buttons, the Now pill, focus, friends’ names. Coral means “now” and nothing else. Every neutral is the Tailwind / shadcn gray scale, on a gray-50 page.",
+      description: "Filled buttons, the Now pill, focus rings and friends’ names use cobalt. Coral marks the now line. In light mode, white surfaces sit on a gray-50 page with gray text and borders.",
     },
     Specimen(
       h,
@@ -126,6 +129,10 @@ export const TokensStory = (h: H) => [
       "--color-bg",
       "--color-surface",
       "--color-surface-sunken",
+      "--color-dialog",
+      "--color-field",
+      "--color-field-rim",
+      "--color-field-rim-hover",
       "--color-text",
       "--color-text-muted",
       "--color-text-soft",
@@ -147,14 +154,13 @@ export const TokensStory = (h: H) => [
     h,
     {
       title: "Depth",
-      description: "A subtle, physical feel, from Cloudflare Kumo and OpenCode’s v2 tokens. Hover the specimens: overlays, not new colours.",
+      description: "Fields cast a short shadow. Menus and dialogs cast wider shadows to separate them from the page.",
     },
     h.ul.class("notes").children(
-      Note(h, "check", h.b.children("Edges are hairline rings"), " made of shadow (0.5px, ~13% ink), not grey borders, so they sit on any background."),
-      Note(h, "check", h.b.children("Elevation is a ring plus a tight drop"), " (1px down, 1.5px blur). Only floating things get a big soft shadow."),
-      Note(h, "check", h.b.children("Filled buttons are lit from above"), ": a lighter top, a 1px inner highlight, a faint inner shade and a darker ring, all mixed from one colour."),
-      Note(h, "check", h.b.children("Hover and press are ink overlays"), " (4%). Pressing drops the shadow for an inner one: the control sinks, it never scales."),
-      Note(h, "check", h.b.children("Past things lie flat"), ": no lift on anything you can’t act on."),
+      Note(h, "check", h.b.children("Text fields"), " have a fine neutral border and a soft shadow below the field."),
+      Note(h, "check", h.b.children("Filled buttons"), " catch a little light along the top edge. Pressing the button moves its shadow inside."),
+      Note(h, "check", h.b.children("Dialogs"), " use a matte surface with a fine outline. Spacing separates the form and footer."),
+      Note(h, "check", h.b.children("Neutral controls"), " use 4% ink on hover and 8% when pressed or open in light mode."),
     ),
     Specimen(
       h,
@@ -179,19 +185,19 @@ export const TokensStory = (h: H) => [
   ),
   Section(
     h,
-    { title: "Type scale", description: "Bricolage Grotesque throughout (optical sizes 12–96, weights 400–800), the wordmark included (800)." },
+    { title: "Type scale", description: "Headings and the wordmark use Bricolage Grotesque. Body text and controls use Geist." },
     Specimen(
       h,
       {},
       h.table.class("token-table").children(
         h.thead.children(h.tr.children(h.th.children("Token"), h.th.children("Size / leading"), h.th.children("Sample"))),
         h.tbody.children(
-          Array.map(TypeScale, ([token, size, weight, sample]) =>
+          Array.map(TypeScale, ([token, family, size, weight, sample]) =>
             h.tr.key(token).children(
               h.td.children(h.code.children(token)),
               h.td.class("tabular muted").children(size),
               h.td
-                .style({ fontSize: `var(${token})`, lineHeight: `var(${Str.replace(token, "text", "leading")})`, fontWeight: weight })
+                .style({ fontFamily: `var(${family})`, fontSize: `var(${token})`, lineHeight: `var(${Str.replace(token, "text", "leading")})`, fontWeight: weight })
                 .children(sample),
             ),
           ),
@@ -214,7 +220,7 @@ export const TokensStory = (h: H) => [
   ),
   Section(
     h,
-    { title: "Radius", description: "Minimal: 4–6px on everything you touch, 10px on surfaces that float. Nothing is a pill." },
+    { title: "Radius", description: "Controls use 4–8px corners, menus use 10px and dialogs use 14px." },
     Specimen(
       h,
       { layout: "row" },

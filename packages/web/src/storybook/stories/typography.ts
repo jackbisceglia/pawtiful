@@ -6,7 +6,7 @@ export const TypographyStory = (h: H) => [
   Hero(h, {
     eyebrow: "Foundations",
     title: "Typography",
-    lead: "Bricolage Grotesque throughout the interface: 750 for titles, 650–700 for times and labels, 400–500 for body, with tight tracking on large sizes. The wordmark uses it too, at 800.",
+    lead: "Bricolage Grotesque gives headings and the wordmark their character. Geist carries body text, times, labels, and controls.",
   }),
   Section(
     h,

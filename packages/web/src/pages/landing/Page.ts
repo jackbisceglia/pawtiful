@@ -65,7 +65,7 @@ export const LandingPage = Html.component({
                   .class("hero__lead")
                   .children("Pick a time, bring your\u00a0dog, and see some friends."),
                 h.a
-                  .class(buttonClass({ variant: "secondary", size: "lg" }))
+                  .class("btn--sky", buttonClass({ variant: "secondary", size: "lg" }))
                   .attr("href", ENTRY_HREF)
                   .on("click", LandingMessage.FollowedEntryLink())
                   .children(h.span.children("See how it works")),
