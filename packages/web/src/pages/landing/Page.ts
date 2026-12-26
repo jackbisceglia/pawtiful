@@ -1,11 +1,29 @@
 import { Array, Schema } from "effect";
 import { UiSchema, type View } from "effect/ui";
-import { Html, HtmlCommand } from "effect/ui/html";
+import { Html, HtmlCommand, HtmlHead } from "effect/ui/html";
 
 import { Lockup } from "../../components/Mark.js";
 import { buttonClass } from "../../ui/Button.js";
 import { Backdrop } from "./art/Backdrop.js";
+import { layouts } from "./art/scene.js";
 import { ParkPicker, VisitDemo } from "./Walkthrough.js";
+
+// Without a preload the browser waits for CSS before requesting the hero image.
+const frames = import.meta.glob<string>("../../../generated/landing/hero-*.webp", {
+  eager: true,
+  import: "default",
+  query: "?url&no-inline",
+});
+const preloads = Array.flatMap(layouts, ([min, width], index) => {
+  const href = frames[`../../../generated/landing/hero-${String(width)}.webp`];
+  if (href === undefined) return [];
+
+  const next = layouts[index + 1];
+  const media = next ? `(${String(min)}px <= width < ${String(next[0])}px)` : `(min-width: ${String(min)}px)`;
+  const attributes = { rel: "preload", as: "image", href, media, fetchpriority: "high" };
+
+  return [HtmlHead.link(attributes)];
+});
 
 /** Where the main button leads. Point it at the parks once the app has a page for them. */
 const ENTRY_ID = "how-it-works";
@@ -40,6 +58,7 @@ export const LandingPage = Html.component({
   message: LandingMessage,
 }).make({
   init: () => ({}),
+  head: () => preloads,
   update: {
     // The router scrolls to an in-page link but leaves focus behind, so the next Tab would jump back up.
     FollowedEntryLink: ($) =>
@@ -49,15 +68,15 @@ export const LandingPage = Html.component({
   view: (h) =>
     h.div.class("landing").children(
       h.header.class("masthead wrap").children(
-        h.a.attrs({ href: "/", "aria-label": "Pawtiful" }).class("masthead__home").attr("data-backdrop", "words").children(Lockup(h)),
-        h.p.class("masthead__note").attr("data-backdrop", "words").children("Coming soon"),
+        h.a.attrs({ href: "/", "aria-label": "Pawtiful" }).class("masthead__home").children(Lockup(h)),
+        h.p.class("masthead__note").children("Coming soon"),
       ),
       h.main.children(
         h.section.class("hero").children(
           Backdrop(h),
           h.div.class("hero__inner wrap").children(
             h.div.class("hero__layout").children(
-              h.div.class("hero__words").attr("data-backdrop", "words").children(
+              h.div.class("hero__words").children(
                 h.h1.class("display").children(HeadingLines(h, ["The dog park is better", "with company."])),
                 h.p
                   .class("hero__lead")
@@ -68,7 +87,7 @@ export const LandingPage = Html.component({
                   .on("click", LandingMessage.FollowedEntryLink())
                   .children(h.span.children("See how it works")),
               ),
-              h.div.class("hero__dogs").attr("data-backdrop", "dogs"),
+              h.div.class("hero__dogs"),
             ),
           ),
         ),
@@ -95,8 +114,8 @@ export const LandingPage = Html.component({
       h.footer.class("footer").children(
         Backdrop(h),
         h.div.class("footer__inner wrap").children(
-          h.div.attr("data-backdrop", "words").children(Lockup(h)),
-          h.p.attr("data-backdrop", "words").children("© 2026"),
+          h.div.children(Lockup(h)),
+          h.p.children("© 2026"),
         ),
       ),
     ),

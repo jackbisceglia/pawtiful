@@ -35,7 +35,14 @@ html:has(.landing) { scroll-behavior: smooth; }
 .landing :is(.masthead, .footer) :is(.lockup, .lockup__mark, .lockup__word) { color: #fff; }
 .landing .masthead__note { margin-left: auto; padding-left: 16px; font-size: 15px; line-height: 1.3; text-align: right; text-wrap: balance; color: #fff; }
 
-.landing .backdrop { position: absolute; top: 0; left: 0; image-rendering: pixelated; }
+/* Both must be cropped the same way, or the art jumps when the canvas takes over. */
+.landing .backdrop { position: absolute; inset: 0; container-type: size; }
+.landing .backdrop canvas {
+  position: absolute; bottom: 0; left: 50%; translate: -50% 0;
+  width: max(100cqw, 100cqh * var(--aspect)); height: auto; aspect-ratio: var(--aspect);
+  image-rendering: pixelated;
+}
+.landing .backdrop canvas:not([width]) { background: var(--frame) center / 100% 100%; }
 .landing .hero, .landing .footer { position: relative; overflow: clip; }
 .landing .hero__inner, .landing .footer__inner { position: relative; }
 
@@ -50,7 +57,7 @@ html:has(.landing) { scroll-behavior: smooth; }
 @media (min-width: 900px) {
   .landing .hero__layout { position: relative; display: block; height: 620px; padding-top: 144px; }
   .landing .hero__lead { max-width: none; font-size: 19px; }
-  .landing .hero__dogs { position: absolute; right: 6%; bottom: 26px; width: max(480px, 53.1%); max-width: 58.5%; margin: 0; }
+  .landing .hero__dogs { display: none; }
 }
 
 .landing .steps { padding-top: 64px; padding-bottom: 72px; }
