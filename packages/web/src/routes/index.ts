@@ -1,8 +1,15 @@
-import { exactOptional } from "@pawtiful/core/lib/utils";
 import { Record, Schema } from "effect";
 import { Route } from "effect/ui";
 
-import { StorybookRoutes } from "./storybook.js";
+const devRoutes = import.meta.env.DEV && {
+  StorybookIndex: Route.make("/storybook", {
+    search: { theme: Schema.optional(Schema.Literals(["light", "dark"])) },
+  }),
+  Storybook: Route.make("/storybook/:story", {
+    params: { story: Schema.String },
+    search: { theme: Schema.optional(Schema.Literals(["light", "dark"])) },
+  }),
+};
 
 const appRoutes = {
   Dashboard: Route.make("/dashboard"),
@@ -18,10 +25,8 @@ const publicRoutes = {
   NotFound: Route.make("/*"),
 };
 
-const devRoutes = import.meta.env.DEV ? StorybookRoutes : undefined;
-
 export type Routes = typeof Routes.Type;
-export const Routes = Route.union({ ...appRoutes, ...publicRoutes, ...exactOptional(devRoutes, (routes) => routes) });
+export const Routes = Route.union({ ...devRoutes, ...appRoutes, ...publicRoutes });
 
 export const AppRouteKeys = Record.keys(appRoutes);
 export const PublicRouteKeys = Record.keys(publicRoutes);

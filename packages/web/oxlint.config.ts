@@ -49,7 +49,6 @@ export default defineConfig({
         group: [
           "**/routes/*/**",
           "**/routes/not-found.js",
-          "**/routes/storybook.js",
           "**/storybook/**",
           "**/App.*",
           "**/main.*",
@@ -68,7 +67,6 @@ export default defineConfig({
         "**/features/**",
         "**/routes/*/**",
         "**/routes/not-found.js",
-        "**/routes/storybook.js",
         "**/storybook/**",
         "**/App.*",
         "**/main.*",
@@ -79,6 +77,10 @@ export default defineConfig({
     restrictImports(["src/App.ts"], servicesOnly),
     restrictImports(["src/routes/**/*.ts"], servicesOnly, {
       group: ["**/storybook/**", "**/App.*", "**/main.*"],
+      message: "App composes routes, not the other way round.",
+    }),
+    restrictImports(["src/routes/(dev)/*.ts"], servicesOnly, {
+      group: ["**/App.*", "**/main.*"],
       message: "App composes routes, not the other way round.",
     }),
   ],

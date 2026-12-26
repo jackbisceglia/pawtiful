@@ -13,28 +13,19 @@ import { Layout } from "./routes/(app)/layout.js";
 import { LocationPage } from "./routes/(app)/@parks/[id]/page.js";
 import { LocationsPage } from "./routes/(app)/@parks/page.js";
 import { ProfilePage } from "./routes/(app)/@profile/page.js";
+import type { DevRoute } from "./routes/(dev)/page.js";
 import { LandingPage } from "./routes/(marketing)/landing/page.js";
 import { AppRouteKeys, PublicRouteKeys, Routes } from "./routes/index.js";
 import { NotFoundPage } from "./routes/not-found.js";
-import type { StorybookRoute } from "./storybook/Storybook.js";
 
-const LazyStorybook = import.meta.env.DEV
-  ? Option.some(
-      Component.lazy("Storybook", () =>
-        import("./storybook/Storybook.js").then((module) => module.Storybook),
-      ),
-    )
+const LazyDevPage = import.meta.env.DEV
+  ? Option.some(Component.lazy("DevPage", () => import("./routes/(dev)/page.js").then((module) => module.DevPage)))
   : Option.none();
 
-const StorybookPage = <M>(h: Html.H<M>, route: StorybookRoute) =>
-  Option.match(LazyStorybook, {
+const DevPage = <M>(h: Html.H<M>, route: DevRoute) =>
+  Option.match(LazyDevPage, {
     onNone: () => NotFoundPage(h),
-    onSome: (Storybook) =>
-      Storybook(h, {
-        key: "storybook",
-        props: { route },
-        fallback: () => h.p.children("Loading storybook…"),
-      }),
+    onSome: (DevPage) => DevPage(h, { key: "dev", props: { route }, fallback: () => h.p.children("Loading…") }),
   });
 
 const AppRoute = Routes.subset(AppRouteKeys);
@@ -199,8 +190,7 @@ const Shell = Html.component({
           NotFound: () => NotFoundPage(h),
         }),
       ),
-      Match.tag("StorybookIndex", "Storybook", (route) => StorybookPage(h, route)),
-      Match.exhaustive,
+      Match.orElse((route) => DevPage(h, route)),
     );
 
     return h.div.children(
