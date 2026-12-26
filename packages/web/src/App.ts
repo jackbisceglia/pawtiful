@@ -196,11 +196,10 @@ const Shell = Html.component({
           Home: () => LandingPage(h, {}),
           SignIn: () => LandingPage(h, {}),
           SignUp: () => LandingPage(h, {}),
-          StorybookIndex: (route) => StorybookPage(h, route),
-          Storybook: (route) => StorybookPage(h, route),
           NotFound: () => NotFoundPage(h),
         }),
       ),
+      Match.tag("StorybookIndex", "Storybook", (route) => StorybookPage(h, route)),
       Match.exhaustive,
     );
 
