@@ -102,6 +102,7 @@ it("opens deep links over the landing page and closes on a backdrop press", () =
 
       yield* page.click(Locator.attr("data-dialog-backdrop", "auth-dialog"));
       yield* page.expect(dialog).toHaveCount(0);
+      yield* page.expect(Locator.attr("data-final-focus", "auth-dialog")).toHaveText("Sign in");
     }),
   ));
 
@@ -113,7 +114,7 @@ it("shows the Sign in form when opening the dialog from home after its check fin
     const router = yield* Router.Router;
     const page = yield* Play.make(App, { route: Routes.Home() });
 
-    yield* page.expect(Locator.attr("class", "landing")).toExist();
+    yield* page.expect(Locator.attr("href", "/auth/sign-in")).toHaveText("Sign in");
 
     yield* router.push(Routes.SignIn());
     yield* page.expect(heading).toHaveText("Sign in");
@@ -216,7 +217,7 @@ it("submits an explicit signup and signs out", () =>
 
       yield* page.click(signOutItem);
       expect(actions[2]?._tag).toBe("SignOut");
-      yield* page.expect(Locator.attr("class", "landing")).toExist();
+      yield* page.expect(Locator.attr("href", "/auth/sign-in")).toHaveText("Sign in");
     }),
   ));
 
@@ -356,7 +357,7 @@ it("closes the profile menu and preserves the dashboard if sign-out fails", () =
       yield* page.fire(profile, "click", { pointerType: "touch" });
       yield* page.click(signOutItem);
       yield* page.expect(profile).toHaveCount(0);
-      yield* page.expect(Locator.attr("class", "landing")).toExist();
+      yield* page.expect(Locator.attr("href", "/auth/sign-in")).toExist();
     }),
   ));
 
@@ -438,7 +439,7 @@ it.each(["Dashboard", "Profile"] as const)(
       screen,
       [signedOut],
       Effect.fnUntraced(function* (page, _, history) {
-        yield* page.expect(Locator.attr("class", "landing")).toExist();
+        yield* page.expect(Locator.attr("href", "/auth/sign-in")).toHaveText("Sign in");
         yield* page.expect(dialog).toHaveCount(0);
         expect(history.entries()).toEqual(["/"]);
       }),
@@ -584,7 +585,7 @@ it("leaves the dashboard when a recheck finds the session expired", () =>
       yield* page.expect(dashboard).toExist();
 
       yield* returnToTab;
-      yield* page.expect(Locator.attr("class", "landing")).toExist();
+      yield* page.expect(Locator.attr("href", "/auth/sign-in")).toExist();
       yield* page.expect(profile).toHaveCount(0);
       expect(history.entries()).toEqual(["/"]);
     }),
@@ -877,7 +878,7 @@ const expectPending = Effect.fnUntraced(function* (screen: Screen) {
   );
   const status = Locator.attr("role", "status");
 
-  yield* page.expect(Locator.attr("class", "landing")).toHaveCount(layout === "home" || layout === "dialog" ? 1 : 0);
+  yield* page.expect(Locator.attr("data-final-focus", "auth-dialog")).toHaveCount(layout === "splash" ? 0 : 1);
   yield* page.expect(Locator.attr("class", "session-splash")).toHaveCount(layout === "splash" ? 1 : 0);
   yield* page.expect(Locator.attr("class", "account__header")).toHaveCount(0);
   yield* page.expect(Locator.attr("aria-label", "Main")).toHaveCount(0);

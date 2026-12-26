@@ -21,6 +21,8 @@ it("prerenders the landing page and its hydration state", async () => {
 
   expect(page.failures).toHaveLength(0);
   expect(page.state["~static"]).toBe(true);
+  expect(page.html).toContain('href="/auth/sign-in"');
+  expect(page.html).toContain("Sign in");
   expect(page.html).toContain("The dog park is better");
   expect(page.html).toContain("Find your park");
   expect(page.html).toContain("Plan your visit");

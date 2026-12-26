@@ -4,6 +4,7 @@ import { Html, HtmlCommand, HtmlHead } from "effect/ui/html";
 
 import { buttonClass } from "../../../ui/Button.js";
 import { Lockup } from "../../../ui/Mark.js";
+import { Routes } from "../../index.js";
 import { Backdrop } from "./art/backdrop.component.js";
 import { layouts } from "./art/scene.js";
 import { ParkPicker, VisitDemo } from "./demo/walkthrough.component.js";
@@ -69,7 +70,14 @@ export const LandingPage = Html.component({
     h.div.class("landing").children(
       h.header.class("masthead wrap").children(
         h.a.attrs({ href: "/", "aria-label": "Pawtiful" }).class("masthead__home").children(Lockup(h)),
-        h.p.class("masthead__note").children("Coming soon"),
+        h.a
+          .class("masthead__sign-in btn--sky", buttonClass({ variant: "secondary" }))
+          .attrs({
+            href: Routes.SignIn.href(),
+            "aria-haspopup": "dialog",
+            "data-final-focus": "auth-dialog",
+          })
+          .children("Sign in"),
       ),
       h.main.children(
         h.section.class("hero").children(
