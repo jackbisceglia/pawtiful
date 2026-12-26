@@ -70,7 +70,10 @@ export const AuthLayer = Layer.effect(
       const response = yield* Effect.tryPromise({
         try: (signal) => call(client, { signal }),
         catch: (cause) => new AuthUnavailable({ cause }),
-      });
+      }).pipe(
+        Effect.timeout("10 seconds"),
+        Effect.catchTag("TimeoutError", (cause) => Effect.fail(new AuthUnavailable({ cause }))),
+      );
 
       return response.error === null ? response.data : yield* toRequestError(response.error);
     });

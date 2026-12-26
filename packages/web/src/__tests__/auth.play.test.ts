@@ -516,6 +516,25 @@ it("signs in over a park, returns to it and stays there after signing out", () =
     }),
   ));
 
+it("goes back to the page before the park after signing in over it", () =>
+  run(
+    "Locations",
+    [signedOut, signedIn],
+    Effect.fnUntraced(function* (page, _, history) {
+      const router = yield* Router.Router;
+
+      yield* router.push(Routes.Location(griggs));
+      yield* router.push(Routes.SignIn());
+      yield* submit(page);
+      yield* page.expect(dialog).toHaveCount(0);
+      expect(history.current().url).toBe("/parks/griggs-park1");
+
+      yield* router.back;
+      yield* page.expect(Locator.attr("id", "parks-search")).toExist();
+      expect(history.current().url).toBe("/parks");
+    }),
+  ));
+
 it("closes the dialog onto the park that opened it", () =>
   run(
     "Location",
@@ -530,6 +549,32 @@ it("closes the dialog onto the park that opened it", () =>
       expect(history.current().url).toBe("/parks/griggs-park1");
     }),
   ));
+
+it("closes the dialog before the browser has gone back, so a second click can’t go back again", () => {
+  const history = Router.memoryHistory("/parks");
+  const go = vi.fn<(delta: number) => void>();
+
+  return Effect.gen(function* () {
+    const router = yield* Router.Router;
+    const page = yield* mount("Locations");
+
+    yield* router.push(Routes.Location(griggs));
+    yield* router.push(Routes.SignIn());
+    yield* page.click(close);
+    yield* page.expect(dialog).toHaveCount(0);
+    yield* page.expect(Locator.className("parks__visit")).toHaveCount(4);
+    expect(go.mock.calls).toEqual([[-1]]);
+  }).pipe(
+    Effect.scoped,
+    Effect.provide([
+      TestHost.layer(),
+      TestHtmlHost.layer(),
+      Router.memory({ routes: Routes, history: { ...history, go } }),
+      fakeAuth(() => signedOut),
+    ]),
+    Effect.runPromise,
+  );
+});
 
 it("leaves the dashboard when a recheck finds the session expired", () =>
   run(
@@ -803,6 +848,21 @@ it("holds the dashboard until a failed session check succeeds", () =>
 
       yield* page.click("Try again");
       yield* page.expect(dashboard).toExist();
+    }),
+  ));
+
+it("lets a User leave a failed session check for the landing page", () =>
+  run(
+    "Dashboard",
+    [unavailable, unavailable],
+    Effect.fnUntraced(function* (page, _, history) {
+      const router = yield* Router.Router;
+
+      yield* page.expect(Locator.text("Go to the home page")).toHaveAttribute("href", "/");
+      yield* router.push(Routes.Home());
+      yield* page.expect(Locator.attr("class", "landing")).toExist();
+      yield* page.expect(Locator.attr("role", "alert")).toHaveCount(0);
+      expect(history.current().url).toBe("/");
     }),
   ));
 

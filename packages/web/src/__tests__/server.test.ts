@@ -53,3 +53,11 @@ it.each(["/auth/sign-in", "/auth/sign-up"])("renders the form over the landing p
   expect(page.html).not.toContain("Checking your session");
   expect(page.state["~query"]).toEqual({});
 });
+
+it("links home from a page that doesn’t exist", async () => {
+  const page = await render("/nope");
+
+  expect(page.failures).toHaveLength(0);
+  expect(page.html).toContain("Page not found");
+  expect(page.html).toContain('href="/"');
+});

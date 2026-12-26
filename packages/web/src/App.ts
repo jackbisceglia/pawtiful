@@ -13,28 +13,19 @@ import { Layout } from "./routes/(app)/layout.js";
 import { LocationPage } from "./routes/(app)/@parks/[id]/page.js";
 import { LocationsPage } from "./routes/(app)/@parks/page.js";
 import { ProfilePage } from "./routes/(app)/@profile/page.js";
+import type { DevRoute } from "./routes/(dev)/page.js";
 import { LandingPage } from "./routes/(marketing)/landing/page.js";
 import { AppRouteKeys, PublicRouteKeys, Routes } from "./routes/index.js";
 import { NotFoundPage } from "./routes/not-found.js";
-import type { StorybookRoute } from "./storybook/Storybook.js";
 
-const LazyStorybook = import.meta.env.DEV
-  ? Option.some(
-      Component.lazy("Storybook", () =>
-        import("./storybook/Storybook.js").then((module) => module.Storybook),
-      ),
-    )
+const LazyDevPage = import.meta.env.DEV
+  ? Option.some(Component.lazy("DevPage", () => import("./routes/(dev)/page.js").then((module) => module.DevPage)))
   : Option.none();
 
-const StorybookPage = <M>(h: Html.H<M>, route: StorybookRoute) =>
-  Option.match(LazyStorybook, {
+const DevPage = <M>(h: Html.H<M>, route: DevRoute) =>
+  Option.match(LazyDevPage, {
     onNone: () => NotFoundPage(h),
-    onSome: (Storybook) =>
-      Storybook(h, {
-        key: "storybook",
-        props: { route },
-        fallback: () => h.p.children("Loading storybook…"),
-      }),
+    onSome: (DevPage) => DevPage(h, { key: "dev", props: { route }, fallback: () => h.p.children("Loading…") }),
   });
 
 const AppRoute = Routes.subset(AppRouteKeys);
@@ -71,6 +62,7 @@ const visit = ({ opener, signOut }: Model, route: Routes): Model =>
       };
 
 const replace = (route: Routes) => Router.replace(Routes, route).pipe(Command.asNoop);
+const back = Router.Back.make({}).pipe(Command.asNoop);
 
 class SignOut extends Command.Service<SignOut>()("auth/SignOut", {
   success: Schema.Void,
@@ -147,9 +139,10 @@ const Shell = Html.component({
     UserSignedIn: ($) => {
       if (!Schema.is(EntryRoute)($.model.route)) return $.model;
 
-      const next = Option.getOrElse(Option.filter($.model.opener, Schema.is(AppRoute)), () => Routes.Dashboard());
-
-      return $.set(visit($.model, next)).run(replace(next));
+      return Option.match(Option.filter($.model.opener, Schema.is(AppRoute)), {
+        onNone: () => $.set(visit($.model, Routes.Dashboard())).run(replace(Routes.Dashboard())),
+        onSome: (opener) => $.set(visit($.model, opener)).run(back),
+      });
     },
     UserSignedOut: ($) => {
       const model = { ...$.model, signOut: AsyncResult.initial() };
@@ -160,7 +153,10 @@ const Shell = Html.component({
     },
     RetryClicked: ($) => $.run(checkSession),
     DialogClosed: ($) =>
-      $.run(Option.isSome($.model.opener) ? Router.Back.make({}).pipe(Command.asNoop) : replace(Routes.Home())),
+      Option.match($.model.opener, {
+        onNone: () => $.set(visit($.model, Routes.Home())).run(replace(Routes.Home())),
+        onSome: (opener) => $.set(visit($.model, opener)).run(back),
+      }),
     SignOutClicked: ($) =>
       $.model.signOut.waiting ? $.model : $.evolve({ signOut: () => AsyncResult.initial(true) }).run(signOut),
     SignOutFailed: ($, { error }) =>
@@ -194,12 +190,10 @@ const Shell = Html.component({
           Home: () => LandingPage(h, {}),
           SignIn: () => LandingPage(h, {}),
           SignUp: () => LandingPage(h, {}),
-          StorybookIndex: (route) => StorybookPage(h, route),
-          Storybook: (route) => StorybookPage(h, route),
           NotFound: () => NotFoundPage(h),
         }),
       ),
-      Match.exhaustive,
+      Match.orElse((route) => DevPage(h, route)),
     );
 
     return h.div.children(

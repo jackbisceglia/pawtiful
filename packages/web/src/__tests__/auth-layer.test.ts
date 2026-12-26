@@ -1,4 +1,5 @@
-import { Effect, Option, Redacted } from "effect";
+import { Effect, Fiber, Option, Redacted } from "effect";
+import { TestClock } from "effect/testing";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { AuthLayer } from "../lib/auth/layer.js";
@@ -90,6 +91,19 @@ it("explains an unreachable API", async () => {
   fetch.mockRejectedValue(new TypeError("Failed to fetch"));
 
   expect((await run(Effect.flip(getSession)))._tag).toBe("AuthUnavailable");
+});
+
+it("gives up on an API that never answers", async () => {
+  fetch.mockReturnValue(Effect.runPromise(Effect.never));
+
+  const error = await Effect.gen(function* () {
+    const check = yield* Effect.forkChild(Effect.flip(getSession));
+    yield* TestClock.adjust("10 seconds");
+
+    return yield* Fiber.join(check);
+  }).pipe(Effect.provide(TestClock.layer()), run);
+
+  expect(error._tag).toBe("AuthUnavailable");
 });
 
 it("explains a session it cannot read", async () => {

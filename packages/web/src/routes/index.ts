@@ -1,7 +1,15 @@
 import { Record, Schema } from "effect";
 import { Route } from "effect/ui";
 
-import { StorybookRoutes } from "./storybook.js";
+const devRoutes = import.meta.env.DEV && {
+  StorybookIndex: Route.make("/storybook", {
+    search: { theme: Schema.optional(Schema.Literals(["light", "dark"])) },
+  }),
+  Storybook: Route.make("/storybook/:story", {
+    params: { story: Schema.String },
+    search: { theme: Schema.optional(Schema.Literals(["light", "dark"])) },
+  }),
+};
 
 const appRoutes = {
   Dashboard: Route.make("/dashboard"),
@@ -14,12 +22,11 @@ const publicRoutes = {
   Home: Route.make("/"),
   SignIn: Route.make("/auth/sign-in"),
   SignUp: Route.make("/auth/sign-up"),
-  ...StorybookRoutes,
   NotFound: Route.make("/*"),
 };
 
 export type Routes = typeof Routes.Type;
-export const Routes = Route.union({ ...appRoutes, ...publicRoutes });
+export const Routes = Route.union({ ...devRoutes, ...appRoutes, ...publicRoutes });
 
 export const AppRouteKeys = Record.keys(appRoutes);
 export const PublicRouteKeys = Record.keys(publicRoutes);

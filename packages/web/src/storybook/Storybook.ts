@@ -5,7 +5,6 @@ import { Command, Head, Router, type View } from "effect/ui";
 import { Html, HtmlHead } from "effect/ui/html";
 
 import { Routes } from "../routes/index.js";
-import { StorybookRoutes } from "../routes/storybook.js";
 import { Button } from "../ui/Button.js";
 import { Icon } from "../ui/Icon.js";
 import { Lockup } from "../ui/Mark.js";
@@ -24,7 +23,7 @@ import { TokensStory } from "./stories/tokens.js";
 import { TypographyStory } from "./stories/typography.js";
 
 export type StorybookRoute = typeof StorybookRoute.Type;
-export const StorybookRoute = Routes.subset(Record.keys(StorybookRoutes));
+export const StorybookRoute = Routes.subset(["StorybookIndex", "Storybook"]);
 
 const storyOf = (route: StorybookRoute) =>
   StorybookRoute.match(route, {
