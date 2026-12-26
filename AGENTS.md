@@ -15,6 +15,26 @@ Always use canonical terms from [docs/GLOSSARY.md](./docs/GLOSSARY.md) and [docs
 - `packages/api`: Cloudflare Worker HTTP API via Alchemy + Effect + PlanetScale.
 - `packages/web`: Effect UI (`effect/ui`, `effect/ui/html`, `effect/ui/kit`) web frontend deployed via Vite + Alchemy Cloudflare Website.
 
+## Web structure
+
+`App.ts` maps each route to its page and draws the sign-in dialog over it. `routes/index.ts` holds only URLs, in two groups: app routes wait for the session behind a splash and share `Layout`, public routes draw at once. `routes/<route>/page.ts` composes features. `features/<feature>/` holds a feature's components and CSS, flat. `lib/<thing>/` holds shared code and services. `ui/` is the design system.
+
+Imports go `App -> routes -> features -> lib, ui`. Features don't import each other; the route composes them. Anyone may import the URLs in `routes/index.ts`.
+
+One per folder: name the file after its role (`page.ts`, `service.ts`, `layer.ts`, `schema.ts`, `errors.ts`, `index.css`). Many per folder: name it after the thing plus a suffix: `.component.ts` (anything that draws), `.query.ts` (server data and how to read it), `.command.ts`. The file name leaves out what the folder already says: `features/auth/dialog.component.ts`, not `auth-dialog.component.ts`. Exports keep their full name and capitals: `AuthDialog`.
+
+Messages are named noun first: `RouteChanged`, `EmailChanged`, `SignOutFailed`.
+
+A component file reads: messages, commands, view pieces, component. A command stays in its component's file until a second component needs it.
+
+State goes down as props and arguments; messages and events come up. `App` owns what every page shares: the route, the session and sign-out. A redirect answers a message (`RouteChanged`, `UserSignedIn`, `UserSignedOut`) in `App`'s `update`, never a view. Each app page takes the session, an `Option<User>`, and a private page draws nothing without a `User`. Look something up again further down only when passing it would cross components that don't use it.
+
+Server data lives in a query's result, never in a Model. A command that changes it writes the new value into the query. Errors stay typed up to the view, which matches the result.
+
+Anything that calls an API is a service: `service.ts` says what it does, `layer.ts` how. Only `main.ts` and tests import a `layer.ts`.
+
+Older code in `pages/` and `components/` moves to this layout as it is touched.
+
 ## Working agreements
 
 - Current source, tests, manifests, and the active diff are authoritative.

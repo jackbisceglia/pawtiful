@@ -8,6 +8,7 @@ import {
   usersTable,
 } from "@pawtiful/core/lib/database/definitions/schema";
 import { Id } from "@pawtiful/core/lib/id/service";
+import { constraints as passwordConstraints } from "@pawtiful/core/modules/auth/contract/password";
 import { User } from "@pawtiful/core/modules/users/contract/schema";
 import { makeExecutionMemo } from "alchemy/Runtime/ExecutionMemo";
 import type { RuntimeContext } from "alchemy/RuntimeContext";
@@ -79,6 +80,8 @@ export const makeAuthInstance = Effect.fn("Auth.makeInstance")(function* (
     disabledPaths: ["/update-user", "/delete-user"],
     emailAndPassword: {
       enabled: true,
+      minPasswordLength: passwordConstraints.length.min,
+      maxPasswordLength: passwordConstraints.length.max,
     },
     database: drizzleAdapter(drizzle({ client: pool }), {
       provider: "pg",

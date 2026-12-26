@@ -1,13 +1,4 @@
 import { DateTime, Schema } from "effect";
-import * as SchemaTransformation from "effect/SchemaTransformation";
-
-export const fromTrimmedString = <S extends Schema.Codec<string, string>>(
-  target: S,
-) =>
-  Schema.String.pipe(
-    Schema.decode(SchemaTransformation.trim()),
-    Schema.decodeTo(target),
-  );
 
 const HTTPS_URL_PATTERN = /^https:\/\/\S+$/i;
 const BASE64_IMAGE_DATA_URI_PATTERN =

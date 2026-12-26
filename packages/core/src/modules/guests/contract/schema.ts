@@ -1,7 +1,7 @@
-import { Schema, Struct } from "effect";
+import { Schema, SchemaTransformation, Struct } from "effect";
 
 import { Id } from "../../../lib/id/service.js";
-import { fromTrimmedString, PhotoUrl } from "../../../lib/schema.js";
+import { PhotoUrl } from "../../../lib/schema.js";
 import { UserId } from "../../users/contract/schema.js";
 
 export const MAX_ACTIVE_GUESTS_PER_USER = 10;
@@ -15,6 +15,11 @@ export const GuestName = Schema.String.check(
   Schema.isMinLength(1),
   Schema.isMaxLength(80),
 ).pipe(Schema.brand("GuestName"));
+
+export const GuestNameFromString = Schema.String.pipe(
+  Schema.decode(SchemaTransformation.trim()),
+  Schema.decodeTo(GuestName),
+);
 
 export type Guest = typeof Guest.Type;
 export const Guest = Schema.Struct({
@@ -42,12 +47,12 @@ export const GuestInsert = Schema.Struct({
 
 export type CreateGuestInput = typeof CreateGuestInput.Type;
 export const CreateGuestInput = Schema.Struct({
-  name: fromTrimmedString(GuestName),
+  name: GuestNameFromString,
   photo: PhotoUrl,
 });
 
 export type UpdateGuestInput = typeof UpdateGuestInput.Type;
 export const UpdateGuestInput = Schema.Struct({
-  name: Schema.optional(fromTrimmedString(GuestName)),
+  name: Schema.optional(GuestNameFromString),
   photo: Schema.optional(PhotoUrl),
 });

@@ -1,33 +1,43 @@
+import { Match } from "effect";
+import type { Validation } from "effect/ui";
 import type { Html } from "effect/ui/html";
+import { Field, fieldValidationProps, Input as KitInput } from "effect/ui/kit";
 
 import { Icon } from "./Icon.js";
 
-export type InputAttrs = Readonly<Record<string, string>> & { readonly name: string };
+export type InputAttrs = Html.Attributes & { readonly name: string };
 
-export const Input = <M>(h: Html.H<M>, attrs: InputAttrs) =>
-  h.input.key(attrs.name).class("input").attrs(attrs);
+type InputOptions<M> = Parameters<typeof KitInput<M>>[1];
 
-export const InputField = <M>(
-  h: Html.H<M>,
-  options: {
-    readonly id: string;
-    readonly label: string;
-    readonly hint?: string | undefined;
-    readonly error?: string | undefined;
-  },
-  input: ReturnType<typeof Input<M>>,
-) => {
-  const { id, label, hint, error } = options;
-  const message = error ?? hint;
-  const description = `${id}-description`;
+export const Input = <M>(h: Html.H<M>, attrs: InputAttrs, element: NonNullable<InputOptions<M>["element"]> = h.input) =>
+  element.key(attrs.name).class("input").attrs(attrs);
 
-  return h.div.class("field").children(
-    h.label.attr("for", id).children(label),
-    input.attrs({ id, "aria-describedby": message ? description : undefined, "aria-invalid": error ? "true" : undefined }),
-    message &&
-      h.span
-        .class("small", error ? "field__error" : "muted")
-        .id(description)
-        .children(error && Icon(h, "alert"), message),
-  );
+export type InputFieldOptions<M> = InputOptions<M> & {
+  readonly attrs: InputAttrs;
+  readonly label: string;
+  readonly hint?: string | undefined;
+  readonly state: Validation.Field<unknown>;
+  /** Holds the value still but keeps the focus, which `disabled` drops. */
+  readonly readOnly?: boolean | undefined;
 };
+
+const firstError = Match.type<Validation.Field<unknown>>().pipe(
+  Match.tag("Invalid", ({ errors }) => errors[0]),
+  Match.orElse(() => undefined),
+);
+
+export const InputField = <M>(h: Html.H<M>, { label, hint, state, readOnly, attrs, ...input }: InputFieldOptions<M>) =>
+  Field(h, {
+    key: attrs.name,
+    props: { ...fieldValidationProps(state), disabled: input.props.disabled, described: hint !== undefined },
+    view: (field) =>
+      field.root(h.div.class("field")).children(
+        field.label(h.label).children(label),
+        KitInput(h, { ...input, element: field.control(Input(h, attrs, input.element)) }).attrs({
+          "aria-required": state.required ? "true" : undefined,
+          readonly: readOnly === true ? "" : undefined,
+        }),
+        hint && field.description(h.span.class("small", "muted")).children(hint),
+        field.error(h.span.class("small", "field__error"))?.children(Icon(h, "alert"), firstError(state)),
+      ),
+  });

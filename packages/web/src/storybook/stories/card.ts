@@ -1,17 +1,17 @@
 import { Button } from "../../ui/Button.js";
 import { Card, Highlights, RowCard } from "../../ui/Card.js";
-import { Input, InputField } from "../../ui/Input.js";
+import { InputField } from "../../ui/Input.js";
 import { Hero, pinOf, Section, Specimen, StateMatrix } from "../docs.js";
-import { WorstCase } from "../fixtures.js";
+import { emptyField, WorstCase } from "../fixtures.js";
 import { pinned } from "../pinned.js";
-import type { H } from "../model.js";
+import { type H, Message, type Model } from "../model.js";
 
 const Body = (h: H, title: string, text: string) => [
   h.p.class("h4").children(title),
   h.p.class("small muted").children(text),
 ];
 
-export const CardStory = (h: H) => [
+export const CardStory = (h: H, { typed }: Model) => [
   Hero(h, {
     eyebrow: "Component",
     title: "Card",
@@ -45,26 +45,30 @@ export const CardStory = (h: H) => [
           { variant: "dialog" },
           h.div.style({ display: "grid", gap: "var(--space-4)" }).children(
             h.h2.class("h2").children("Sign in"),
-            InputField(
-              h,
-              { id: "card-dialog-email", label: "Email" },
-              Input(h, {
+            InputField(h, {
+              label: "Email",
+              state: emptyField,
+              attrs: {
                 name: "email",
                 type: "email",
                 autocomplete: "email",
                 placeholder: "Your email address",
-              }),
-            ),
-            InputField(
-              h,
-              { id: "card-dialog-password", label: "Password" },
-              Input(h, {
+              },
+              props: { value: typed.email },
+              onUpdate: ({ value }) => Message.TypedField({ field: "email", value }),
+            }),
+            InputField(h, {
+              label: "Password",
+              state: emptyField,
+              attrs: {
                 name: "password",
                 type: "password",
                 autocomplete: "current-password",
                 placeholder: "Your password",
-              }),
-            ),
+              },
+              props: { value: typed.password },
+              onUpdate: ({ value }) => Message.TypedField({ field: "password", value }),
+            }),
             Button(h, {
               type: "button",
               variant: "primary",
