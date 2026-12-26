@@ -550,6 +550,32 @@ it("closes the dialog onto the park that opened it", () =>
     }),
   ));
 
+it("closes the dialog before the browser has gone back, so a second click can’t go back again", () => {
+  const history = Router.memoryHistory("/parks");
+  const go = vi.fn<(delta: number) => void>();
+
+  return Effect.gen(function* () {
+    const router = yield* Router.Router;
+    const page = yield* mount("Locations");
+
+    yield* router.push(Routes.Location(griggs));
+    yield* router.push(Routes.SignIn());
+    yield* page.click(close);
+    yield* page.expect(dialog).toHaveCount(0);
+    yield* page.expect(Locator.className("parks__visit")).toHaveCount(4);
+    expect(go.mock.calls).toEqual([[-1]]);
+  }).pipe(
+    Effect.scoped,
+    Effect.provide([
+      TestHost.layer(),
+      TestHtmlHost.layer(),
+      Router.memory({ routes: Routes, history: { ...history, go } }),
+      fakeAuth(() => signedOut),
+    ]),
+    Effect.runPromise,
+  );
+});
+
 it("leaves the dashboard when a recheck finds the session expired", () =>
   run(
     "Dashboard",

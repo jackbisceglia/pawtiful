@@ -153,7 +153,10 @@ const Shell = Html.component({
     },
     RetryClicked: ($) => $.run(checkSession),
     DialogClosed: ($) =>
-      $.run(Option.isSome($.model.opener) ? back : replace(Routes.Home())),
+      Option.match($.model.opener, {
+        onNone: () => $.set(visit($.model, Routes.Home())).run(replace(Routes.Home())),
+        onSome: (opener) => $.set(visit($.model, opener)).run(back),
+      }),
     SignOutClicked: ($) =>
       $.model.signOut.waiting ? $.model : $.evolve({ signOut: () => AsyncResult.initial(true) }).run(signOut),
     SignOutFailed: ($, { error }) =>
