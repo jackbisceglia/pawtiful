@@ -36,7 +36,7 @@ export const App = Html.component({
 }).make({
   init: ($) => $.props.route,
   update: (_, message) => message.route,
-  head: () => [Head.title("Pawtiful"), Head.titleTemplate((title) => `${title} · Pawtiful`)],
+  head: () => [Head.title("Pawtiful"), Head.titleTemplate((title) => `${title}, Pawtiful`)],
   subscriptions: ({ model }) => [
     Router.subscription(Routes, model, (route) =>
       AppMessage.ChangedRoute({ route }),

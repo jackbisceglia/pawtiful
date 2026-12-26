@@ -113,7 +113,7 @@ export const Storybook = Html.component({
     });
 
     return [
-      Head.title(`${label} · Storybook`),
+      Head.title(`${label}, Storybook`),
       HtmlHead.htmlData("data-theme", themeOf($.props.route)),
     ];
   },
