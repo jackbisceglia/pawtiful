@@ -33,7 +33,7 @@ html:has(.landing) { scroll-behavior: smooth; }
 /* On a line of text the logo would sit above center, out of step with the words across from it. */
 .landing :is(.masthead, .footer) .lockup { display: flex; }
 .landing :is(.masthead, .footer) :is(.lockup, .lockup__mark, .lockup__word) { color: #fff; }
-.landing .masthead__note { margin-left: auto; padding-left: 16px; font-size: 15px; line-height: 1.3; text-align: right; text-wrap: balance; color: #fff; }
+.landing .masthead__sign-in { margin-left: auto; }
 
 /* Both must be cropped the same way, or the art jumps when the canvas takes over. */
 .landing .backdrop { position: absolute; inset: 0; container-type: size; }
