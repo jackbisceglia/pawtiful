@@ -3,6 +3,16 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <script>
+      // Redirect before first paint to avoid flashing the landing page while Better Auth checks the session.
+      try {
+        if (location.pathname === "/" && localStorage.getItem("pawtiful.authenticated") === "1") {
+          location.replace("/dashboard");
+        }
+      } catch {
+        // Storage may be disabled.
+      }
+    </script>
     <meta
       name="description"
       content="Pick a time at your dog park, bring your dog, and see some friends."

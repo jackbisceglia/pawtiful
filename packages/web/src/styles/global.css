@@ -2,6 +2,7 @@
 @import "./tokens.css";
 @import "./components.css";
 @import "./schedule.css";
+@import "./session-splash.css";
 @import "../routes/(marketing)/landing/index.css";
 @import "../../generated/landing/frames.css";
 @import "../features/auth/index.css";

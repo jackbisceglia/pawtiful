@@ -1,0 +1,845 @@
+import { Deferred, Duration, Effect, Layer, Match } from "effect";
+import { TestClock } from "effect/testing";
+import { Router } from "effect/ui";
+import { TestHtmlHost } from "effect/ui/html/testing";
+import { Locator, Play, TestHost } from "effect/ui/testing";
+import { expect, it, vi } from "vitest";
+
+import { App } from "../App.js";
+import { AuthUnavailable, EmailTaken, InvalidCredentials } from "../lib/auth/errors.js";
+import { Auth } from "../lib/auth/service.js";
+import { Routes } from "../routes/index.js";
+import { AuthAction, type AuthAnswer, fakeAuth } from "./auth.js";
+
+vi.mock("../lib/locations/preview.js", async () => ({
+  Locations: (await import("../lib/locations/preview.mock.js")).MockLocations,
+}));
+
+const email = "robin@example.com";
+const signedOut: AuthAnswer = Effect.succeedNone;
+const signedIn: AuthAnswer = Effect.succeedSome({ email, name: "Robin" });
+const unavailable: AuthAnswer = Effect.fail(new AuthUnavailable({ cause: "offline" }));
+const unavailableMessage = "We couldn’t reach Pawtiful. Please try again.";
+
+type Screen = Exclude<Routes["_tag"], "Storybook" | "StorybookIndex" | "NotFound">;
+const griggs = { params: { id: "griggs-park1" } };
+const href = (screen: Screen) => screen === "Location" ? Routes.Location.href(griggs) : Routes[screen].href();
+
+const run = (
+  screen: Screen,
+  responses: AuthAnswer[],
+  test: (
+    page: Effect.Success<ReturnType<typeof mount>>,
+    actions: AuthAction[],
+    history: ReturnType<typeof Router.memoryHistory>,
+  ) => Effect.Effect<void, unknown, Router.Router | TestHost.TestHost | TestHtmlHost.TestHtmlHost | TestClock.TestClock>,
+) => {
+  const history = Router.memoryHistory(href(screen));
+  const actions: AuthAction[] = [];
+
+  return Effect.gen(function* () {
+    const page = yield* mount(screen);
+    yield* test(page, actions, history);
+
+    expect(actions).toHaveLength(responses.length);
+  }).pipe(
+    Effect.scoped,
+    Effect.provide([
+      TestHost.layer(),
+      TestHtmlHost.layer(),
+      TestClock.layer(),
+      Router.memory({ routes: Routes, history }),
+      fakeAuth((action) => {
+        const response = responses[actions.length];
+        actions.push(action);
+
+        return response ?? Effect.die("Unexpected auth request");
+      }),
+    ]),
+    Effect.runPromise,
+  );
+};
+
+const mount = (screen: Screen) => Play.make(App, { route: screen === "Location" ? Routes.Location(griggs) : Routes[screen]() });
+const form = Locator.tag("form");
+
+const returnToTab = Effect.gen(function* () {
+  yield* TestHost.setVisible(false);
+  yield* TestClock.adjust(Duration.minutes(2));
+  yield* TestHost.setVisible(true);
+});
+
+const submit = Effect.fnUntraced(function* (
+  page: Effect.Success<ReturnType<typeof mount>>,
+  fields: Record<string, string> = { email, password: "test-password" },
+) {
+  for (const [name, value] of Object.entries(fields)) {
+    yield* page.fire(Locator.attr("name", name), "input", { value });
+  }
+
+  yield* page.fire(form, "submit");
+});
+
+const dashboard = Locator.className("dashboard");
+const greeting = Locator.text("hey, Robin");
+const heading = Locator.attr("id", "auth-title");
+const dialog = Locator.attr("role", "dialog");
+const profile = Locator.attr("aria-label", "Robin, profile menu");
+const close = Locator.attr("aria-label", "Close");
+const menuItem = (value: string) => Locator.attr("data-menu-item", value);
+const profileItem = menuItem("profile");
+const signOutItem = menuItem("signOut");
+
+it("opens deep links over the landing page and closes on a backdrop press", () =>
+  run(
+    "SignIn",
+    [signedOut],
+    Effect.fnUntraced(function* (page) {
+      yield* page.expect(Locator.tag("main")).toHaveCount(1);
+      yield* page.expect(Locator.attr("class", "landing")).toExist();
+      yield* page.expect(dialog).toHaveAttribute("aria-modal", "true");
+      yield* page.expect(dialog).toHaveAttribute("aria-labelledby", "auth-title");
+
+      yield* page.click(Locator.attr("data-dialog-backdrop", "auth-dialog"));
+      yield* page.expect(dialog).toHaveCount(0);
+    }),
+  ));
+
+it("shows the Sign in form when opening the dialog from home after its check finished", () => {
+  const history = Router.memoryHistory(Routes.Home.href());
+  const actions: AuthAction[] = [];
+
+  return Effect.gen(function* () {
+    const router = yield* Router.Router;
+    const page = yield* Play.make(App, { route: Routes.Home() });
+
+    yield* page.expect(Locator.attr("class", "landing")).toExist();
+
+    yield* router.push(Routes.SignIn());
+    yield* page.expect(heading).toHaveText("Sign in");
+    yield* page.expect(form).toExist();
+    expect(actions).toEqual([AuthAction.GetSession()]);
+  }).pipe(
+    Effect.scoped,
+    Effect.provide([
+      TestHost.layer(),
+      Router.memory({ routes: Routes, history }),
+      fakeAuth((action) => {
+        actions.push(action);
+
+        return signedOut;
+      }),
+    ]),
+    Effect.runPromise,
+  );
+});
+
+it("replaces the dialog history entry and keeps signed-in users on the dashboard", () => {
+  const history = Router.memoryHistory("/");
+  let session = signedOut;
+
+  return Effect.gen(function* () {
+    const router = yield* Router.Router;
+    const page = yield* Play.make(App, { route: Routes.Home() });
+
+    yield* page.expect(dialog).toHaveCount(0);
+
+    yield* router.push(Routes.SignIn());
+    yield* page.expect(heading).toHaveText("Sign in");
+
+    yield* page.click("Create an account");
+    yield* page.expect(heading).toHaveText("Sign up");
+    expect(history.entries()).toEqual(["/", "/auth/sign-up"]);
+
+    yield* page.click(close);
+    yield* page.expect(dialog).toHaveCount(0);
+    expect(history.current().url).toBe("/");
+
+    yield* router.forward;
+    yield* page.expect(heading).toHaveText("Sign up");
+
+    session = signedIn;
+    yield* submit(page, { email, name: "Robin", password: "test-password" });
+    yield* page.expect(dashboard).toExist();
+    expect(history.entries()).toEqual(["/", "/dashboard"]);
+
+    yield* router.back;
+    yield* page.expect(dialog).toHaveCount(0);
+    yield* page.expect(dashboard).toExist();
+    expect(history.current().url).toBe("/dashboard");
+  }).pipe(
+    Effect.scoped,
+    Effect.provide([
+      TestHost.layer(),
+      Router.memory({ routes: Routes, history }),
+      fakeAuth(() => session),
+    ]),
+    Effect.runPromise,
+  );
+});
+
+it("submits an explicit signup and signs out", () =>
+  run(
+    "SignUp",
+    [signedOut, signedIn, signedOut],
+    Effect.fnUntraced(function* (page, actions) {
+      yield* page.expect(Locator.text("Username")).toExist();
+      yield* page.expect(Locator.attr("name", "name")).toHaveAttribute("autocomplete", "nickname");
+      yield* page.expect(Locator.attr("name", "name")).toHaveAttribute("placeholder", "Your name at the park");
+      yield* page.expect(Locator.attr("name", "email")).toHaveAttribute("placeholder", "Your email address");
+      yield* page.expect(Locator.attr("autocomplete", "new-password")).toHaveAttribute("placeholder", "At least 8 characters");
+
+      yield* submit(page, { name: " Robin ", email, password: "test-password" });
+      expect(actions[1]).toMatchObject({
+        _tag: "SignUp",
+        name: "Robin",
+        email,
+      });
+
+      yield* page.expect(dashboard).toExist();
+      yield* page.expect(Locator.attr("class", "account__header")).toExist();
+      yield* page.expect(greeting).toExist();
+      yield* page.expect(Locator.text("Upcoming")).toExist();
+      yield* page.expect(Locator.text("Your Parks")).toExist();
+      yield* page.expect(Locator.text("3 Griggs Rd")).toExist();
+      yield* page.expect(Locator.text("Summit Ave")).toExist();
+      yield* page.expect(Locator.attr("href", "/parks/griggs-park1")).toHaveCount(2);
+      yield* page.expect(profile).toHaveAttribute("aria-expanded", "false");
+
+      yield* page.fire(profile, "mousedown", { button: 0, pointerType: "mouse" });
+      yield* page.expect(profile).toHaveAttribute("aria-expanded", "true");
+      yield* page.expect(Locator.text(email)).toExist();
+      yield* page.expect(Locator.className("profile__username")).toHaveText("Robin");
+      yield* page.expect(Locator.className("profile__email")).toHaveText(email);
+      yield* page.expect(Locator.attr("role", "menuitem")).toHaveCount(2);
+      yield* page.expect(signOutItem).toHaveText("Sign out");
+
+      yield* page.click(signOutItem);
+      expect(actions[2]?._tag).toBe("SignOut");
+      yield* page.expect(Locator.attr("class", "landing")).toExist();
+    }),
+  ));
+
+it.each([
+  ["Dashboard", "/dashboard"],
+  ["Locations", "/parks"],
+  ["Location", "/parks"],
+  ["Profile", "/profile"],
+] as const)("renders one main navigation with the active link for %s", (screen, active) =>
+  run(
+    screen,
+    [signedIn],
+    Effect.fnUntraced(function* (page) {
+      yield* page.expect(Locator.attr("aria-label", "Main")).toHaveCount(1);
+      yield* page.expect(Locator.className("account__tab")).toHaveCount(3);
+      yield* page.expect(Locator.attr("aria-current", "page")).toHaveAttribute("href", active);
+    }),
+  ));
+
+it("filters parks by address and resets search when opening a schedule", () =>
+  run(
+    "Locations",
+    [signedIn],
+    Effect.fnUntraced(function* (page) {
+      yield* page.expect(greeting).toHaveCount(0);
+
+      const search = Locator.attr("id", "parks-search");
+      const rows = Locator.className("row");
+
+      yield* page.expect(rows).toHaveCount(3);
+
+      yield* page.fire(search, "input", { value: "  sUMmit " });
+      yield* page.expect(rows).toHaveCount(1);
+      yield* page.expect(rows).toHaveAttribute("href", "/parks/corey-hill01");
+
+      const router = yield* Router.Router;
+
+      yield* router.push(Routes.Location(griggs));
+      yield* page.expect(Locator.className("parks__visit")).toHaveCount(4);
+    }),
+  ));
+
+it("keeps the whole event when searching by guest and clears an empty result", () =>
+  run(
+    "Location",
+    [signedIn],
+    Effect.fnUntraced(function* (page) {
+      yield* page.expect(greeting).toHaveCount(0);
+
+      const search = Locator.attr("id", "park-guests-search");
+      const visits = Locator.className("parks__visit");
+
+      yield* page.fire(search, "input", { value: "birdie" });
+      yield* page.expect(visits).toHaveCount(1);
+      yield* page.expect(Locator.text("William")).toExist();
+
+      yield* page.fire(search, "input", { value: "absent" });
+      yield* page.expect(visits).toHaveCount(0);
+
+      yield* page.click("Clear search");
+      yield* page.expect(visits).toHaveCount(4);
+
+      const { activeElement } = yield* TestHtmlHost.TestHtmlHost;
+
+      expect(activeElement()?.tag).toBe("input");
+    }),
+  ));
+
+it("keeps the Home greeting off Profile", () =>
+  run(
+    "Profile",
+    [signedIn],
+    Effect.fnUntraced(function* (page) {
+      yield* page.expect(Locator.attr("aria-label", "Profile")).toExist();
+      yield* page.expect(greeting).toHaveCount(0);
+    }),
+  ));
+
+it("links to the protected profile and closes the menu when selected", () =>
+  run(
+    "Dashboard",
+    [signedIn],
+    Effect.fnUntraced(function* (page) {
+      yield* page.fire(profile, "mousedown", { button: 0, pointerType: "mouse" });
+      yield* page.expect(profile).toHaveAttribute("aria-expanded", "true");
+      yield* page.expect(profileItem).toHaveText("Profile");
+      yield* page.expect(profileItem).toHaveAttribute("href", "/profile");
+
+      yield* page.click(profileItem);
+      yield* page.expect(profile).toHaveAttribute("aria-expanded", "false");
+    }),
+  ));
+
+it("follows the profile link when Space is pressed on it", () =>
+  run(
+    "Dashboard",
+    [signedIn],
+    Effect.fnUntraced(function* (page, _actions, history) {
+      yield* page.fire(profile, "click", { pointerType: "touch" });
+      yield* page.fire(profileItem, "keydown", { key: " ", repeat: true });
+      expect(history.current().url).toBe("/dashboard");
+
+      yield* page.fire(profileItem, "keydown", { key: " " });
+      expect(history.current().url).toBe("/profile");
+    }),
+  ));
+
+it("leaves the profile button enabled while signing out, so it keeps the focus", () =>
+  run(
+    "Dashboard",
+    [signedIn, Effect.never],
+    Effect.fnUntraced(function* (page) {
+      yield* page.fire(profile, "click", { pointerType: "touch" });
+      yield* page.click(signOutItem);
+      yield* page.expect(profile).toHaveAttribute("aria-busy", "true");
+      yield* page.expect(profile).toHaveAttribute("disabled", false);
+    }),
+  ));
+
+it("closes the profile menu and preserves the dashboard if sign-out fails", () =>
+  run(
+    "Dashboard",
+    [signedIn, unavailable, signedIn, signedOut],
+    Effect.fnUntraced(function* (page) {
+      yield* page.fire(profile, "click", { pointerType: "touch" });
+      yield* page.click(signOutItem);
+      yield* page.expect(profile).toHaveAttribute("aria-expanded", "false");
+      yield* page.expect(dashboard).toExist();
+      yield* page.expect(Locator.attr("role", "alert")).toHaveText(unavailableMessage);
+
+      const router = yield* Router.Router;
+
+      yield* router.push(Routes.Locations());
+      yield* page.expect(Locator.attr("role", "alert")).toHaveCount(0);
+
+      yield* router.push(Routes.Dashboard());
+      yield* page.fire(profile, "click", { pointerType: "touch" });
+      yield* page.click(signOutItem);
+      yield* page.expect(profile).toHaveCount(0);
+      yield* page.expect(Locator.attr("class", "landing")).toExist();
+    }),
+  ));
+
+it("retains the password form after a failed sign-in", () =>
+  run(
+    "SignIn",
+    [signedOut, unavailable, signedOut, signedIn],
+    Effect.fnUntraced(function* (page, actions) {
+      yield* submit(page);
+      yield* page.expect(Locator.attr("role", "alert")).toHaveText(unavailableMessage);
+
+      yield* page.fire(form, "submit");
+      expect(actions[3]?._tag).toBe("SignIn");
+      yield* page.expect(dashboard).toExist();
+    }),
+  ));
+
+it("signs in when the first session check failed", () =>
+  run(
+    "SignIn",
+    [unavailable, signedIn],
+    Effect.fnUntraced(function* (page) {
+      yield* submit(page);
+      yield* page.expect(dashboard).toExist();
+    }),
+  ));
+
+it("stays signed in when the first session check answers late", () => {
+  const release = Deferred.makeUnsafe();
+
+  return run(
+    "SignIn",
+    [Effect.andThen(Deferred.await(release), signedOut), signedIn, signedIn],
+    Effect.fnUntraced(function* (page) {
+      yield* submit(page);
+      yield* Deferred.succeed(release, undefined);
+      yield* page.expect(dashboard).toExist();
+      yield* page.expect(profile).toExist();
+    }),
+  );
+});
+
+it.each([
+  ["Home", "/"],
+  ["SignIn", "/auth/sign-in"],
+  ["SignUp", "/auth/sign-up"],
+] as const)("replaces %s with the dashboard for an existing session", (screen, path) => {
+  expect(Routes[screen].href()).toBe(path);
+
+  return run(
+    screen,
+    [signedIn],
+    Effect.fnUntraced(function* (page, _, history) {
+      yield* page.expect(dashboard).toExist();
+      yield* page.expect(dialog).toHaveCount(0);
+      expect(history.entries()).toEqual(["/dashboard"]);
+    }),
+  );
+});
+
+it("keeps a signed-in profile deep link on the profile page", () =>
+  run(
+    "Profile",
+    [signedIn],
+    Effect.fnUntraced(function* (page, _, history) {
+      yield* page.expect(Locator.className("account__header")).toExist();
+      yield* page.expect(Locator.className("account__home")).toHaveAttribute("href", "/dashboard");
+      yield* page.expect(Locator.tag("main")).toHaveAttribute("aria-label", "Profile");
+      yield* page.expect(Locator.tag("main")).toHaveText("Profile");
+      yield* page.expect(dashboard).toHaveCount(0);
+      expect(history.entries()).toEqual(["/profile"]);
+    }),
+  ));
+
+it.each(["Dashboard", "Profile"] as const)(
+  "replaces a signed-out %s deep link with the landing page",
+  (screen) =>
+    run(
+      screen,
+      [signedOut],
+      Effect.fnUntraced(function* (page, _, history) {
+        yield* page.expect(Locator.attr("class", "landing")).toExist();
+        yield* page.expect(dialog).toHaveCount(0);
+        expect(history.entries()).toEqual(["/"]);
+      }),
+    ),
+);
+
+it.each([
+  ["Dashboard", "Dashboard, Pawtiful"],
+  ["Profile", "Profile, Pawtiful"],
+  ["Locations", "Parks, Pawtiful"],
+  ["Location", "Park schedule, Pawtiful"],
+] as const)("titles the %s page", (screen, title) =>
+  run(
+    screen,
+    [signedIn],
+    Effect.fnUntraced(function* (page) {
+      yield* page.expect(Locator.className("page")).toExist();
+      expect(page.root.head().title).toBe(title);
+    }),
+  ));
+
+it("shows a park without the User's own Visits to a signed-out visitor", () =>
+  run(
+    "Location",
+    [signedOut],
+    Effect.fnUntraced(function* (page, _, history) {
+      yield* page.expect(Locator.className("parks__visit")).toHaveCount(4);
+      yield* page.expect(Locator.text("William")).toExist();
+      yield* page.expect(Locator.className("parks__going")).toHaveCount(0);
+      yield* page.expect(Locator.className("parks__guest--yours")).toHaveCount(0);
+      yield* page.expect(profile).toHaveCount(0);
+      yield* page.expect(Locator.className("account__home")).toHaveAttribute("href", "/");
+      yield* page.expect(Locator.className("account__tab")).toHaveCount(1);
+      expect(history.entries()).toEqual(["/parks/griggs-park1"]);
+    }),
+  ));
+
+it("holds a park until a failed session check succeeds", () =>
+  run(
+    "Location",
+    [unavailable, signedOut],
+    Effect.fnUntraced(function* (page) {
+      yield* page.expect(Locator.attr("role", "alert")).toHaveText(unavailableMessage);
+      yield* page.expect(Locator.className("parks__visit")).toHaveCount(0);
+
+      yield* page.click("Try again");
+      yield* page.expect(Locator.className("parks__visit")).toHaveCount(4);
+      yield* page.expect(Locator.attr("href", "/auth/sign-in")).toHaveText("Sign in");
+    }),
+  ));
+
+it("signs in over a park, returns to it and stays there after signing out", () =>
+  run(
+    "Location",
+    [signedOut, signedIn, signedOut],
+    Effect.fnUntraced(function* (page, _, history) {
+      const router = yield* Router.Router;
+
+      yield* router.push(Routes.SignIn());
+      yield* page.expect(dialog).toExist();
+      yield* page.expect(Locator.className("parks__visit")).toHaveCount(4);
+      yield* page.expect(Locator.attr("class", "landing")).toHaveCount(0);
+
+      yield* submit(page);
+      yield* page.expect(dialog).toHaveCount(0);
+      yield* page.expect(profile).toExist();
+      yield* page.expect(Locator.className("parks__going")).toHaveText("You’re going");
+      expect(history.current().url).toBe("/parks/griggs-park1");
+
+      yield* page.fire(profile, "click", { pointerType: "touch" });
+      yield* page.click(signOutItem);
+      yield* page.expect(profile).toHaveCount(0);
+      yield* page.expect(Locator.className("parks__going")).toHaveCount(0);
+      expect(history.current().url).toBe("/parks/griggs-park1");
+    }),
+  ));
+
+it("closes the dialog onto the park that opened it", () =>
+  run(
+    "Location",
+    [signedOut],
+    Effect.fnUntraced(function* (page, _, history) {
+      const router = yield* Router.Router;
+
+      yield* router.push(Routes.SignIn());
+      yield* page.click(close);
+      yield* page.expect(dialog).toHaveCount(0);
+      yield* page.expect(Locator.className("parks__visit")).toHaveCount(4);
+      expect(history.current().url).toBe("/parks/griggs-park1");
+    }),
+  ));
+
+it("leaves the dashboard when a recheck finds the session expired", () =>
+  run(
+    "Dashboard",
+    [signedIn, signedOut],
+    Effect.fnUntraced(function* (page, _, history) {
+      yield* page.expect(dashboard).toExist();
+
+      yield* returnToTab;
+      yield* page.expect(Locator.attr("class", "landing")).toExist();
+      yield* page.expect(profile).toHaveCount(0);
+      expect(history.entries()).toEqual(["/"]);
+    }),
+  ));
+
+it("keeps the User signed in when a recheck fails", () =>
+  run(
+    "Dashboard",
+    [signedIn, unavailable],
+    Effect.fnUntraced(function* (page) {
+      yield* returnToTab;
+      yield* page.expect(dashboard).toExist();
+      yield* page.expect(profile).toExist();
+    }),
+  ));
+
+it("explains invalid fields without asking the server", () =>
+  run(
+    "SignUp",
+    [signedOut],
+    Effect.fnUntraced(function* (page) {
+      const invalid = Locator.className("field__error");
+
+      yield* page.expect(invalid).toHaveCount(0);
+
+      yield* submit(page, { name: "  ", email: "robin", password: "short" });
+      yield* page.expect(invalid).toHaveCount(3);
+      yield* page.expect(Locator.text("Enter a username.")).toExist();
+      yield* page.expect(Locator.text("Email must be a valid address")).toExist();
+      yield* page.expect(Locator.text("Password must be at least 8 characters")).toExist();
+      yield* page.expect(Locator.attr("name", "email")).toHaveAttribute("aria-invalid", "true");
+      yield* page.expect(Locator.attr("name", "email")).toHaveAttribute("aria-required", "true");
+
+      yield* page.fire(Locator.attr("name", "email"), "input", { value: email });
+      yield* page.expect(invalid).toHaveCount(2);
+    }),
+  ));
+
+it.each([
+  ["succeeds", signedOut],
+  ["fails", unavailable],
+])("keeps what is typed when a later session check %s", (_, later) =>
+  run(
+    "SignIn",
+    [signedOut, later, signedIn],
+    Effect.fnUntraced(function* (page, actions) {
+      yield* page.fire(Locator.attr("name", "email"), "input", { value: email });
+
+      yield* returnToTab;
+
+      yield* submit(page, { password: "test-password" });
+      yield* page.expect(dashboard).toExist();
+      expect(actions[2]).toMatchObject({ _tag: "SignIn", email });
+    }),
+  ));
+
+it("finishes signing out after the User moves to another page", () => {
+  const release = Deferred.makeUnsafe();
+
+  return run(
+    "Dashboard",
+    [signedIn, Effect.andThen(Deferred.await(release), signedOut)],
+    Effect.fnUntraced(function* (page) {
+      const router = yield* Router.Router;
+
+      yield* page.fire(profile, "click", { pointerType: "touch" });
+      yield* page.click(signOutItem);
+      yield* router.push(Routes.Locations());
+      yield* page.expect(profile).toHaveAttribute("aria-busy", "true");
+
+      yield* Deferred.succeed(release, undefined);
+      yield* page.expect(profile).toHaveCount(0);
+      yield* page.expect(Locator.attr("href", "/auth/sign-in")).toExist();
+    }),
+  );
+});
+
+it("reports a failed sign-out on the page the User moved to", () => {
+  const release = Deferred.makeUnsafe();
+
+  return run(
+    "Dashboard",
+    [signedIn, Effect.andThen(Deferred.await(release), unavailable), signedIn],
+    Effect.fnUntraced(function* (page) {
+      const router = yield* Router.Router;
+
+      yield* page.fire(profile, "click", { pointerType: "touch" });
+      yield* page.click(signOutItem);
+      yield* router.push(Routes.Locations());
+      yield* Deferred.succeed(release, undefined);
+      yield* page.expect(Locator.attr("role", "alert")).toHaveText(unavailableMessage);
+
+      yield* router.back;
+      yield* page.expect(dashboard).toExist();
+      yield* page.expect(profile).toHaveAttribute("aria-busy", false);
+      yield* page.expect(Locator.attr("role", "alert")).toHaveCount(0);
+    }),
+  );
+});
+
+it("drops a sign-out error once the session turns out to be gone", () =>
+  run(
+    "Locations",
+    [signedIn, unavailable, signedOut],
+    Effect.fnUntraced(function* (page) {
+      yield* page.fire(profile, "click", { pointerType: "touch" });
+      yield* page.click(signOutItem);
+      yield* page.expect(Locator.attr("href", "/auth/sign-in")).toExist();
+      yield* page.expect(Locator.attr("role", "alert")).toHaveCount(0);
+    }),
+  ));
+
+it("keeps the profile menu closed after a new sign-in", () =>
+  run(
+    "Locations",
+    [signedIn, signedOut, signedIn],
+    Effect.fnUntraced(function* (page) {
+      const router = yield* Router.Router;
+
+      yield* page.fire(profile, "click", { pointerType: "touch" });
+      yield* page.expect(profile).toHaveAttribute("aria-expanded", "true");
+      yield* returnToTab;
+      yield* page.expect(profile).toHaveCount(0);
+
+      yield* router.push(Routes.SignIn());
+      yield* submit(page);
+      yield* page.expect(profile).toHaveAttribute("aria-expanded", "false");
+    }),
+  ));
+
+it("closes the profile menu when moving between parks", () =>
+  run(
+    "Location",
+    [signedIn],
+    Effect.fnUntraced(function* (page) {
+      const router = yield* Router.Router;
+
+      yield* page.fire(profile, "click", { pointerType: "touch" });
+      yield* router.push(Routes.Locations());
+      yield* page.expect(profile).toHaveAttribute("aria-expanded", "false");
+    }),
+  ));
+
+it("rechecks an old session on the next page", () =>
+  run(
+    "Locations",
+    [signedIn, signedOut],
+    Effect.fnUntraced(function* (page, actions, history) {
+      const router = yield* Router.Router;
+
+      yield* router.push(Routes.Location(griggs));
+      yield* page.expect(profile).toExist();
+      expect(actions).toHaveLength(1);
+
+      yield* TestClock.adjust(Duration.minutes(2));
+      yield* router.push(Routes.Dashboard());
+      yield* page.expect(profile).toHaveCount(0);
+      expect(history.current().url).toBe("/");
+    }),
+  ));
+
+it("finds the dashboard after the User signs in from another tab", () =>
+  run(
+    "Profile",
+    [signedIn, signedOut, signedIn],
+    Effect.fnUntraced(function* (page, _, history) {
+      const router = yield* Router.Router;
+
+      yield* router.push(Routes.Locations());
+      yield* page.fire(profile, "click", { pointerType: "touch" });
+      yield* page.click(signOutItem);
+      yield* page.expect(profile).toHaveCount(0);
+
+      yield* TestClock.adjust(Duration.minutes(2));
+      yield* router.back;
+      yield* page.expect(dashboard).toExist();
+      expect(history.current().url).toBe("/dashboard");
+    }),
+  ));
+
+it("keeps a late sign-out error away from the next session", () => {
+  const release = Deferred.makeUnsafe();
+
+  return run(
+    "Locations",
+    [signedIn, Effect.andThen(Deferred.await(release), unavailable), signedOut, signedIn, signedIn],
+    Effect.fnUntraced(function* (page) {
+      const router = yield* Router.Router;
+
+      yield* page.fire(profile, "click", { pointerType: "touch" });
+      yield* page.click(signOutItem);
+      yield* returnToTab;
+      yield* page.expect(profile).toHaveCount(0);
+
+      yield* router.push(Routes.SignIn());
+      yield* submit(page);
+      yield* page.expect(profile).toExist();
+
+      yield* Deferred.succeed(release, undefined);
+      yield* page.expect(Locator.attr("role", "alert")).toHaveCount(0);
+    }),
+  );
+});
+
+it("signs in even if a session check that overlapped it fails", () => {
+  const release = Deferred.makeUnsafe();
+
+  return run(
+    "SignIn",
+    [signedOut, Effect.never, signedIn, Effect.andThen(Deferred.await(release), unavailable)],
+    Effect.fnUntraced(function* (page) {
+      yield* returnToTab;
+      yield* submit(page);
+      yield* Deferred.succeed(release, undefined);
+      yield* page.expect(dialog).toHaveCount(0);
+      yield* page.expect(dashboard).toExist();
+    }),
+  );
+});
+
+it.each([
+  { error: new InvalidCredentials(), screen: "SignIn", fields: { email, password: "test-password" } },
+  { error: new EmailTaken(), screen: "SignUp", fields: { name: "Robin", email, password: "test-password" } },
+] as const)(
+  "shows $error._tag until the email is edited",
+  Effect.fnUntraced(
+    function* ({ error, screen, fields }) {
+      const page = yield* mount(screen);
+
+      yield* submit(page, fields);
+      yield* page.expect(Locator.text(error.message)).toExist();
+
+      yield* page.fire(Locator.attr("name", "email"), "input", { value: "wren@example.com" });
+      yield* page.expect(Locator.text(error.message)).toHaveCount(0);
+    },
+    (test, { screen }) =>
+      test.pipe(
+        Effect.scoped,
+        Effect.provide([
+          TestHost.layer(),
+          Router.memory({ routes: Routes, url: href(screen) }),
+          Layer.mock(Auth, {
+            getSession: () => signedOut,
+            signIn: () => Effect.fail(new InvalidCredentials()),
+            signUp: () => Effect.fail(new EmailTaken()),
+          }),
+        ]),
+        Effect.runPromise,
+      ),
+  ),
+);
+
+it("holds the dashboard until a failed session check succeeds", () =>
+  run(
+    "Dashboard",
+    [unavailable, signedIn],
+    Effect.fnUntraced(function* (page) {
+      yield* page.expect(Locator.attr("role", "alert")).toHaveText(unavailableMessage);
+      yield* page.expect(profile).toHaveCount(0);
+      yield* page.expect(Locator.text("Sign out")).toHaveCount(0);
+
+      yield* page.click("Try again");
+      yield* page.expect(dashboard).toExist();
+    }),
+  ));
+
+const expectPending = Effect.fnUntraced(function* (screen: Screen) {
+  const page = yield* mount(screen);
+
+  const layout = Match.value(screen).pipe(
+    Match.when("Home", () => "home" as const),
+    Match.whenOr("SignIn", "SignUp", () => "dialog" as const),
+    Match.whenOr("Dashboard", "Profile", "Locations", "Location", () => "splash" as const),
+    Match.exhaustive,
+  );
+  const status = Locator.attr("role", "status");
+
+  yield* page.expect(Locator.attr("class", "landing")).toHaveCount(layout === "home" || layout === "dialog" ? 1 : 0);
+  yield* page.expect(Locator.attr("class", "session-splash")).toHaveCount(layout === "splash" ? 1 : 0);
+  yield* page.expect(Locator.attr("class", "account__header")).toHaveCount(0);
+  yield* page.expect(Locator.attr("aria-label", "Main")).toHaveCount(0);
+  yield* page.expect(dialog).toHaveCount(layout === "dialog" ? 1 : 0);
+  yield* page.expect(form).toHaveCount(layout === "dialog" ? 1 : 0);
+  yield* page.expect(profile).toHaveCount(0);
+  yield* page.expect(Locator.text("Sign out")).toHaveCount(0);
+
+  yield* page.expect(status).toHaveCount(layout === "splash" ? 1 : 0);
+  if (layout === "splash") yield* page.expect(status).toHaveText("Checking your session…");
+});
+
+it.each(["Home", "SignIn", "SignUp", "Dashboard", "Profile", "Locations", "Location"] as const)(
+  "shows public pages without private controls while restoring %s",
+  (screen) =>
+    expectPending(screen).pipe(
+      Effect.scoped,
+      Effect.provide([
+        TestHost.layer(),
+        Router.memory({ routes: Routes, url: href(screen) }),
+        fakeAuth(() => Effect.never),
+      ]),
+      Effect.runPromise,
+    ),
+);

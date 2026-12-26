@@ -5,10 +5,14 @@ import { expect, it } from "vitest";
 
 import { App } from "../App.js";
 import { Routes } from "../routes/index.js";
+import { fakeAuth } from "./auth.js";
 
 const render = (url: string) =>
   HtmlServer.renderToHtml(App, Router.props(Routes), { static: url === "/" }).pipe(
-    Effect.provide(Router.static({ routes: Routes, url })),
+    Effect.provide([
+      Router.static({ routes: Routes, url }),
+      fakeAuth(() => Effect.die("Session checks must run in the browser")),
+    ]),
     Effect.runPromise,
   );
 
@@ -21,4 +25,31 @@ it("prerenders the landing page and its hydration state", async () => {
   expect(page.html).toContain("Find your park");
   expect(page.html).toContain("Plan your visit");
   expect(page.html.match(/<canvas\b/g)).toHaveLength(2);
+});
+
+it.each(["/dashboard", "/profile", "/parks", "/parks/griggs-park1"])("renders a splash before checking the session on %s", async (url) => {
+  const page = await render(url);
+
+  expect(page.failures).toHaveLength(0);
+  expect(page.html).toContain('class="session-splash"');
+  expect(page.html).toContain("Checking your session");
+  expect(page.html).toContain('class="session-loading"');
+  expect(page.html).not.toContain('class="account__header"');
+  expect(page.html).not.toContain('class="lockup"');
+  expect(page.html).not.toContain("<form");
+  expect(page.html).not.toContain('aria-label="Profile menu"');
+  expect(page.html).not.toContain("Sign out");
+  expect(page.state["~query"]).toEqual({});
+});
+
+it.each(["/auth/sign-in", "/auth/sign-up"])("renders the form over the landing page on %s", async (url) => {
+  const page = await render(url);
+
+  expect(page.failures).toHaveLength(0);
+  expect(page.head).toContain("<title data-eui>Pawtiful</title>");
+  expect(page.html).toContain('class="landing"');
+  expect(page.html).toContain('role="dialog"');
+  expect(page.html).toContain("<form");
+  expect(page.html).not.toContain("Checking your session");
+  expect(page.state["~query"]).toEqual({});
 });
