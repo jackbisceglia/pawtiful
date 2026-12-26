@@ -1,9 +1,10 @@
-import { Array, Option } from "effect";
-import type { Html } from "effect/ui/html";
+import { Array, Option, Schema } from "effect";
+import { Head } from "effect/ui";
+import { Html } from "effect/ui/html";
 
 import { YourLocations } from "../../../features/locations/list.component.js";
 import { UpcomingVisits } from "../../../features/visits/upcoming.component.js";
-import type { User } from "../../../lib/auth/schema.js";
+import { User } from "../../../lib/auth/schema.js";
 import { PageHead } from "../../../lib/layout/page-head.component.js";
 import { Locations } from "../../../lib/locations/preview.js";
 
@@ -16,13 +17,24 @@ const date = new Intl.DateTimeFormat("en-US", {
 
 const yours = Array.take(Locations, 2);
 
-export const DashboardPage = <M>(h: Html.H<M>, session: Option.Option<User>) =>
-  Option.match(session, {
-    onNone: () => null,
-    onSome: ({ name }) =>
-      h.main.class("page dashboard").children(
-        PageHead(h, { title: `hey, ${name}`, meta: date.format() }),
-        UpcomingVisits(h, yours),
-        YourLocations(h, yours),
-      ),
-  });
+export const DashboardPage = Html.component({
+  name: "DashboardPage",
+  props: Schema.Struct({ session: Schema.Option(User) }),
+  model: Schema.Struct({}),
+  message: Schema.Never,
+}).make({
+  init: () => ({}),
+  head: () => [Head.title("Dashboard")],
+  update: ($) => $.model,
+  view: (h) =>
+    h.main.class("page dashboard").children(
+      Option.match(h.props.session, {
+        onNone: () => null,
+        onSome: ({ name }) => [
+          PageHead(h, { title: `hey, ${name}`, meta: date.format() }),
+          UpcomingVisits(h, yours),
+          YourLocations(h, yours),
+        ],
+      }),
+    ),
+});

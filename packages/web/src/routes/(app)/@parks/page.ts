@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { UiSchema } from "effect/ui";
+import { Head, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { LocationList } from "../../../features/locations/list.component.js";
@@ -15,6 +15,7 @@ export const LocationsPage = Html.component({
   message: Message,
 }).make({
   init: () => ({ query: "" }),
+  head: () => [Head.title("Parks")],
   update: {
     QueryChanged: ($, { query }) => $.evolve({ query }),
     QueryCleared: ($) => $.set({ query: "" }).run(focusSearch),

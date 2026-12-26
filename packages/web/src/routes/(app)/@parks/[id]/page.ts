@@ -1,5 +1,5 @@
 import { Array, Option, Schema } from "effect";
-import { UiSchema } from "effect/ui";
+import { Head, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Schedule } from "../../../../features/locations/schedule.component.js";
@@ -17,6 +17,7 @@ export const LocationPage = Html.component({
   message: Message,
 }).make({
   init: () => ({ query: "" }),
+  head: () => [Head.title("Park schedule")],
   update: {
     QueryChanged: ($, { query }) => $.evolve({ query }),
     QueryCleared: ($) => $.set({ query: "" }).run(focusSearch),
