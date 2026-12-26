@@ -2,9 +2,9 @@ import { Option, Schema } from "effect";
 import { Component, Head, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { LandingPage } from "./pages/landing/Page.js";
-import { NotFoundPage } from "./pages/not-found/Page.js";
+import { LandingPage } from "./routes/(marketing)/landing/page.js";
 import { Routes } from "./routes/index.js";
+import { NotFoundPage } from "./routes/not-found.js";
 import type { StorybookRoute } from "./storybook/Storybook.js";
 
 const LazyStorybook = import.meta.env.DEV
@@ -36,7 +36,7 @@ export const App = Html.component({
 }).make({
   init: ($) => $.props.route,
   update: (_, message) => message.route,
-  head: () => [Head.title("Pawtiful")],
+  head: () => [Head.title("Pawtiful"), Head.titleTemplate((title) => `${title}, Pawtiful`)],
   subscriptions: ({ model }) => [
     Router.subscription(Routes, model, (route) =>
       AppMessage.ChangedRoute({ route }),
@@ -49,6 +49,10 @@ export const App = Html.component({
       Storybook: (route) => StorybookPage(h, route),
       SignIn: () => NotFoundPage(h),
       SignUp: () => NotFoundPage(h),
+      Locations: () => NotFoundPage(h),
+      Location: () => NotFoundPage(h),
+      Dashboard: () => NotFoundPage(h),
+      Profile: () => NotFoundPage(h),
       NotFound: () => NotFoundPage(h),
     }),
 });

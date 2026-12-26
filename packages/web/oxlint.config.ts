@@ -2,7 +2,7 @@ import { defineConfig } from "oxlint";
 
 import base from "../../oxlint.config.ts";
 
-type Restriction = { readonly group: string[]; readonly message: string };
+type Restriction = { readonly message: string } & ({ readonly group: string[] } | { readonly regex: string });
 
 const restrictImports = (files: string[], ...patterns: Restriction[]) => ({
   files,
@@ -14,22 +14,25 @@ const servicesOnly = {
   message: "Use the service. Only main.ts and tests import a layer.",
 };
 
+const libNeverDraws = {
+  group: ["effect/ui/html", "effect/ui/kit"],
+  message: "Draw in a feature, a route or ui. Lib holds services, data and rules.",
+};
+
 const libStaysShared = {
-  group: ["**/features/**", "**/pages/**", "**/components/**", "**/routes/**", "**/App.*", "**/main.*"],
-  message: "Keep lib independent of pages and features.",
+  group: ["**/features/**", "**/routes/**", "**/storybook/**", "**/App.*", "**/main.*"],
+  message: "Keep lib independent of routes and features.",
 };
 
 // The last matching entry replaces earlier ones, so each lists all of its restrictions.
 export default defineConfig({
   extends: [base],
   overrides: [
-    restrictImports(["src/ui/**/*.ts", "src/ui/**/*.tsx"], {
+    restrictImports(["src/ui/**/*.ts", "src/ui/**/*.tsx"], servicesOnly, {
       group: [
         "@pawtiful/**",
-        "**/assets/**",
-        "**/components",
-        "**/components/**",
         "**/features/**",
+        "**/lib/**",
         "**/routes",
         "**/routes/**",
         "**/storybook",
@@ -43,16 +46,40 @@ export default defineConfig({
       ["src/features/**/*.ts"],
       servicesOnly,
       {
-        group: ["**/pages/**", "**/components/**", "**/App.*", "**/main.*"],
-        message: "Pages compose features, not the other way round.",
+        group: [
+          "**/routes/*/**",
+          "**/routes/not-found.js",
+          "**/routes/storybook.js",
+          "**/storybook/**",
+          "**/App.*",
+          "**/main.*",
+        ],
+        message: "Routes compose features, not the other way round.",
       },
       {
-        group: ["../*/*.component.js", "../*/*.command.js", "../*/*.query.js"],
-        message: "Features don't import each other. Compose them in the page.",
+        regex: "^\\.\\./[^.]|/features/",
+        message: "Features don't import each other. Compose them in the route.",
       },
     ),
-    restrictImports(["src/lib/**/*.ts"], servicesOnly, libStaysShared),
-    restrictImports(["src/lib/*/layer.ts"], libStaysShared),
-    restrictImports(["src/pages/**/*.ts", "src/components/**/*.ts"], servicesOnly),
+    restrictImports(["src/lib/**/*.ts"], servicesOnly, libStaysShared, libNeverDraws),
+    // The app's frame is the one part of lib that draws, and its links need the URLs.
+    restrictImports(["src/lib/layout/*.ts"], servicesOnly, {
+      group: [
+        "**/features/**",
+        "**/routes/*/**",
+        "**/routes/not-found.js",
+        "**/routes/storybook.js",
+        "**/storybook/**",
+        "**/App.*",
+        "**/main.*",
+      ],
+      message: "Keep lib independent of pages and features.",
+    }),
+    restrictImports(["src/lib/*/layer.ts"], libStaysShared, libNeverDraws),
+    restrictImports(["src/App.ts"], servicesOnly),
+    restrictImports(["src/routes/**/*.ts"], servicesOnly, {
+      group: ["**/storybook/**", "**/App.*", "**/main.*"],
+      message: "App composes routes, not the other way round.",
+    }),
   ],
 });

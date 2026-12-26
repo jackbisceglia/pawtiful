@@ -1,8 +1,9 @@
 import { Array, Boolean, Option, Order, Record, String as Str } from "effect";
 import type { Validation } from "effect/ui";
 
-import type { Coat, Ears, RowGuest } from "../components/GuestAvatar.js";
-import type { MinuteOfDay, User, WhoEntry } from "../components/Schedule.js";
+import type { MinuteOfDay } from "../routes/(marketing)/landing/demo/slot.component.js";
+import type { Coat, Ears, RowGuest } from "../ui/GuestAvatar.js";
+import type { User, WhoEntry } from "./schedule.js";
 
 export const Guests = {
   william: { id: "william", name: "William", portrait: { coat: "black", ears: "flop" } },

@@ -1,9 +1,9 @@
 import { Array, Match } from "effect";
 
+import type { Box } from "../../../../lib/art/sky.js";
 import type { Rasterizer } from "./dogs.js";
 import { FooterSky } from "./footer.js";
 import { HeroPark } from "./hero.js";
-import type { Box } from "./sky.js";
 
 // The build and the browser must use the same composition, even between breakpoints.
 const box = (x: number, y: number, width: number, height: number) => ({ x, y, width, height });

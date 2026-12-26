@@ -1,0 +1,48 @@
+import { Array, Option, Schema } from "effect";
+import { Head, UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
+
+import { Schedule } from "../../../../features/locations/schedule.component.js";
+import { User } from "../../../../lib/auth/schema.js";
+import { PageHead } from "../../../../lib/layout/page-head.component.js";
+import { Locations } from "../../../../lib/locations/preview.js";
+import { focusSearch } from "../../../../ui/Search.js";
+
+const Message = UiSchema.TaggedEnum({ QueryChanged: { query: Schema.String }, QueryCleared: {} });
+
+export const LocationPage = Html.component({
+  name: "LocationPage",
+  props: Schema.Struct({ id: Schema.String, session: Schema.Option(User) }),
+  model: Schema.Struct({ query: Schema.String }),
+  message: Message,
+}).make({
+  init: () => ({ query: "" }),
+  head: () => [Head.title("Park schedule")],
+  update: {
+    QueryChanged: ($, { query }) => $.evolve({ query }),
+    QueryCleared: ($) => $.set({ query: "" }).run(focusSearch),
+  },
+  view: (h, { query }) => {
+    const { id, session } = h.props;
+    const page = h.main.class("page");
+
+    return Option.match(
+      Array.findFirst(Locations, (location) => location.id === id),
+      {
+        onNone: () =>
+          page.children(PageHead(h, { title: "Park not found", meta: "We couldn’t find a park with that link." })),
+        onSome: ({ name, day, address, events }) =>
+          page.children(
+            PageHead(h, { title: name, meta: `${day} · ${address}` }),
+            Schedule(h, {
+              events,
+              signedIn: Option.isSome(session),
+              query,
+              onQuery: (query) => Message.QueryChanged({ query }),
+              onClear: Message.QueryCleared(),
+            }),
+          ),
+      },
+    );
+  },
+});

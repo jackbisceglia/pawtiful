@@ -1,10 +1,10 @@
 import { Array, Match } from "effect";
 
-import { at, clamp, EMPTY, noise, random, shade, threshold, type Ramp, type Shape } from "./dither.js";
+import { at, clamp, EMPTY, noise, random, shade, threshold, type Ramp, type Shape } from "../../../../lib/art/dither.js";
+import { Winter as palette, type Coat } from "../../../../lib/art/palettes.js";
+import { Clearing, Clouds, type Box } from "../../../../lib/art/sky.js";
 import { DogFigure, type Breed, type DogShape, type Rasterizer } from "./dogs.js";
-import { Winter as palette, type Coat } from "./palettes.js";
 import { BareTree, Meetinghouse, Pine, Rowhouse, stamp, TripleDecker, Trolley, Woods, type Sprite } from "./scenery.js";
-import { Clearing, Clouds, type Box } from "./sky.js";
 
 type PlacedDog = { readonly shape: DogShape; readonly coat: Coat; readonly x: number; readonly y: number };
 

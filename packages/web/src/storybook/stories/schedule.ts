@@ -1,22 +1,18 @@
 import { Array, Boolean } from "effect";
 
+import { GuestRow, type MinuteOfDay, PawTrail, Slot, timeLabel } from "../../routes/(marketing)/landing/demo/slot.component.js";
+import { Hero, Note, pinOf, Section, Specimen, StateMatrix } from "../docs.js";
+import { goingAt, NOW, Location } from "../fixtures.js";
+import { type H, Message, type Model } from "../model.js";
+import { pinned } from "../pinned.js";
 import {
   AboutContent,
   DayBar,
-  GuestRow,
   NowLine,
   NowPill,
   LocationHeader,
-  type MinuteOfDay,
-  PawTrail,
-  Slot,
-  timeLabel,
   WhoList,
-} from "../../components/Schedule.js";
-import { Hero, Note, pinOf, Section, Specimen, StateMatrix } from "../docs.js";
-import { goingAt, NOW, Location } from "../fixtures.js";
-import { pinned } from "../pinned.js";
-import { type H, Message, type Model } from "../model.js";
+} from "../schedule.js";
 
 const guestsAt = (start: MinuteOfDay, joined: readonly MinuteOfDay[] = []) =>
   Array.map(goingAt(start, joined), (entry) => entry.guest);

@@ -2,20 +2,20 @@ import { Array, Schema } from "effect";
 import { UiSchema, type View } from "effect/ui";
 import { Html, HtmlCommand, HtmlHead } from "effect/ui/html";
 
-import { Lockup } from "../../components/Mark.js";
-import { buttonClass } from "../../ui/Button.js";
-import { Backdrop } from "./art/Backdrop.js";
+import { buttonClass } from "../../../ui/Button.js";
+import { Lockup } from "../../../ui/Mark.js";
+import { Backdrop } from "./art/backdrop.component.js";
 import { layouts } from "./art/scene.js";
-import { ParkPicker, VisitDemo } from "./Walkthrough.js";
+import { ParkPicker, VisitDemo } from "./demo/walkthrough.component.js";
 
 // Without a preload the browser waits for CSS before requesting the hero image.
-const frames = import.meta.glob<string>("../../../generated/landing/hero-*.webp", {
+const frames = import.meta.glob<string>("../../../../generated/landing/hero-*.webp", {
   eager: true,
   import: "default",
   query: "?url&no-inline",
 });
 const preloads = Array.flatMap(layouts, ([min, width], index) => {
-  const href = frames[`../../../generated/landing/hero-${String(width)}.webp`];
+  const href = frames[`../../../../generated/landing/hero-${String(width)}.webp`];
   if (href === undefined) return [];
 
   const next = layouts[index + 1];

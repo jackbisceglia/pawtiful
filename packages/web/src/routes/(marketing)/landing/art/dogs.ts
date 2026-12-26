@@ -1,4 +1,4 @@
-import { at, clamp, EMPTY, noise, type Shape } from "./dither.js";
+import { at, clamp, EMPTY, noise, type Shape } from "../../../../lib/art/dither.js";
 
 /** Dog outlines, each 800 tall, adapted from PhyloPic (phylopic.org), all CC0 1.0. Terrier by David Orr
  * (legs and flank redrawn), doodle redrawn from an uncredited pup. `far` is the legs on the side facing away. */

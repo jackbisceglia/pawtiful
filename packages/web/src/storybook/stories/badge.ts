@@ -1,11 +1,11 @@
 import { Array, Match } from "effect";
 
-import { GuestAvatar } from "../../components/GuestAvatar.js";
 import { Badge, Chip } from "../../ui/Badge.js";
+import { GuestAvatar } from "../../ui/GuestAvatar.js";
 import { copyFor, Hero, pinOf, Section, Specimen, type State, StateMatrix } from "../docs.js";
 import { type GuestId, Guests, WorstCase } from "../fixtures.js";
-import { pinned } from "../pinned.js";
 import { type H, Message, type Model } from "../model.js";
+import { pinned } from "../pinned.js";
 
 const GuestChip = (h: H, id: GuestId, state: State, pressed: boolean) =>
   pinned(

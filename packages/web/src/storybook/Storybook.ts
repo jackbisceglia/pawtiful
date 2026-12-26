@@ -4,13 +4,13 @@ import { Array, Boolean, Effect, Match, Option, Record, Schema } from "effect";
 import { Command, Head, Router, type View } from "effect/ui";
 import { Html, HtmlHead } from "effect/ui/html";
 
-import { Lockup } from "../components/Mark.js";
 import { Routes } from "../routes/index.js";
 import { StorybookRoutes } from "../routes/storybook.js";
 import { Button } from "../ui/Button.js";
 import { Icon } from "../ui/Icon.js";
-import { type H, initialModel, Message, Model } from "./model.js";
+import { Lockup } from "../ui/Mark.js";
 import { Hero } from "./docs.js";
+import { type H, initialModel, Message, Model } from "./model.js";
 import { defaultStory, entryOf, Groups } from "./registry.js";
 import { AvatarStory } from "./stories/avatar.js";
 import { BadgeStory } from "./stories/badge.js";
@@ -113,7 +113,7 @@ export const Storybook = Html.component({
     });
 
     return [
-      Head.title(`${label} · Pawtiful storybook`),
+      Head.title(`${label}, Storybook`),
       HtmlHead.htmlData("data-theme", themeOf($.props.route)),
     ];
   },

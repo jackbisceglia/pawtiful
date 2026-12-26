@@ -2,10 +2,10 @@ import { createCanvas, GlobalFonts, Path2D } from "@napi-rs/canvas";
 import { writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 
-import { at, EMPTY, shade, threshold, type Ramp, type Shape } from "../src/pages/landing/art/dither.js";
-import { DogFigure, type Breed } from "../src/pages/landing/art/dogs.js";
-import { Park } from "../src/pages/landing/art/hero.js";
-import { Winter, type Coat } from "../src/pages/landing/art/palettes.js";
+import { at, EMPTY, shade, threshold, type Ramp, type Shape } from "../src/lib/art/dither.js";
+import { DogFigure, type Breed } from "../src/routes/(marketing)/landing/art/dogs.js";
+import { Park } from "../src/routes/(marketing)/landing/art/hero.js";
+import { Winter, type Coat } from "../src/lib/art/palettes.js";
 
 const card = { width: 1200, height: 630 };
 /** How many card pixels wide one art pixel is. Everything below is in art pixels until the wordmark. */
