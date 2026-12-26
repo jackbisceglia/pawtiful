@@ -1,4 +1,4 @@
-.session-splash {
+.session-splash, .not-found {
   min-height: 100dvh;
   display: grid;
   grid-template-columns: minmax(0, 1fr);

@@ -71,6 +71,7 @@ const visit = ({ opener, signOut }: Model, route: Routes): Model =>
       };
 
 const replace = (route: Routes) => Router.replace(Routes, route).pipe(Command.asNoop);
+const back = Router.Back.make({}).pipe(Command.asNoop);
 
 class SignOut extends Command.Service<SignOut>()("auth/SignOut", {
   success: Schema.Void,
@@ -147,9 +148,10 @@ const Shell = Html.component({
     UserSignedIn: ($) => {
       if (!Schema.is(EntryRoute)($.model.route)) return $.model;
 
-      const next = Option.getOrElse(Option.filter($.model.opener, Schema.is(AppRoute)), () => Routes.Dashboard());
-
-      return $.set(visit($.model, next)).run(replace(next));
+      return Option.match(Option.filter($.model.opener, Schema.is(AppRoute)), {
+        onNone: () => $.set(visit($.model, Routes.Dashboard())).run(replace(Routes.Dashboard())),
+        onSome: (opener) => $.set(visit($.model, opener)).run(back),
+      });
     },
     UserSignedOut: ($) => {
       const model = { ...$.model, signOut: AsyncResult.initial() };
@@ -160,7 +162,7 @@ const Shell = Html.component({
     },
     RetryClicked: ($) => $.run(checkSession),
     DialogClosed: ($) =>
-      $.run(Option.isSome($.model.opener) ? Router.Back.make({}).pipe(Command.asNoop) : replace(Routes.Home())),
+      $.run(Option.isSome($.model.opener) ? back : replace(Routes.Home())),
     SignOutClicked: ($) =>
       $.model.signOut.waiting ? $.model : $.evolve({ signOut: () => AsyncResult.initial(true) }).run(signOut),
     SignOutFailed: ($, { error }) =>
