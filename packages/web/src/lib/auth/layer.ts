@@ -67,9 +67,12 @@ export const AuthLayer = Layer.effect(
     const request = Effect.fnUntraced(function* (
       call: (client: Client, options: { readonly signal: AbortSignal }) => Promise<Response>,
     ) {
-      const response = yield* Effect.tryPromise((signal) => call(client, { signal })).pipe(
+      const response = yield* Effect.tryPromise({
+        try: (signal) => call(client, { signal }),
+        catch: (cause) => new AuthUnavailable({ cause }),
+      }).pipe(
         Effect.timeout("10 seconds"),
-        Effect.mapError((cause) => new AuthUnavailable({ cause })),
+        Effect.catchTag("TimeoutError", (cause) => Effect.fail(new AuthUnavailable({ cause }))),
       );
 
       return response.error === null ? response.data : yield* toRequestError(response.error);
