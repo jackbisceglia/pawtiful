@@ -1,5 +1,5 @@
 import { Option, Schema } from "effect";
-import { Component, Router, UiSchema } from "effect/ui";
+import { Component, Head, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { LandingPage } from "./pages/landing/Page.js";
@@ -36,6 +36,7 @@ export const App = Html.component({
 }).make({
   init: ($) => $.props.route,
   update: (_, message) => message.route,
+  head: () => [Head.title("Pawtiful")],
   subscriptions: ({ model }) => [
     Router.subscription(Routes, model, (route) =>
       AppMessage.ChangedRoute({ route }),
