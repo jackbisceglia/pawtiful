@@ -1,0 +1,46 @@
+.session-splash {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  text-align: center;
+}
+.session-error { display: grid; justify-items: center; gap: var(--space-4); }
+/* The delay keeps fast session checks from flashing the indicator. */
+.session-loading {
+  --paw-pixel: 5px;
+  grid-column: 1 / -1;
+  justify-self: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--paw-pixel) * 3);
+  min-height: 12rem;
+  animation: paw-fade-in var(--dur-base) var(--ease-out) var(--dur-base) backwards;
+}
+.session-loading__paw {
+  flex: none;
+  width: calc(var(--paw-pixel) * 11);
+  height: calc(var(--paw-pixel) * 10);
+  background: var(--color-brand);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 10' shape-rendering='crispEdges'%3E%3Cpath d='M0 3h2v2H0zM3 0h2v3H3zM6 0h2v3H6zM9 3h2v2H9zM4 4h3v1H4zM3 5h5v1H3zM2 6h7v2H2zM2 8h3v1H2zM6 8h1v1H6zM8 8h1v1H8zM3 9h1v1H3zM5 9h1v1H5zM7 9h1v1H7z'/%3E%3C/svg%3E") center / contain no-repeat;
+  rotate: 90deg;
+  translate: 0 calc(var(--paw-pixel) * 4);
+  opacity: 0.16;
+  animation: session-step var(--dur-step) var(--ease-step) infinite;
+}
+.session-loading__paw:nth-child(even) { translate: 0 calc(var(--paw-pixel) * -4); }
+.session-loading__paw:nth-child(2) { animation-delay: var(--step-stagger); }
+.session-loading__paw:nth-child(3) { animation-delay: calc(var(--step-stagger) * 2); }
+.session-loading__paw:nth-child(4) { animation-delay: calc(var(--step-stagger) * 3); }
+@keyframes session-step {
+  0% { opacity: 0.16; scale: 1.2; }
+  12%, 35% { opacity: 1; scale: 1; }
+  70%, 100% { opacity: 0.16; scale: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .session-loading__paw { opacity: 1; animation: none; }
+}

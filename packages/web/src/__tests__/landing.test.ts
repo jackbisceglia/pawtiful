@@ -1,14 +1,26 @@
 import { Array, Effect } from "effect";
+import { Router } from "effect/ui";
 import { HtmlServer } from "effect/ui/html";
 import { expect, it } from "vitest";
 
+import { App } from "../App.js";
 import { DuskSky } from "../lib/art/dusk.js";
 import { FooterSky } from "../routes/(marketing)/landing/art/footer.js";
 import { Park } from "../routes/(marketing)/landing/art/hero.js";
-import { LandingPage } from "../routes/(marketing)/landing/page.js";
+import { Routes } from "../routes/index.js";
+import { fakeAuth } from "./auth.js";
+
+const renderLanding = () =>
+  HtmlServer.renderToHtml(App, Router.props(Routes)).pipe(
+    Effect.provide([
+      Router.static({ routes: Routes, url: "/" }),
+      fakeAuth(() => Effect.die("Session checks must run in the browser")),
+    ]),
+    Effect.runPromise,
+  );
 
 it("leads the main button to a section on the page", async () => {
-  const { html } = await Effect.runPromise(HtmlServer.renderToHtml(LandingPage, {}));
+  const { html } = await renderLanding();
   const targets = Array.map([...html.matchAll(/href="\/#([^"]+)"/g)], ([, id]) => id);
 
   expect(targets).toHaveLength(1);
@@ -16,7 +28,7 @@ it("leads the main button to a section on the page", async () => {
 });
 
 it("shows the visit already joined before any motion starts", async () => {
-  const { html } = await Effect.runPromise(HtmlServer.renderToHtml(LandingPage, {}));
+  const { html } = await renderLanding();
 
   expect(html).toContain('aria-label="Going, 6:00 pm"');
 });
