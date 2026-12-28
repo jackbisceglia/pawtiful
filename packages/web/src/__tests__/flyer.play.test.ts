@@ -1,5 +1,5 @@
-import { Locations } from "@pawtiful/catalog/locations";
-import { Array, Effect, Layer, Option } from "effect";
+import { LocationId } from "@pawtiful/core/modules/locations/contract/schema";
+import { Effect, Layer } from "effect";
 import { Router } from "effect/ui";
 import { TestHtmlHost } from "effect/ui/html/testing";
 import { Locator, Play, TestHost } from "effect/ui/testing";
@@ -8,18 +8,13 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { App } from "../App.js";
 import { ApiClientLayer } from "../lib/api/layer.js";
 import { Routes } from "../routes/index.js";
+import { griggsPark, locationResponse } from "./api.js";
 import { fakeAuth } from "./auth.js";
-
-const griggsPark = Option.getOrThrow(Array.head(Locations));
 
 beforeEach(() => {
   vi.stubEnv("VITE_API_URL_BASE", "https://api.example.com");
   vi.stubEnv("VITE_API_URL_PORT", undefined);
-  vi.stubGlobal("fetch", () =>
-    Promise.resolve(
-      Response.json([{ ...griggsPark, createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z" }]),
-    ),
-  );
+  vi.stubGlobal("fetch", (url: URL) => Promise.resolve(locationResponse(url, [griggsPark])));
 });
 
 afterEach(() => {
@@ -27,7 +22,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-const flyerOf = (id: string) => {
+const flyerOf = (id: LocationId) => {
   const route = Routes.Flyer({ params: { id } });
 
   return {
@@ -61,7 +56,7 @@ it("prints a Location's flyer without waiting for the session", () => {
 });
 
 it("has nothing to print for a Location that doesn’t exist", () => {
-  const { page, TestLayer } = flyerOf("missing-park");
+  const { page, TestLayer } = flyerOf(LocationId.make("missing-park"));
 
   return Effect.gen(function* () {
     const flyer = yield* page;

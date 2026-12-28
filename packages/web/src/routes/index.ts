@@ -20,7 +20,7 @@ const appRoutes = {
 };
 
 const publicRoutes = {
-  Flyer: Route.make("/parks/:id/flyer", { params: { id: Schema.String } }),
+  Flyer: Route.make("/parks/:id/flyer", { params: { id: LocationId } }),
   Home: Route.make("/"),
   SignIn: Route.make("/auth/sign-in"),
   SignUp: Route.make("/auth/sign-up"),

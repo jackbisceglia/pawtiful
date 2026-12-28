@@ -77,7 +77,7 @@ it("leaves a flyer’s Location for the browser to load", async () => {
   expect(page.html).toContain("Loading flyer…");
 });
 
-it.each(["/nope", "/auth/nope", "/parks/nope"])("renders the 404 page on %s", async (url) => {
+it.each(["/nope", "/auth/nope", "/parks/nope", "/parks/nope/flyer"])("renders the 404 page on %s", async (url) => {
   const page = await render(url);
 
   expect(page.failures).toHaveLength(0);

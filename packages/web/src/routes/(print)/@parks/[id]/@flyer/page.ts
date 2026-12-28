@@ -1,14 +1,16 @@
-import { Array, Effect, Option, Schema } from "effect";
+import { LocationId } from "@pawtiful/core/modules/locations/contract/schema";
+import { Effect, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Head, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Flyer } from "../../../../../features/flyer/flyer.component.js";
-import { locationList, LocationListQuery } from "../../../../../lib/locations/list.query.js";
+import { LocationByIdQuery } from "../../../../../lib/locations/by-id.query.js";
 import { Button, buttonClass } from "../../../../../ui/Button.js";
 import { Feedback } from "../../../../../ui/Feedback.js";
 import { Icon } from "../../../../../ui/Icon.js";
 import { Loading } from "../../../../../ui/Loading.js";
+import { MatchQueryState } from "../../../../../ui/MatchQueryState.js";
 import { Routes } from "../../../../index.js";
 import { NotFoundPage } from "../../../../not-found.js";
 
@@ -22,19 +24,19 @@ const Print = Command.make("Print", {}, () =>
 
 export const FlyerPage = Html.component({
   name: "FlyerPage",
-  props: Schema.Struct({ id: Schema.String }),
-  queries: { locations: locationList },
+  props: Schema.Struct({ id: LocationId }),
+  queries: { location: { query: LocationByIdQuery, args: ({ props: { id } }) => ({ params: { locationId: id } }) } },
   model: Schema.Struct({}),
   message: Message,
 }).make({
   init: () => ({}),
   // Browsers suggest the title as the file name when someone saves the flyer as a PDF.
-  head: ({ props, queries }) => [
+  head: ({ queries }) => [
     Head.title(
-      AsyncResult.value(queries.locations).pipe(
-        Option.flatMap(Array.findFirst(({ id }) => id === props.id)),
-        Option.match({ onNone: () => "Park flyer", onSome: ({ title }) => `${title} flyer` }),
-      ),
+      Option.match(AsyncResult.value(queries.location), {
+        onNone: () => "Park flyer",
+        onSome: ({ title }) => `${title} flyer`,
+      }),
     ),
   ],
   update: { PrintClicked: ($) => $.run(Print.make().pipe(Command.asNoop)) },
@@ -42,11 +44,14 @@ export const FlyerPage = Html.component({
     const { id } = h.props;
     const page = h.div.class("flyer-page");
 
-    return AsyncResult.builder(h.queries.locations)
-      .onSuccess((locations) =>
-        Option.match(Array.findFirst(locations, (location) => location.id === id), {
-          onNone: () => NotFoundPage(h),
-          onSome: (location) =>
+    return AsyncResult.builder(h.queries.location)
+      // Comes first, because MatchQueryState would keep showing a park that has since been removed.
+      .onErrorTag("LocationNotFound", () => NotFoundPage(h, {}))
+      .orElse(() =>
+        MatchQueryState(h.queries.location, {
+          onInitial: () => page.children(Loading(h, "Loading flyer…")),
+          onFailure: () => page.children(Feedback(h, "We couldn’t load the park. Please refresh the page.")),
+          onSuccess: (location) =>
             page.children(
               h.header.class("flyer-page__bar").children(
                 h.a
@@ -61,8 +66,6 @@ export const FlyerPage = Html.component({
               h.main.children(Flyer(h, location)),
             ),
         }),
-      )
-      .onError(() => page.children(Feedback(h, "We couldn’t load the park. Please refresh the page.")))
-      .orElse(() => page.children(Loading(h, "Loading flyer…")));
+      );
   },
-}).pipe(Component.provide(LocationListQuery.layer, { server: false }));
+}).pipe(Component.provide(LocationByIdQuery.layer, { server: false }));
