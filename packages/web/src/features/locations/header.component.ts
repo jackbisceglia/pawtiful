@@ -10,9 +10,9 @@ import { savedLocations, SavedLocationsQuery } from "../../lib/locations/saved.q
 import { Feedback } from "../../ui/Feedback.js";
 import { SaveLocationButton } from "./save.component.js";
 import { SavedLocationsError } from "./saved-error.component.js";
-import { changeSavedLocation, SavedLocationUpdates } from "./saved-updates.component.js";
+import { changeSavedLocation, confirmSavedLocation, SavedLocationUpdates } from "./saved-updates.component.js";
 
-const Message = UiSchema.TaggedEnum({ StarClicked: { saved: Schema.Boolean } });
+const Message = UiSchema.TaggedEnum({ StarClicked: { saved: Schema.Boolean }, SavedLocationsLoaded: {} });
 
 export const LocationHeader = Html.component({
   name: "LocationHeader",
@@ -22,7 +22,13 @@ export const LocationHeader = Html.component({
     meta: Schema.String,
     session: Schema.Option(User),
   }),
-  queries: { saved: savedLocations },
+  queries: {
+    saved: {
+      ...savedLocations,
+      onChange: (result) =>
+        AsyncResult.isSuccess(result) && !result.waiting ? Message.SavedLocationsLoaded() : undefined,
+    },
+  },
   reads: { updates: SavedLocationUpdates },
   model: Schema.Struct({}),
   message: Message,
@@ -31,6 +37,17 @@ export const LocationHeader = Html.component({
   update: {
     StarClicked: ($, { saved }) =>
       $.send(SavedLocationUpdates, changeSavedLocation({ locationId: $.props.locationId, saved })),
+    SavedLocationsLoaded: ($) => {
+      const { locationId } = $.props;
+      const update = $.reads.updates[locationId];
+      if (!update || !AsyncResult.isSuccess($.queries.saved)) return $.model;
+
+      // The write may have committed even if its response never arrived.
+      const saved = Array.some($.queries.saved.value, (location) => location.id === locationId);
+      return Option.exists(AsyncResult.error(update), (failure) => failure.requested === saved)
+        ? $.send(SavedLocationUpdates, confirmSavedLocation({ locationId }))
+        : $.model;
+    },
   },
   view: (h) => {
     const { locationId, title, meta, session } = h.props;
@@ -43,7 +60,7 @@ export const LocationHeader = Html.component({
         SaveLocationButton(h, {
           title,
           saved: Array.some(locations, (location) => location.id === locationId),
-          waiting: update.waiting,
+          waiting: update.waiting || saved.waiting,
           onChange: (saved) => Message.StarClicked({ saved }),
         }),
       )
@@ -55,14 +72,16 @@ export const LocationHeader = Html.component({
         .onError((error, { waiting }) => SavedLocationsError(h, { props: { error, waiting } }))
         .orNull(),
       AsyncResult.builder(update)
-        .onError((error) =>
-          Feedback(h, Match.value(error).pipe(
+        .onError(({ error }) => {
+          if (!AsyncResult.isSuccess(saved) || saved.waiting) return null;
+
+          return Feedback(h, Match.value(error).pipe(
             Match.tag("Unauthorized", () => "Sign in again to update My Parks."),
             Match.tag("LocationNotFound", () => "This park is no longer available."),
             Match.tag("HttpApiClientError", () => "We couldn’t update My Parks. Try again."),
             Match.exhaustive,
-          )),
-        )
+          ));
+        })
         .orNull(),
     );
   },

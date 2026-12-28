@@ -340,6 +340,65 @@ it("keeps browsing available when My Parks fails and lets the User retry", () =>
   }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(), signedIn]), Effect.runPromise);
 });
 
+it.each([
+  ["PUT", false, true],
+  ["DELETE", true, false],
+] as const)("trusts the saved list when the %s response is lost after commit", (method, before, after) => {
+  const refresh = Promise.withResolvers<Response>();
+  const writes: string[] = [];
+  let changedElsewhere = false;
+
+  vi.stubGlobal("fetch", (url: URL, options: RequestInit) => {
+    const request = new Request(url, options);
+    if (request.method === "GET") {
+      if (new URL(url).pathname === savedPath && writes.length > 0 && !changedElsewhere) return refresh.promise;
+      return Promise.resolve(locationResponse(url, [griggsPark], before ? [griggsPark] : []));
+    }
+    writes.push(request.method);
+    return Promise.reject(new TypeError("Connection lost"));
+  });
+
+  return Effect.gen(function* () {
+    const page = yield* Play.make(App, Router.props(Routes));
+    const alert = Locator.attr("role", "alert");
+    yield* page.expect(star).toHaveAttribute("aria-pressed", String(before));
+    yield* page.click(star);
+    yield* TestHost.settle;
+    yield* page.expect(star).toHaveAttribute("aria-busy", "true");
+    yield* page.expect(alert).toHaveCount(0);
+
+    refresh.resolve(Response.json(after ? [griggsPark] : []));
+    yield* page.expect(star).toHaveAttribute("aria-pressed", String(after));
+    yield* page.expect(alert).toHaveCount(0);
+    expect(writes).toEqual([method]);
+
+    yield* TestHost.setVisible(false);
+    changedElsewhere = true;
+    yield* TestHost.setVisible(true);
+    yield* page.expect(star).toHaveAttribute("aria-pressed", String(before));
+    yield* page.expect(alert).toHaveCount(0);
+  }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(schedule), signedIn]), Effect.runPromise);
+});
+
+it("offers one retry when both the save and the saved list fail", () => {
+  let offline = false;
+  vi.stubGlobal("fetch", (url: URL) =>
+    Promise.resolve(offline ? new Response(null, { status: 503 }) : locationResponse(url, [griggsPark])),
+  );
+
+  return Effect.gen(function* () {
+    const page = yield* Play.make(App, Router.props(Routes));
+    yield* page.expect(star).toHaveAttribute("aria-pressed", "false");
+    offline = true;
+    yield* page.click(star);
+    yield* page.expect(Locator.attr("role", "alert")).toHaveText("We couldn’t load My Parks.");
+    offline = false;
+    yield* page.click(Locator.text("Try again"));
+    yield* page.expect(star).toHaveAttribute("aria-pressed", "false");
+    yield* page.expect(Locator.attr("role", "alert")).toHaveText("We couldn’t update My Parks. Try again.");
+  }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(schedule), signedIn]), Effect.runPromise);
+});
+
 it("keeps the saved state when removing a park fails", () => {
   vi.stubGlobal("fetch", (url: URL, options: RequestInit) =>
     Promise.resolve(
