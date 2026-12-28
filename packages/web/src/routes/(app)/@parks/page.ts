@@ -1,4 +1,4 @@
-import { Array, Schema } from "effect";
+import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, Head, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -28,16 +28,18 @@ export const LocationsPage = Html.component({
   view: (h, { query }) =>
     h.main.class("page").children(
       PageHead(h, { title: "Parks" }),
-      AsyncResult.builder(h.queries.locations)
-        .onSuccess((locations) =>
+      Option.match(AsyncResult.value(h.queries.locations), {
+        onSome: (locations) =>
           LocationList(h, {
             locations: Array.map(locations, toPreview),
             query,
             onQuery: (query) => Message.QueryChanged({ query }),
             onClear: Message.QueryCleared(),
           }),
-        )
-        .onError(() => Feedback(h, "We couldn’t load the parks. Please refresh the page."))
-        .orElse(() => Loading(h, "Loading parks…")),
+        onNone: () =>
+          AsyncResult.isFailure(h.queries.locations)
+            ? Feedback(h, "We couldn’t load the parks. Please refresh the page.")
+            : Loading(h, "Loading parks…"),
+      }),
     ),
 }).pipe(Component.provide(LocationListQuery.layer));

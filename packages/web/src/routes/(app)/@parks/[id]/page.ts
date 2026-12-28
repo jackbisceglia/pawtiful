@@ -31,8 +31,8 @@ export const LocationPage = Html.component({
     const { id, session } = h.props;
     const page = h.main.class("page");
 
-    return AsyncResult.builder(h.queries.locations)
-      .onSuccess((locations) =>
+    return Option.match(AsyncResult.value(h.queries.locations), {
+      onSome: (locations) =>
         Option.match(Array.findFirst(locations, (location) => location.id === id).pipe(Option.map(toPreview)), {
           onNone: () =>
             page.children(
@@ -50,13 +50,13 @@ export const LocationPage = Html.component({
               }),
             ),
         }),
-      )
-      .onError(() =>
+      onNone: () =>
         page.children(
           PageHead(h, { title: "Park" }),
-          Feedback(h, "We couldn’t load the park. Please refresh the page."),
+          AsyncResult.isFailure(h.queries.locations)
+            ? Feedback(h, "We couldn’t load the park. Please refresh the page.")
+            : Loading(h, "Loading park…"),
         ),
-      )
-      .orElse(() => page.children(PageHead(h, { title: "Park" }), Loading(h, "Loading park…")));
+    });
   },
 }).pipe(Component.provide(LocationListQuery.layer));
