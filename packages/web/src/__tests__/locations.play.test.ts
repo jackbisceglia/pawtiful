@@ -11,12 +11,13 @@ import type { User } from "../lib/auth/schema.js";
 import { Routes } from "../routes/index.js";
 import { fakeAuth } from "./auth.js";
 
-const LocationsTestLayer = Layer.mergeAll(
-  TestHost.layer(),
-  TestHtmlHost.layer(),
-  Router.memory({ routes: Routes, url: "/parks" }),
-  BrowserApiClientLayer,
-);
+const LocationsTestLayer = (url = Routes.Locations.href()) =>
+  Layer.mergeAll(
+    TestHost.layer(),
+    TestHtmlHost.layer(),
+    Router.memory({ routes: Routes, url }),
+    BrowserApiClientLayer,
+  );
 
 beforeEach(() => {
   vi.stubEnv("VITE_API_URL_BASE", "https://api.example.com");
@@ -43,7 +44,7 @@ it("lists Griggs Park from the public API and opens its stable URL while signed 
   });
 
   return Effect.gen(function* () {
-    const page = yield* Play.make(App, { route: Routes.Locations() });
+    const page = yield* Play.make(App, Router.props(Routes));
     yield* page.expect(Locator.className("session-splash")).toExist();
     expect(requests).toHaveLength(0);
 
@@ -61,7 +62,30 @@ it("lists Griggs Park from the public API and opens its stable URL while signed 
     expect(requests).toHaveLength(1);
   }).pipe(
     Effect.scoped,
-    Effect.provide([LocationsTestLayer, fakeAuth(() => Deferred.await(session))]),
+    Effect.provide([LocationsTestLayer(), fakeAuth(() => Deferred.await(session))]),
+    Effect.runPromise,
+  );
+});
+
+it.each([
+  ["Loading parks…", Routes.Locations.href()],
+  ["Loading park…", Routes.Location.href({ params: { id: GriggsPark.id } })],
+] as const)("shows the paw loader with the label %s until the API responds", (label, url) => {
+  const response = Promise.withResolvers<Response>();
+  vi.stubGlobal("fetch", () => response.promise);
+
+  return Effect.gen(function* () {
+    const page = yield* Play.make(App, Router.props(Routes));
+    const status = Locator.attr("role", "status");
+
+    yield* page.expect(status).toHaveText(label);
+    yield* page.expect(Locator.className("session-loading")).toExist();
+
+    response.resolve(Response.json([]));
+    yield* page.expect(status).toHaveCount(0);
+  }).pipe(
+    Effect.scoped,
+    Effect.provide([LocationsTestLayer(url), fakeAuth(() => Effect.succeedNone)]),
     Effect.runPromise,
   );
 });
@@ -73,13 +97,13 @@ it.each([
   vi.stubGlobal("fetch", () => Promise.resolve(respond()));
 
   return Effect.gen(function* () {
-    const page = yield* Play.make(App, { route: Routes.Locations() });
+    const page = yield* Play.make(App, Router.props(Routes));
     yield* page
       .expect(Locator.attr("role", "alert"))
       .toHaveText("We couldn’t load the parks. Please refresh the page.");
   }).pipe(
     Effect.scoped,
-    Effect.provide([LocationsTestLayer, fakeAuth(() => Effect.succeedNone)]),
+    Effect.provide([LocationsTestLayer(), fakeAuth(() => Effect.succeedNone)]),
     Effect.runPromise,
   );
 });

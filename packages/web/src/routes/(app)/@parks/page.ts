@@ -8,6 +8,7 @@ import { PageHead } from "../../../lib/layout/page-head.component.js";
 import { locationList, LocationListQuery } from "../../../lib/locations/list.query.js";
 import { toPreview } from "../../../lib/locations/preview.js";
 import { Feedback } from "../../../ui/Feedback.js";
+import { Loading } from "../../../ui/Loading.js";
 import { focusSearch } from "../../../ui/Search.js";
 
 const Message = UiSchema.TaggedEnum({ QueryChanged: { query: Schema.String }, QueryCleared: {} });
@@ -37,6 +38,6 @@ export const LocationsPage = Html.component({
           }),
         )
         .onError(() => Feedback(h, "We couldn’t load the parks. Please refresh the page."))
-        .orElse(() => h.p.attr("role", "status").children("Loading parks…")),
+        .orElse(() => Loading(h, "Loading parks…")),
     ),
 }).pipe(Component.provide(LocationListQuery.layer));
