@@ -1,5 +1,5 @@
 import { LocationId } from "@pawtiful/core/modules/locations/contract/schema";
-import { Deferred, Duration, Effect, Layer, Match, Option } from "effect";
+import { Array, Deferred, Duration, Effect, Layer, Match, Option } from "effect";
 import { TestClock } from "effect/testing";
 import { Router } from "effect/ui";
 import type { HtmlHead } from "effect/ui/html";
@@ -247,14 +247,14 @@ it.each([Routes.Locations.href(), Routes.Dashboard.href()])("prefetches the park
     yield* router.intent(schedule);
     yield* TestHost.settle;
     expect(router.location().url).toBe(url);
-    expect(requests.slice(before)).toEqual([detail]);
+    expect(Array.drop(requests, before)).toEqual([detail]);
 
     yield* router.push(park);
     yield* page.expect(Locator.text("Loading park…")).toExist();
     response.resolve(Response.json(griggsPark));
     yield* page.expect(Locator.tag("h1")).toHaveText("Griggs Park");
     yield* page.expect(star).toHaveAttribute("aria-pressed", "true");
-    expect(requests.filter((path) => path === detail)).toHaveLength(1);
+    expect(Array.filter(requests, (path) => path === detail)).toHaveLength(1);
   }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(url), signedIn]), Effect.runPromise);
 });
 
