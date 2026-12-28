@@ -47,7 +47,7 @@ const signedIn: AuthAnswer = Effect.succeedSome({ email, name: "Robin" });
 const unavailable: AuthAnswer = Effect.fail(new AuthUnavailable({ cause: "offline" }));
 const unavailableMessage = "We couldn’t reach Pawtiful. Please try again.";
 
-type Screen = Exclude<Routes["_tag"], "Storybook" | "StorybookIndex" | "NotFound">;
+type Screen = Exclude<Routes["_tag"], "Storybook" | "StorybookIndex" | "Flyer" | "NotFound">;
 const griggs = { params: { id: LocationId.make("griggs-park1") } };
 const href = (screen: Screen) => screen === "Location" ? Routes.Location.href(griggs) : Routes[screen].href();
 
