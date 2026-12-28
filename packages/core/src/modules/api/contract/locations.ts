@@ -5,8 +5,24 @@ import { EventTimeRange } from "../../events/contract/schema.js";
 import { LocationNotFound } from "../../locations/contract/errors.js";
 import { Location, LocationId } from "../../locations/contract/schema.js";
 import { EventWithVisits } from "../../visits/contract/schema.js";
+import { SessionMiddleware } from "./middleware/session.js";
 
 export const LocationsGroup = HttpApiGroup.make("locations")
+  .add(
+    HttpApiEndpoint.get("listSaved", "/saved", {
+      success: Schema.Array(Location),
+    }),
+    HttpApiEndpoint.put("save", "/:locationId/saved", {
+      params: { locationId: LocationId },
+      success: HttpApiSchema.NoContent,
+      error: LocationNotFound.pipe(HttpApiSchema.status(404)),
+    }),
+    HttpApiEndpoint.delete("unsave", "/:locationId/saved", {
+      params: { locationId: LocationId },
+      success: HttpApiSchema.NoContent,
+    }),
+  )
+  .middleware(SessionMiddleware)
   .add(
     HttpApiEndpoint.get("list", "/", { success: Schema.Array(Location) }),
     HttpApiEndpoint.get("get", "/:locationId", {

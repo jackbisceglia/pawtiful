@@ -72,6 +72,9 @@ describe("Pawtiful HTTP API route inventory", () => {
       "guests:create POST /api/guests",
       "guests:update PATCH /api/guests/:guestId",
       "guests:archive DELETE /api/guests/:guestId",
+      "locations:listSaved GET /api/locations/saved",
+      "locations:save PUT /api/locations/:locationId/saved",
+      "locations:unsave DELETE /api/locations/:locationId/saved",
       "locations:list GET /api/locations",
       "locations:get GET /api/locations/:locationId",
       "locations:listEvents GET /api/locations/:locationId/events",
@@ -93,6 +96,16 @@ describe("Pawtiful HTTP API route inventory", () => {
     expect(statuses.get("guests:create POST /api/guests")).toEqual({
       success: [201],
       error: [401, 409],
+    });
+    expect(statuses.get("locations:list GET /api/locations")).toEqual({
+      success: [200],
+      error: [],
+    });
+    expect(
+      statuses.get("locations:listSaved GET /api/locations/saved"),
+    ).toEqual({
+      success: [200],
+      error: [401],
     });
     expect(statuses.get("visits:create POST /api/visits")).toEqual({
       success: [201],
