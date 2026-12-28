@@ -1,4 +1,4 @@
-import { Array, Option, Schema, String } from "effect";
+import { Option, Schema, String } from "effect";
 import { Head } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -6,7 +6,6 @@ import { LocationList } from "../../../features/locations/list.component.js";
 import { UpcomingVisits } from "../../../features/visits/upcoming.component.js";
 import { User } from "../../../lib/auth/schema.js";
 import { PageHead } from "../../../lib/layout/page-head.component.js";
-import { Locations } from "../../../lib/locations/preview.js";
 
 const date = new Intl.DateTimeFormat("en-US", {
   timeZone: "America/New_York",
@@ -14,8 +13,6 @@ const date = new Intl.DateTimeFormat("en-US", {
   month: "long",
   day: "numeric",
 });
-
-const yours = Array.take(Locations, 2);
 
 export const DashboardPage = Html.component({
   name: "DashboardPage",
@@ -32,7 +29,7 @@ export const DashboardPage = Html.component({
         onNone: () => null,
         onSome: ({ name }) => [
           PageHead(h, { title: `Hey, ${String.capitalize(name)}`, meta: date.format() }),
-          UpcomingVisits(h, yours),
+          UpcomingVisits(h, { props: { session: h.props.session } }),
           LocationList(h, { props: { session: h.props.session } }),
         ],
       }),

@@ -13,9 +13,10 @@ export const griggsPark = {
 
 type LocationsFixture = readonly { readonly id: string }[];
 
-/** Answers public and saved Location reads, including a 404 for an unknown Location. Every day is empty. */
+/** Answers public and saved Location reads, including a 404 for an unknown Location. Every day is empty, and the User has no Guests or Visits. */
 export const locationResponse = (url: string | URL, locations: LocationsFixture, saved: LocationsFixture = []) => {
-  const [, , , id, child] = new URL(url).pathname.split("/");
+  const [, , resource, id, child] = new URL(url).pathname.split("/");
+  if (resource === "guests" || resource === "visits") return Response.json([]);
   if (id === undefined) return Response.json(locations);
   if (id === "saved") return Response.json(saved);
 

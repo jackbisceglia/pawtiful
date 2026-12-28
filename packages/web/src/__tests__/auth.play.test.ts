@@ -1,4 +1,4 @@
-import { type Location, LocationId } from "@pawtiful/core/modules/locations/contract/schema";
+import { LocationId } from "@pawtiful/core/modules/locations/contract/schema";
 import { Array, Deferred, Duration, Effect, Layer, Match, Option } from "effect";
 import { TestClock } from "effect/testing";
 import { Router } from "effect/ui";
@@ -10,25 +10,18 @@ import { App } from "../App.js";
 import { ApiClientLayer } from "../lib/api/layer.js";
 import { AuthUnavailable, EmailTaken, InvalidCredentials } from "../lib/auth/errors.js";
 import { Auth } from "../lib/auth/service.js";
-import { MockLocations } from "../lib/locations/preview.mock.js";
 import { Routes } from "../routes/index.js";
 import { griggsPark, locationResponse } from "./api.js";
 import { AuthAction, type AuthAnswer, fakeAuth, robin } from "./auth.js";
 
-vi.mock("../lib/locations/preview.js", async () => {
-  const { MockLocations } = await import("../lib/locations/preview.mock.js");
-  return {
-    Locations: MockLocations,
-    toPreview: ({ id }: Location) => Option.getOrThrow(Array.findFirst(MockLocations, (location) => location.id === id)),
-  };
-});
-
-const locations = Array.map(MockLocations, ({ id, name, address }) => ({
-  ...griggsPark,
-  id,
-  title: name,
-  address,
-}));
+const locations = Array.map(
+  [
+    ["griggs-park1", "Griggs Park", "33 Griggs Road"],
+    ["corey-hill01", "Corey Hill", "Summit Avenue"],
+    ["larz-anders1", "Larz Anderson Park", "Goddard Avenue"],
+  ] as const,
+  ([id, title, address]) => ({ ...griggsPark, id: LocationId.make(id), title, address }),
+);
 
 beforeEach(() => {
   vi.stubEnv("VITE_API_URL_BASE", "https://api.example.com");
@@ -233,7 +226,7 @@ it("submits an explicit signup and signs out", () =>
       yield* page.expect(Locator.text("Upcoming")).toExist();
       yield* page.expect(Locator.text("My Parks")).toExist();
       yield* page.expect(Locator.text("Brookline, MA")).toHaveCount(3);
-      yield* page.expect(Locator.attr("href", "/parks/griggs-park1")).toHaveCount(2);
+      yield* page.expect(Locator.attr("href", "/parks/griggs-park1")).toHaveCount(1);
       yield* page.expect(profile).toHaveAttribute("aria-expanded", "false");
 
       yield* page.fire(profile, "mousedown", { button: 0, pointerType: "mouse" });

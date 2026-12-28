@@ -5,7 +5,7 @@ import { Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { User } from "../../lib/auth/schema.js";
-import { toPreview } from "../../lib/locations/preview.js";
+import { addressOf } from "../../lib/locations/address.js";
 import { lastSavedLocations, savedLocations, SavedLocationsQuery } from "../../lib/locations/saved.query.js";
 import { Routes } from "../../routes/index.js";
 import { buttonClass } from "../../ui/Button.js";
@@ -94,10 +94,9 @@ export const LocationList = List.make({
     }
 
     const words = Str.split(query, /[\s,]+/);
-    const shown = Array.filter(directory, (location) => {
-      const { name, address } = toPreview(location);
-      return Array.every(words, (word) => matches(word, [name, address]));
-    });
+    const shown = Array.filter(directory, (location) =>
+      Array.every(words, (word) => matches(word, [location.title, addressOf(location)])),
+    );
 
     return h.div.class("section").children(
       h.div.class("parks__bar").children(

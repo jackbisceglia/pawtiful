@@ -506,7 +506,9 @@ it("keeps browsing available when My Parks fails and lets the User retry", () =>
 
 it("keeps My Parks on Home when a refresh fails, and hides it once the session has expired", () => {
   let answer = () => Response.json([griggsPark]);
-  vi.stubGlobal("fetch", () => Promise.resolve(answer()));
+  vi.stubGlobal("fetch", (url: URL) =>
+    Promise.resolve(url.pathname === savedPath ? answer() : locationResponse(url, [griggsPark])),
+  );
 
   return Effect.gen(function* () {
     const page = yield* Play.make(App, Router.props(Routes));

@@ -6,7 +6,7 @@ import { Html } from "effect/ui/html";
 
 import { User } from "../../lib/auth/schema.js";
 import { PageHead } from "../../lib/layout/page-head.component.js";
-import { toPreview } from "../../lib/locations/preview.js";
+import { addressOf } from "../../lib/locations/address.js";
 import { lastSavedLocations, savedLocations, SavedLocationsQuery } from "../../lib/locations/saved.query.js";
 import { Button } from "../../ui/Button.js";
 import { AboutLocation } from "./about.component.js";
@@ -36,7 +36,7 @@ export const LocationHeader = Html.component({
   },
   view: (h, { about }) => {
     const { location, session } = h.props;
-    const { name: title, address: meta } = toPreview(location);
+    const { title } = location;
     const saved = lastSavedLocations(h.queries.saved);
 
     const star = Option.map(saved, (locations) =>
@@ -57,7 +57,7 @@ export const LocationHeader = Html.component({
     return h.div.class("parks__header").children(
       PageHead(h, {
         title,
-        meta,
+        meta: addressOf(location),
         action: h.div
           .class("parks__actions", Option.isNone(session) && "parks__actions--public")
           .children(Option.getOrNull(star), info),

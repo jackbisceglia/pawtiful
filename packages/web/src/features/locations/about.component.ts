@@ -2,7 +2,7 @@ import type { Location } from "@pawtiful/core/modules/locations/contract/schema"
 import { Array, Option } from "effect";
 import type { Html } from "effect/ui/html";
 
-import { toPreview } from "../../lib/locations/preview.js";
+import { addressOf } from "../../lib/locations/address.js";
 import { Routes } from "../../routes/index.js";
 import { Button } from "../../ui/Button.js";
 import { Highlights } from "../../ui/Card.js";
@@ -30,7 +30,7 @@ export const AboutLocation = <M>(h: Html.H<M>, { location, open, onClose }: Abou
     h,
     { key: "about", open, label: `About ${title}`, onClose },
     h.h2.class("sheet__title").children(title),
-    h.p.class("sheet__body").children(toPreview(location).address),
+    h.p.class("sheet__body").children(addressOf(location)),
     Highlights(h, [
       { icon: "mapPin", title: "Get directions", description: "Opens Google Maps", href: directions(location) },
       {
