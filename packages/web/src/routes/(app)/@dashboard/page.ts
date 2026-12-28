@@ -2,7 +2,7 @@ import { Array, Option, Schema, String } from "effect";
 import { Head } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { YourLocations } from "../../../features/locations/list.component.js";
+import { LocationList } from "../../../features/locations/list.component.js";
 import { UpcomingVisits } from "../../../features/visits/upcoming.component.js";
 import { User } from "../../../lib/auth/schema.js";
 import { PageHead } from "../../../lib/layout/page-head.component.js";
@@ -33,7 +33,7 @@ export const DashboardPage = Html.component({
         onSome: ({ name }) => [
           PageHead(h, { title: `Hey, ${String.capitalize(name)}`, meta: date.format() }),
           UpcomingVisits(h, yours),
-          YourLocations(h, yours),
+          LocationList(h, { props: { session: h.props.session } }),
         ],
       }),
     ),

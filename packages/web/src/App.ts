@@ -5,6 +5,7 @@ import { Html } from "effect/ui/html";
 
 import { AuthDialog, AuthRoute } from "./features/auth/dialog.component.js";
 import { SessionError, SessionSplash } from "./features/auth/session-status.component.js";
+import { SavedLocationUpdates, SavedLocationUpdatesLayer } from "./features/locations/saved-updates.component.js";
 import { RequestError } from "./lib/auth/errors.js";
 import { Auth } from "./lib/auth/service.js";
 import { Session } from "./lib/auth/session.query.js";
@@ -174,11 +175,15 @@ const Shell = Html.component({
         AsyncResult.builder(session)
           .onSuccess((session) =>
             Layout(h, { route, session, signOut, onSignOut: Message.SignOutClicked() }).children(
-              AppRoute.match(route, {
-                Dashboard: () => DashboardPage(h, { props: { session } }),
-                Profile: () => ProfilePage(h, { props: { session } }),
-                Locations: () => LocationsPage(h, {}),
-                Location: ({ params }) => LocationPage(h, { key: params.id, props: { id: params.id, session } }),
+              SavedLocationUpdates(h, {
+                props: { session, activeLocationId: route._tag === "Location" ? route.params.id : undefined },
+                view: () =>
+                  AppRoute.match(route, {
+                    Dashboard: () => DashboardPage(h, { props: { session } }),
+                    Profile: () => ProfilePage(h, { props: { session } }),
+                    Locations: () => LocationsPage(h, { props: { session } }),
+                    Location: ({ params }) => LocationPage(h, { key: params.id, props: { id: params.id, session } }),
+                  }),
               }),
             ),
           )
@@ -203,4 +208,6 @@ const Shell = Html.component({
   },
 });
 
-export const App = Shell.pipe(Component.provide(Layer.provideMerge(Layer.merge(CheckSession.layer, SignOut.layer), Session.layer)));
+const SessionLayer = Layer.provideMerge(Layer.merge(CheckSession.layer, SignOut.layer), Session.layer);
+
+export const App = Shell.pipe(Component.provide(Layer.merge(SessionLayer, SavedLocationUpdatesLayer)));
