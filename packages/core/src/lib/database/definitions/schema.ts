@@ -1,5 +1,6 @@
 export {
   authAccountsTable,
+  authRateLimitsTable,
   authSessionsTable,
   authVerificationsTable,
 } from "../../../modules/auth/contract/sql.js";

@@ -3,6 +3,7 @@ import { ApiUrl } from "@pawtiful/core/lib/config/api";
 import { WebUrl } from "@pawtiful/core/lib/config/web";
 import {
   authAccountsTable,
+  authRateLimitsTable,
   authSessionsTable,
   authVerificationsTable,
   usersTable,
@@ -76,7 +77,7 @@ export const makeAuthInstance = Effect.fn("Auth.makeInstance")(function* (
     baseURL: apiUrl.origin,
     secret: Redacted.value(config.secret),
     trustedOrigins: [apiUrl.origin, webUrl.origin],
-    rateLimit: { enabled: apiUrl.protocol === "https:" },
+    rateLimit: { enabled: apiUrl.protocol === "https:", storage: "database" },
     disabledPaths: ["/update-user", "/delete-user"],
     emailAndPassword: {
       enabled: true,
@@ -91,6 +92,7 @@ export const makeAuthInstance = Effect.fn("Auth.makeInstance")(function* (
         session: authSessionsTable,
         account: authAccountsTable,
         verification: authVerificationsTable,
+        rateLimit: authRateLimitsTable,
       },
     }),
     databaseHooks: {
