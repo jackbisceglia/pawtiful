@@ -20,6 +20,7 @@ import { FlyerPage } from "./routes/(print)/@parks/[id]/@flyer/page.js";
 import { LandingPage } from "./routes/(marketing)/landing/page.js";
 import { AppRouteKeys, PublicRouteKeys, Routes } from "./routes/index.js";
 import { NotFoundPage } from "./routes/not-found.js";
+import { Feedback } from "./ui/Feedback.js";
 
 const LazyDevPage = import.meta.env.DEV
   ? Option.some(Component.lazy("DevPage", () => import("./routes/(dev)/page.js").then((module) => module.DevPage)))
@@ -182,18 +183,19 @@ const Shell = Html.component({
       Match.when(Schema.is(AppRoute), (route) =>
         AsyncResult.builder(session)
           .onSuccess((session) =>
-            Layout(h, { route, session, signOut, onSignOut: Message.SignOutClicked() }).children(
-              SavedLocationUpdates(h, {
-                props: { session, activeLocationId: route._tag === "Location" ? route.params.id : undefined },
-                view: () =>
+            SavedLocationUpdates(h, {
+              props: { session, route },
+              view: ({ notice }) =>
+                Layout(h, { route, session, signOut, onSignOut: Message.SignOutClicked() }).children(
                   AppRoute.match(route, {
                     Dashboard: () => DashboardPage(h, { props: { session } }),
                     Profile: () => ProfilePage(h, { props: { session } }),
                     Locations: () => LocationsPage(h, { props: { session } }),
                     Location: ({ params }) => LocationPage(h, { key: params.id, props: { id: params.id, session } }),
                   }),
-              }),
-            ),
+                  Option.isSome(notice) && Feedback(h, notice.value),
+                ),
+            }),
           )
           .onError((error, { waiting }) => SessionError(h, { error, retrying: waiting, onRetry: Message.RetryClicked() }))
           .orElse(() => SessionSplash(h)),

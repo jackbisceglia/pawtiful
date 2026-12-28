@@ -47,12 +47,10 @@ export const LocationPage = Html.component({
               Feedback(h, "We couldn’t load the park. Please refresh the page."),
             ),
           onSuccess: (location) => {
-            const { name, day, address, events } = toPreview(location);
+            const { events } = toPreview(location);
 
             return page.children(
-              LocationHeader(h, {
-                props: { locationId: location.id, title: name, meta: `${day} · ${address}`, session },
-              }),
+              LocationHeader(h, { props: { location, session } }),
               Schedule(h, {
                 events,
                 signedIn: Option.isSome(session),
