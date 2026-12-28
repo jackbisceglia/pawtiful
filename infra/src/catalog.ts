@@ -1,6 +1,6 @@
 import type { PostgresRole } from "@alchemy.run/planetscale";
-import type { LocationCatalogInput } from "@pawtiful/catalog/schema";
-import { syncLocations } from "@pawtiful/catalog/sync";
+import type { LocationCatalogInput } from "@pawtiful/catalog/locations/schema";
+import { syncLocations } from "@pawtiful/catalog/locations/sync";
 import { Database } from "@pawtiful/core/lib/database/service";
 import { LocationsLayer } from "@pawtiful/core/modules/locations/impl/layer";
 import { Action } from "alchemy";

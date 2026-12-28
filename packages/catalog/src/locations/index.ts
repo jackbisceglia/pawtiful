@@ -1,8 +1,8 @@
-import type { LocationInput } from "../schema.js";
-import * as MA from "./towns/ma.js";
-import { withTown } from "./towns/utils.js";
+import type { LocationCatalogInput, LocationInput } from "./schema.js";
+import { MA } from "./towns.js";
+import { withTown } from "./utils.js";
 
-export const Locations = {
+export const Locations: LocationCatalogInput = Object.values({
   GriggsPark: withTown(MA.Brookline, {
     id: "71P7DywiePQt",
     title: "Griggs Park",
@@ -11,4 +11,4 @@ export const Locations = {
     latitude: 42.3389,
     longitude: -71.1266,
   }),
-} as const satisfies Record<string, LocationInput>;
+} as const satisfies Record<string, LocationInput>);

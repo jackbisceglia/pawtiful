@@ -1,5 +1,5 @@
 import { Locations } from "@pawtiful/catalog/locations";
-import { Deferred, Effect, Layer, Option } from "effect";
+import { Array, Deferred, Effect, Layer, Option } from "effect";
 import { Router } from "effect/ui";
 import { TestHtmlHost } from "effect/ui/html/testing";
 import { Locator, Play, TestHost } from "effect/ui/testing";
@@ -29,9 +29,11 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
+const griggsPark = Option.getOrThrow(Array.head(Locations));
+
 it("lists Griggs Park from the public API and opens its stable URL while signed out", () => {
   const griggs = {
-    ...Locations.GriggsPark,
+    ...griggsPark,
     createdAt: "2026-01-01T00:00:00Z",
     updatedAt: "2026-01-01T00:00:00Z",
   };
@@ -69,7 +71,7 @@ it("lists Griggs Park from the public API and opens its stable URL while signed 
 
 it.each([
   ["Loading parks…", Routes.Locations.href()],
-  ["Loading park…", Routes.Location.href({ params: { id: Locations.GriggsPark.id } })],
+  ["Loading park…", Routes.Location.href({ params: { id: griggsPark.id } })],
 ] as const)("shows the paw loader with the label %s until the API responds", (label, url) => {
   const response = Promise.withResolvers<Response>();
   vi.stubGlobal("fetch", () => response.promise);

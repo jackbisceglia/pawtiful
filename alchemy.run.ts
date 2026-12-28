@@ -26,7 +26,7 @@ export default Alchemy.Stack(
     yield* Zone;
 
     const planetscale = yield* Planetscale;
-    yield* syncLocationCatalog(planetscale.role, Object.values(Locations));
+    yield* syncLocationCatalog(planetscale.role, Locations);
 
     const hyperdrive = yield* DatabaseHyperdrive;
     const photos = yield* Photos;

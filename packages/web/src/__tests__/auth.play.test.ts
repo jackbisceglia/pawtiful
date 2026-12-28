@@ -23,8 +23,10 @@ vi.mock("../lib/locations/preview.js", async () => {
   };
 });
 
+const griggsPark = Option.getOrThrow(Array.head(Locations));
+
 const locations = Array.map(MockLocations, ({ id, name, address }) => ({
-  ...Locations.GriggsPark,
+  ...griggsPark,
   id,
   title: name,
   address,

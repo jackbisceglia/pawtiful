@@ -6,4 +6,6 @@ const Massachusetts = {
   timezone: "America/New_York",
 } as const;
 
-export const Brookline = withState(Massachusetts, { city: "Brookline" });
+export const MA = {
+  Brookline: withState(Massachusetts, { city: "Brookline" }),
+} as const;

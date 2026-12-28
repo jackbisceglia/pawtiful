@@ -1,5 +1,4 @@
-import type { LocationInput } from "../../schema.js";
-import type { TownInput } from "./schema.js";
+import type { LocationInput, TownInput } from "./schema.js";
 
 type RequiredKeys<T> = {
   [K in keyof T]-?: Record<never, never> extends Pick<T, K> ? never : K;
