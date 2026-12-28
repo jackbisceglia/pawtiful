@@ -21,6 +21,8 @@ catalog:
   drizzle-kit: 1.0.0-rc.5
   drizzle-orm: 1.0.0-rc.5
   effect: 4.2.1
+  jsqr: 1.4.0
+  lean-qr: 2.7.4
   pg: 8.23.1
 
 catalogMode: manual
