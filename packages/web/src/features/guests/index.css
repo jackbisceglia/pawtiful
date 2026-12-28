@@ -1,0 +1,7 @@
+.guest-form { display: grid; gap: var(--space-4-5); }
+.guest-form__photo > label { display: flex; align-items: center; gap: var(--space-3-5); width: fit-content; cursor: pointer; }
+.guest-form__photo > input:focus-visible + label > .btn {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--focus-offset);
+}
+.guest-form__photo > input:disabled + label { cursor: default; }
