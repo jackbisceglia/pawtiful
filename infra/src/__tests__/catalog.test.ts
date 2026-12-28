@@ -1,9 +1,6 @@
 import { expect, it } from "@effect/vitest";
-import {
-  CatalogLocations,
-  type LocationCatalogInput,
-  LocationEntries,
-} from "@pawtiful/catalog";
+import { CatalogLocations, LocationEntries } from "@pawtiful/catalog/locations";
+import type { LocationCatalogInput } from "@pawtiful/catalog/schema";
 import { Database } from "@pawtiful/core/lib/database/service";
 import {
   DatabaseTest,

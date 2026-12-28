@@ -1,4 +1,4 @@
-import { LocationEntries } from "@pawtiful/catalog";
+import { LocationEntries } from "@pawtiful/catalog/locations";
 import { Deferred, Effect, Layer, Option } from "effect";
 import { Router } from "effect/ui";
 import { TestHtmlHost } from "effect/ui/html/testing";

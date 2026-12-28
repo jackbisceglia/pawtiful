@@ -1,4 +1,4 @@
-import { LocationEntries } from "@pawtiful/catalog";
+import { LocationEntries } from "@pawtiful/catalog/locations";
 import type { Location } from "@pawtiful/core/modules/locations/contract/schema";
 import { Array, Deferred, Duration, Effect, Layer, Match, Option } from "effect";
 import { TestClock } from "effect/testing";

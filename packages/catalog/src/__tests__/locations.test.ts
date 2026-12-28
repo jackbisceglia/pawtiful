@@ -1,13 +1,10 @@
 import { expect, it } from "@effect/vitest";
 import { Effect, Schema } from "effect";
 
-import {
-  CatalogLocations,
-  LocationCatalog,
-  LocationEntries,
-  Town,
-} from "../index.js";
+import { CatalogLocations, LocationEntries } from "../locations/index.js";
+import { Town } from "../locations/towns/schema.js";
 import { withState, withTown } from "../locations/towns/utils.js";
+import { LocationCatalog } from "../schema.js";
 
 it.effect("validates the catalog and includes Griggs Park", () =>
   Effect.gen(function* () {

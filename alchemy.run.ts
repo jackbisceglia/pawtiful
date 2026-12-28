@@ -1,7 +1,7 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as AlchemyPlanetscale from "@alchemy.run/planetscale";
 import ApiWorkerLayer from "@pawtiful/api/worker";
-import { CatalogLocations } from "@pawtiful/catalog";
+import { CatalogLocations } from "@pawtiful/catalog/locations";
 import { Api, bindApiService, bindApiUrl } from "@pawtiful/infra/api";
 import { DatabaseHyperdrive, Planetscale } from "@pawtiful/infra/database";
 import { syncLocationCatalog } from "@pawtiful/infra/catalog";

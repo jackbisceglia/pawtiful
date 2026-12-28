@@ -4,13 +4,13 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": {
-      "types": "./src/index.ts",
-      "default": "./dist/index.js"
+    "./locations": {
+      "types": "./src/locations/index.ts",
+      "default": "./dist/locations/index.js"
     },
-    "./sync": {
-      "types": "./src/sync.ts",
-      "default": "./dist/sync.js"
+    "./*": {
+      "types": "./src/*.ts",
+      "default": "./dist/*.js"
     }
   },
   "scripts": {

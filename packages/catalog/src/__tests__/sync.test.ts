@@ -4,7 +4,7 @@ import { DatabaseTest } from "@pawtiful/core/lib/database/testing";
 import { LocationsLayer } from "@pawtiful/core/modules/locations/impl/layer";
 import { Effect, Layer } from "effect";
 
-import { CatalogLocations, LocationEntries } from "../index.js";
+import { CatalogLocations, LocationEntries } from "../locations/index.js";
 import { syncLocations } from "../sync.js";
 
 const SyncTestLayer = Layer.provideMerge(LocationsLayer, DatabaseTest());
