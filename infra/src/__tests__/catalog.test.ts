@@ -1,5 +1,5 @@
 import { expect, it } from "@effect/vitest";
-import { GriggsPark, Locations } from "@pawtiful/catalog";
+import { type LocationCatalogInput, LocationEntries } from "@pawtiful/catalog";
 import { Database } from "@pawtiful/core/lib/database/service";
 import {
   DatabaseTest,
@@ -18,12 +18,13 @@ it.effect(
   () =>
     Effect.gen(function* () {
       const database = yield* Database;
+      const griggs = LocationEntries.GriggsPark;
       const role = {
         id: Output.literal("test-role"),
         connectionUrl: Output.literal(yield* DatabaseTestUrl),
       };
       const state = inMemoryState();
-      const deploy = (entries: typeof Locations) =>
+      const deploy = (entries?: LocationCatalogInput) =>
         Alchemist.plan({
           stack: Stack(
             "pawtiful",
@@ -35,22 +36,22 @@ it.effect(
         });
 
       const initial = yield* deploy([
-        { ...GriggsPark, address: "Old address" },
-        { ...GriggsPark, id: "unlisted-001", title: "Other Park" },
+        { ...griggs, address: "Old address" },
+        { ...griggs, id: "unlisted-001", title: "Other Park" },
       ]);
       expect(yield* database.query.locationsTable.findMany()).toEqual([]);
       yield* Alchemist.apply(initial);
-      const griggs = database.query.locationsTable.findFirst({
-        where: { id: GriggsPark.id },
+      const griggsRow = database.query.locationsTable.findFirst({
+        where: { id: griggs.id },
       });
-      const original = yield* griggs;
+      const original = yield* griggsRow;
       expect(original?.address).toBe("Old address");
 
-      const update = yield* deploy(Locations);
+      const update = yield* deploy();
       expect(update.summary.run).toBe(1);
       yield* Alchemist.apply(update);
-      expect(yield* griggs).toMatchObject({
-        ...GriggsPark,
+      expect(yield* griggsRow).toMatchObject({
+        ...griggs,
         createdAt: original?.createdAt,
       });
       expect(
@@ -58,7 +59,7 @@ it.effect(
           where: { id: "unlisted-001" },
         }),
       ).toMatchObject({ title: "Other Park" });
-      expect((yield* deploy(Locations)).summary.run).toBe(0);
+      expect((yield* deploy()).summary.run).toBe(0);
     }).pipe(Effect.provide([Alchemist.layer(), DatabaseTest()])),
   30_000,
 );

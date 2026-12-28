@@ -1,25 +1,30 @@
 import { expect, it } from "@effect/vitest";
 import { Effect, Schema } from "effect";
 
-import { GriggsPark, LocationCatalog, Locations } from "../index.js";
+import { CatalogLocations, LocationCatalog, LocationEntries } from "../index.js";
 
-const decodeLocationCatalog = Schema.decodeEffect(LocationCatalog);
-
-it.effect("validates the catalog and preserves the Griggs Park link", () =>
+it.effect("validates the catalog and includes Griggs Park", () =>
   Effect.gen(function* () {
-    const entries = yield* decodeLocationCatalog(Locations);
+    const entries = yield* Schema.decodeEffect(LocationCatalog)(
+      CatalogLocations,
+    );
     expect(entries).toContainEqual(
-      expect.objectContaining({ id: GriggsPark.id, title: "Griggs Park" }),
+      expect.objectContaining({
+        id: LocationEntries.GriggsPark.id,
+        title: "Griggs Park",
+      }),
     );
   }),
 );
 
 it.effect("rejects two Locations with the same ID", () =>
   Effect.gen(function* () {
-    const error = yield* decodeLocationCatalog([
-      GriggsPark,
-      { ...GriggsPark, title: "Another Park" },
-    ]).pipe(Effect.flip);
+    const error = yield* Effect.flip(
+      Schema.decodeEffect(LocationCatalog)([
+        LocationEntries.GriggsPark,
+        { ...LocationEntries.GriggsPark, title: "Another Park" },
+      ]),
+    );
     expect(error.message).toContain("Location IDs must be unique");
   }),
 );
