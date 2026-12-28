@@ -1,4 +1,5 @@
 import type { Location } from "@pawtiful/core/modules/locations/contract/schema";
+import { Array, Option } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { toPreview } from "../../lib/locations/preview.js";
@@ -11,9 +12,10 @@ const directions = ({ latitude, longitude }: Location) =>
   `https://www.google.com/maps/dir/?api=1&destination=${String(latitude)},${String(longitude)}`;
 
 const timeZoneName = ({ timezone }: Location) =>
-  new Intl.DateTimeFormat("en-US", { timeZone: timezone.id, timeZoneName: "longGeneric" })
-    .formatToParts()
-    .find(({ type }) => type === "timeZoneName")?.value ?? timezone.id;
+  Array.findFirst(
+    new Intl.DateTimeFormat("en-US", { timeZone: timezone.id, timeZoneName: "longGeneric" }).formatToParts(),
+    ({ type }) => type === "timeZoneName",
+  ).pipe(Option.match({ onNone: () => timezone.id, onSome: ({ value }) => value }));
 
 type AboutOptions<M> = {
   readonly location: Location;

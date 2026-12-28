@@ -15,8 +15,7 @@ const maya = { id: crypto.randomUUID(), displayName: "Maya R.", photo: null };
 const birdie = { id: crypto.randomUUID(), name: "Birdie", photo: "https://example.com/birdie.jpg" };
 const mochi = { id: crypto.randomUUID(), name: "Mochi", photo: "https://example.com/mochi.jpg" };
 
-// 6:14 pm at the park, and already Saturday in UTC an hour later.
-const now = "2026-12-18T23:14:00Z";
+const now = "2026-12-18T18:14:00-05:00";
 
 const run = (
   url: string,
@@ -142,8 +141,8 @@ it("moves on to the next slot and the next day as time passes", () =>
       yield* page.expect(day).toHaveText("Today Saturday, December 19");
       yield* page.expect(Locator.className("slot--past")).toHaveCount(0);
     }),
-    // 11:28 pm at the park, because simulating a whole evening takes seconds.
-    "2026-12-19T04:28:00Z",
+    // Close to midnight, because simulating a whole evening takes seconds.
+    "2026-12-18T23:28:00-05:00",
   ));
 
 it("shows a new Visit without a reload", () => {

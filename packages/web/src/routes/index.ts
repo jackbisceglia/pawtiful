@@ -18,7 +18,6 @@ const appRoutes = {
   Dashboard: Route.make("/dashboard"),
   Profile: Route.make("/profile"),
   Locations: Route.make("/parks"),
-  // Without a day, the page shows today at the park.
   Location: Route.make("/parks/:id", { params: { id: LocationId }, search: { day: Schema.optional(Day) } }),
 };
 

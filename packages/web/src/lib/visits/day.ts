@@ -31,7 +31,7 @@ export const slotsOf = (day: Day, timeZone: DateTime.TimeZone): readonly DateTim
   return Array.makeBy(count, (i) => DateTime.addDuration(from, i * HALF_HOUR_MILLIS));
 };
 
-/** The slot in progress can still be joined. */
+/** Whether a slot is too late to join. The one in progress isn’t. */
 export const isPast = (startsAt: DateTime.Utc, now: DateTime.Utc) =>
   DateTime.isLessThan(startsAt, floorToHalfHour(now));
 
