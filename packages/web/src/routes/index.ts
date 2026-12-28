@@ -1,5 +1,4 @@
 import { LocationId } from "@pawtiful/core/modules/locations/contract/schema";
-import { domain } from "@pawtiful/infra/domain";
 import { Record, Schema } from "effect";
 import { Route } from "effect/ui";
 
@@ -32,6 +31,3 @@ export const Routes = Route.union({ ...devRoutes, ...appRoutes, ...publicRoutes 
 
 export const AppRouteKeys = Record.keys(appRoutes);
 export const PublicRouteKeys = Record.keys(publicRoutes);
-
-/** Builds the production URL of a page, for links that leave the app. */
-export const publicUrl = (href: string) => new URL(href, `https://${domain.name}`).href;

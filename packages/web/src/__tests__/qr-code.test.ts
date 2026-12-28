@@ -5,8 +5,6 @@ import jsQR from "jsqr";
 import { expect, it } from "vitest";
 
 import { QrCode } from "../features/flyer/qr-code.component.js";
-import { publicUrl, Routes } from "../routes/index.js";
-import { griggsPark } from "./api.js";
 
 const Code = Html.component({
   name: "Code",
@@ -37,10 +35,9 @@ const scan = (html: string) => {
   return jsQR(context.getImageData(0, 0, size, size).data, size, size)?.data;
 };
 
-it("draws a code that scans to the Location's public page", async () => {
-  const url = publicUrl(Routes.Location.href({ params: { id: griggsPark.id } }));
+it("draws a code that scans to its link", async () => {
+  const url = "https://pawtiful.fyi/parks/71P7DywiePQt";
   const { html } = await Effect.runPromise(HtmlServer.renderToHtml(Code, { url }));
 
-  expect(url).toBe("https://pawtiful.fyi/parks/71P7DywiePQt");
   expect(scan(html)).toBe(url);
 });
