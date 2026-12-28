@@ -81,7 +81,7 @@ const submit = Effect.fnUntraced(function* (
 });
 
 const dashboard = Locator.className("dashboard");
-const greeting = Locator.text("hey, Robin");
+const greeting = Locator.text("Hey, Robin");
 const heading = Locator.attr("id", "auth-title");
 const dialog = Locator.attr("role", "dialog");
 const profile = Locator.attr("aria-label", "Robin, profile menu");
@@ -283,6 +283,15 @@ it("keeps the whole event when searching by guest and clears an empty result", (
       const { activeElement } = yield* TestHtmlHost.TestHtmlHost;
 
       expect(activeElement()?.tag).toBe("input");
+    }),
+  ));
+
+it("capitalizes the Home greeting while preserving the name's punctuation and internal capitals", () =>
+  run(
+    "Dashboard",
+    [Effect.succeedSome({ email, name: "jack O'Neil" })],
+    Effect.fnUntraced(function* (page) {
+      yield* page.expect(Locator.text("Hey, Jack O'Neil")).toExist();
     }),
   ));
 
