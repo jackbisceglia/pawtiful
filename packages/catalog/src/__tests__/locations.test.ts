@@ -9,7 +9,7 @@ it.effect("validates the catalog and preserves the Griggs Park link", () =>
   Effect.gen(function* () {
     const entries = yield* decodeLocationCatalog(Locations);
     expect(entries).toContainEqual(
-      expect.objectContaining({ id: "griggs-park1", title: "Griggs Park" }),
+      expect.objectContaining({ id: GriggsPark.id, title: "Griggs Park" }),
     );
   }),
 );

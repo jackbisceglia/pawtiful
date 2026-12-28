@@ -7,7 +7,7 @@ import { Effect, Layer } from "effect";
 import { GriggsPark, Locations } from "../index.js";
 import { syncLocations } from "../sync.js";
 
-const SyncTestLayer = LocationsLayer.pipe(Layer.provideMerge(DatabaseTest()));
+const SyncTestLayer = Layer.provideMerge(LocationsLayer, DatabaseTest());
 
 it.effect(
   "upserts catalog Locations in a transaction without replacing other rows",

@@ -20,12 +20,13 @@ export const syncLocationCatalog = (
     Effect.gen(function* () {
       // Keep the stage's direct connection out of the action input.
       const url = yield* role.connectionUrl;
-      const SyncLayer = LocationsLayer.pipe(
-        Layer.provideMerge(Database.layer(url)),
+      const SyncLayer = Layer.provideMerge(
+        LocationsLayer,
+        Database.layer(url),
       );
 
       return (input: SyncInput) =>
-        syncLocations(input.locations).pipe(Effect.provide(SyncLayer));
+        Effect.provide(syncLocations(input.locations), SyncLayer);
     }),
   );
 
