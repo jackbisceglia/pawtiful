@@ -19,6 +19,22 @@ export const PhotoUrl = Schema.String.check(
 
 export const HALF_HOUR_MILLIS = 30 * 60 * 1000;
 
+// Check the date before applying the offset so February 30 cannot roll into March.
+export const ScheduleTimestamp = Schema.String.check(
+  Schema.isPattern(
+    /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/,
+    { message: "Expected an ISO timestamp with a timezone" },
+  ),
+  Schema.makeFilter((value: string) => {
+    const date = value.slice(0, 10);
+    const parsed = new Date(date);
+    return (
+      (Number.isFinite(parsed.getTime()) && parsed.toISOString().startsWith(date)) ||
+      "Invalid calendar date"
+    );
+  }),
+).pipe(Schema.decodeTo(Schema.DateTimeUtcFromString));
+
 export const isHalfHourBoundary = Schema.makeFilter(
   (dt: DateTime.Utc) =>
     DateTime.toEpochMillis(dt) % HALF_HOUR_MILLIS === 0 ||
@@ -26,7 +42,7 @@ export const isHalfHourBoundary = Schema.makeFilter(
 );
 
 export type HalfHourUtc = typeof HalfHourUtcFromString.Type;
-export const HalfHourUtcFromString = Schema.DateTimeUtcFromString.check(
+export const HalfHourUtcFromString = ScheduleTimestamp.check(
   isHalfHourBoundary,
 );
 

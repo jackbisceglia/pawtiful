@@ -5,7 +5,10 @@ import {
   TaggedUnion,
 } from "../../../lib/effect/index.js";
 import { Id } from "../../../lib/id/service.js";
-import { HalfHourUtcFromString } from "../../../lib/schema.js";
+import {
+  HalfHourUtcFromString,
+  ScheduleTimestamp,
+} from "../../../lib/schema.js";
 import { LocationId } from "../../locations/contract/schema.js";
 import { ImplicitEventDetails } from "./variants/implicit.js";
 
@@ -42,8 +45,8 @@ export const EventInsert = Schema.Struct(eventFields).check(
 
 export type EventTimeRange = typeof EventTimeRange.Type;
 export const EventTimeRange = Schema.Struct({
-  from: Schema.DateTimeUtcFromString,
-  to: Schema.DateTimeUtcFromString,
+  from: ScheduleTimestamp,
+  to: ScheduleTimestamp,
 }).check(
   Schema.makeFilter(
     ({ from, to }: { from: DateTime.Utc; to: DateTime.Utc }) => {
