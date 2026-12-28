@@ -26,6 +26,7 @@ const run = (
     requests: readonly URL[],
     history: ReturnType<typeof Router.memoryHistory>,
   ) => Effect.Effect<void, unknown, Router.Router | TestHost.TestHost | TestHtmlHost.TestHtmlHost | TestClock.TestClock>,
+  startsAt = now,
 ) => {
   const history = Router.memoryHistory(url);
   const requests: URL[] = [];
@@ -42,7 +43,7 @@ const run = (
   });
 
   return Effect.gen(function* () {
-    yield* TestClock.setTime(DateTime.toEpochMillis(DateTime.makeUnsafe(now)));
+    yield* TestClock.setTime(DateTime.toEpochMillis(DateTime.makeUnsafe(startsAt)));
     const page = yield* mount();
     yield* test(page, requests, history);
   }).pipe(
@@ -131,16 +132,18 @@ it("moves on to the next slot and the next day as time passes", () =>
     park,
     [],
     Effect.fnUntraced(function* (page) {
-      yield* page.expect(Locator.className("slot--past")).toHaveCount(36);
+      yield* page.expect(Locator.className("slot--past")).toHaveCount(46);
 
-      yield* TestClock.adjust(Duration.minutes(16));
-      yield* page.expect(Locator.className("now-line")).toHaveAttribute("aria-label", "Now, 6:30 pm");
-      yield* page.expect(Locator.className("slot--past")).toHaveCount(37);
+      yield* TestClock.adjust(Duration.minutes(2));
+      yield* page.expect(Locator.className("now-line")).toHaveAttribute("aria-label", "Now, 11:30 pm");
+      yield* page.expect(Locator.className("slot--past")).toHaveCount(47);
 
-      yield* TestClock.adjust(Duration.minutes(330));
+      yield* TestClock.adjust(Duration.minutes(30));
       yield* page.expect(day).toHaveText("Today Saturday, December 19");
       yield* page.expect(Locator.className("slot--past")).toHaveCount(0);
     }),
+    // 11:28 pm at the park, because simulating a whole evening takes seconds.
+    "2026-12-19T04:28:00Z",
   ));
 
 it("shows a new Visit without a reload", () => {
