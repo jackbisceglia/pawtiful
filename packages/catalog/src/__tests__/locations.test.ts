@@ -1,7 +1,13 @@
 import { expect, it } from "@effect/vitest";
 import { Effect, Schema } from "effect";
 
-import { CatalogLocations, LocationCatalog, LocationEntries } from "../index.js";
+import {
+  CatalogLocations,
+  LocationCatalog,
+  LocationEntries,
+  Town,
+} from "../index.js";
+import { withState, withTown } from "../locations/towns/utils.js";
 
 it.effect("validates the catalog and includes Griggs Park", () =>
   Effect.gen(function* () {
@@ -14,6 +20,27 @@ it.effect("validates the catalog and includes Griggs Park", () =>
         title: "Griggs Park",
       }),
     );
+  }),
+);
+
+it.effect("builds valid Towns and Locations with optional addresses", () =>
+  Effect.gen(function* () {
+    const town = withState(
+      { region: "IN", country: "US" },
+      { city: "Indianapolis", timezone: "America/Indiana/Indianapolis" },
+    );
+    const decodedTown = yield* Schema.decodeEffect(Town)(town);
+    expect(decodedTown.city).toBe("Indianapolis");
+
+    const location = withTown(town, {
+      id: "AbCdEfGh1234",
+      title: "Broad Ripple Park",
+      zip: "46220",
+      latitude: 39.8732,
+      longitude: -86.1319,
+    });
+    expect(location.address).toBeNull();
+    yield* Schema.decodeEffect(LocationCatalog)([location]);
   }),
 );
 

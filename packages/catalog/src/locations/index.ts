@@ -1,19 +1,6 @@
 import type { LocationCatalogInput, LocationInput } from "../schema.js";
 import * as MA from "./towns/ma.js";
-import type { TownInput } from "./towns/schema.js";
-
-type LocationDetails = Omit<LocationInput, keyof TownInput | "address"> & {
-  readonly address?: LocationInput["address"];
-};
-
-const withTown = <const T extends TownInput, const D extends LocationDetails>(
-  town: T,
-  location: D,
-) => ({
-  ...town,
-  ...location,
-  address: location.address ?? null,
-});
+import { withTown } from "./towns/utils.js";
 
 export const LocationEntries = {
   GriggsPark: withTown(MA.Brookline, {

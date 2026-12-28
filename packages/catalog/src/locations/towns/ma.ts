@@ -1,12 +1,9 @@
-import type { TownInput } from "./schema.js";
+import { withState } from "./utils.js";
 
-const MA = {
+const Massachusetts = {
   region: "MA",
   country: "US",
   timezone: "America/New_York",
 } as const;
 
-export const Brookline = {
-  ...MA,
-  city: "Brookline",
-} as const satisfies TownInput;
+export const Brookline = withState(Massachusetts, { city: "Brookline" });
