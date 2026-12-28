@@ -2,7 +2,8 @@ import type { Location } from "@pawtiful/core/modules/locations/contract/schema"
 import { Array, Number, String as Str } from "effect";
 import type { Html } from "effect/ui/html";
 
-import { publicUrl, Routes } from "../../routes/index.js";
+import { absoluteUrl } from "../../lib/url/absolute.js";
+import { Routes } from "../../routes/index.js";
 import { Lockup } from "../../ui/Mark.js";
 import { QrCode } from "./qr-code.component.js";
 import scene from "./scene.png";
@@ -19,8 +20,8 @@ const headlineSize = (headline: string) => {
 /** One printed page that invites people at a Location to its schedule. */
 export const Flyer = <M>(h: Html.H<M>, { id, title }: Pick<Location, "id" | "title">) => {
   const headline = `Hope to see you at ${title}.`;
-  // People type this one, so it leaves out the ID, where upper and lower case matter.
-  const typedUrl = Str.replace(publicUrl(Routes.Locations.href()), "https://", "");
+  // People type this address, so it leaves out the ID, where upper and lower case matter.
+  const { host, pathname } = absoluteUrl(Routes.Locations.href());
 
   return h.article.class("flyer").children(
     h.div.class("flyer__page").children(
@@ -34,10 +35,10 @@ export const Flyer = <M>(h: Html.H<M>, { id, title }: Pick<Location, "id" | "tit
       h.div.class("flyer__invite").children(
         h.div.class("flyer__words").children(
           h.p.class("flyer__note").children("See when your dog’s friends are stopping\u00a0by."),
-          h.p.class("flyer__url").children(typedUrl),
+          h.p.class("flyer__url").children(host, pathname),
         ),
         QrCode(h, {
-          url: publicUrl(Routes.Location.href({ params: { id } })),
+          url: absoluteUrl(Routes.Location.href({ params: { id } })).href,
           label: `QR code for the ${title} schedule`,
         }),
       ),
