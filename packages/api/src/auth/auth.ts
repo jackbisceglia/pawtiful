@@ -15,7 +15,6 @@ import type { RuntimeContext } from "alchemy/RuntimeContext";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError } from "better-auth/api";
-import { customSession } from "better-auth/plugins/custom-session";
 import { drizzle } from "drizzle-orm/node-postgres";
 import {
   Context,
@@ -76,14 +75,6 @@ export const makeAuthInstance = Effect.fn("Auth.makeInstance")(function* (
     basePath: "/api/auth",
     baseURL: apiUrl.origin,
     secret: Redacted.value(config.secret),
-    plugins: [
-      customSession(({ user, session }) =>
-        Promise.resolve({
-          session,
-          user: { ...user, canCreateLocation: config.canCreateLocation(user) },
-        }),
-      ),
-    ],
     trustedOrigins: [apiUrl.origin, webUrl.origin],
     rateLimit: { enabled: apiUrl.protocol === "https:" },
     disabledPaths: ["/update-user", "/delete-user"],

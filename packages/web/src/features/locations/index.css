@@ -12,11 +12,3 @@
   .parks__guests { grid-area: 1 / 2; margin: 0; }
   .parks__guest { font-size: var(--text-md); }
 }
-
-.parks__add { justify-self: end; }
-.park-form { display: grid; width: min(100%, 38rem); gap: var(--space-4); }
-.park-form__actions { display: flex; justify-content: end; gap: var(--space-3); }
-@media (width >= 40rem) {
-  .park-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .park-form > :is(.field:first-child, .field:nth-child(2), .field:has([name="timezone"]), :not(.field)) { grid-column: 1 / -1; }
-}

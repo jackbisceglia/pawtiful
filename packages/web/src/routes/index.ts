@@ -15,7 +15,6 @@ const appRoutes = {
   Dashboard: Route.make("/dashboard"),
   Profile: Route.make("/profile"),
   Locations: Route.make("/parks"),
-  AddPark: Route.make("/parks/add"),
   Location: Route.make("/parks/:id", { params: { id: Schema.String } }),
 };
 

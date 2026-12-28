@@ -7,7 +7,8 @@ import { Events } from "../modules/events/contract/service.js";
 import { CreateGuestInput } from "../modules/guests/contract/schema.js";
 import { Guests } from "../modules/guests/contract/service.js";
 import { Locations } from "../modules/locations/contract/service.js";
-import { GRIGGS_PARK, seedLocations } from "../modules/locations/impl/seed.js";
+import { GRIGGS_PARK } from "../modules/locations/impl/catalog.js";
+import { seedLocations } from "../modules/locations/impl/seed.js";
 import { UserId } from "../modules/users/contract/schema.js";
 import { Users } from "../modules/users/contract/service.js";
 import { Visits } from "../modules/visits/contract/service.js";
@@ -64,6 +65,8 @@ describe("schedule", () => {
         });
         expect(neighborVisit.eventId).toBe(yourVisit.eventId);
 
+        // A catalog refresh must keep the Event and both Visits intact.
+        yield* seedLocations;
         const { schedule } = yield* locations.getWithSchedule(
           GRIGGS_PARK.id,
           range,

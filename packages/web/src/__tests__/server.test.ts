@@ -31,7 +31,7 @@ it("prerenders the landing page and its hydration state", async () => {
   expect(page.html.match(/<canvas\b/g)).toHaveLength(2);
 });
 
-it.each(["/dashboard", "/profile", "/parks", "/parks/add", "/parks/griggs-park1"])("renders a splash before checking the session on %s", async (url) => {
+it.each(["/dashboard", "/profile", "/parks", "/parks/griggs-park1"])("renders a splash before checking the session on %s", async (url) => {
   const page = await render(url);
 
   expect(page.failures).toHaveLength(0);

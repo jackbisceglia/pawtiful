@@ -1,4 +1,5 @@
-import { Location } from "@pawtiful/core/modules/locations/contract/schema";
+import { Location, LocationInsert } from "@pawtiful/core/modules/locations/contract/schema";
+import { GRIGGS_PARK } from "@pawtiful/core/modules/locations/impl/catalog";
 import { Deferred, Duration, Effect, Layer, Match, Schema } from "effect";
 import { TestClock } from "effect/testing";
 import { Router } from "effect/ui";
@@ -22,11 +23,16 @@ vi.mock("../lib/locations/preview.js", async () => {
   };
 });
 
-const parks = MockLocations.map(({ id, name, address }) => Schema.decodeSync(Location)({
-  id, title: name, address, city: "Brookline", region: "MA", zip: "02446", country: "US",
-  latitude: 42.33, longitude: -71.12, timezone: "America/New_York",
-  createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z",
-}));
+const parks = MockLocations.map(({ id, name, address }) =>
+  Schema.decodeSync(Location)({
+    ...Schema.encodeSync(LocationInsert)(GRIGGS_PARK),
+    id,
+    title: name,
+    address,
+    createdAt: "2026-01-01T00:00:00Z",
+    updatedAt: "2026-01-01T00:00:00Z",
+  }),
+);
 const fakeLocations = Layer.mock(Locations, { list: Effect.succeed(parks) });
 
 const email = "robin@example.com";
@@ -449,7 +455,7 @@ it("keeps a signed-in profile deep link on the profile page", () =>
     }),
   ));
 
-it.each(["Dashboard", "Profile", "AddPark"] as const)(
+it.each(["Dashboard", "Profile"] as const)(
   "replaces a signed-out %s deep link with the landing page",
   (screen) =>
     run(
@@ -892,7 +898,7 @@ const expectPending = Effect.fnUntraced(function* (screen: Screen) {
   const layout = Match.value(screen).pipe(
     Match.when("Home", () => "home" as const),
     Match.whenOr("SignIn", "SignUp", () => "dialog" as const),
-    Match.whenOr("Dashboard", "Profile", "Locations", "Location", "AddPark", () => "splash" as const),
+    Match.whenOr("Dashboard", "Profile", "Locations", "Location", () => "splash" as const),
     Match.exhaustive,
   );
   const status = Locator.attr("role", "status");
@@ -910,7 +916,7 @@ const expectPending = Effect.fnUntraced(function* (screen: Screen) {
   if (layout === "splash") yield* page.expect(status).toHaveText("Checking your session…");
 });
 
-it.each(["Home", "SignIn", "SignUp", "Dashboard", "Profile", "Locations", "Location", "AddPark"] as const)(
+it.each(["Home", "SignIn", "SignUp", "Dashboard", "Profile", "Locations", "Location"] as const)(
   "shows public pages without private controls while restoring %s",
   (screen) =>
     expectPending(screen).pipe(

@@ -1,9 +1,7 @@
 import { Array, DateTime, Effect, Layer, Option, Struct } from "effect";
 
 import { Database } from "../../../lib/database/service.js";
-import { DisplayId } from "../../../lib/display-id/service.js";
 import { LocationNotFound } from "../contract/errors.js";
-import { LocationId } from "../contract/schema.js";
 import { locationsTable } from "../contract/sql.js";
 import { Locations } from "../contract/service.js";
 import { fromRow, fromRows, fromRowWithSchedule, toInsert } from "./row.js";
@@ -14,7 +12,6 @@ export const LocationsLayer = Layer.effect(
   Locations,
   Effect.gen(function* () {
     const database = yield* Database;
-    const displayId = yield* DisplayId;
 
     const get: Service["get"] = Effect.fn("Locations.get")(
       function* (locationId) {
@@ -75,23 +72,6 @@ export const LocationsLayer = Layer.effect(
       return yield* fromRows(rows);
     });
 
-    const create: Service["create"] = Effect.fn("Locations.create")(
-      function* (input) {
-        const values = yield* toInsert({
-          ...input,
-          id: yield* displayId.makeFromBrandedSchema(LocationId),
-        });
-        const [row] = yield* database
-          .insert(locationsTable)
-          .values(values)
-          .returning();
-        if (!row) {
-          return yield* Effect.die("Locations.create: insert returned no row");
-        }
-        return yield* fromRow(row);
-      },
-    );
-
     const upsert: Service["upsert"] = Effect.fn("Locations.upsert")(
       function* (input) {
         const values = yield* toInsert(input);
@@ -115,6 +95,6 @@ export const LocationsLayer = Layer.effect(
       },
     );
 
-    return Locations.of({ get, getWithSchedule, list, create, upsert });
+    return Locations.of({ get, getWithSchedule, list, upsert });
   }),
 );

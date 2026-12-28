@@ -3,8 +3,8 @@ import { DateTime, Effect, Schema } from "effect";
 
 import { LocationInsert } from "../../contract/schema.js";
 import type { LocationRow } from "../../contract/sql.js";
+import { GRIGGS_PARK } from "../catalog.js";
 import { fromRow, toInsert } from "../row.js";
-import { GRIGGS_PARK } from "../seed.js";
 
 const valid: typeof LocationInsert.Encoded = {
   id: "decode-test1",
@@ -63,6 +63,7 @@ describe("locations row codec", () => {
         ...valid,
         id: "griggs-park1",
         title: "Griggs Park",
+        address: "33 Griggs Road",
       });
       expect(GRIGGS_PARK.id).toMatch(/^[A-Za-z0-9_-]{12}$/);
     }),

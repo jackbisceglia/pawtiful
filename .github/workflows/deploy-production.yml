@@ -71,7 +71,6 @@ jobs:
           PLANETSCALE_API_TOKEN: ${{ secrets.PLANETSCALE_API_TOKEN }}
           PLANETSCALE_ORGANIZATION: ${{ vars.PLANETSCALE_ORGANIZATION }}
 
-          LOCATION_CREATOR_EMAILS: ${{ secrets.LOCATION_CREATOR_EMAILS }}
           AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
 
       - name: Verify production

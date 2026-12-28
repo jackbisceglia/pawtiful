@@ -1,4 +1,4 @@
-import { Schema, Struct } from "effect";
+import { Schema } from "effect";
 
 import { DisplayId } from "../../../lib/display-id/service.js";
 
@@ -71,8 +71,3 @@ export const Location = Schema.Struct({
 
 export type LocationInsert = typeof LocationInsert.Type;
 export const LocationInsert = Schema.Struct(locationFields);
-
-export type CreateLocationInput = typeof CreateLocationInput.Type;
-export const CreateLocationInput = LocationInsert.mapFields(
-  Struct.omit(["id"]),
-);

@@ -5,7 +5,6 @@ import {
   DatabaseTest,
   DatabaseTestUrl,
 } from "@pawtiful/core/lib/database/testing";
-import { DisplayIdLayer } from "@pawtiful/core/lib/display-id/service";
 import { IdLayer } from "@pawtiful/core/lib/id/service";
 import { exactOptional } from "@pawtiful/core/lib/utils";
 import { EventNotFound } from "@pawtiful/core/modules/events/contract/errors";
@@ -23,7 +22,6 @@ import { LocationNotFound } from "@pawtiful/core/modules/locations/contract/erro
 import type { LocationWithSchedule } from "@pawtiful/core/modules/locations/contract/schedule";
 import { Location } from "@pawtiful/core/modules/locations/contract/schema";
 import { Locations } from "@pawtiful/core/modules/locations/contract/service";
-import { LocationsLayer } from "@pawtiful/core/modules/locations/impl/layer";
 import { UserNotFound } from "@pawtiful/core/modules/users/contract/errors";
 import { User } from "@pawtiful/core/modules/users/contract/schema";
 import { Users } from "@pawtiful/core/modules/users/contract/service";
@@ -41,7 +39,6 @@ import {
 import { Visits } from "@pawtiful/core/modules/visits/contract/service";
 import { Platform } from "alchemy/Http";
 import { RuntimeContext } from "alchemy/RuntimeContext";
-import { createEmailVerificationToken } from "better-auth/api";
 import { sql } from "drizzle-orm";
 import { EffectDrizzleQueryError } from "drizzle-orm/effect-core";
 import {
@@ -58,7 +55,6 @@ import { HttpRouter } from "effect/http";
 import { onTestFinished, vi } from "vitest";
 
 import { Auth, AuthRequestError, makeAuthInstance } from "../auth/auth.js";
-import { LocationCreationPolicy } from "../auth/location-creation.js";
 import { HttpApiLayer } from "../index.js";
 
 const WEB_ORIGIN = "https://web.example.com";
@@ -172,10 +168,7 @@ const testRuntimeContext = Context.make(RuntimeContext, {
   set: () => Effect.die("Unexpected binding write"),
 });
 
-const makeFixture = (
-  auth?: Auth["Service"],
-  realLocations?: Locations["Service"],
-) => {
+const makeFixture = (auth?: Auth["Service"]) => {
   const authHandler = vi.fn<(request: Request) => Promise<Response>>(() =>
     Promise.resolve(
       new Response(JSON.stringify({ ok: true }), {
@@ -264,9 +257,7 @@ const makeFixture = (
           : Layer.mock(Auth, { handler, getSession }),
         Layer.mock(Users, users),
         Layer.mock(Guests, guests),
-        realLocations
-          ? Layer.succeed(Locations, realLocations)
-          : Layer.mock(Locations, locations),
+        Layer.mock(Locations, locations),
         Layer.mock(Visits, visits),
         Platform,
       ]),
@@ -629,159 +620,6 @@ describe("guests routes", () => {
       ).status,
     ).toBe(404);
   });
-});
-
-describe("Location creation", () => {
-  const secret = "test-only-creation-secret-for-local-pglite";
-  const config = {
-    AUTH_SECRET: secret,
-    VITE_API_URL_BASE: "http://api.example.com",
-    VITE_WEB_URL_BASE: WEB_ORIGIN,
-  };
-  const creators = ["first@example.com", "second@example.com"];
-  const body = {
-    ...Schema.encodeSync(Location)(sampleLocation),
-    email: creators[0],
-    emailVerified: true,
-    canCreateLocation: true,
-  };
-
-  it.effect("fails closed on incomplete, duplicate or extra entries", () =>
-    Effect.gen(function* () {
-      const email = "first@example.com";
-      for (const value of [
-        "",
-        email,
-        `${email},${email}`,
-        `${email},invalid`,
-        `${creators.join(",")},other@example.com`,
-      ]) {
-        const canCreate = yield* LocationCreationPolicy.pipe(
-          Effect.provide(
-            ConfigProvider.layer(
-              ConfigProvider.fromUnknown({ LOCATION_CREATOR_EMAILS: value }),
-            ),
-          ),
-        );
-        expect(canCreate({ email, emailVerified: true })).toBe(false);
-      }
-    }),
-  );
-
-  it.effect(
-    "checks the cookie and verified mailbox before inserting, then serves the new Locations publicly",
-    () =>
-      Effect.gen(function* () {
-        const url = Redacted.value(yield* DatabaseTestUrl);
-        const locations = yield* Locations;
-        const auth = yield* makeAuthInstance(url);
-        const { request } = makeFixture(auth, locations);
-        const path = "/api/locations";
-        expect(
-          (yield* Effect.promise(() => request(path, { body }))).status,
-        ).toBe(401);
-
-        for (const email of [...creators, "other@example.com"]) {
-          const signup = yield* Effect.promise(() =>
-            request("/api/auth/sign-up/email", {
-              body: {
-                email,
-                name: "Robin",
-                password: "test-password",
-                emailVerified: true,
-                canCreateLocation: true,
-              },
-            }),
-          );
-          expect(signup.status).toBe(200);
-          const headers = {
-            cookie: String.split(
-              signup.headers.get("set-cookie") ?? "",
-              ";",
-            )[0],
-          };
-          const { user } = yield* Schema.decodeUnknownEffect(
-            Schema.Struct({ user: Schema.Struct({ id: Schema.String }) }),
-          )(yield* Effect.promise(() => signup.json()));
-          const create = Effect.promise(() => request(path, { headers, body }));
-          expect((yield* create).status).toBe(403);
-
-          const token = yield* Effect.promise(() =>
-            createEmailVerificationToken(secret, email, undefined, 600, {
-              userId: user.id,
-            }),
-          );
-          const verified = yield* Effect.promise(() =>
-            request(`/api/auth/verify-email?token=${token}`),
-          );
-          expect(verified.status).toBe(200);
-          const session = yield* Effect.promise(() =>
-            request("/api/auth/get-session", { headers }),
-          );
-          expect(yield* Effect.promise(() => session.json())).toMatchObject({
-            user: {
-              emailVerified: true,
-              canCreateLocation: creators.includes(email),
-            },
-          });
-
-          if (!creators.includes(email)) {
-            expect((yield* create).status).toBe(403);
-            continue;
-          }
-
-          const invalid = yield* Effect.promise(() =>
-            request(path, { headers, body: { ...body, latitude: 91 } }),
-          );
-          expect(invalid.status).toBe(400);
-          const response = yield* create;
-          expect(response.status).toBe(201);
-          expect(response.headers.get("cache-control")).toBe("no-store");
-          const saved = yield* Schema.decodeUnknownEffect(Location)(
-            yield* Effect.promise(() => response.json()),
-          );
-          expect(saved.id).not.toBe(body.id);
-          expect(saved.title).toBe(body.title);
-          const read = yield* Effect.promise(() =>
-            request(`${path}/${saved.id}`),
-          );
-          expect(yield* Effect.promise(() => read.json())).toEqual(
-            yield* Schema.encodeEffect(Location)(saved),
-          );
-
-          const disabled = yield* makeAuthInstance(url).pipe(
-            Effect.provide(
-              ConfigProvider.layer(ConfigProvider.fromUnknown(config)),
-            ),
-          );
-          const denied = yield* Effect.promise(() =>
-            makeFixture(disabled, locations).request(path, { headers, body }),
-          );
-          expect(denied.status).toBe(403);
-        }
-
-        const list = yield* Effect.promise(() => request(path));
-        expect(yield* Effect.promise(() => list.json())).toHaveLength(2);
-      }).pipe(
-        Effect.provide([
-          LocationsLayer.pipe(
-            Layer.provideMerge(DatabaseTest()),
-            Layer.provideMerge(
-              Layer.merge(IdLayer, DisplayIdLayer).pipe(
-                Layer.provide(SecureRandom.layerWebCrypto),
-              ),
-            ),
-          ),
-          ConfigProvider.layer(
-            ConfigProvider.fromUnknown({
-              ...config,
-              LOCATION_CREATOR_EMAILS: creators.join(", "),
-            }),
-          ),
-        ]),
-      ),
-    30_000,
-  );
 });
 
 describe("public locations and schedule routes", () => {

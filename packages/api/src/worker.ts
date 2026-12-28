@@ -1,6 +1,5 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import { Database } from "@pawtiful/core/lib/database/service";
-import { DisplayIdLayer } from "@pawtiful/core/lib/display-id/service";
 import { IdLayer } from "@pawtiful/core/lib/id/service";
 import { EventsLayer } from "@pawtiful/core/modules/events/impl/layer";
 import { GuestsLayer } from "@pawtiful/core/modules/guests/impl/layer";
@@ -19,9 +18,7 @@ import { createAuthLayerFromHyperdriveResource } from "./auth/auth.js";
 import { AuthConfig } from "./auth/config.js";
 import { HttpApiLayer } from "./index.js";
 
-const ApiBaseLayer = Layer.merge(IdLayer, DisplayIdLayer).pipe(
-  Layer.provide(SecureRandom.layerWebCrypto),
-);
+const ApiBaseLayer = IdLayer.pipe(Layer.provide(SecureRandom.layerWebCrypto));
 
 const DomainServicesLayer = Layer.mergeAll(
   UsersLayer,
