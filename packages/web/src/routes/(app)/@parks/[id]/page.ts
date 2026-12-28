@@ -8,9 +8,12 @@ import { User } from "../../../../lib/auth/schema.js";
 import { PageHead } from "../../../../lib/layout/page-head.component.js";
 import { locationList, LocationListQuery } from "../../../../lib/locations/list.query.js";
 import { toPreview } from "../../../../lib/locations/preview.js";
+import { buttonClass } from "../../../../ui/Button.js";
 import { Feedback } from "../../../../ui/Feedback.js";
+import { Icon } from "../../../../ui/Icon.js";
 import { Loading } from "../../../../ui/Loading.js";
 import { focusSearch } from "../../../../ui/Search.js";
+import { Routes } from "../../../index.js";
 
 const Message = UiSchema.TaggedEnum({ QueryChanged: { query: Schema.String }, QueryCleared: {} });
 
@@ -40,7 +43,14 @@ export const LocationPage = Html.component({
             ),
           onSome: ({ name, day, address, events }) =>
             page.children(
-              PageHead(h, { title: name, meta: `${day} · ${address}` }),
+              PageHead(h, {
+                title: name,
+                meta: `${day} · ${address}`,
+                action: h.a
+                  .class("btn--sky", buttonClass({ variant: "secondary" }))
+                  .attr("href", Routes.Flyer.href({ params: { id } }))
+                  .children(Icon(h, "printer"), h.span.children("Print flyer")),
+              }),
               Schedule(h, {
                 events,
                 signedIn: Option.isSome(session),

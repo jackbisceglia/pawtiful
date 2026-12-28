@@ -61,6 +61,7 @@ it("lists Griggs Park from the public API and opens its stable URL while signed 
     const router = yield* Router.Router;
     yield* router.push(Routes.Location({ params: { id: griggs.id } }));
     yield* page.expect(Locator.tag("h1")).toHaveText("Griggs Park");
+    yield* page.expect(Locator.attr("href", Routes.Flyer.href({ params: { id: griggs.id } }))).toHaveText("Print flyer");
     expect(requests).toHaveLength(1);
   }).pipe(
     Effect.scoped,

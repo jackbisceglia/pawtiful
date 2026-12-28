@@ -131,6 +131,9 @@
 }
 .page__head .h1 { font-size: 2.125rem; line-height: 1.1; font-weight: var(--weight-medium); letter-spacing: -0.03em; color: inherit; }
 .page__meta { margin: 0; line-height: 1.5rem; }
+.page__head:has(.page__action) { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-4); }
+.page__action { --color-focus: #fff; grid-area: 1 / 2; }
+.page__head:has(.page__action) .page__meta { grid-column: 1 / -1; }
 .sky {
   position: absolute;
   z-index: -1;
