@@ -1,0 +1,30 @@
+{
+  "name": "@pawtiful/catalog",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./locations": {
+      "types": "./src/locations/index.ts",
+      "default": "./dist/locations/index.js"
+    },
+    "./*": {
+      "types": "./src/*.ts",
+      "default": "./dist/*.js"
+    }
+  },
+  "scripts": {
+    "build": "tsrs -p tsconfig.build.json",
+    "typecheck": "tsrs --noEmit",
+    "lint": "oxlint .",
+    "format": "prettier --write .",
+    "test": "pnpm --filter @pawtiful/core build && pnpm -w exec vitest run packages/catalog/src"
+  },
+  "dependencies": {
+    "@pawtiful/core": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:"
+  }
+}

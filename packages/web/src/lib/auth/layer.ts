@@ -3,7 +3,7 @@ import { createAuthClient } from "better-auth/client";
 import { Effect, Layer, Match, Option, Predicate, Redacted, Schema } from "effect";
 import { KeyValueStore } from "effect/persistence";
 
-import { ViteConfigProvider } from "../config/ViteProvider.js";
+import { ViteConfigProviderLayer } from "../config/ViteProvider.js";
 import {
   AuthRejected,
   AuthUnavailable,
@@ -52,7 +52,7 @@ const toRequestError = (rejection: Rejection): RequestError =>
   );
 
 // Reading `localStorage` throws when the browser blocks site data.
-const BrowserStorage = KeyValueStore.layerStorage(() => localStorage).pipe(
+const BrowserStorageLayer = KeyValueStore.layerStorage(() => localStorage).pipe(
   Layer.catchCause(() => KeyValueStore.layerMemory),
 );
 
@@ -142,4 +142,4 @@ export const AuthLayer = Layer.effect(
 
     return Auth.of({ getSession, signIn, signUp, signOut });
   }),
-).pipe(Layer.provide([ViteConfigProvider, BrowserStorage]));
+).pipe(Layer.provide([ViteConfigProviderLayer, BrowserStorageLayer]));

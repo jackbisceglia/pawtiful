@@ -1,18 +1,27 @@
-import { Effect } from "effect";
+import { Effect, Layer } from "effect";
 import { Router } from "effect/ui";
 import { HtmlServer } from "effect/ui/html";
-import { expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { App } from "../App.js";
+import { DisabledApiClientLayer } from "../lib/api/layer.js";
+import { Auth } from "../lib/auth/service.js";
 import { Routes } from "../routes/index.js";
-import { fakeAuth } from "./auth.js";
+
+beforeEach(() => {
+  vi.stubEnv("VITE_API_URL_BASE", undefined);
+  vi.stubEnv("VITE_API_URL_PORT", undefined);
+  vi.stubGlobal("fetch", vi.fn());
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
 
 const render = (url: string) =>
   HtmlServer.renderToHtml(App, Router.props(Routes), { static: url === "/" }).pipe(
-    Effect.provide([
-      Router.static({ routes: Routes, url }),
-      fakeAuth(() => Effect.die("Session checks must run in the browser")),
-    ]),
+    Effect.provide([Router.static({ routes: Routes, url }), Layer.mock(Auth, {}), DisabledApiClientLayer]),
     Effect.runPromise,
   );
 
@@ -33,6 +42,8 @@ it.each(["/dashboard", "/profile", "/parks", "/parks/griggs-park1"])("renders a 
   const page = await render(url);
 
   expect(page.failures).toHaveLength(0);
+  expect(fetch).not.toHaveBeenCalled();
+  expect(page.state["~deferred"]).toEqual([]);
   expect(page.html).toContain('class="session-splash"');
   expect(page.html).toContain("Checking your session");
   expect(page.html).toContain('class="session-loading"');

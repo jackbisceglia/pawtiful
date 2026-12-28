@@ -7,7 +7,6 @@ import { Database } from "../../../../lib/database/service.js";
 import { LocationId, LocationInsert } from "../../contract/schema.js";
 import { locationsTable } from "../../contract/sql.js";
 import { Locations } from "../../contract/service.js";
-import { GRIGGS_PARK, SEED_LOCATIONS, seedLocations } from "../seed.js";
 
 const BASE: typeof LocationInsert.Encoded = {
   id: "test-loc-001",
@@ -158,29 +157,6 @@ describe("Locations", () => {
           .pipe(Effect.flip);
 
         expect(error).toMatchObject({ _tag: "SchemaError" });
-      }),
-    );
-  });
-
-  layer(TestLayer, layerOptions)("seeding", (it) => {
-    it.effect("seeds every Location once across repeated runs", () =>
-      Effect.gen(function* () {
-        const locations = yield* Locations;
-
-        yield* seedLocations;
-        yield* seedLocations;
-
-        const all = yield* locations.list();
-        expect(all).toHaveLength(SEED_LOCATIONS.length);
-        expect(all.map(({ id, title }) => ({ id, title }))).toEqual([
-          { id: GRIGGS_PARK.id, title: "Griggs Park" },
-        ]);
-
-        const griggs = yield* locations.get(GRIGGS_PARK.id);
-        expect(GRIGGS_PARK.id).toMatch(/^[A-Za-z0-9_-]{12}$/);
-        expect(griggs.city).toBe("Brookline");
-        expect(griggs.zip).toBe("02446");
-        expect(griggs.country).toBe("US");
       }),
     );
   });

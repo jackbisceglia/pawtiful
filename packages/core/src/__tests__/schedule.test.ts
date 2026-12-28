@@ -6,12 +6,18 @@ import { EventTimeRange } from "../modules/events/contract/schema.js";
 import { Events } from "../modules/events/contract/service.js";
 import { CreateGuestInput } from "../modules/guests/contract/schema.js";
 import { Guests } from "../modules/guests/contract/service.js";
+import { LocationId } from "../modules/locations/contract/schema.js";
 import { Locations } from "../modules/locations/contract/service.js";
-import { GRIGGS_PARK, seedLocations } from "../modules/locations/impl/seed.js";
 import { UserId } from "../modules/users/contract/schema.js";
 import { Users } from "../modules/users/contract/service.js";
 import { Visits } from "../modules/visits/contract/service.js";
-import { insertUsers, setTime, testId, TestLayer } from "./fixtures.js";
+import {
+  insertLocation,
+  insertUsers,
+  setTime,
+  testId,
+  TestLayer,
+} from "./fixtures.js";
 
 const decodeGuest = Schema.decodeEffect(CreateGuestInput);
 const decodeSlot = Schema.decodeSync(HalfHourUtcFromString);
@@ -32,7 +38,8 @@ describe("schedule", () => {
         const visits = yield* Visits;
         const events = yield* Events;
 
-        yield* seedLocations;
+        const locationId = LocationId.make("test-park-01");
+        yield* insertLocation(locationId);
 
         const locations = yield* Locations;
         const you = { id: UserId.make(testId(1)), name: "You" };
@@ -53,7 +60,7 @@ describe("schedule", () => {
           }),
         );
 
-        const slot = { locationId: GRIGGS_PARK.id, startsAt: fivePm };
+        const slot = { locationId, startsAt: fivePm };
         const yourVisit = yield* visits.schedule(you.id, {
           ...slot,
           guestIds: [william.id],
@@ -64,8 +71,13 @@ describe("schedule", () => {
         });
         expect(neighborVisit.eventId).toBe(yourVisit.eventId);
 
+        yield* locations.upsert({
+          ...(yield* locations.get(locationId)),
+          address: "1 Park Road",
+        });
+
         const { schedule } = yield* locations.getWithSchedule(
-          GRIGGS_PARK.id,
+          locationId,
           range,
         );
         expect(schedule).toMatchObject([
@@ -85,7 +97,7 @@ describe("schedule", () => {
 
         yield* guests.archive(neighbor.id, birdie.id);
         const afterGuestArchive = yield* locations.getWithSchedule(
-          GRIGGS_PARK.id,
+          locationId,
           range,
         );
         expect(afterGuestArchive.schedule).toMatchObject([
@@ -94,7 +106,7 @@ describe("schedule", () => {
 
         yield* users.remove(you.id);
         expect(
-          (yield* locations.getWithSchedule(GRIGGS_PARK.id, range)).schedule,
+          (yield* locations.getWithSchedule(locationId, range)).schedule,
         ).toEqual([]);
         expect(
           yield* events.get(yourVisit.eventId).pipe(Effect.flip),
