@@ -90,7 +90,7 @@
 .parks__marker { flex: none; width: var(--icon-sm); color: var(--color-brand-text); }
 .parks__marker [data-icon] { display: block; width: 100%; height: var(--icon-sm); }
 :is(.parks__marker, .parks__star) [data-icon] { translate: 0 1px; }
-.parks__marker svg, .parks__star[aria-pressed="true"] svg { fill: currentColor; }
+.parks__marker svg { fill: currentColor; }
 
 .parks__header { display: contents; }
 .parks__star {
@@ -100,3 +100,8 @@
   color: rgb(255 255 255 / 0.78);
 }
 .parks__star:is(:hover, :focus-visible, [aria-pressed="true"]) { color: #fff; }
+.parks__star [data-icon] { transition: scale var(--dur-fast) var(--ease-out); }
+.parks__star:active [data-icon] { scale: 0.88; }
+.parks__star svg { fill: currentColor; fill-opacity: 0; transition: fill-opacity var(--dur-fast) var(--ease-out); }
+.parks__star[aria-pressed="true"] svg { fill-opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .parks__star:active [data-icon] { scale: none; } }

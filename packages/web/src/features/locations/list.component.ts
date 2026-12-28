@@ -6,7 +6,7 @@ import { Html } from "effect/ui/html";
 
 import { User } from "../../lib/auth/schema.js";
 import { toPreview } from "../../lib/locations/preview.js";
-import { savedLocations, SavedLocationsQuery } from "../../lib/locations/saved.query.js";
+import { lastSavedLocations, savedLocations, SavedLocationsQuery } from "../../lib/locations/saved.query.js";
 import { Routes } from "../../routes/index.js";
 import { buttonClass } from "../../ui/Button.js";
 import { Icon } from "../../ui/Icon.js";
@@ -38,9 +38,8 @@ const List = Html.component({
 });
 
 const LocationCard = List.fragment((h, { id, title, city, region }: Location) => {
-  const { saved } = h.queries;
   const showMarker = h.props.directory !== undefined && Option.isSome(h.props.session);
-  const isSaved = AsyncResult.isSuccess(saved) && Array.some(saved.value, (item) => item.id === id);
+  const isSaved = Option.exists(lastSavedLocations(h.queries.saved), Array.some((item) => item.id === id));
 
   return h.li.key(id).children(
     h.a
@@ -79,9 +78,13 @@ export const LocationList = List.make({
     if (directory === undefined) {
       return h.section.class("section").attr("aria-labelledby", "home-parks").children(
         h.h2.class("section__title").attr("id", "home-parks").children("My Parks"),
+        Option.match(lastSavedLocations(saved), {
+          onNone: () => null,
+          onSome: (locations) => (locations.length === 0 ? Empty(h) : Cards(locations)),
+        }),
         AsyncResult.builder(saved)
-          .onSuccess((locations) => locations.length === 0 ? Empty(h) : Cards(locations))
           .onError((error, { waiting }) => SavedLocationsError(h, { props: { error, waiting } }))
+          .onSuccess(() => null)
           .orElse(() => Loading(h, "Loading My Parks…")),
       );
     }

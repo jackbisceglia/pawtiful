@@ -31,7 +31,7 @@
 .account__content { margin-top: 2rem; }
 .account__content :focus-visible { scroll-margin-block: var(--space-4) calc(6rem + env(safe-area-inset-bottom)); }
 /* An error floats, so it can't push the title off its sky. */
-.account > .feedback {
+.account > .feedback, .account__content > .feedback {
   position: fixed;
   z-index: var(--z-header);
   left: 50%;
@@ -303,7 +303,7 @@
 }
 /* Forced colours drop shadows and tints, so draw the edge and the highlighted item. */
 @media (forced-colors: active) {
-  :is(.profile__popup, .account__nav--bar, .account > .feedback) { border: 1px solid; }
+  :is(.profile__popup, .account__nav--bar, .account > .feedback, .account__content > .feedback) { border: 1px solid; }
   .profile__action[data-highlighted] { outline: var(--focus-width) solid Highlight; }
   .profile__action[data-highlighted]:not(:focus-visible) { outline-offset: calc(-1 * var(--focus-width)); }
 }

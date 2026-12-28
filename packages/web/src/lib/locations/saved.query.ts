@@ -1,6 +1,7 @@
 import { Api } from "@pawtiful/core/modules/api/contract";
 import { Option } from "effect";
-import { UiHttpApi } from "effect/ui";
+import { AsyncResult } from "effect/reactivity";
+import { type Query, UiHttpApi } from "effect/ui";
 
 import { ApiClient } from "../api/service.js";
 import { User } from "../auth/schema.js";
@@ -25,3 +26,9 @@ export const savedLocations = {
   dropPrevious: true,
   restore: false,
 } as const;
+
+/** The User’s last loaded saved Locations, kept through a failed refresh unless the session has expired. */
+export const lastSavedLocations = (saved: Query.Result<typeof SavedLocationsQuery>) =>
+  AsyncResult.builder(saved)
+    .onErrorTag("Unauthorized", () => Option.none())
+    .orElse(() => AsyncResult.value(saved));
