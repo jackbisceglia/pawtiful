@@ -105,6 +105,18 @@
   }
   .account__nav--bar [data-icon] { width: 20px; height: 20px; }
   .account__nav:not(.account__nav--bar) [data-icon] { display: none; }
+
+  /* Slim header */
+  .account { padding-top: var(--space-2); }
+  .account__content { margin-top: var(--space-2); }
+  .account__home, .account__tab { min-height: var(--tap-min); }
+  .account__home { align-items: center; }
+  .account__home .lockup { gap: var(--space-1-5); }
+  .account__home .lockup__mark { width: 1.5rem; height: 1.5rem; }
+  .account__home .lockup__word { font-size: 1.125rem; }
+  .account__header .profile { margin-right: calc((var(--avatar-sm) - var(--tap-min)) / 2); }
+  .account__sign-in { --_h: 2rem; --_px: var(--space-3); }
+  .account__sign-in::before { content: ""; position: absolute; inset: calc((100% - var(--tap-min)) / 2) 0; }
 }
 @media (width >= 40rem) {
   .account { padding-block: var(--space-5) var(--space-12); }
@@ -138,8 +150,13 @@
   pointer-events: none;
 }
 .sky canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
-/* Keep the title readable until the canvas draws. */
-.sky:has(canvas:not([width])) { background: linear-gradient(#233678 50%, transparent); }
+/* Keep the words readable until the canvas draws. */
+.sky:has(canvas:not([width])) { background: linear-gradient(#233678 calc(100% - var(--sky-tail)), transparent); }
+@media (width < 40rem) {
+  .page__head { --sky-top: 3.75rem; --sky-tail: 2.5rem; min-height: 3.375rem; gap: var(--space-0-5); }
+  .page__head .h1 { font-size: 1.75rem; line-height: 2rem; letter-spacing: -0.025em; }
+  .page__meta { line-height: 1.25rem; }
+}
 @media (width >= 40rem) {
   .page__head { --sky-top: 6rem; }
 }
@@ -188,6 +205,13 @@
   max-width: 14rem;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+@media (width < 40rem) {
+  /* The open menu shows the name, so the trigger is only the avatar. */
+  .profile__trigger { display: grid; place-items: center; width: var(--tap-min); padding: 0; }
+  .profile__trigger > * { grid-area: 1 / 1; }
+  .profile__trigger > :is(.profile__name, [data-icon]) { display: none; }
+  .profile__trigger[aria-busy="true"] .avatar { visibility: hidden; }
 }
 .profile__positioner {
   padding: 0;
