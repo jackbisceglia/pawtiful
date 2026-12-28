@@ -1,5 +1,8 @@
 import { describe, expect, it } from "@effect/vitest";
-import { authSessionsTable } from "@pawtiful/core/lib/database/definitions/schema";
+import {
+  authRateLimitsTable,
+  authSessionsTable,
+} from "@pawtiful/core/lib/database/definitions/schema";
 import { Database } from "@pawtiful/core/lib/database/service";
 import {
   DatabaseTest,
@@ -391,20 +394,24 @@ describe("health and auth routes", () => {
             }),
           );
 
-        for (let attempt = 0; attempt < 3; attempt++) {
-          expect((yield* signIn(first, "192.0.2.1")).status).toBe(401);
-        }
+        expect((yield* signIn(first, "192.0.2.1")).status).toBe(401);
+        expect((yield* signIn(first, "192.0.2.1")).status).toBe(401);
+        expect((yield* signIn(second, "192.0.2.1")).status).toBe(401);
         expect((yield* signIn(second, "192.0.2.1")).status).toBe(429);
         expect((yield* signIn(second, "192.0.2.2")).status).toBe(401);
 
         // In-memory counters give the same statuses in one process, so verify persistence.
         const database = yield* Database;
-        expect(
-          yield* database.query.authRateLimitsTable.findMany({
-            columns: { count: true },
-            orderBy: { count: "asc" },
-          }),
-        ).toEqual([{ count: 1 }, { count: 3 }]);
+        const counters = database.query.authRateLimitsTable.findMany({
+          columns: { count: true },
+          orderBy: { count: "asc" },
+        });
+        expect(yield* counters).toEqual([{ count: 1 }, { count: 3 }]);
+
+        // Reusing an expired counter resets it and prunes the other stale rows.
+        yield* database.update(authRateLimitsTable).set({ lastRequest: 0 });
+        expect((yield* signIn(first, "192.0.2.1")).status).toBe(401);
+        expect(yield* counters).toEqual([{ count: 1 }]);
       }).pipe(Effect.provide(AuthTestLayer)),
     30_000,
   );

@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "9",
   "dialect": "postgres",
-  "id": "d4c55990-f7ca-4fe7-a037-7f2a2c6b3c1a",
+  "id": "f0341dc7-4ee0-4eea-9205-2fbae76830a1",
   "prevIds": [
     "98a4f773-4a08-4dbe-af45-59ca1275bc63"
   ],
@@ -44,6 +44,26 @@
         "n|tbl|public.auth_rate_limits",
         "n|sch|public",
         "n|col|public.auth_rate_limits.key"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "auth_rate_limits",
+        "auth_rate_limits_last_request_idx"
+      ],
+      "writes": [
+        "s|idx|public.auth_rate_limits_last_request_idx",
+        "n|idx|public.auth_rate_limits_last_request_idx",
+        "e|idx|public.auth_rate_limits_last_request_idx",
+        "n|rel|public.auth_rate_limits_last_request_idx"
+      ],
+      "reads": [
+        "n|tbl|public.auth_rate_limits",
+        "n|sch|public",
+        "n|col|public.auth_rate_limits.last_request"
       ]
     }
   ],
@@ -138,6 +158,30 @@
           }
         ],
         "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "auth_rate_limits",
+        "name": "auth_rate_limits_last_request_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "last_request",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
         "where": null,
         "with": "",
         "method": "btree",

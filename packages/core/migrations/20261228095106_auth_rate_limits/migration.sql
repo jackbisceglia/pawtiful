@@ -5,4 +5,5 @@ CREATE TABLE "auth_rate_limits" (
 	"last_request" bigint NOT NULL
 );
 --> statement-breakpoint
-CREATE UNIQUE INDEX "auth_rate_limits_key_idx" ON "auth_rate_limits" ("key");
+CREATE UNIQUE INDEX "auth_rate_limits_key_idx" ON "auth_rate_limits" ("key");--> statement-breakpoint
+CREATE INDEX "auth_rate_limits_last_request_idx" ON "auth_rate_limits" ("last_request");

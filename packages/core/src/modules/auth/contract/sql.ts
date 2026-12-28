@@ -79,5 +79,8 @@ export const authRateLimitsTable = postgresTable(
     count: integer().notNull(),
     lastRequest: bigint({ mode: "number" }).notNull(),
   },
-  (table) => [uniqueIndex("auth_rate_limits_key_idx").on(table.key)],
+  (table) => [
+    uniqueIndex("auth_rate_limits_key_idx").on(table.key),
+    index("auth_rate_limits_last_request_idx").on(table.lastRequest),
+  ],
 );
