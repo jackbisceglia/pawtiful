@@ -1,7 +1,7 @@
 import type { LocationInsert } from "@pawtiful/core/modules/locations/contract/schema";
 
 // https://www.register.brooklinerec.com/brookline/facilities
-export const GRIGGS_PARK = {
+export const GriggsPark = {
   // Keep this ID stable across reseeds so printed QR codes still work.
   id: "griggs-park1",
   title: "Griggs Park",
@@ -14,7 +14,3 @@ export const GRIGGS_PARK = {
   longitude: -71.1266,
   timezone: "America/New_York",
 } satisfies typeof LocationInsert.Encoded;
-
-export const LocationCatalog: readonly (typeof LocationInsert.Encoded)[] = [
-  GRIGGS_PARK,
-];

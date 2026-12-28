@@ -4,7 +4,7 @@ import { HtmlServer } from "effect/ui/html";
 import { expect, it } from "vitest";
 
 import { App } from "../App.js";
-import { mockApi } from "../lib/api/mock.js";
+import { mockApiClientLayer } from "../lib/api/mock.js";
 import { DuskSky } from "../lib/art/dusk.js";
 import { FooterSky } from "../routes/(marketing)/landing/art/footer.js";
 import { Park } from "../routes/(marketing)/landing/art/hero.js";
@@ -15,7 +15,7 @@ const renderLanding = () =>
   HtmlServer.renderToHtml(App, Router.props(Routes)).pipe(
     Effect.provide([
       Router.static({ routes: Routes, url: "/" }),
-      mockApi(),
+      mockApiClientLayer(),
       fakeAuth(() => Effect.die("Session checks must run in the browser")),
     ]),
     Effect.runPromise,

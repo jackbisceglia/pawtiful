@@ -5,7 +5,7 @@ import { HttpApiClient } from "effect/http-api";
 
 import { ApiClient } from "./service.js";
 
-export const mockApi = (respond?: () => Response) =>
+export const mockApiClientLayer = (respond?: () => Response) =>
   Layer.effect(
     ApiClient,
     HttpApiClient.makeWith(Api, {

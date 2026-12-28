@@ -4,10 +4,10 @@ import { Effect, Layer } from "effect";
 import { FetchHttpClient, HttpClient } from "effect/http";
 import { HttpApiClient } from "effect/http-api";
 
-import { ViteConfigProvider } from "../config/ViteProvider.js";
+import { ViteConfigProviderLayer } from "../config/ViteProvider.js";
 import { ApiClient } from "./service.js";
 
-const transport = FetchHttpClient.layer.pipe(
+const BrowserHttpClientLayer = FetchHttpClient.layer.pipe(
   Layer.provide(Layer.succeed(FetchHttpClient.RequestInit, { credentials: "include" })),
 );
 
@@ -19,4 +19,4 @@ export const ApiClientLayer = Layer.effect(
       transformClient: HttpClient.timeout("10 seconds"),
     });
   }),
-).pipe(Layer.provide([ViteConfigProvider, transport]));
+).pipe(Layer.provide([ViteConfigProviderLayer, BrowserHttpClientLayer]));

@@ -14,11 +14,12 @@
     "typecheck": "tsrs --noEmit",
     "lint": "oxlint .",
     "format": "prettier --write .",
-    "test": "pnpm --filter @pawtiful/core build && pnpm -w exec vitest run infra/src"
+    "test": "pnpm --filter @pawtiful/catalog... build && pnpm -w exec vitest run infra/src"
   },
   "dependencies": {
     "@alchemy.run/cloudflare": "catalog:",
     "@alchemy.run/planetscale": "catalog:",
+    "@pawtiful/catalog": "workspace:*",
     "@pawtiful/core": "workspace:*",
     "alchemy": "catalog:",
     "effect": "catalog:"

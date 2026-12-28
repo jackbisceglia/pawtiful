@@ -1,4 +1,5 @@
 import type { Location } from "@pawtiful/core/modules/locations/contract/schema";
+import { Array, Predicate } from "effect";
 
 import type { RowGuest } from "../../ui/GuestAvatar.js";
 
@@ -22,7 +23,7 @@ export type LocationPreview = {
 export const toPreview = ({ id, title, address, city, region, zip }: Location): LocationPreview => ({
   id,
   name: title,
-  address: [address, city, `${region} ${zip}`].filter(Boolean).join(", "),
+  address: Array.join(Array.filter([address, city, `${region} ${zip}`], Predicate.isString), ", "),
   art: "tree",
   day: "Today",
   events: [],

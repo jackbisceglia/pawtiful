@@ -1,8 +1,8 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as AlchemyPlanetscale from "@alchemy.run/planetscale";
-import ApiLive from "@pawtiful/api/worker";
+import ApiWorkerLayer from "@pawtiful/api/worker";
+import * as Catalog from "@pawtiful/catalog";
 import { Api, bindApiService, bindApiUrl } from "@pawtiful/infra/api";
-import { LocationCatalog } from "@pawtiful/infra/catalog";
 import { DatabaseHyperdrive, Planetscale } from "@pawtiful/infra/database";
 import { seedLocationCatalog } from "@pawtiful/infra/seed";
 import { Photos } from "@pawtiful/infra/storage";
@@ -26,7 +26,7 @@ export default Alchemy.Stack(
     yield* Zone;
 
     const planetscale = yield* Planetscale;
-    yield* seedLocationCatalog(planetscale.role, LocationCatalog);
+    yield* seedLocationCatalog(planetscale.role, Catalog.Locations);
 
     const hyperdrive = yield* DatabaseHyperdrive;
     const photos = yield* Photos;
@@ -52,5 +52,5 @@ export default Alchemy.Stack(
       webWorkerName: web.workerName,
       webWorkerUrl: web.url,
     };
-  }).pipe(Effect.provide(ApiLive)),
+  }).pipe(Effect.provide(ApiWorkerLayer)),
 );

@@ -1,4 +1,4 @@
-import { GRIGGS_PARK } from "@pawtiful/infra/catalog";
+import { GriggsPark } from "@pawtiful/catalog";
 import { Effect, Layer } from "effect";
 import { Router } from "effect/ui";
 import { TestHtmlHost } from "effect/ui/html/testing";
@@ -7,11 +7,11 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import { App } from "../App.js";
 import { ApiClientLayer } from "../lib/api/layer.js";
-import { mockApi } from "../lib/api/mock.js";
+import { mockApiClientLayer } from "../lib/api/mock.js";
 import { Routes } from "../routes/index.js";
 import { fakeAuth } from "./auth.js";
 
-const signedOut = Layer.mergeAll(
+const SignedOutLayer = Layer.mergeAll(
   TestHost.layer(),
   TestHtmlHost.layer(),
   Router.memory({ routes: Routes, url: "/parks" }),
@@ -25,7 +25,7 @@ afterEach(() => {
 
 it("lists Griggs Park from the public API and opens its stable URL while signed out", () => {
   const griggs = {
-    ...GRIGGS_PARK,
+    ...GriggsPark,
     createdAt: "2026-01-01T00:00:00Z",
     updatedAt: "2026-01-01T00:00:00Z",
   };
@@ -51,7 +51,7 @@ it("lists Griggs Park from the public API and opens its stable URL while signed 
     expect(requests).toHaveLength(1);
   }).pipe(
     Effect.scoped,
-    Effect.provide([signedOut, ApiClientLayer]),
+    Effect.provide([SignedOutLayer, ApiClientLayer]),
     Effect.runPromise,
   );
 });
@@ -64,6 +64,6 @@ it("shows an error when the public API is unavailable", () =>
       .toHaveText("We couldn’t load the parks. Please refresh the page.");
   }).pipe(
     Effect.scoped,
-    Effect.provide([signedOut, mockApi(() => new Response(null, { status: 503 }))]),
+    Effect.provide([SignedOutLayer, mockApiClientLayer(() => new Response(null, { status: 503 }))]),
     Effect.runPromise,
   ));

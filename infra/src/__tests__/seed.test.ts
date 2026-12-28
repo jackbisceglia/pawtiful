@@ -1,4 +1,5 @@
 import { expect, it } from "@effect/vitest";
+import { GriggsPark, Locations } from "@pawtiful/catalog";
 import { Database } from "@pawtiful/core/lib/database/service";
 import {
   DatabaseTest,
@@ -10,7 +11,6 @@ import * as Output from "alchemy/Output";
 import { inMemoryState } from "alchemy/State";
 import { Effect, Layer } from "effect";
 
-import { GRIGGS_PARK, LocationCatalog } from "../catalog.js";
 import { seedLocationCatalog } from "../seed.js";
 
 it.effect(
@@ -23,7 +23,7 @@ it.effect(
         connectionUrl: Output.literal(yield* DatabaseTestUrl),
       };
       const state = inMemoryState();
-      const deploy = (entries: typeof LocationCatalog) =>
+      const deploy = (entries: typeof Locations) =>
         Alchemist.plan({
           stack: Stack(
             "pawtiful",
@@ -35,8 +35,8 @@ it.effect(
         });
 
       const initial = yield* deploy([
-        { ...GRIGGS_PARK, address: "Old address" },
-        { ...GRIGGS_PARK, id: "unlisted-001", title: "Other Park" },
+        { ...GriggsPark, address: "Old address" },
+        { ...GriggsPark, id: "unlisted-001", title: "Other Park" },
       ]);
       expect(yield* database.query.locationsTable.findMany()).toEqual([]);
       yield* Alchemist.apply(initial);
@@ -46,11 +46,11 @@ it.effect(
       const original = yield* griggs;
       expect(original?.address).toBe("Old address");
 
-      const update = yield* deploy(LocationCatalog);
+      const update = yield* deploy(Locations);
       expect(update.summary.run).toBe(1);
       yield* Alchemist.apply(update);
       expect(yield* griggs).toMatchObject({
-        ...GRIGGS_PARK,
+        ...GriggsPark,
         createdAt: original?.createdAt,
       });
       expect(
@@ -58,7 +58,7 @@ it.effect(
           where: { id: "unlisted-001" },
         }),
       ).toMatchObject({ title: "Other Park" });
-      expect((yield* deploy(LocationCatalog)).summary.run).toBe(0);
+      expect((yield* deploy(Locations)).summary.run).toBe(0);
     }).pipe(Effect.provide([Alchemist.layer(), DatabaseTest()])),
   30_000,
 );
