@@ -311,6 +311,18 @@ const makeFixture = (auth?: Auth["Service"]) => {
   };
 };
 
+const AuthTestLayer = Layer.mergeAll(
+  DatabaseTest(),
+  IdLayer.pipe(Layer.provide(SecureRandom.layerWebCrypto)),
+  ConfigProvider.layer(
+    ConfigProvider.fromUnknown({
+      AUTH_SECRET: "test-only-session-secret-for-local-pglite",
+      VITE_API_URL_BASE: "https://api.example.com",
+      VITE_WEB_URL_BASE: WEB_ORIGIN,
+    }),
+  ),
+);
+
 describe("health and auth routes", () => {
   it("serves GET /api/health with credentialed CORS and handles OPTIONS preflight", async () => {
     const fixture = makeFixture();
@@ -363,6 +375,39 @@ describe("health and auth routes", () => {
     expect(failed.status).toBe(500);
     expect(await failed.text()).not.toContain("database unavailable");
   });
+
+  it.effect(
+    "shares HTTPS sign-in limits across auth instances per Cloudflare IP",
+    () =>
+      Effect.gen(function* () {
+        const url = Redacted.value(yield* DatabaseTestUrl);
+        const first = makeFixture(yield* makeAuthInstance(url));
+        const second = makeFixture(yield* makeAuthInstance(url));
+        const signIn = (fixture: typeof first, ip: string) =>
+          Effect.promise(() =>
+            fixture.request("/api/auth/sign-in/email", {
+              headers: { "cf-connecting-ip": ip },
+              body: { email: "robin@example.com", password: "wrong-password" },
+            }),
+          );
+
+        for (let attempt = 0; attempt < 3; attempt++) {
+          expect((yield* signIn(first, "192.0.2.1")).status).toBe(401);
+        }
+        expect((yield* signIn(second, "192.0.2.1")).status).toBe(429);
+        expect((yield* signIn(second, "192.0.2.2")).status).toBe(401);
+
+        // In-memory counters give the same statuses in one process, so verify persistence.
+        const database = yield* Database;
+        expect(
+          yield* database.query.authRateLimitsTable.findMany({
+            columns: { count: true },
+            orderBy: { count: "asc" },
+          }),
+        ).toEqual([{ count: 1 }, { count: 3 }]);
+      }).pipe(Effect.provide(AuthTestLayer)),
+    30_000,
+  );
 });
 
 describe("user routes", () => {
@@ -434,19 +479,7 @@ describe("user routes", () => {
             expect.stringMatching(/session_data=;.*Max-Age=0/i),
           ]),
         );
-      }).pipe(
-        Effect.provide([
-          DatabaseTest(),
-          IdLayer.pipe(Layer.provide(SecureRandom.layerWebCrypto)),
-          ConfigProvider.layer(
-            ConfigProvider.fromUnknown({
-              AUTH_SECRET: "test-only-session-secret-for-local-pglite",
-              VITE_API_URL_BASE: "https://api.example.com",
-              VITE_WEB_URL_BASE: WEB_ORIGIN,
-            }),
-          ),
-        ]),
-      ),
+      }).pipe(Effect.provide(AuthTestLayer)),
     30_000,
   );
 

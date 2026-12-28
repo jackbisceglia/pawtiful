@@ -1,4 +1,11 @@
-import { index, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import {
+  bigint,
+  index,
+  integer,
+  text,
+  timestamp,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
 
 import {
   postgresTable,
@@ -62,4 +69,15 @@ export const authVerificationsTable = postgresTable(
     ...timestamps,
   },
   (table) => [index("auth_verifications_identifier_idx").on(table.identifier)],
+);
+
+export const authRateLimitsTable = postgresTable(
+  "auth_rate_limits",
+  {
+    id: text().primaryKey(),
+    key: text().notNull(),
+    count: integer().notNull(),
+    lastRequest: bigint({ mode: "number" }).notNull(),
+  },
+  (table) => [uniqueIndex("auth_rate_limits_key_idx").on(table.key)],
 );
