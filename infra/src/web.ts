@@ -20,7 +20,6 @@ export const Web = {
           ...(mode === "local" && { assets: { runWorkerFirst: ["/"] } }),
           compatibility: { date: "2026-06-02", flags: ["nodejs_compat"] },
           dev: { port: 4320, strictPort: true },
-          env: { VITE_WEB_URL_BASE: Cloudflare.Worker.URL },
           ...exactOptional(staged, (domain) => ({ domain })),
         };
       }),

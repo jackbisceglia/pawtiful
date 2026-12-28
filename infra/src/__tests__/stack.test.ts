@@ -71,6 +71,7 @@ describe("infra contract stack", () => {
           yield* bindApiUrl(api, api);
           yield* bindWebUrl(api, web);
 
+          yield* bindWebUrl(web, web);
           yield* bindApiUrl(web, api);
           yield* bindApiService(web, api);
 
@@ -100,7 +101,6 @@ describe("infra contract stack", () => {
           Web: {
             props: {
               dev: { port: 4320, strictPort: true },
-              env: { VITE_WEB_URL_BASE: Cloudflare.Worker.URL },
               source: {
                 provider: "@alchemy.run/frontend-frameworks/effect-ui/source",
               },
@@ -127,6 +127,7 @@ describe("infra contract stack", () => {
 
         expect(bindingsByWorker.get("Web")).toEqual(
           expect.arrayContaining([
+            { env: { VITE_WEB_URL_BASE: output.webWorkerUrl } },
             { env: { VITE_API_URL_BASE: output.apiWorkerUrl } },
             {
               bindings: [
