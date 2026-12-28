@@ -97,7 +97,6 @@ const Definition = Html.component({
     },
   },
   model: Schema.Struct({
-    // Every Guest comes unless the User leaves it out, including one added just now.
     leftOut: Schema.Array(GuestId),
     change: AsyncResult.Schema({ error: VisitError }),
   }),

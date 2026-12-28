@@ -13,8 +13,7 @@ import { Routes } from "../routes/index.js";
 import { eventAt, griggsPark, locationResponse } from "./api.js";
 import { fakeAuth, robin } from "./auth.js";
 
-// 6:14 pm at the park.
-const now = "2026-12-18T23:14:00.000Z";
+const now = "2026-12-18T18:14:00-05:00";
 const sevenPm = "2026-12-19T00:00:00.000Z";
 
 const you = { id: robin.id, displayName: "Robin", photo: null };

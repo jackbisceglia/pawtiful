@@ -63,7 +63,6 @@ export const LocationPage = Html.component({
   ],
   update: {
     MinuteChanged: ($, { now }) => $.evolve({ now: () => Option.some(now) }),
-    // A signed-out visitor signs in first, and comes back to the sheet for the time they chose.
     SlotChosen: ($, { startsAt }) => {
       const step = $.evolve({ visit: () => ({ startsAt: Option.some(startsAt), open: true, addingGuest: false }) });
 
