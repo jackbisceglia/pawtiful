@@ -59,6 +59,15 @@ it("reads the session back after signing in or up", async () => {
   expect(fetch).toHaveBeenCalledTimes(4);
 });
 
+it("remembers whether this browser was signed in", async () => {
+  const wasSignedIn = Auth.use((auth) => auth.wasSignedIn);
+  respond({});
+
+  expect(await run(wasSignedIn)).toBe(false);
+  await run(signIn);
+  expect(await run(wasSignedIn)).toBe(true);
+});
+
 it("explains a refused cookie", async () => {
   respond({ session: signedOut });
 

@@ -326,6 +326,116 @@ const savedApi = (initial: readonly (typeof griggsPark)[] = [], parks: readonly 
   });
 };
 
+const robin: User = { name: "Robin", email: "robin@example.com" };
+
+it.each([
+  ["directory", Routes.Locations.href(), marker],
+  ["schedule", schedule, Locator.attr("aria-pressed", "true")],
+] as const)("loads the %s, the session and saved parks side by side after a reload", (_, url, saved) => {
+  const session = Deferred.makeUnsafe<Option.Option<User>>();
+  const request = vi.fn((url: URL) => Promise.resolve(locationResponse(url, [griggsPark], [griggsPark])));
+  vi.stubGlobal("fetch", request);
+
+  return Effect.gen(function* () {
+    const page = yield* Play.make(App, Router.props(Routes));
+    yield* page.expect(Locator.text("Griggs Park")).toExist();
+    expect(request.mock.calls.filter(([url]) => url.pathname === savedPath)).toHaveLength(1);
+    yield* page.expect(saved).toHaveCount(0);
+
+    yield* Deferred.succeed(session, Option.some(robin));
+    yield* page.expect(saved).toExist();
+    expect(request.mock.calls.filter(([url]) => url.pathname === savedPath)).toHaveLength(1);
+  }).pipe(
+    Effect.scoped,
+    Effect.provide([LocationsTestLayer(url), fakeAuth(() => Deferred.await(session), { wasSignedIn: true })]),
+    Effect.runPromise,
+  );
+});
+
+it("loads saved parks before the parks themselves when this browser wasn't signed in", () => {
+  const parks = Promise.withResolvers<boolean>();
+  const requests: string[] = [];
+  vi.stubGlobal("fetch", async (url: URL) => {
+    requests.push(url.pathname);
+    if (url.pathname !== savedPath) await parks.promise;
+    return locationResponse(url, [griggsPark], [griggsPark]);
+  });
+
+  return Effect.gen(function* () {
+    const page = yield* Play.make(App, Router.props(Routes));
+    yield* page.expect(loader).toExist();
+    expect(requests).toContain(savedPath);
+
+    parks.resolve(true);
+    yield* page.expect(marker).toExist();
+  }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(), signedIn]), Effect.runPromise);
+});
+
+it("shows no stars and no error when the remembered session has ended", () => {
+  vi.stubGlobal("fetch", (url: URL) =>
+    Promise.resolve(
+      url.pathname === savedPath
+        ? Response.json({ _tag: "Unauthorized" }, { status: 401 })
+        : locationResponse(url, [griggsPark]),
+    ),
+  );
+
+  return Effect.gen(function* () {
+    const page = yield* Play.make(App, Router.props(Routes));
+    yield* page.expect(Locator.attr("href", "/auth/sign-in")).toExist();
+    yield* page.expect(Locator.text("Griggs Park")).toExist();
+    yield* page.expect(marker).toHaveCount(0);
+    yield* page.expect(alert).toHaveCount(0);
+  }).pipe(
+    Effect.scoped,
+    Effect.provide([LocationsTestLayer(), fakeAuth(() => Effect.succeedNone, { wasSignedIn: true })]),
+    Effect.runPromise,
+  );
+});
+
+it("asks again when the first request for saved parks fails", () => {
+  let failures = 1;
+  vi.stubGlobal("fetch", (url: URL) =>
+    Promise.resolve(
+      url.pathname === savedPath && failures-- > 0 ? unavailable() : locationResponse(url, [griggsPark], [griggsPark]),
+    ),
+  );
+
+  return Effect.gen(function* () {
+    const page = yield* Play.make(App, Router.props(Routes));
+    yield* page.expect(marker).toExist();
+  }).pipe(
+    Effect.scoped,
+    Effect.provide([LocationsTestLayer(), fakeAuth(() => Effect.succeedSome(robin), { wasSignedIn: true })]),
+    Effect.runPromise,
+  );
+});
+
+it("discards the first saved parks when the session takes long enough to belong to someone else", () => {
+  const session = Deferred.makeUnsafe<Option.Option<User>>();
+  let saved = [griggsPark];
+  vi.stubGlobal("fetch", (url: URL) => Promise.resolve(locationResponse(url, [griggsPark], saved)));
+
+  return Effect.gen(function* () {
+    const page = yield* Play.make(App, Router.props(Routes));
+    yield* page.expect(Locator.text("Griggs Park")).toExist();
+
+    saved = [];
+    yield* TestClock.adjust(Duration.seconds(6));
+    yield* Deferred.succeed(session, Option.some({ name: "Sam", email: "sam@example.com" }));
+    yield* page.expect(Locator.attr("aria-label", "Sam, profile menu")).toExist();
+    yield* page.expect(marker).toHaveCount(0);
+  }).pipe(
+    Effect.scoped,
+    Effect.provide([
+      LocationsTestLayer(),
+      TestClock.layer(),
+      fakeAuth(() => Deferred.await(session), { wasSignedIn: true }),
+    ]),
+    Effect.runPromise,
+  );
+});
+
 it.each([
   ["saves", "PUT", false],
   ["removes", "DELETE", true],

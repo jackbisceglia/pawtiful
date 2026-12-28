@@ -13,7 +13,7 @@ import { Routes } from "../routes/index.js";
 
 const renderLanding = () =>
   HtmlServer.renderToHtml(App, Router.props(Routes)).pipe(
-    Effect.provide([Router.static({ routes: Routes, url: "/" }), Layer.mock(Auth, {}), DisabledApiClientLayer]),
+    Effect.provide([Router.static({ routes: Routes, url: "/" }), Layer.mock(Auth, { wasSignedIn: Effect.succeed(false) }), DisabledApiClientLayer]),
     Effect.runPromise,
   );
 

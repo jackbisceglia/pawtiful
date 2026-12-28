@@ -23,7 +23,7 @@ afterEach(() => {
 
 const render = (url: string) =>
   HtmlServer.renderToHtml(App, Router.props(Routes), { static: url === "/" }).pipe(
-    Effect.provide([Router.static({ routes: Routes, url }), Layer.mock(Auth, {}), DisabledApiClientLayer]),
+    Effect.provide([Router.static({ routes: Routes, url }), Layer.mock(Auth, { wasSignedIn: Effect.succeed(false) }), DisabledApiClientLayer]),
     Effect.runPromise,
   );
 
@@ -112,7 +112,7 @@ it.each([
   ["/parks/griggs-park1", 200],
 ])("answers %s with %i", async (path, status) => {
   const PagesLayer = layerHttp(App, { routes: Routes, document: ({ html }) => html }).pipe(
-    Layer.provide([Layer.mock(Auth, {}), DisabledApiClientLayer]),
+    Layer.provide([Layer.mock(Auth, { wasSignedIn: Effect.succeed(false) }), DisabledApiClientLayer]),
   );
   const { dispose, handler } = HttpRouter.toWebHandler(PagesLayer, { disableLogger: true });
   const response = await handler(new Request(`http://localhost${path}`));

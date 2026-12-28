@@ -1,12 +1,12 @@
 import { Location } from "@pawtiful/core/modules/locations/contract/schema";
 import { Array, Option, Schema, String as Str } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component, UiSchema } from "effect/ui";
+import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { User } from "../../lib/auth/schema.js";
 import { toPreview } from "../../lib/locations/preview.js";
-import { lastSavedLocations, savedLocations, SavedLocationsQuery } from "../../lib/locations/saved.query.js";
+import { lastSavedLocations, savedLocations } from "../../lib/locations/saved.query.js";
 import { Routes } from "../../routes/index.js";
 import { buttonClass } from "../../ui/Button.js";
 import { Icon } from "../../ui/Icon.js";
@@ -120,4 +120,4 @@ export const LocationList = List.make({
       shown.length === 0 ? NoResults(h, { things: "parks", query, onClear: Message.QueryCleared() }) : Cards(shown),
     );
   },
-}).pipe(Component.provide(SavedLocationsQuery.layer));
+});

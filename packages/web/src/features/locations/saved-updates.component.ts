@@ -1,12 +1,12 @@
 import { Api } from "@pawtiful/core/modules/api/contract";
 import { Location, LocationId } from "@pawtiful/core/modules/locations/contract/schema";
-import { Array, Effect, Equal, Match, Option, Order, Record, Schema } from "effect";
+import { Array, Effect, Equal, Layer, Match, Option, Order, Record, Schema } from "effect";
 import { HttpApiClientError } from "effect/http-api";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 
 import { ApiClient } from "../../lib/api/service.js";
 import { User } from "../../lib/auth/schema.js";
-import { SavedLocationsQuery } from "../../lib/locations/saved.query.js";
+import { savedLocations, SavedLocationsLayer, SavedLocationsQuery } from "../../lib/locations/saved.query.js";
 import { Routes } from "../../routes/index.js";
 
 const includes = (locations: readonly Location[], locationId: LocationId) =>
@@ -88,6 +88,8 @@ const settle = (pending: Pending, locationId: LocationId): Pending => {
 export const SavedLocationUpdates = Component.define({
   name: "SavedLocationUpdates",
   props: Schema.Struct({ session: Schema.Option(User), route: Routes }),
+  // Starts loading before the pages below have their parks, so stars don't trail them by a request.
+  queries: { saved: savedLocations },
   model: Schema.Struct({
     pending: Schema.Record(LocationId, Schema.Int),
     failure: Schema.Option(Failure),
@@ -137,4 +139,4 @@ export const SavedLocationUpdates = Component.define({
   parts: (_, { failure }) => ({ notice: Option.map(failure, failureMessage) }),
 });
 
-export const SavedLocationUpdatesLayer = ChangeSavedLocation.layer;
+export const SavedLocationUpdatesLayer = Layer.merge(ChangeSavedLocation.layer, SavedLocationsLayer);
