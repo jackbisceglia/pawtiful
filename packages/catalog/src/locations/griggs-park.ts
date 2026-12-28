@@ -2,7 +2,7 @@ import type { LocationInsert } from "@pawtiful/core/modules/locations/contract/s
 
 // https://www.register.brooklinerec.com/brookline/facilities
 export const GriggsPark = {
-  // Keep this ID stable across reseeds so printed QR codes still work.
+  // Keep this ID stable across deploys so printed QR codes still work.
   id: "griggs-park1",
   title: "Griggs Park",
   address: "33 Griggs Road",

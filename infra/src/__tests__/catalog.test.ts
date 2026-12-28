@@ -11,10 +11,10 @@ import * as Output from "alchemy/Output";
 import { inMemoryState } from "alchemy/State";
 import { Effect, Layer } from "effect";
 
-import { seedLocationCatalog } from "../seed.js";
+import { syncLocationCatalog } from "../catalog.js";
 
 it.effect(
-  "seeds on deploy and refreshes edited Locations without replacing other rows",
+  "syncs on deploy and refreshes edited Locations without replacing other rows",
   () =>
     Effect.gen(function* () {
       const database = yield* Database;
@@ -28,7 +28,7 @@ it.effect(
           stack: Stack(
             "pawtiful",
             { providers: Layer.empty, state },
-            seedLocationCatalog(role, entries).pipe(Effect.as({})),
+            syncLocationCatalog(role, entries).pipe(Effect.as({})),
           ),
           stage: "dev_test",
           operation: "deploy",
@@ -41,7 +41,7 @@ it.effect(
       expect(yield* database.query.locationsTable.findMany()).toEqual([]);
       yield* Alchemist.apply(initial);
       const griggs = database.query.locationsTable.findFirst({
-        where: { id: "griggs-park1" },
+        where: { id: GriggsPark.id },
       });
       const original = yield* griggs;
       expect(original?.address).toBe("Old address");

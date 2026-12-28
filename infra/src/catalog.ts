@@ -6,25 +6,25 @@ import { LocationsLayer } from "@pawtiful/core/modules/locations/impl/layer";
 import { Action } from "alchemy";
 import { Effect, Layer, Schema } from "effect";
 
-type SeedInput = {
+type SyncInput = {
   readonly roleId: string;
   readonly locations: typeof LocationCatalog.Encoded;
 };
 
-export const seedLocationCatalog = (
+export const syncLocationCatalog = (
   role: Pick<PostgresRole, "id" | "connectionUrl">,
   catalog: typeof LocationCatalog.Encoded,
 ) => {
-  const SeedLocations = Action(
-    "SeedLocations",
+  const SyncLocations = Action(
+    "SyncLocations",
     Effect.gen(function* () {
       // Keep the stage's direct connection out of the action input.
       const url = yield* role.connectionUrl;
-      const SeedLayer = LocationsLayer.pipe(
+      const SyncLayer = LocationsLayer.pipe(
         Layer.provideMerge(Database.layer(url)),
       );
 
-      return Effect.fn("Locations.seed")(function* (input: SeedInput) {
+      return Effect.fn("Locations.sync")(function* (input: SyncInput) {
         const entries = yield* Schema.decodeEffect(LocationCatalog)(
           input.locations,
         );
@@ -33,9 +33,9 @@ export const seedLocationCatalog = (
         yield* database.transaction(() =>
           Effect.forEach(entries, locations.upsert, { discard: true }),
         );
-      }, Effect.provide(SeedLayer));
+      }, Effect.provide(SyncLayer));
     }),
   );
 
-  return SeedLocations({ roleId: role.id, locations: catalog });
+  return SyncLocations({ roleId: role.id, locations: catalog });
 };

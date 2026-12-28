@@ -4,7 +4,7 @@ import ApiWorkerLayer from "@pawtiful/api/worker";
 import * as Catalog from "@pawtiful/catalog";
 import { Api, bindApiService, bindApiUrl } from "@pawtiful/infra/api";
 import { DatabaseHyperdrive, Planetscale } from "@pawtiful/infra/database";
-import { seedLocationCatalog } from "@pawtiful/infra/seed";
+import { syncLocationCatalog } from "@pawtiful/infra/catalog";
 import { Photos } from "@pawtiful/infra/storage";
 import { bindWebUrl } from "@pawtiful/infra/web";
 import { Zone } from "@pawtiful/infra/zone";
@@ -26,7 +26,7 @@ export default Alchemy.Stack(
     yield* Zone;
 
     const planetscale = yield* Planetscale;
-    yield* seedLocationCatalog(planetscale.role, Catalog.Locations);
+    yield* syncLocationCatalog(planetscale.role, Catalog.Locations);
 
     const hyperdrive = yield* DatabaseHyperdrive;
     const photos = yield* Photos;
