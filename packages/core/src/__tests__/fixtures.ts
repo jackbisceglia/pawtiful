@@ -4,6 +4,7 @@ import { TestClock } from "effect/testing";
 
 import { Database } from "../lib/database/service.js";
 import { DatabaseTest } from "../lib/database/testing.js";
+import { DisplayIdLayer } from "../lib/display-id/service.js";
 import { IdLayer } from "../lib/id/service.js";
 import {
   eventsTable,
@@ -40,7 +41,11 @@ export const TestLayer = Layer.mergeAll(
 ).pipe(
   Layer.provideMerge(VisitsLayer),
   Layer.provideMerge(EventsLayer),
-  Layer.provideMerge(IdLayer.pipe(Layer.provide(SecureRandom.layerWebCrypto))),
+  Layer.provideMerge(
+    Layer.merge(IdLayer, DisplayIdLayer).pipe(
+      Layer.provide(SecureRandom.layerWebCrypto),
+    ),
+  ),
   Layer.provideMerge(DatabaseTest()),
 );
 

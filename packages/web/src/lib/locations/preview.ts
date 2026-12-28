@@ -1,3 +1,5 @@
+import type { Location } from "@pawtiful/core/modules/locations/contract/schema";
+
 import type { RowGuest } from "../../ui/GuestAvatar.js";
 
 export type LocationArt = "tree" | "hill" | "pond";
@@ -17,5 +19,14 @@ export type LocationPreview = {
   readonly events: readonly EventPreview[];
 };
 
-/** The Locations every page shows. Empty until the API provides them. */
+export const toPreview = ({ id, title, address, city, region, zip }: Location): LocationPreview => ({
+  id,
+  name: title,
+  address: [address, city, `${region} ${zip}`].filter(Boolean).join(", "),
+  art: "tree",
+  day: "Today",
+  events: [],
+});
+
+/** Dashboard previews stay empty until the User's Visits are available. */
 export const Locations: readonly LocationPreview[] = [];

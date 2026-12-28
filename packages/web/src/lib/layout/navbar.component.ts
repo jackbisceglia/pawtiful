@@ -47,7 +47,7 @@ export const Navbar = <M>(h: Html.H<M>, { route, session, signingOut, onSignOut 
     href: Routes.Locations.href(),
     label: "Parks",
     icon: "mapPin",
-    current: route._tag === "Locations" || route._tag === "Location",
+    current: route._tag === "Locations" || route._tag === "Location" || route._tag === "AddPark",
   });
 
   const links = Option.match(session, {

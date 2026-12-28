@@ -4,7 +4,12 @@ import type { DatabaseError } from "../../../lib/database/errors.js";
 import type { EventTimeRange } from "../../events/contract/schema.js";
 import type { LocationNotFound } from "./errors.js";
 import type { LocationWithSchedule } from "./schedule.js";
-import type { Location, LocationId, LocationInsert } from "./schema.js";
+import type {
+  CreateLocationInput,
+  Location,
+  LocationId,
+  LocationInsert,
+} from "./schema.js";
 
 export class Locations extends Context.Service<
   Locations,
@@ -27,6 +32,9 @@ export class Locations extends Context.Service<
       readonly Location[],
       DatabaseError | Schema.SchemaError
     >;
+    readonly create: (
+      input: CreateLocationInput,
+    ) => Effect.Effect<Location, DatabaseError | Schema.SchemaError>;
     readonly upsert: (
       input: LocationInsert,
     ) => Effect.Effect<Location, DatabaseError | Schema.SchemaError>;

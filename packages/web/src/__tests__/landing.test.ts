@@ -1,4 +1,4 @@
-import { Array, Effect } from "effect";
+import { Array, Effect, Layer } from "effect";
 import { Router } from "effect/ui";
 import { HtmlServer } from "effect/ui/html";
 import { expect, it } from "vitest";
@@ -7,6 +7,7 @@ import { App } from "../App.js";
 import { DuskSky } from "../lib/art/dusk.js";
 import { FooterSky } from "../routes/(marketing)/landing/art/footer.js";
 import { Park } from "../routes/(marketing)/landing/art/hero.js";
+import { Locations } from "../lib/locations/service.js";
 import { Routes } from "../routes/index.js";
 import { fakeAuth } from "./auth.js";
 
@@ -14,6 +15,7 @@ const renderLanding = () =>
   HtmlServer.renderToHtml(App, Router.props(Routes)).pipe(
     Effect.provide([
       Router.static({ routes: Routes, url: "/" }),
+      Layer.mock(Locations, {}),
       fakeAuth(() => Effect.die("Session checks must run in the browser")),
     ]),
     Effect.runPromise,

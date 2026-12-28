@@ -1,9 +1,10 @@
-import { Effect } from "effect";
+import { Effect, Layer } from "effect";
 import { Router } from "effect/ui";
 import { HtmlServer } from "effect/ui/html";
 import { expect, it } from "vitest";
 
 import { App } from "../App.js";
+import { Locations } from "../lib/locations/service.js";
 import { Routes } from "../routes/index.js";
 import { fakeAuth } from "./auth.js";
 
@@ -11,6 +12,7 @@ const render = (url: string) =>
   HtmlServer.renderToHtml(App, Router.props(Routes), { static: url === "/" }).pipe(
     Effect.provide([
       Router.static({ routes: Routes, url }),
+      Layer.mock(Locations, {}),
       fakeAuth(() => Effect.die("Session checks must run in the browser")),
     ]),
     Effect.runPromise,
@@ -29,7 +31,7 @@ it("prerenders the landing page and its hydration state", async () => {
   expect(page.html.match(/<canvas\b/g)).toHaveLength(2);
 });
 
-it.each(["/dashboard", "/profile", "/parks", "/parks/griggs-park1"])("renders a splash before checking the session on %s", async (url) => {
+it.each(["/dashboard", "/profile", "/parks", "/parks/add", "/parks/griggs-park1"])("renders a splash before checking the session on %s", async (url) => {
   const page = await render(url);
 
   expect(page.failures).toHaveLength(0);

@@ -1,4 +1,5 @@
-import { Deferred, Duration, Effect, Layer, Match } from "effect";
+import { Location } from "@pawtiful/core/modules/locations/contract/schema";
+import { Deferred, Duration, Effect, Layer, Match, Schema } from "effect";
 import { TestClock } from "effect/testing";
 import { Router } from "effect/ui";
 import { TestHtmlHost } from "effect/ui/html/testing";
@@ -8,12 +9,25 @@ import { expect, it, vi } from "vitest";
 import { App } from "../App.js";
 import { AuthUnavailable, EmailTaken, InvalidCredentials } from "../lib/auth/errors.js";
 import { Auth } from "../lib/auth/service.js";
+import { MockLocations } from "../lib/locations/preview.mock.js";
+import { Locations } from "../lib/locations/service.js";
 import { Routes } from "../routes/index.js";
 import { AuthAction, type AuthAnswer, fakeAuth } from "./auth.js";
 
-vi.mock("../lib/locations/preview.js", async () => ({
-  Locations: (await import("../lib/locations/preview.mock.js")).MockLocations,
+vi.mock("../lib/locations/preview.js", async () => {
+  const { MockLocations } = await import("../lib/locations/preview.mock.js");
+  return {
+    Locations: MockLocations,
+    toPreview: ({ id }: Location) => MockLocations.find((park) => park.id === id),
+  };
+});
+
+const parks = MockLocations.map(({ id, name, address }) => Schema.decodeSync(Location)({
+  id, title: name, address, city: "Brookline", region: "MA", zip: "02446", country: "US",
+  latitude: 42.33, longitude: -71.12, timezone: "America/New_York",
+  createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z",
 }));
+const fakeLocations = Layer.mock(Locations, { list: Effect.succeed(parks) });
 
 const email = "robin@example.com";
 const signedOut: AuthAnswer = Effect.succeedNone;
@@ -46,6 +60,7 @@ const run = (
     Effect.scoped,
     Effect.provide([
       TestHost.layer(),
+      fakeLocations,
       TestHtmlHost.layer(),
       TestClock.layer(),
       Router.memory({ routes: Routes, history }),
@@ -124,6 +139,7 @@ it("shows the Sign in form when opening the dialog from home after its check fin
     Effect.scoped,
     Effect.provide([
       TestHost.layer(),
+      fakeLocations,
       Router.memory({ routes: Routes, history }),
       fakeAuth((action) => {
         actions.push(action);
@@ -172,6 +188,7 @@ it("replaces the dialog history entry and keeps signed-in users on the dashboard
     Effect.scoped,
     Effect.provide([
       TestHost.layer(),
+      fakeLocations,
       Router.memory({ routes: Routes, history }),
       fakeAuth(() => session),
     ]),
@@ -432,7 +449,7 @@ it("keeps a signed-in profile deep link on the profile page", () =>
     }),
   ));
 
-it.each(["Dashboard", "Profile"] as const)(
+it.each(["Dashboard", "Profile", "AddPark"] as const)(
   "replaces a signed-out %s deep link with the landing page",
   (screen) =>
     run(
@@ -569,6 +586,7 @@ it("closes the dialog before the browser has gone back, so a second click can’
     Effect.scoped,
     Effect.provide([
       TestHost.layer(),
+      fakeLocations,
       TestHtmlHost.layer(),
       Router.memory({ routes: Routes, history: { ...history, go } }),
       fakeAuth(() => signedOut),
@@ -826,6 +844,7 @@ it.each([
         Effect.scoped,
         Effect.provide([
           TestHost.layer(),
+          fakeLocations,
           Router.memory({ routes: Routes, url: href(screen) }),
           Layer.mock(Auth, {
             getSession: () => signedOut,
@@ -873,7 +892,7 @@ const expectPending = Effect.fnUntraced(function* (screen: Screen) {
   const layout = Match.value(screen).pipe(
     Match.when("Home", () => "home" as const),
     Match.whenOr("SignIn", "SignUp", () => "dialog" as const),
-    Match.whenOr("Dashboard", "Profile", "Locations", "Location", () => "splash" as const),
+    Match.whenOr("Dashboard", "Profile", "Locations", "Location", "AddPark", () => "splash" as const),
     Match.exhaustive,
   );
   const status = Locator.attr("role", "status");
@@ -891,13 +910,14 @@ const expectPending = Effect.fnUntraced(function* (screen: Screen) {
   if (layout === "splash") yield* page.expect(status).toHaveText("Checking your session…");
 });
 
-it.each(["Home", "SignIn", "SignUp", "Dashboard", "Profile", "Locations", "Location"] as const)(
+it.each(["Home", "SignIn", "SignUp", "Dashboard", "Profile", "Locations", "Location", "AddPark"] as const)(
   "shows public pages without private controls while restoring %s",
   (screen) =>
     expectPending(screen).pipe(
       Effect.scoped,
       Effect.provide([
         TestHost.layer(),
+        fakeLocations,
         Router.memory({ routes: Routes, url: href(screen) }),
         fakeAuth(() => Effect.never),
       ]),

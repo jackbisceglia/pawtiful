@@ -8,8 +8,10 @@ import { SessionError, SessionSplash } from "./features/auth/session-status.comp
 import { RequestError } from "./lib/auth/errors.js";
 import { Auth } from "./lib/auth/service.js";
 import { Session } from "./lib/auth/session.query.js";
+import { LocationListQuery } from "./lib/locations/list.query.js";
 import { DashboardPage } from "./routes/(app)/@dashboard/page.js";
 import { Layout } from "./routes/(app)/layout.js";
+import { AddParkPage } from "./routes/(app)/@parks/@add/page.js";
 import { LocationPage } from "./routes/(app)/@parks/[id]/page.js";
 import { LocationsPage } from "./routes/(app)/@parks/page.js";
 import { ProfilePage } from "./routes/(app)/@profile/page.js";
@@ -30,7 +32,7 @@ const DevPage = <M>(h: Html.H<M>, route: DevRoute) =>
 
 const AppRoute = Routes.subset(AppRouteKeys);
 const PublicRoute = Routes.subset(PublicRouteKeys);
-const PrivateRoute = Routes.subset(["Dashboard", "Profile"]);
+const PrivateRoute = Routes.subset(["Dashboard", "Profile", "AddPark"]);
 const EntryRoute = Routes.subset(["Home", "SignIn", "SignUp"]);
 
 type Model = typeof Model.Type;
@@ -177,7 +179,8 @@ const Shell = Html.component({
               AppRoute.match(route, {
                 Dashboard: () => DashboardPage(h, { props: { session } }),
                 Profile: () => ProfilePage(h, { props: { session } }),
-                Locations: () => LocationsPage(h, {}),
+                Locations: () => LocationsPage(h, { props: { session } }),
+                AddPark: () => AddParkPage(h, { props: { session } }),
                 Location: ({ params }) => LocationPage(h, { key: params.id, props: { id: params.id, session } }),
               }),
             ),
@@ -203,4 +206,8 @@ const Shell = Html.component({
   },
 });
 
-export const App = Shell.pipe(Component.provide(Layer.provideMerge(Layer.merge(CheckSession.layer, SignOut.layer), Session.layer)));
+const AppLayer = Layer.merge(CheckSession.layer, SignOut.layer).pipe(
+  Layer.provideMerge(Layer.merge(Session.layer, LocationListQuery.layer)),
+);
+
+export const App = Shell.pipe(Component.provide(AppLayer));

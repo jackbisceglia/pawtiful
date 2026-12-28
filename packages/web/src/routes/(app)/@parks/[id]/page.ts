@@ -1,11 +1,14 @@
 import { Array, Option, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Head, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Schedule } from "../../../../features/locations/schedule.component.js";
 import { User } from "../../../../lib/auth/schema.js";
 import { PageHead } from "../../../../lib/layout/page-head.component.js";
-import { Locations } from "../../../../lib/locations/preview.js";
+import { locationList } from "../../../../lib/locations/list.query.js";
+import { toPreview } from "../../../../lib/locations/preview.js";
+import { Feedback } from "../../../../ui/Feedback.js";
 import { focusSearch } from "../../../../ui/Search.js";
 
 const Message = UiSchema.TaggedEnum({ QueryChanged: { query: Schema.String }, QueryCleared: {} });
@@ -13,6 +16,7 @@ const Message = UiSchema.TaggedEnum({ QueryChanged: { query: Schema.String }, Qu
 export const LocationPage = Html.component({
   name: "LocationPage",
   props: Schema.Struct({ id: Schema.String, session: Schema.Option(User) }),
+  queries: { locations: locationList },
   model: Schema.Struct({ query: Schema.String }),
   message: Message,
 }).make({
@@ -26,23 +30,34 @@ export const LocationPage = Html.component({
     const { id, session } = h.props;
     const page = h.main.class("page");
 
-    return Option.match(
-      Array.findFirst(Locations, (location) => location.id === id),
-      {
-        onNone: () =>
-          page.children(PageHead(h, { title: "Park not found", meta: "We couldn’t find a park with that link." })),
-        onSome: ({ name, day, address, events }) =>
-          page.children(
-            PageHead(h, { title: name, meta: `${day} · ${address}` }),
-            Schedule(h, {
-              events,
-              signedIn: Option.isSome(session),
-              query,
-              onQuery: (query) => Message.QueryChanged({ query }),
-              onClear: Message.QueryCleared(),
-            }),
-          ),
-      },
-    );
+    return AsyncResult.builder(h.queries.locations)
+      .onSuccess((locations) =>
+        Option.match(Array.findFirst(locations, (location) => location.id === id).pipe(Option.map(toPreview)), {
+          onNone: () =>
+            page.children(
+              PageHead(h, { title: "Park not found", meta: "We couldn’t find a park with that link." }),
+            ),
+          onSome: ({ name, day, address, events }) =>
+            page.children(
+              PageHead(h, { title: name, meta: `${day} · ${address}` }),
+              Schedule(h, {
+                events,
+                signedIn: Option.isSome(session),
+                query,
+                onQuery: (query) => Message.QueryChanged({ query }),
+                onClear: Message.QueryCleared(),
+              }),
+            ),
+        }),
+      )
+      .onError(() =>
+        page.children(
+          PageHead(h, { title: "Park" }),
+          Feedback(h, "We couldn’t load the park. Please refresh the page."),
+        ),
+      )
+      .orElse(() =>
+        page.children(PageHead(h, { title: "Park" }), h.p.attr("role", "status").children("Loading park…")),
+      );
   },
 });
