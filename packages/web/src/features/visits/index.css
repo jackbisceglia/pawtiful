@@ -42,29 +42,28 @@
   .schedule .slot__join { grid-area: 1 / 4; }
 }
 
-/* The bottom padding leaves room for the now pill, which would cover the button. */
+/* Day end */
 .day-end {
-  --paw-trail-w: 162px;
-  --paw-trail-h: 48px;
+  --paw-pixel: 3px;
   view-timeline: --day-end;
-  gap: var(--space-2); padding: var(--space-8) 0 calc(var(--space-10) + var(--space-6));
+  display: flex; align-items: center; justify-content: center; gap: var(--space-1-5);
+  /* Room for the now pill, where the browser can't fade it out. */
+  padding: var(--space-6) 0 var(--space-12);
 }
-.day-end .paw-trail { fill: var(--color-brand); }
-.day-end .paw-trail__step { opacity: var(--o); }
-.day-end > .btn { --_fs: var(--text-lg); flex-direction: row-reverse; }
-.day-end > .btn > [data-icon] { transition: translate var(--dur-move) var(--ease-out); }
-@supports (animation-timeline: --day-end) {
-  .day-end .paw-trail__step {
-    animation: day-end-step linear both;
-    animation-timeline: --day-end;
-    animation-range: entry calc(30% + var(--i) * 12%) entry calc(42% + var(--i) * 12%);
-  }
+.day-end > .btn { --_px: var(--space-2); --_fs: var(--text-lg); flex-direction: row-reverse; }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .day-end:has(> .btn:hover) > .paw { animation: day-end-pat 480ms step-end; }
 }
-@media (hover: hover) and (pointer: fine) {
-  .day-end:has(> .btn:hover) .paw-trail__step { animation: day-end-step var(--dur-base) var(--ease-out) calc(var(--i) * 110ms) both; }
-  .day-end > .btn:hover > [data-icon] { translate: 3px 0; }
+@keyframes day-end-pat {
+  0%, 50% { translate: 0 calc(var(--paw-pixel) * -2); }
+  25%, 75% { translate: none; }
 }
-@keyframes day-end-step { from { opacity: 0; } }
+@supports (animation-timeline: --day-end) and (timeline-scope: --day-end) {
+  .schedule { timeline-scope: --day-end; }
+  .day-end { padding-bottom: 0; }
+  .now-pill { animation: now-pill-yield linear both; animation-timeline: --day-end; animation-range: entry 0% entry 50%; }
+  @keyframes now-pill-yield { to { opacity: 0; visibility: hidden; } }
+}
 
 /* Now line */
 .now-line { position: relative; height: 0; }

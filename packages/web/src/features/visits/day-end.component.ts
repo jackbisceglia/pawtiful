@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html";
 
 import { Button } from "../../ui/Button.js";
-import { PawTrail } from "../../ui/Slot.js";
+import { Paw } from "../../ui/Paw.js";
 
 export type DayEndOptions<M> = {
   /** The next day as it reads in a sentence: “tomorrow” or “Sunday”. */
@@ -10,8 +10,7 @@ export type DayEndOptions<M> = {
 };
 
 export const DayEnd = <M>(h: Html.H<M>, { next, onNext }: DayEndOptions<M>) =>
-  h.div.class("empty day-end").children(
-    PawTrail(h),
-    h.p.class("p muted").children("That’s the whole day."),
+  h.div.class("day-end").children(
+    Paw(h),
     Button(h, { variant: "ghost", icon: "chevronRight", label: `On to ${next}`, onPress: onNext }),
   );
