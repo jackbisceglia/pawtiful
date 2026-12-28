@@ -1,10 +1,11 @@
 import { LocationId } from "@pawtiful/core/modules/locations/contract/schema";
-import { Effect, Option, Schema } from "effect";
+import { Effect, Layer, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Head, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Flyer } from "../../../../../features/flyer/flyer.component.js";
+import { WebUrlQuery } from "../../../../../lib/config/web-url.query.js";
 import { LocationByIdQuery } from "../../../../../lib/locations/by-id.query.js";
 import { Button, buttonClass } from "../../../../../ui/Button.js";
 import { Feedback } from "../../../../../ui/Feedback.js";
@@ -25,7 +26,10 @@ const Print = Command.make("Print", {}, () =>
 export const FlyerPage = Html.component({
   name: "FlyerPage",
   props: Schema.Struct({ id: LocationId }),
-  queries: { location: { query: LocationByIdQuery, args: ({ props: { id } }) => ({ params: { locationId: id } }) } },
+  queries: {
+    location: { query: LocationByIdQuery, args: ({ props: { id } }) => ({ params: { locationId: id } }) },
+    webUrl: { query: WebUrlQuery, args: () => ({}) },
+  },
   model: Schema.Struct({}),
   message: Message,
 }).make({
@@ -42,16 +46,17 @@ export const FlyerPage = Html.component({
   update: { PrintClicked: ($) => $.run(Print.make().pipe(Command.asNoop)) },
   view: (h) => {
     const { id } = h.props;
+    const { location, webUrl } = h.queries;
     const page = h.div.class("flyer-page");
 
-    return AsyncResult.builder(h.queries.location)
+    return AsyncResult.builder(location)
       // Comes first, because MatchQueryState would keep showing a park that has since been removed.
       .onErrorTag("LocationNotFound", () => NotFoundPage(h, {}))
       .orElse(() =>
-        MatchQueryState(h.queries.location, {
+        MatchQueryState(AsyncResult.all({ location, webUrl }), {
           onInitial: () => page.children(Loading(h, "Loading flyer…")),
           onFailure: () => page.children(Feedback(h, "We couldn’t load the park. Please refresh the page.")),
-          onSuccess: (location) =>
+          onSuccess: (flyer) =>
             page.children(
               h.header.class("flyer-page__bar").children(
                 h.a
@@ -63,9 +68,9 @@ export const FlyerPage = Html.component({
               h.p
                 .class("flyer-page__help")
                 .children("If nothing opens, print from your browser’s menu. Inside another app, open this page in your browser first."),
-              h.main.children(Flyer(h, location)),
+              h.main.children(Flyer(h, flyer)),
             ),
         }),
       );
   },
-}).pipe(Component.provide(LocationByIdQuery.layer, { server: false }));
+}).pipe(Component.provide(Layer.merge(LocationByIdQuery.layer, WebUrlQuery.layer), { server: false }));

@@ -2,7 +2,6 @@ import type { Location } from "@pawtiful/core/modules/locations/contract/schema"
 import { Array, Number, String as Str } from "effect";
 import type { Html } from "effect/ui/html";
 
-import { absoluteUrl } from "../../lib/url/absolute.js";
 import { Routes } from "../../routes/index.js";
 import { Lockup } from "../../ui/Mark.js";
 import { QrCode } from "./qr-code.component.js";
@@ -17,11 +16,16 @@ const headlineSize = (headline: string) => {
   return Number.min(11, Number.min(fitsHeight, Number.max(4.6, fitsWidth)));
 };
 
+type FlyerProps = {
+  readonly location: Pick<Location, "id" | "title">;
+  readonly webUrl: string;
+};
+
 /** One printed page that invites people at a Location to its schedule. */
-export const Flyer = <M>(h: Html.H<M>, { id, title }: Pick<Location, "id" | "title">) => {
+export const Flyer = <M>(h: Html.H<M>, { location: { id, title }, webUrl }: FlyerProps) => {
   const headline = `Hope to see you at ${title}.`;
   // People type this address, so it leaves out the ID, where upper and lower case matter.
-  const { host, pathname } = absoluteUrl(Routes.Locations.href());
+  const { host, pathname } = new URL(Routes.Locations.href(), webUrl);
 
   return h.article.class("flyer").children(
     h.div.class("flyer__page").children(
@@ -38,7 +42,7 @@ export const Flyer = <M>(h: Html.H<M>, { id, title }: Pick<Location, "id" | "tit
           h.p.class("flyer__url").children(host, pathname),
         ),
         QrCode(h, {
-          url: absoluteUrl(Routes.Location.href({ params: { id } })).href,
+          url: new URL(Routes.Location.href({ params: { id } }), webUrl).href,
           label: `QR code for the ${title} schedule`,
         }),
       ),
