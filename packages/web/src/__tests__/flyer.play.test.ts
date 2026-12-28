@@ -32,7 +32,7 @@ const flyerOf = (id: string) => {
 
   return {
     page: Play.make(App, { route }),
-    layer: Layer.mergeAll(
+    TestLayer: Layer.mergeAll(
       TestHost.layer(),
       TestHtmlHost.layer(),
       Router.memory({ routes: Routes, url: Routes.Flyer.href({ params: { id } }) }),
@@ -46,28 +46,28 @@ const flyerOf = (id: string) => {
 it("prints a Location's flyer without waiting for the session", () => {
   const print = vi.fn();
   vi.stubGlobal("window", { print });
-  const { page, layer } = flyerOf(griggsPark.id);
+  const { page, TestLayer } = flyerOf(griggsPark.id);
 
   return Effect.gen(function* () {
     const flyer = yield* page;
 
-    yield* flyer.expect(Locator.tag("h1")).toHaveText("Griggs Park is better with company.");
+    yield* flyer.expect(Locator.tag("h1")).toHaveText("Heading to Griggs Park? Tell the other dogs.");
     yield* flyer.expect(Locator.className("flyer__url")).toHaveText("pawtiful.fyi/parks");
     yield* flyer.expect(Locator.attr("aria-label", "QR code for the Griggs Park schedule")).toExist();
     expect(print).not.toHaveBeenCalled();
 
     yield* flyer.click("Print flyer");
     expect(print).toHaveBeenCalledOnce();
-  }).pipe(Effect.scoped, Effect.provide(layer), Effect.runPromise);
+  }).pipe(Effect.scoped, Effect.provide(TestLayer), Effect.runPromise);
 });
 
 it("has nothing to print for a Location that doesn’t exist", () => {
-  const { page, layer } = flyerOf("missing-park");
+  const { page, TestLayer } = flyerOf("missing-park");
 
   return Effect.gen(function* () {
     const flyer = yield* page;
 
     yield* flyer.expect(Locator.tag("h1")).toHaveText("Park not found");
     yield* flyer.expect(Locator.text("Print flyer")).toHaveCount(0);
-  }).pipe(Effect.scoped, Effect.provide(layer), Effect.runPromise);
+  }).pipe(Effect.scoped, Effect.provide(TestLayer), Effect.runPromise);
 });

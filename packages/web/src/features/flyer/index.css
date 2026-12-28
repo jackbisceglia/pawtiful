@@ -50,9 +50,9 @@
   margin-top: 2cqw;
   font-size: var(--size);
   line-height: 0.95;
-  text-wrap: balance;
   overflow-wrap: anywhere;
 }
+.flyer__line { display: block; text-wrap: balance; }
 .flyer__invite {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 30.5cqw;

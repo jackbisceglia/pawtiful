@@ -7,7 +7,7 @@ import type { Box } from "../src/lib/art/sky.js";
 import { DogFigure, type Breed } from "../src/routes/(marketing)/landing/art/dogs.js";
 import { Park } from "../src/routes/(marketing)/landing/art/hero.js";
 
-/** Everything is in art pixels until the picture is scaled up. */
+/** What to draw and where, in art pixels. */
 type GreetingOptions = {
   readonly width: number;
   readonly height: number;
@@ -27,9 +27,9 @@ type GreetingOptions = {
   readonly pixel: number;
 };
 
-/** A park much wider than the picture spreads its trees out. */
+/** The whole park's width, much wider than the picture so its trees spread out. */
 const PARK_WIDTH = 1100;
-/** By this time the trolley has passed out of view. */
+/** The moment to draw, once the trolley has passed out of view. */
 const SECONDS = 60;
 
 /** Draws two dogs meeting in the hero's park, close up. */
