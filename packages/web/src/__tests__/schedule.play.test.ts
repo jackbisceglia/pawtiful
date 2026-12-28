@@ -132,10 +132,12 @@ it("moves on to the next slot and the next day as time passes", () =>
     [],
     Effect.fnUntraced(function* (page) {
       yield* page.expect(Locator.className("slot--past")).toHaveCount(46);
+      yield* page.expect(Locator.className("slot--opening")).toHaveAttribute("data-slot", String(22 * 60));
 
       yield* TestClock.adjust(Duration.minutes(2));
       yield* page.expect(Locator.className("now-line")).toHaveAttribute("aria-label", "Now, 11:30 pm");
       yield* page.expect(Locator.className("slot--past")).toHaveCount(47);
+      yield* page.expect(Locator.className("slot--opening")).toHaveAttribute("data-slot", String(22 * 60 + 30));
 
       yield* TestClock.adjust(Duration.minutes(30));
       yield* page.expect(day).toHaveText("Today Saturday, December 19");

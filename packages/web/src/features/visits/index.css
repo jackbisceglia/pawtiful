@@ -11,7 +11,14 @@
 /* Schedule */
 .schedule { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 0; }
 
-.slot-list { position: relative; flex: 1; overflow: auto; padding: 0 var(--page-x) var(--space-10); overscroll-behavior: contain; }
+.slot-list {
+  --_end: var(--slot-list-end, var(--space-10));
+  container-type: size;
+  position: relative; flex: 1; overflow: auto; padding: 0 var(--page-x) var(--_end); overscroll-behavior: contain;
+}
+/* Late in the day the slots left can't fill the list, and without this it couldn't scroll far enough to open here. */
+.slot--opening { position: relative; }
+.slot--opening::after { content: ""; position: absolute; top: 0; left: 0; width: 1px; height: calc(100cqh + var(--_end)); pointer-events: none; }
 
 /* The landing page's picture of a slot keeps the smaller sizes. */
 .slot-list .slot { --slot-join: var(--control-sm); }

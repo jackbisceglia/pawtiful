@@ -138,7 +138,7 @@ export const Schedule = Html.component({
                     }).attr("id", id),
                   }),
               }),
-            }).key(id);
+            }).class(start === openAt && "slot--opening").key(id);
           };
 
           const list = h.div.class("slot-list").onMount(
