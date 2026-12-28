@@ -4,7 +4,7 @@ import { DatabaseTest } from "@pawtiful/core/lib/database/testing";
 import { LocationsLayer } from "@pawtiful/core/modules/locations/impl/layer";
 import { Effect, Layer } from "effect";
 
-import { LocationEntries } from "../index.js";
+import { CatalogLocations, LocationEntries } from "../index.js";
 import { syncLocations } from "../sync.js";
 
 const SyncTestLayer = Layer.provideMerge(LocationsLayer, DatabaseTest());
@@ -27,7 +27,7 @@ it.effect(
       const original = yield* griggsRow;
       expect(original?.address).toBe("Old address");
 
-      yield* syncLocations();
+      yield* syncLocations(CatalogLocations);
 
       expect(yield* griggsRow).toMatchObject({
         ...griggs,

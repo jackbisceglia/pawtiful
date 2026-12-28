@@ -15,3 +15,7 @@ export const LocationCatalog = Schema.Array(LocationInsert).check(
 
 export type LocationCatalogInput = typeof LocationCatalog.Encoded;
 export type LocationInput = LocationCatalogInput[number];
+export type Town = Pick<
+  LocationInput,
+  "city" | "region" | "country" | "timezone"
+>;
