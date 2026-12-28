@@ -2,13 +2,14 @@ import { Redacted } from "effect";
 import { Validation } from "effect/ui";
 import { expect, it } from "vitest";
 
-import { EmailRules } from "../lib/rules/email.js";
+import { EmailRules, RegistrationEmailRules } from "../lib/rules/email.js";
 import { NameRules } from "../lib/rules/name.js";
 import { NewPasswordRules, PasswordRules } from "../lib/rules/password.js";
 
 const Fields = Validation.make({
   name: NameRules,
   email: EmailRules,
+  registrationEmail: RegistrationEmailRules,
   password: PasswordRules,
   newPassword: NewPasswordRules,
 });
@@ -16,6 +17,7 @@ const Fields = Validation.make({
 const valid = {
   name: "Robin",
   email: "robin@example.com",
+  registrationEmail: "robin@example.com",
   password: Redacted.make("test-password"),
   newPassword: Redacted.make("test-password"),
 };
@@ -37,6 +39,12 @@ it.each([
   ["", ["Enter your email address."]],
 ])("checks the email %j", (email, expected) => {
   expect(errors({ email })).toEqual(expected);
+});
+
+it("limits email length only for registration", () => {
+  const email = `${"a".repeat(243)}@example.com`;
+  expect(errors({ email })).toEqual([]);
+  expect(errors({ registrationEmail: email })).toEqual(["Email must be at most 254 characters"]);
 });
 
 it.each([

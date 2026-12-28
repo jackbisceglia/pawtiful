@@ -8,23 +8,19 @@ import {
   usersTable,
 } from "@pawtiful/core/lib/database/definitions/schema";
 import { Id } from "@pawtiful/core/lib/id/service";
+import { PhotoInput } from "@pawtiful/core/lib/schema";
 import { constraints as passwordConstraints } from "@pawtiful/core/modules/auth/contract/password";
-import { User } from "@pawtiful/core/modules/users/contract/schema";
+import {
+  DisplayNameFromString,
+  RegistrationEmail,
+} from "@pawtiful/core/modules/users/contract/schema";
 import { makeExecutionMemo } from "alchemy/Runtime/ExecutionMemo";
 import type { RuntimeContext } from "alchemy/RuntimeContext";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError } from "better-auth/api";
 import { drizzle } from "drizzle-orm/node-postgres";
-import {
-  Context,
-  Effect,
-  Layer,
-  Option,
-  Redacted,
-  Schema,
-  String,
-} from "effect";
+import { Context, Effect, Layer, Option, Redacted, Schema } from "effect";
 import {
   Cookies,
   HttpEffect,
@@ -37,9 +33,9 @@ import { Pool } from "pg";
 import { AuthConfig } from "./config.js";
 
 const CreateUser = Schema.Struct({
-  email: User.fields.email,
-  name: User.fields.displayName,
-  image: User.fields.photo,
+  email: RegistrationEmail,
+  name: DisplayNameFromString,
+  image: Schema.NullOr(PhotoInput),
 });
 
 const decodeCreateUser = Schema.decodeUnknownOption(CreateUser);
@@ -99,7 +95,6 @@ export const makeAuthInstance = Effect.fn("Auth.makeInstance")(function* (
           before: (user) => {
             const result = decodeCreateUser({
               ...user,
-              name: String.trim(user.name),
               image: user.image ?? null,
             });
 

@@ -9,7 +9,7 @@ import { SignUpError } from "../../lib/auth/errors.js";
 import { Password, SignUpCredentials, User } from "../../lib/auth/schema.js";
 import { Auth } from "../../lib/auth/service.js";
 import { Session } from "../../lib/auth/session.query.js";
-import { EmailRules } from "../../lib/rules/email.js";
+import { RegistrationEmailRules } from "../../lib/rules/email.js";
 import { NameRules } from "../../lib/rules/name.js";
 import { NewPasswordRules } from "../../lib/rules/password.js";
 import { Routes } from "../../routes/index.js";
@@ -18,7 +18,7 @@ import { AuthFooter, EmailField, SubmitButton, SubmitError } from "./form.compon
 
 const Fields = Validation.make({
   name: NameRules,
-  email: EmailRules,
+  email: RegistrationEmailRules,
   password: NewPasswordRules,
 });
 

@@ -107,6 +107,9 @@ layer(TestLayer, { timeout: "30 seconds" })("Better Auth", (it) => {
       const email = "invalid@example.com";
       for (const [name, image] of [
         ["   ", undefined],
+        ["A\0lice", undefined],
+        ["Alice", "https://?"],
+        ["Alice", "data:image/png;base64,A"],
         ["a".repeat(81), undefined],
         ["Alice", "http://example.com/photo.jpg"],
       ] as const) {
@@ -116,6 +119,15 @@ layer(TestLayer, { timeout: "30 seconds" })("Better Auth", (it) => {
       expect(
         yield* database.query.usersTable.findFirst({ where: { email } }),
       ).toBeUndefined();
+    }),
+  );
+
+  it.effect("limits new email addresses to 254 characters", () =>
+    Effect.gen(function* () {
+      const address = (length: number) =>
+        "a".repeat(length - 12) + "@example.com";
+      expect((yield* signUp(address(254), "Alice")).status).toBe(200);
+      expect((yield* signUp(address(255), "Alice")).status).toBe(400);
     }),
   );
 
