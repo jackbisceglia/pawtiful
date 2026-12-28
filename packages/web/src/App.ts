@@ -109,13 +109,14 @@ const Shell = Html.component({
   message: Message,
   restore: (model) => ({ ...model, signOut: AsyncResult.initial() }),
   queries: {
-    // Start the public lookup alongside the session check, even on a direct link.
+    // Waiting for the page to mount would put this public lookup behind the session check.
     location: {
       query: LocationByIdQuery,
       args: ({ model }) => {
         const route = pageRoute(model);
+        if (route._tag !== "Location") return undefined;
 
-        return route._tag === "Location" ? { params: { locationId: route.params.id } } : undefined;
+        return { params: { locationId: route.params.id } };
       },
       dropPrevious: true,
     },
