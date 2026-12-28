@@ -47,7 +47,8 @@ const LocationCard = List.fragment((h, { id, title, city, region }: Location) =>
       .class("card card--interactive row parks__location")
       .attr("href", Routes.Location.href({ params: { id } }))
       .children(
-        Wash(h),
+        Wash(h, "hover"),
+        Wash(h, "press"),
         h.div.class("row__body").children(
           (h.props.directory === undefined ? h.h3 : h.h2).class("parks__name").children(
             title,
