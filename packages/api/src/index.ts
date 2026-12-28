@@ -18,7 +18,7 @@ const CorsLayer = Layer.unwrap(
 
     return HttpRouter.cors({
       allowedOrigins: [origin],
-      allowedMethods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+      allowedMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
       credentials: true,
     });
   }),
