@@ -13,6 +13,7 @@ import { Session } from "./lib/auth/session.query.js";
 import { DashboardPage } from "./routes/(app)/@dashboard/page.js";
 import { Layout } from "./routes/(app)/layout.js";
 import { LocationPage } from "./routes/(app)/@parks/[id]/page.js";
+import { LocationPrefetchLayer, prefetchLocation } from "./routes/(app)/@parks/[id]/prefetch.js";
 import { LocationsPage } from "./routes/(app)/@parks/page.js";
 import { ProfilePage } from "./routes/(app)/@profile/page.js";
 import type { DevRoute } from "./routes/(dev)/page.js";
@@ -167,8 +168,9 @@ const Shell = Html.component({
       $.model.signOut.waiting ? $.evolve({ signOut: () => AsyncResult.fail(error) }) : $.model,
   },
   head: () => [Head.title("Pawtiful"), Head.titleTemplate((title) => `${title}, Pawtiful`)],
-  subscriptions: ({ model }) => [
+  subscriptions: ({ model, queries }) => [
     Router.subscription(Routes, model.route, (route) => Message.RouteChanged({ route })),
+    prefetchLocation(queries.session),
   ],
   view: (h, { route, opener, signOut }) => {
     const { session: result } = h.queries;
@@ -223,4 +225,6 @@ const Shell = Html.component({
 
 const SessionLayer = Layer.provideMerge(Layer.merge(CheckSession.layer, SignOut.layer), Session.layer);
 
-export const App = Shell.pipe(Component.provide(Layer.merge(SessionLayer, SavedLocationUpdatesLayer)));
+export const App = Shell.pipe(
+  Component.provide(Layer.mergeAll(SessionLayer, SavedLocationUpdatesLayer, LocationPrefetchLayer)),
+);
