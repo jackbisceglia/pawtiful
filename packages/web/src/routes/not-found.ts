@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 import { Head } from "effect/ui";
-import { Html } from "effect/ui/html";
+import { Html, HtmlHead } from "effect/ui/html";
 
 import { buttonClass } from "../ui/Button.js";
 import { Lockup } from "../ui/Mark.js";
@@ -15,7 +15,11 @@ export const NotFoundPage = Html.component({
 }).make({
   init: () => ({}),
   update: ($) => $.model,
-  head: () => [Head.title("Page not found")],
+  head: () => [
+    Head.title("Page not found"),
+    // A missing park's flyer shows this after a 200, so the status can't keep it out of search results.
+    HtmlHead.meta({ name: "robots", content: "noindex" }),
+  ],
   view: (h) => {
     const home = h.a.attr("href", Routes.Home.href());
 

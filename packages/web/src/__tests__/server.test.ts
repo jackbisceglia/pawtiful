@@ -69,11 +69,20 @@ it.each(["/auth/sign-in", "/auth/sign-up"])("renders the form over the landing p
   expect(page.state["~query"]).toEqual({});
 });
 
-it.each(["/nope", "/auth/nope", "/parks/nope"])("renders the 404 page on %s", async (url) => {
+it("leaves a flyer’s Location for the browser to load", async () => {
+  const page = await render("/parks/griggs-park1/flyer");
+
+  expect(page.failures).toHaveLength(0);
+  expect(fetch).not.toHaveBeenCalled();
+  expect(page.html).toContain("Loading flyer…");
+});
+
+it.each(["/nope", "/auth/nope", "/parks/nope", "/parks/nope/flyer"])("renders the 404 page on %s", async (url) => {
   const page = await render(url);
 
   expect(page.failures).toHaveLength(0);
   expect(page.head).toContain("Page not found, Pawtiful");
+  expect(page.head).toContain("noindex");
   expect(page.html).toContain(">Page not found</h1>");
   expect(page.html).toContain('href="/"');
   expect(page.html).not.toContain("Checking your session");

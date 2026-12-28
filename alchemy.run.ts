@@ -37,6 +37,7 @@ export default Alchemy.Stack(
     yield* bindApiUrl(api, api);
     yield* bindWebUrl(api, web);
 
+    yield* bindWebUrl(web, web);
     yield* bindApiUrl(web, api);
     yield* bindApiService(web, api);
 

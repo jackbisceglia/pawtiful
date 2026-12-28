@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",
-    "assets:generate": "jiti scripts/og.ts",
+    "assets:generate": "jiti scripts/og.ts && jiti scripts/flyer.ts",
     "typecheck": "tsrs --noEmit",
     "lint": "oxlint .",
     "format": "prettier --write ."
