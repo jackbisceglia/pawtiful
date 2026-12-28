@@ -7,7 +7,7 @@ import { Lockup } from "../../ui/Mark.js";
 import { QrCode } from "./qr-code.component.js";
 import scene from "./scene.png";
 
-/** The largest headline, in percent of the page's width, that stays in the sky above the dogs. A park's name can have 120 characters. */
+/** Finds the largest headline size, in percent of the page's width, that stays in the sky above the dogs. */
 const headlineSize = (headline: string) => {
   const longestWord = Array.reduce(Str.split(headline, " "), 0, (longest, word) => Number.max(longest, word.length));
   const fitsHeight = Math.sqrt(2650 / headline.length);

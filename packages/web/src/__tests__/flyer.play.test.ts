@@ -37,7 +37,6 @@ const flyerOf = (id: string) => {
       TestHtmlHost.layer(),
       Router.memory({ routes: Routes, url: Routes.Flyer.href({ params: { id } }) }),
       ApiClientLayer,
-      // Anyone can print a flyer, so it must not wait for the session.
       fakeAuth(() => Effect.never),
     ),
   };

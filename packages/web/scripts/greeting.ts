@@ -7,15 +7,11 @@ import type { Box } from "../src/lib/art/sky.js";
 import { DogFigure, type Breed } from "../src/routes/(marketing)/landing/art/dogs.js";
 import { Park } from "../src/routes/(marketing)/landing/art/hero.js";
 
-/** What to draw and where, in art pixels. */
 type GreetingOptions = {
   readonly width: number;
   readonly height: number;
-  /** The stretch of park to show, starting at `left`. */
   readonly park: { readonly left: number; readonly ground: number; readonly scale: number };
-  /** Where there will be words, so no snow falls behind them. */
   readonly words: Box;
-  /** The dogs, much taller than the picture, so that only their heads and shoulders show. */
   readonly dogs: readonly {
     readonly breed: Breed;
     readonly coat: Coat;
@@ -23,16 +19,15 @@ type GreetingOptions = {
     readonly x: number;
     readonly y: number;
   }[];
-  /** How many image pixels wide one art pixel is. */
   readonly pixel: number;
 };
 
-/** The whole park's width, much wider than the picture so its trees spread out. */
+// Much wider than the picture, so the trees spread out.
 const PARK_WIDTH = 1100;
-/** The moment to draw, once the trolley has passed out of view. */
+// The trolley has passed out of view by then.
 const SECONDS = 60;
 
-/** Draws two dogs meeting in the hero's park, close up. */
+/** Draws two dogs meeting in the hero's park, close up. Sizes are in art pixels, each `pixel` image pixels wide. */
 export const Greeting = ({ width, height, park, words, dogs, pixel }: GreetingOptions): Canvas => {
   const art = createCanvas(width, height);
   const scene = art.getContext("2d");
