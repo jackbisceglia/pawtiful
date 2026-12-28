@@ -2,10 +2,16 @@ import { describe, expect, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
 import { DateTime, Effect, Schema } from "effect";
 
-import { TestLayer } from "../../../../__tests__/fixtures.js";
+import {
+  insertUsers,
+  testId,
+  TestLayer,
+} from "../../../../__tests__/fixtures.js";
 import { Database } from "../../../../lib/database/service.js";
+import { UserId } from "../../../users/contract/schema.js";
+import { Users } from "../../../users/contract/service.js";
 import { LocationId, LocationInsert } from "../../contract/schema.js";
-import { locationsTable } from "../../contract/sql.js";
+import { locationsTable, savedLocationsTable } from "../../contract/sql.js";
 import { Locations } from "../../contract/service.js";
 
 const BASE: typeof LocationInsert.Encoded = {
@@ -124,6 +130,101 @@ describe("Locations", () => {
           .filter((location) => location.title === "Tiebreak Park")
           .map((location) => location.id);
         expect(tiebreak).toEqual(["list-same-01", "list-same-02"]);
+      }),
+    );
+
+    it.effect(
+      "keeps saved Locations unique, ordered and private to each User",
+      () =>
+        Effect.gen(function* () {
+          const locations = yield* Locations;
+          const alice = UserId.make(testId(1));
+          const bob = UserId.make(testId(2));
+          yield* insertUsers([{ id: alice }, { id: bob }]);
+          const west = yield* locations.upsert(
+            makeLocation({ id: "saved-west01", title: "West" }),
+          );
+          const east = yield* locations.upsert(
+            makeLocation({ id: "saved-east01", title: "East" }),
+          );
+
+          yield* Effect.all(
+            [locations.save(alice, west.id), locations.save(alice, west.id)],
+            { concurrency: "unbounded" },
+          );
+          yield* locations.save(alice, east.id);
+          expect(yield* locations.listSaved(alice)).toEqual([east, west]);
+          expect(yield* locations.listSaved(bob)).toEqual([]);
+
+          yield* locations.save(bob, west.id);
+          yield* locations.unsave(alice, west.id);
+          yield* locations.unsave(alice, west.id);
+          expect(yield* locations.listSaved(alice)).toEqual([east]);
+          expect(yield* locations.listSaved(bob)).toEqual([west]);
+        }),
+    );
+
+    it.effect(
+      "removes saved pairs when either the User or Location is deleted",
+      () =>
+        Effect.gen(function* () {
+          const database = yield* Database;
+          const users = yield* Users;
+          const locations = yield* Locations;
+          const userId = UserId.make(testId(3));
+          yield* insertUsers([{ id: userId }]);
+          const location = yield* locations.upsert(
+            makeLocation({ id: "saved-drop01" }),
+          );
+
+          yield* locations.save(userId, location.id);
+          yield* users.remove(userId);
+          expect(
+            yield* database.$count(
+              savedLocationsTable,
+              eq(savedLocationsTable.userId, userId),
+            ),
+          ).toBe(0);
+
+          yield* insertUsers([{ id: userId }]);
+          yield* locations.save(userId, location.id);
+          yield* database
+            .delete(locationsTable)
+            .where(eq(locationsTable.id, location.id));
+          expect(
+            yield* database.$count(
+              savedLocationsTable,
+              eq(savedLocationsTable.locationId, location.id),
+            ),
+          ).toBe(0);
+        }),
+    );
+
+    it.effect("rejects a save for a missing Location", () =>
+      Effect.gen(function* () {
+        const locations = yield* Locations;
+        const userId = UserId.make(testId(4));
+        const locationId = LocationId.make("missing-id01");
+        yield* insertUsers([{ id: userId }]);
+
+        const error = yield* locations
+          .save(userId, locationId)
+          .pipe(Effect.flip);
+        expect(error).toMatchObject({ _tag: "LocationNotFound", locationId });
+      }),
+    );
+
+    it.effect("preserves the database error when the User is missing", () =>
+      Effect.gen(function* () {
+        const locations = yield* Locations;
+        const location = yield* locations.upsert(
+          makeLocation({ id: "saved-user01" }),
+        );
+
+        const error = yield* locations
+          .save(UserId.make(testId(99)), location.id)
+          .pipe(Effect.flip);
+        expect(error._tag).toBe("EffectDrizzleQueryError");
       }),
     );
 
