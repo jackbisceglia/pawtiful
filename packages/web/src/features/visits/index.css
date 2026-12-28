@@ -42,10 +42,29 @@
   .schedule .slot__join { grid-area: 1 / 4; }
 }
 
-/* Leaves room for the now pill, which would cover the days on a phone. */
-.day-pages { display: flex; justify-content: space-between; padding: var(--space-3) 0 var(--space-10); }
-.day-pages > .btn { --_px: var(--slot-inset); --_fs: var(--text-lg); }
-.day-pages > .btn:last-child { flex-direction: row-reverse; }
+/* The bottom padding leaves room for the now pill, which would cover the button. */
+.day-end {
+  --paw-trail-w: 162px;
+  --paw-trail-h: 48px;
+  view-timeline: --day-end;
+  gap: var(--space-2); padding: var(--space-8) 0 calc(var(--space-10) + var(--space-6));
+}
+.day-end .paw-trail { fill: var(--color-brand); }
+.day-end .paw-trail__step { opacity: var(--o); }
+.day-end > .btn { --_fs: var(--text-lg); flex-direction: row-reverse; }
+.day-end > .btn > [data-icon] { transition: translate var(--dur-move) var(--ease-out); }
+@supports (animation-timeline: --day-end) {
+  .day-end .paw-trail__step {
+    animation: day-end-step linear both;
+    animation-timeline: --day-end;
+    animation-range: entry calc(30% + var(--i) * 12%) entry calc(42% + var(--i) * 12%);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .day-end:has(> .btn:hover) .paw-trail__step { animation: day-end-step var(--dur-base) var(--ease-out) calc(var(--i) * 110ms) both; }
+  .day-end > .btn:hover > [data-icon] { translate: 3px 0; }
+}
+@keyframes day-end-step { from { opacity: 0; } }
 
 /* Now line */
 .now-line { position: relative; height: 0; }

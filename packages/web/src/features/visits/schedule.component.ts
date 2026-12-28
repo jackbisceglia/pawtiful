@@ -7,13 +7,13 @@ import { Html } from "effect/ui/html";
 import { Popover } from "effect/ui/kit";
 
 import { User } from "../../lib/auth/schema.js";
-import { addDays, Day, dayLabel, dayOf, dayRange, isPast, minuteOfDay, slotsOf } from "../../lib/visits/day.js";
+import { addDays, Day, dayInSentence, dayOf, dayRange, isPast, minuteOfDay, slotsOf } from "../../lib/visits/day.js";
 import { eventAt, ScheduleQuery } from "../../lib/visits/schedule.query.js";
-import { Button } from "../../ui/Button.js";
 import { Feedback } from "../../ui/Feedback.js";
 import { Loading } from "../../ui/Loading.js";
 import { MatchQueryState } from "../../ui/MatchQueryState.js";
 import { GuestRow, Slot, timeLabel } from "../../ui/Slot.js";
+import { DayEnd } from "./day-end.component.js";
 import { NowLine, NowPill, NowSide, TrackNow } from "./now.component.js";
 import { type WhoEntry, WhoList } from "./who-list.component.js";
 
@@ -87,9 +87,7 @@ export const Schedule = Html.component({
     const today = dayOf(now, timezone);
     const isToday = day === today;
     const current = floorToHalfHour(now);
-
-    const DayPage = (day: Day, icon: "chevronLeft" | "chevronRight") =>
-      Button(h, { variant: "ghost", icon, label: dayLabel(day, today).label, onPress: Message.DayPressed({ day }) });
+    const nextDay = addDays(day, 1);
 
     const List = (events: readonly EventWithVisits[]) => {
       const slots = Array.map(slotsOf(day, timezone), (startsAt) => {
@@ -158,10 +156,7 @@ export const Schedule = Html.component({
               ...Array.map(before, SlotRow),
               isToday && NowLine(h, minuteOfDay(now, timezone)).key("now"),
               ...Array.map(after, SlotRow),
-              h.nav.class("day-pages").key("pages").attr("aria-label", "Other days").children(
-                DayPage(addDays(day, -1), "chevronLeft"),
-                DayPage(addDays(day, 1), "chevronRight"),
-              ),
+              DayEnd(h, { next: dayInSentence(nextDay, today), onNext: Message.DayPressed({ day: nextDay }) }).key("end"),
             ),
             popover.portal(h.div)?.children(
               popover.positioner(h.div).children(

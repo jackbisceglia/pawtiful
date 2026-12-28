@@ -1,5 +1,5 @@
 import { floorToHalfHour, HALF_HOUR_MILLIS } from "@pawtiful/core/lib/schema";
-import { Array, DateTime, Match, Schema } from "effect";
+import { Array, DateTime, Match, Schema, String as Str } from "effect";
 
 const isCalendarDate = (value: string) =>
   /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().startsWith(value);
@@ -57,4 +57,12 @@ export const dayLabel = (day: Day, today: Day) => {
       date: format(day, { month: "long", day: "numeric" }),
     })),
   );
+};
+
+/** A day as it reads in a sentence: “tomorrow” or “Sunday”. */
+export const dayInSentence = (day: Day, today: Day) => {
+  const { label } = dayLabel(day, today);
+  const near = day >= addDays(today, -1) && day <= addDays(today, 1);
+
+  return near ? Str.toLowerCase(label) : label;
 };
