@@ -224,6 +224,37 @@ const park = Routes.Location({ params: { id: griggsPark.id } });
 const schedule = Routes.Location.href({ params: { id: griggsPark.id } });
 const marker = Locator.attr("data-icon", "star");
 
+it.each([Routes.Locations.href(), Routes.Dashboard.href()])("prefetches the park on link intent from %s and reuses the pending request", (url) => {
+  const detail = `/api/locations/${griggsPark.id}`;
+  const response = Promise.withResolvers<Response>();
+  const requests: string[] = [];
+  vi.stubGlobal("fetch", (url: URL) => {
+    const path = new URL(url).pathname;
+    requests.push(path);
+    return path === detail ? response.promise : Promise.resolve(locationResponse(url, [griggsPark], [griggsPark]));
+  });
+
+  return Effect.gen(function* () {
+    const page = yield* Play.make(App, Router.props(Routes));
+    const router = yield* Router.Router;
+    yield* page.expect(Locator.attr("href", schedule)).toExist();
+    expect(requests).not.toContain(detail);
+    const before = requests.length;
+
+    yield* router.intent(schedule);
+    yield* TestHost.settle;
+    expect(router.location().url).toBe(url);
+    expect(requests.slice(before)).toEqual([detail]);
+
+    yield* router.push(park);
+    yield* page.expect(Locator.text("Loading park…")).toExist();
+    response.resolve(Response.json(griggsPark));
+    yield* page.expect(Locator.tag("h1")).toHaveText("Griggs Park");
+    yield* page.expect(star).toHaveAttribute("aria-pressed", "true");
+    expect(requests.filter((path) => path === detail)).toHaveLength(1);
+  }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(url), signedIn]), Effect.runPromise);
+});
+
 it("saves and removes a park from its schedule without navigating away", () => {
   let saved = false;
   vi.stubGlobal("fetch", (url: URL, options: RequestInit) => {

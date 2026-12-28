@@ -9,6 +9,7 @@ import { SavedLocationUpdates, SavedLocationUpdatesLayer } from "./features/loca
 import { RequestError } from "./lib/auth/errors.js";
 import { Auth } from "./lib/auth/service.js";
 import { Session } from "./lib/auth/session.query.js";
+import { LocationByIdQuery } from "./lib/locations/by-id.query.js";
 import { DashboardPage } from "./routes/(app)/@dashboard/page.js";
 import { Layout } from "./routes/(app)/layout.js";
 import { LocationPage } from "./routes/(app)/@parks/[id]/page.js";
@@ -31,6 +32,7 @@ const DevPage = <M>(h: Html.H<M>, route: DevRoute) =>
   });
 
 const AppRoute = Routes.subset(AppRouteKeys);
+const LocationRoute = Routes.subset(["Location"]);
 const PublicRoute = Routes.subset(PublicRouteKeys);
 const PrivateRoute = Routes.subset(["Dashboard", "Profile"]);
 const EntryRoute = Routes.subset(["Home", "SignIn", "SignUp"]);
@@ -165,8 +167,13 @@ const Shell = Html.component({
       $.model.signOut.waiting ? $.evolve({ signOut: () => AsyncResult.fail(error) }) : $.model,
   },
   head: () => [Head.title("Pawtiful"), Head.titleTemplate((title) => `${title}, Pawtiful`)],
-  subscriptions: ({ model }) => [
+  subscriptions: ({ model, queries }) => [
     Router.subscription(Routes, model.route, (route) => Message.RouteChanged({ route })),
+    Router.prefetch(LocationRoute, {
+      Location: ({ params }) => [
+        Router.page(LocationPage, { id: params.id, session: Option.flatten(AsyncResult.value(queries.session)) }),
+      ],
+    }),
   ],
   view: (h, { route, opener, signOut }) => {
     const { session } = h.queries;
@@ -212,4 +219,7 @@ const Shell = Html.component({
 
 const SessionLayer = Layer.provideMerge(Layer.merge(CheckSession.layer, SignOut.layer), Session.layer);
 
-export const App = Shell.pipe(Component.provide(Layer.merge(SessionLayer, SavedLocationUpdatesLayer)));
+// Router.prefetch reads the page's queries from the shell's services.
+export const App = Shell.pipe(
+  Component.provide(Layer.mergeAll(SessionLayer, SavedLocationUpdatesLayer, LocationByIdQuery.layer)),
+);
