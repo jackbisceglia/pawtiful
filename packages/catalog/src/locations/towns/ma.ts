@@ -1,4 +1,4 @@
-import type { Town } from "../../schema.js";
+import type { TownInput } from "./schema.js";
 
 const MA = {
   region: "MA",
@@ -9,4 +9,4 @@ const MA = {
 export const Brookline = {
   ...MA,
   city: "Brookline",
-} as const satisfies Town;
+} as const satisfies TownInput;
