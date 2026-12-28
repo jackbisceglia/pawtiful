@@ -1,9 +1,14 @@
 import { WebUrl } from "@pawtiful/core/lib/config/web";
-import { Effect } from "effect";
+import { Effect, flow } from "effect";
 
 import { ViteConfigProviderLayer } from "../config/ViteProvider.js";
 
-const webUrl = WebUrl.pipe(Effect.provide(ViteConfigProviderLayer));
-
 /** Builds the full address of a page, for links that leave the app. */
-export const absoluteUrl = (href: string) => new URL(href, Effect.runSync(webUrl));
+export const absoluteUrl = flow(
+  Effect.fnUntraced(function* (href: string) {
+    const webUrl = yield* WebUrl;
+
+    return new URL(href, webUrl);
+  }, Effect.provide(ViteConfigProviderLayer)),
+  Effect.runSync,
+);
