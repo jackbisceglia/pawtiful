@@ -43,7 +43,7 @@ export const ScheduleStory = (h: H, model: Model) => [
     h,
     {
       title: "Slot",
-      description: "A title line (time · count · Join), then the dogs at full width. Your dog leads, then friends’, then everyone else’s. Open slots show a paw trail; past slots have no Join and their tiles lie flat and grey. Click Join.",
+      description: "A title line (time · count · Join), then the dogs at full width. Your dog leads, then friends’, then everyone else’s. Empty slots show a paw trail and no count; past slots have no Join and their tiles lie flat and grey. Click Join.",
     },
     Specimen(
       h,

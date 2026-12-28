@@ -104,9 +104,8 @@ export type SlotOptions<M> = {
   readonly join?: View.Content<M> | undefined;
 };
 
-const countLabel = (count: number, past: boolean) =>
+const countLabel = (count: number) =>
   Match.value(count).pipe(
-    Match.when(0, () => Boolean.match(past, { onTrue: () => "No one", onFalse: () => "Open" })),
     Match.when(1, () => "1 dog"),
     Match.orElse(() => `${String(count)} dogs`),
   );
@@ -120,7 +119,7 @@ export const Slot = <M>(h: Html.H<M>, options: SlotOptions<M>) => {
     .children(
       h.div.class("slot__top").children(
         h.span.class("slot__time").children(time),
-        h.span.class("slot__count").children(countLabel(options.guests.length, past)),
+        options.guests.length > 0 && h.span.class("slot__count").children(countLabel(options.guests.length)),
         !past &&
           h.span.class("slot__join").children(
             options.join ??
