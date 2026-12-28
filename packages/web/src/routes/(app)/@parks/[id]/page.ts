@@ -79,7 +79,6 @@ export const LocationPage = Html.component({
     VisitClosed: ($) => $.evolve({ visit: (visit) => ({ ...visit, open: false }) }),
     GuestRequested: ($) => $.evolve({ visit: (visit) => ({ ...visit, addingGuest: true }) }),
     GuestAdded: ($) => $.evolve({ visit: (visit) => ({ ...visit, addingGuest: false }) }),
-    // Follows the Visit to its new day.
     VisitMoved: ($, { day }) =>
       $.evolve({ visit: (visit) => ({ ...visit, open: false }) }).run(showDay($.props.id, day)),
     DayChanged: ($, { day }) => $.run(showDay($.props.id, day)),

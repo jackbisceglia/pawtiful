@@ -116,7 +116,6 @@ const Definition = Html.component({
     },
   },
   model: Schema.Struct({
-    // The Guests whose choice differs from where it starts: everyone for a new Visit, or those already going.
     toggled: Schema.Array(GuestId),
     moving: Schema.Option(VisitId),
     change: AsyncResult.Schema({ error: VisitError }),
