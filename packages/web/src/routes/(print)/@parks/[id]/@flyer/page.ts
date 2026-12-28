@@ -67,7 +67,7 @@ export const FlyerPage = Html.component({
               ),
               h.p
                 .class("flyer-page__help")
-                .children("If nothing opens, print from your browser’s menu. Inside another app, open this page in your browser first."),
+                .children("If nothing opens, print from your browser’s menu."),
               h.main.children(Flyer(h, flyer)),
             ),
         }),
