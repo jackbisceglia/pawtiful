@@ -14,9 +14,9 @@ import { Routes } from "../../routes/index.js";
 import { buttonClass } from "../../ui/Button.js";
 import { Feedback } from "../../ui/Feedback.js";
 import { GuestAvatar } from "../../ui/GuestAvatar.js";
-import { Loading } from "../../ui/Loading.js";
 import { MatchQueryState } from "../../ui/MatchQueryState.js";
-import { Row } from "../../ui/Row.js";
+import { LoadingRow, Row } from "../../ui/Row.js";
+import { SkeletonList } from "../../ui/Skeleton.js";
 import { timeLabel } from "../../ui/Slot.js";
 
 const Message = UiSchema.TaggedEnum({ MinuteChanged: { now: Schema.DateTimeUtc } });
@@ -57,6 +57,9 @@ const NoVisits = <M>(h: Html.H<M>) =>
     h.a.class(buttonClass({ size: "sm" })).attr("href", Routes.Locations.href()).children("Find a park"),
   );
 
+const LoadingVisits = <M>(h: Html.H<M>) =>
+  SkeletonList(h, { label: "Loading your visits…", row: () => LoadingRow(h) });
+
 /** The signed-in User's Visits that haven't passed, soonest first. */
 export const UpcomingVisits = Html.component({
   name: "UpcomingVisits",
@@ -77,11 +80,11 @@ export const UpcomingVisits = Html.component({
     return h.section.class("section").attr("aria-labelledby", "home-upcoming").children(
       h.h2.class("section__title").attr("id", "home-upcoming").children("Upcoming"),
       MatchQueryState(h.queries.visits, {
-        onInitial: () => Loading(h, "Loading your visits…"),
+        onInitial: () => LoadingVisits(h),
         onFailure: () => Feedback(h, "We couldn’t load your visits. Please refresh the page."),
         onSuccess: (visits) =>
           Option.match(now, {
-            onNone: () => null,
+            onNone: () => LoadingVisits(h),
             onSome: (now) => {
               const upcoming = Array.filter(visits, ({ event }) => !isPast(event.startsAt, now));
 

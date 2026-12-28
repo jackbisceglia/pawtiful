@@ -431,6 +431,7 @@ img, svg { display: block; max-width: 100%; }
   background: linear-gradient(90deg, var(--color-surface-sunken) 0%, var(--color-divider) 50%, var(--color-surface-sunken) 100%);
   background-size: 200% 100%; animation: paw-shimmer 1.4s linear infinite;
 }
+.skeleton--text { height: 0.7em; max-width: 100%; margin-block: calc((1lh - 0.7em) / 2); }
 @keyframes paw-shimmer { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
 
@@ -460,7 +461,7 @@ img, svg { display: block; max-width: 100%; }
   border-radius: var(--radius-control-lg);
   -webkit-tap-highlight-color: transparent;
 }
-.list .row { height: 100%; align-items: center; gap: var(--space-3); }
+.list .row { display: flex; height: 100%; align-items: center; gap: var(--space-3); }
 .row__tile { flex: none; }
 .row__body { flex: 1; display: grid; min-width: 0; }
 .row__title { margin: 0; font-size: var(--text-lg); line-height: var(--leading-snug); font-weight: var(--weight-semibold); }
@@ -470,6 +471,20 @@ img, svg { display: block; max-width: 100%; }
   .list .card { border: 1px solid; }
 }
 .empty { display: grid; justify-items: center; gap: var(--space-3); padding: var(--space-6); text-align: center; }
+
+/* As tall as .empty with one line of text and a small button. */
+.skeleton-list {
+  --_shadow: 2px;
+  height: calc(var(--space-6) * 2 + var(--leading-md) + var(--space-3) + var(--control-sm) + var(--_shadow) * 2);
+  /* The mask would otherwise cut off the cards' shadows. */
+  margin: calc(var(--_shadow) * -1);
+  padding: var(--_shadow);
+  overflow: hidden;
+  mask: linear-gradient(#000 60%, transparent);
+  pointer-events: none;
+  /* The delay keeps fast responses from flashing the skeleton. */
+  animation: paw-fade-in var(--dur-base) var(--ease-out) var(--dur-base) backwards;
+}
 
 @media (width >= 56rem) {
   .section { gap: var(--space-4); }

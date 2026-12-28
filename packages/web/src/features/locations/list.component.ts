@@ -10,8 +10,8 @@ import { lastSavedLocations, savedLocations, SavedLocationsQuery } from "../../l
 import { Routes } from "../../routes/index.js";
 import { buttonClass } from "../../ui/Button.js";
 import { Icon } from "../../ui/Icon.js";
-import { Loading } from "../../ui/Loading.js";
 import { focusSearch, matches, NoResults, SearchField } from "../../ui/Search.js";
+import { SkeletonList, SkeletonText } from "../../ui/Skeleton.js";
 import { SavedLocationsError } from "./saved-error.component.js";
 import { Wash } from "./wash.component.js";
 
@@ -24,6 +24,14 @@ const Empty = <M>(h: Html.H<M>) =>
   h.div.class("card empty").children(
     h.p.class("p muted").children("Open a park and select the star beside its name to save it here."),
     h.a.class(buttonClass({ size: "sm" })).attr("href", Routes.Locations.href()).children("Find a park"),
+  );
+
+const LoadingCard = <M>(h: Html.H<M>) =>
+  h.div.class("card row parks__location").children(
+    h.div.class("row__body").children(
+      h.div.class("parks__name").children(SkeletonText(h, "8em")),
+      h.div.class("parks__address").children(SkeletonText(h, "7em")),
+    ),
   );
 
 const List = Html.component({
@@ -85,7 +93,7 @@ export const LocationList = List.make({
         AsyncResult.builder(saved)
           .onError((error, { waiting }) => SavedLocationsError(h, { props: { error, waiting } }))
           .onSuccess(() => null)
-          .orElse(() => Loading(h, "Loading My Parks…")),
+          .orElse(() => SkeletonList(h, { label: "Loading My Parks…", row: () => LoadingCard(h) })),
       );
     }
 
