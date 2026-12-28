@@ -25,7 +25,7 @@
 .slot-list .slot__top { min-height: var(--slot-join); }
 .slot-list .slot__time { font-size: var(--text-lg); }
 .slot-list .slot__count { font-size: var(--text-md); }
-.slot-list :is(.slot__join, .day-end) > .btn { --_h: var(--slot-join); --_px: var(--control-px-md); --_fs: var(--text-md); }
+.slot-list .slot__join > .btn { --_h: var(--slot-join); --_px: var(--control-px-md); --_fs: var(--text-md); }
 
 @media (width >= 56rem) {
   .day-bar { clip-path: inset(0 0 -1.5rem); }
@@ -42,9 +42,10 @@
   .schedule .slot__join { grid-area: 1 / 4; }
 }
 
-/* Leaves room for the now pill, which would cover the text on a phone. */
-.day-end { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-4-5) var(--slot-inset) var(--space-10); }
-.day-end__text { margin: 0; font-size: var(--text-lg); color: var(--color-text-subtle); }
+/* Leaves room for the now pill, which would cover the days on a phone. */
+.day-pages { display: flex; justify-content: space-between; padding: var(--space-3) 0 var(--space-10); }
+.day-pages > .btn { --_px: var(--slot-inset); --_fs: var(--text-lg); }
+.day-pages > .btn:last-child { flex-direction: row-reverse; }
 
 /* Now line */
 .now-line { position: relative; height: 0; }

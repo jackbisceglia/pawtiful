@@ -87,7 +87,9 @@ export const Schedule = Html.component({
     const today = dayOf(now, timezone);
     const isToday = day === today;
     const current = floorToHalfHour(now);
-    const nextDay = addDays(day, 1);
+
+    const DayPage = (day: Day, icon: "chevronLeft" | "chevronRight") =>
+      Button(h, { variant: "ghost", icon, label: dayLabel(day, today).label, onPress: Message.DayPressed({ day }) });
 
     const List = (events: readonly EventWithVisits[]) => {
       const slots = Array.map(slotsOf(day, timezone), (startsAt) => {
@@ -156,9 +158,9 @@ export const Schedule = Html.component({
               ...Array.map(before, SlotRow),
               isToday && NowLine(h, minuteOfDay(now, timezone)).key("now"),
               ...Array.map(after, SlotRow),
-              h.div.class("day-end").key("end").children(
-                h.p.class("day-end__text").children("Bedtime for good dogs."),
-                Button(h, { label: dayLabel(nextDay, today).label, onPress: Message.DayPressed({ day: nextDay }) }),
+              h.nav.class("day-pages").key("pages").attr("aria-label", "Other days").children(
+                DayPage(addDays(day, -1), "chevronLeft"),
+                DayPage(addDays(day, 1), "chevronRight"),
               ),
             ),
             popover.portal(h.div)?.children(
