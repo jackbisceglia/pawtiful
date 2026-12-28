@@ -67,3 +67,11 @@
 .who-list__user { display: block; font-size: var(--text-sm); line-height: var(--leading-normal); color: var(--color-text-muted); }
 .who-list__user--friend { color: var(--color-brand-text); font-weight: var(--weight-strong); }
 .who-list__user--hidden { color: var(--color-text-subtle); }
+
+/* Visit sheet */
+.visit-sheet { display: grid; gap: var(--space-4-5); }
+.visit-sheet > .sheet__body { margin: calc(-1 * var(--space-2-5)) 0 0; }
+.visit-sheet__guests { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.visit-sheet__guests > :is(.chip, .btn) { --_h: var(--tap-min); height: var(--tap-min); max-width: 100%; }
+.visit-sheet__going { margin-inline: calc(-1 * var(--space-3)); }
+.visit-sheet__actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2-5); }

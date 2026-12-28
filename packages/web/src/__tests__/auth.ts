@@ -1,8 +1,15 @@
+import { UserId } from "@pawtiful/core/modules/users/contract/schema";
 import { Data, Effect, Layer, Option } from "effect";
 
 import type { RequestError } from "../lib/auth/errors.js";
 import type { SignInCredentials, SignUpCredentials, User } from "../lib/auth/schema.js";
 import { Auth } from "../lib/auth/service.js";
+
+export const robin: User = {
+  id: UserId.make("0b7f3a1e-5a35-4a43-9a53-5d1f0c1f7a10"),
+  name: "Robin",
+  email: "robin@example.com",
+};
 
 export type AuthAction = Data.TaggedEnum<{
   GetSession: object;

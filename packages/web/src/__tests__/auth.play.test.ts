@@ -13,7 +13,7 @@ import { Auth } from "../lib/auth/service.js";
 import { MockLocations } from "../lib/locations/preview.mock.js";
 import { Routes } from "../routes/index.js";
 import { griggsPark, locationResponse } from "./api.js";
-import { AuthAction, type AuthAnswer, fakeAuth } from "./auth.js";
+import { AuthAction, type AuthAnswer, fakeAuth, robin } from "./auth.js";
 
 vi.mock("../lib/locations/preview.js", async () => {
   const { MockLocations } = await import("../lib/locations/preview.mock.js");
@@ -43,7 +43,7 @@ afterEach(() => {
 
 const email = "robin@example.com";
 const signedOut: AuthAnswer = Effect.succeedNone;
-const signedIn: AuthAnswer = Effect.succeedSome({ email, name: "Robin" });
+const signedIn: AuthAnswer = Effect.succeedSome(robin);
 const unavailable: AuthAnswer = Effect.fail(new AuthUnavailable({ cause: "offline" }));
 const unavailableMessage = "We couldn’t reach Pawtiful. Please try again.";
 
@@ -299,7 +299,7 @@ it("filters parks by address and resets search when opening a schedule", () =>
 it("capitalizes the Home greeting while preserving the name's punctuation and internal capitals", () =>
   run(
     "Dashboard",
-    [Effect.succeedSome({ email, name: "jack O'Neil" })],
+    [Effect.succeedSome({ ...robin, name: "jack O'Neil" })],
     Effect.fnUntraced(function* (page) {
       yield* page.expect(Locator.text("Hey, Jack O'Neil")).toExist();
     }),

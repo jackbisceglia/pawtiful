@@ -4,8 +4,9 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { AuthLayer } from "../lib/auth/layer.js";
 import { Auth } from "../lib/auth/service.js";
+import { robin } from "./auth.js";
 
-const user = { name: "Robin", email: "robin@example.com" };
+const user = robin;
 const credentials = { email: user.email, password: Redacted.make("test-password") };
 const signedIn = () => Response.json({ user, session: {} });
 const signedOut = () => Response.json(null);
