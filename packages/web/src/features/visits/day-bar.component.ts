@@ -11,7 +11,7 @@ export type DayBarOptions<M> = {
 
 export const DayBar = <M>(h: Html.H<M>, options: DayBarOptions<M>) =>
   h.div.class("day-bar").children(
-    h.span.class("day-bar__label").children(options.label, h.span.class("day-bar__date").children(options.date)),
+    h.p.class("day-bar__label").attr("role", "status").children(options.label, " ", h.span.class("day-bar__date").children(options.date)),
     Button(h, { size: "sm", icon: "chevronLeft", ariaLabel: "Previous day", onPress: options.onPrevious }),
     Button(h, { size: "sm", icon: "chevronRight", ariaLabel: "Next day", onPress: options.onNext }),
   );

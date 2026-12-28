@@ -1,18 +1,3 @@
-.parks__visit-head { display: flex; flex-wrap: wrap; gap: var(--space-1); justify-content: space-between; align-items: center; }
-.parks__going { color: var(--color-brand-soft-text); font-size: var(--text-sm); font-weight: var(--weight-medium); }
-.parks__going [data-icon] { margin-right: var(--space-1); }
-.parks__guests { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: var(--space-2) 0 0; padding: 0; }
-.parks__guest { display: flex; gap: var(--space-2); align-items: center; font-size: var(--text-sm); }
-.parks__guest--yours { font-weight: var(--weight-semibold); }
-
-@media (width >= 56rem) {
-  .list .parks__visit { display: grid; grid-template-columns: 6rem minmax(0, 1fr) auto; align-items: center; }
-  .parks__visit-head { display: contents; }
-  .parks__going { grid-area: 1 / 3; margin-left: var(--space-4); }
-  .parks__guests { grid-area: 1 / 2; margin: 0; }
-  .parks__guest { font-size: var(--text-md); }
-}
-
 .parks__search { position: relative; }
 .parks__search .input { padding-left: 2.5rem; }
 .parks__search [data-icon] {
@@ -93,13 +78,17 @@
 .parks__marker svg { fill: currentColor; }
 
 .parks__header { display: contents; }
-.parks__star {
+/* Holds the star's place while My Parks loads. */
+.parks__actions { display: grid; grid-template-columns: repeat(2, var(--control-sm)); }
+.parks__actions > .parks__info { grid-column: -2; }
+.parks__actions--public { grid-template-columns: var(--control-sm); }
+:is(.parks__star, .parks__info) {
   --color-focus: #fff;
   --overlay-hover: rgb(255 255 255 / 0.12);
   --overlay-press: rgb(255 255 255 / 0.2);
   color: rgb(255 255 255 / 0.78);
 }
-.parks__star:is(:hover, :focus-visible, [aria-pressed="true"]) { color: #fff; }
+:is(.parks__star, .parks__info):is(:hover, :focus-visible, [aria-pressed="true"]) { color: #fff; }
 .parks__star [data-icon] { transition: scale var(--dur-fast) var(--ease-out); }
 .parks__star:active [data-icon] { scale: 0.88; }
 .parks__star svg { fill: currentColor; fill-opacity: 0; transition: fill-opacity var(--dur-fast) var(--ease-out); }

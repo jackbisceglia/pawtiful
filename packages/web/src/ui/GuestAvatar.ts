@@ -102,12 +102,13 @@ const Portrait = <M>(h: Html.H<M>, name: string, portrait: Portrait) => {
 
 export type GuestAvatarOptions = AvatarLook & {
   readonly name: string;
+  readonly photo?: string | undefined;
   readonly portrait?: Portrait | undefined;
 };
 
-export const GuestAvatar = <M>(h: Html.H<M>, { name, portrait, ...look }: GuestAvatarOptions) =>
+export const GuestAvatar = <M>(h: Html.H<M>, { name, photo, portrait, ...look }: GuestAvatarOptions) =>
   Option.match(Option.fromUndefinedOr(portrait), {
-    onNone: () => Avatar(h, { ...look, name }),
+    onNone: () => Avatar(h, { ...look, name, src: photo }),
     onSome: (portrait) => Avatar(h, { ...look, child: Portrait(h, name, portrait) }),
   });
 

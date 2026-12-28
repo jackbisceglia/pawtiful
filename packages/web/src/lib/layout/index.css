@@ -144,7 +144,7 @@
 .page__head :is(.h1, .page__title) { font-size: 2.125rem; line-height: 1.1; font-weight: var(--weight-medium); letter-spacing: -0.03em; color: inherit; }
 .page__title { display: flex; gap: var(--space-2); min-width: 0; }
 .page__title .h1 { min-width: 0; }
-.page__action { display: grid; place-items: center; flex: none; width: var(--control-sm); height: 1lh; }
+.page__action { display: grid; place-items: center; flex: none; min-width: var(--control-sm); height: 1lh; }
 .page__meta { margin: 0; line-height: 1.5rem; }
 .sky {
   position: absolute;

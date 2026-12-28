@@ -1,11 +1,12 @@
 import { Array, Boolean, Match, Option, Schema, String as Str } from "effect";
 import { Mount, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
-import { Dialog, Popover } from "effect/ui/kit";
+import { Popover } from "effect/ui/kit";
 
 import { DayBar } from "../../features/visits/day-bar.component.js";
 import { NowLine, NowPill, NowSide, TrackNow } from "../../features/visits/now.component.js";
 import { WhoList } from "../../features/visits/who-list.component.js";
+import { Sheet } from "../../ui/Sheet.js";
 import { GuestRow, MinuteOfDay, Slot, timeLabel } from "../../ui/Slot.js";
 import { Hero, Note, Section } from "../docs.js";
 import { goingAt, NOW, Location, slots } from "../fixtures.js";
@@ -133,24 +134,11 @@ const ParkScreen = Html.component({
         ),
         onPress: ParkMessage.PressedNow(),
       }),
-      Dialog(h, {
-        props: { open: model.about, topLayer: false },
-        onEmit: {
-          RequestedOpen: () => ParkMessage.OpenedAbout(),
-          RequestedClose: () => ParkMessage.ClosedAbout(),
-          Settled: () => undefined,
-        },
-        view: (dialog) =>
-          h.div.style({ display: "contents" }).children(
-            dialog.portal(h.div)?.children(
-              dialog.backdrop(h.div.class("sheet-scrim")),
-              dialog
-                .popup(h.div.class("sheet"))
-                .attr("aria-label", `About ${Location.name}`)
-                .children(...AboutContent(h, { ...Location, onDone: ParkMessage.ClosedAbout() })),
-            ),
-          ),
-      }),
+      Sheet(
+        h,
+        { open: model.about, label: `About ${Location.name}`, onClose: ParkMessage.ClosedAbout(), topLayer: false },
+        ...AboutContent(h, { ...Location, onDone: ParkMessage.ClosedAbout() }),
+      ),
     );
   },
 });

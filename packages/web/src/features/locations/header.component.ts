@@ -8,50 +8,65 @@ import { User } from "../../lib/auth/schema.js";
 import { PageHead } from "../../lib/layout/page-head.component.js";
 import { toPreview } from "../../lib/locations/preview.js";
 import { lastSavedLocations, savedLocations, SavedLocationsQuery } from "../../lib/locations/saved.query.js";
+import { Button } from "../../ui/Button.js";
+import { AboutLocation } from "./about.component.js";
 import { SaveLocationButton } from "./save.component.js";
 import { SavedLocationsError } from "./saved-error.component.js";
 import { changeSavedLocation, SavedLocationUpdates } from "./saved-updates.component.js";
 
-const Message = UiSchema.TaggedEnum({ StarClicked: { saved: Schema.Boolean } });
+const Message = UiSchema.TaggedEnum({
+  StarClicked: { saved: Schema.Boolean },
+  InfoPressed: {},
+  AboutClosed: {},
+});
 
 export const LocationHeader = Html.component({
   name: "LocationHeader",
   props: Schema.Struct({ location: Location, session: Schema.Option(User) }),
   queries: { saved: savedLocations },
-  model: Schema.Struct({}),
+  model: Schema.Struct({ about: Schema.Boolean }),
   message: Message,
 }).make({
-  init: () => ({}),
+  init: () => ({ about: false }),
   update: {
     StarClicked: ($, { saved }) =>
       $.send(SavedLocationUpdates, changeSavedLocation({ location: $.props.location, saved })),
+    InfoPressed: ($) => $.set({ about: true }),
+    AboutClosed: ($) => $.set({ about: false }),
   },
-  view: (h) => {
+  view: (h, { about }) => {
     const { location, session } = h.props;
-    const { name: title, day, address } = toPreview(location);
-    const meta = `${day} · ${address}`;
-    if (Option.isNone(session)) return PageHead(h, { title, meta });
+    const { name: title, address: meta } = toPreview(location);
+    const saved = lastSavedLocations(h.queries.saved);
+
+    const star = Option.map(saved, (locations) =>
+      SaveLocationButton(h, {
+        title,
+        saved: Array.some(locations, ({ id }) => id === location.id),
+        onChange: (saved) => Message.StarClicked({ saved }),
+      }),
+    );
+    const info = Button(h, {
+      variant: "ghost",
+      size: "sm",
+      icon: "info",
+      ariaLabel: `About ${title}`,
+      onPress: Message.InfoPressed(),
+    }).class("parks__info");
 
     return h.div.class("parks__header").children(
-      Option.match(lastSavedLocations(h.queries.saved), {
-        onNone: () => [
-          PageHead(h, { title, meta, action: null }),
-          AsyncResult.builder(h.queries.saved)
-            .onError((error, { waiting }) => SavedLocationsError(h, { props: { error, waiting } }))
-            .orNull(),
-        ],
-        onSome: (locations) => [
-          PageHead(h, {
-            title,
-            meta,
-            action: SaveLocationButton(h, {
-              title,
-              saved: Array.some(locations, ({ id }) => id === location.id),
-              onChange: (saved) => Message.StarClicked({ saved }),
-            }),
-          }),
-        ],
+      PageHead(h, {
+        title,
+        meta,
+        action: h.div
+          .class("parks__actions", Option.isNone(session) && "parks__actions--public")
+          .children(Option.getOrNull(star), info),
       }),
+      Option.isNone(saved) &&
+        AsyncResult.builder(h.queries.saved)
+          .onError((error, { waiting }) => SavedLocationsError(h, { props: { error, waiting } }))
+          .orNull(),
+      AboutLocation(h, { location, open: about, onClose: Message.AboutClosed() }),
     );
   },
 }).pipe(Component.provide(SavedLocationsQuery.layer));

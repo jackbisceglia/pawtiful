@@ -2,6 +2,8 @@ import { LocationId } from "@pawtiful/core/modules/locations/contract/schema";
 import { Record, Schema } from "effect";
 import { Route } from "effect/ui";
 
+import { Day } from "../lib/visits/day.js";
+
 const devRoutes = import.meta.env.DEV && {
   StorybookIndex: Route.make("/storybook", {
     search: { theme: Schema.optional(Schema.Literals(["light", "dark"])) },
@@ -16,7 +18,8 @@ const appRoutes = {
   Dashboard: Route.make("/dashboard"),
   Profile: Route.make("/profile"),
   Locations: Route.make("/parks"),
-  Location: Route.make("/parks/:id", { params: { id: LocationId } }),
+  // Without a day, the page shows today at the park.
+  Location: Route.make("/parks/:id", { params: { id: LocationId }, search: { day: Schema.optional(Day) } }),
 };
 
 const publicRoutes = {

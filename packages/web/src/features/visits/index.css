@@ -5,11 +5,23 @@
   padding: 0 var(--page-x) var(--space-2-5); background: var(--color-bg);
   font-size: var(--text-md); box-shadow: var(--el-header);
 }
-.day-bar__label { margin-right: auto; font-weight: var(--weight-bold); }
+.day-bar__label { margin: 0 auto 0 0; font-weight: var(--weight-bold); }
 .day-bar__date { margin-left: var(--space-1-5); font-weight: var(--weight-medium); color: var(--color-text-subtle); }
 
-/* Slot list */
+/* Schedule */
+.schedule { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 0; }
+
 .slot-list { position: relative; flex: 1; overflow: auto; padding: 0 var(--page-x) var(--space-10); overscroll-behavior: contain; }
+
+/* Wide screens have room for a slot on one line. */
+@media (width >= 56rem) {
+  .day-bar { clip-path: inset(0 0 -1.5rem); }
+  .schedule .slot { display: grid; grid-template-columns: 5rem 5.5rem minmax(0, 1fr) auto; align-items: center; padding-block: var(--space-3); }
+  .schedule .slot__top { display: contents; }
+  .schedule .slot__count::before { content: none; }
+  .schedule .slot__line { grid-area: 1 / 3; margin: 0; }
+  .schedule .slot__join { grid-area: 1 / 4; }
+}
 
 /* Now line */
 .now-line { position: relative; height: 0; }

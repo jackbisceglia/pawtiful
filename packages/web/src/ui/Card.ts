@@ -51,6 +51,7 @@ export type Highlight = {
   readonly icon: IconName;
   readonly title: string;
   readonly description?: string | undefined;
+  readonly href?: string | undefined;
 };
 
 export const Highlights = <M>(h: Html.H<M>, items: readonly Highlight[]) =>
@@ -62,7 +63,9 @@ export const Highlights = <M>(h: Html.H<M>, items: readonly Highlight[]) =>
         .children(
           h.span.class("highlight__icon").children(Icon(h, item.icon)),
           h.div.children(
-            h.p.class("highlight__title").children(item.title),
+            h.p.class("highlight__title").children(
+              item.href === undefined ? item.title : h.a.class("link").attr("href", item.href).children(item.title),
+            ),
             item.description !== undefined && h.small.class("highlight__desc").children(item.description),
           ),
         ),
