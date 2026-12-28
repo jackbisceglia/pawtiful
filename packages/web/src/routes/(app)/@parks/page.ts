@@ -29,4 +29,4 @@ export const LocationsPage = Html.component({
         onSuccess: (directory) => LocationList(h, { props: { directory, session: h.props.session } }),
       }),
     ),
-}).pipe(Component.provide(LocationListQuery.layer));
+}).pipe(Component.provide(LocationListQuery.layer, { server: false }));

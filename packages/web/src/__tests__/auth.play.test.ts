@@ -521,16 +521,42 @@ it("shows a park without the User's own Visits to a signed-out visitor", () =>
     }),
   ));
 
-it("holds a park until a failed session check succeeds", () =>
+it("adds the saved park control and personal Visit indicators only after the session resolves", () => {
+  const session = Deferred.makeUnsafe<Effect.Success<AuthAnswer>, Effect.Error<AuthAnswer>>();
+
+  return run(
+    "Location",
+    [Deferred.await(session)],
+    Effect.fnUntraced(function* (page) {
+      yield* page.expect(Locator.className("parks__visit")).toHaveCount(4);
+      yield* page.expect(Locator.className("parks__going")).toHaveCount(0);
+      yield* page.expect(Locator.className("parks__guest--yours")).toHaveCount(0);
+      yield* page.expect(Locator.attr("href", "/auth/sign-in")).toHaveCount(0);
+      yield* page.expect(profile).toHaveCount(0);
+      yield* page.expect(Locator.attr("aria-pressed")).toHaveCount(0);
+
+      yield* Deferred.complete(session, signedIn);
+      yield* page.expect(profile).toExist();
+      yield* page.expect(Locator.attr("aria-pressed", "true")).toExist();
+      yield* page.expect(Locator.className("parks__going")).toHaveText("You’re going");
+      yield* page.expect(Locator.className("parks__guest--yours")).toHaveCount(1);
+    }),
+  );
+});
+
+it("keeps the public schedule usable when the session check fails", () =>
   run(
     "Location",
     [unavailable, signedOut],
     Effect.fnUntraced(function* (page) {
       yield* page.expect(Locator.attr("role", "alert")).toHaveText(unavailableMessage);
-      yield* page.expect(Locator.className("parks__visit")).toHaveCount(0);
-
-      yield* page.click("Try again");
       yield* page.expect(Locator.className("parks__visit")).toHaveCount(4);
+      yield* page.expect(Locator.attr("href", "/auth/sign-in")).toHaveCount(0);
+      yield* page.expect(Locator.className("parks__going")).toHaveCount(0);
+
+      yield* page.fire(Locator.attr("id", "park-guests-search"), "input", { value: "birdie" });
+      yield* page.click("Retry session");
+      yield* page.expect(Locator.className("parks__visit")).toHaveCount(1);
       yield* page.expect(Locator.attr("href", "/auth/sign-in")).toHaveText("Sign in");
     }),
   ));
@@ -941,21 +967,23 @@ const expectPending = Effect.fnUntraced(function* (screen: Screen) {
   const layout = Match.value(screen).pipe(
     Match.when("Home", () => "home" as const),
     Match.whenOr("SignIn", "SignUp", () => "dialog" as const),
-    Match.whenOr("Dashboard", "Profile", "Locations", "Location", () => "splash" as const),
+    Match.whenOr("Dashboard", "Profile", () => "splash" as const),
+    Match.whenOr("Locations", "Location", () => "parks" as const),
     Match.exhaustive,
   );
   const status = Locator.attr("role", "status");
 
-  yield* page.expect(Locator.attr("data-final-focus", "auth-dialog")).toHaveCount(layout === "splash" ? 0 : 1);
+  const landing = layout === "home" || layout === "dialog";
+  yield* page.expect(Locator.attr("data-final-focus", "auth-dialog")).toHaveCount(landing ? 1 : 0);
   yield* page.expect(Locator.attr("class", "session-splash")).toHaveCount(layout === "splash" ? 1 : 0);
-  yield* page.expect(Locator.attr("class", "account__header")).toHaveCount(0);
-  yield* page.expect(Locator.attr("aria-label", "Main")).toHaveCount(0);
+  yield* page.expect(Locator.attr("class", "account__header")).toHaveCount(layout === "parks" ? 1 : 0);
+  yield* page.expect(Locator.attr("aria-label", "Main")).toHaveCount(layout === "parks" ? 1 : 0);
   yield* page.expect(dialog).toHaveCount(layout === "dialog" ? 1 : 0);
   yield* page.expect(form).toHaveCount(layout === "dialog" ? 1 : 0);
   yield* page.expect(profile).toHaveCount(0);
   yield* page.expect(Locator.text("Sign out")).toHaveCount(0);
 
-  yield* page.expect(status).toHaveCount(layout === "splash" ? 1 : 0);
+  if (layout !== "parks") yield* page.expect(status).toHaveCount(layout === "splash" ? 1 : 0);
   if (layout === "splash") yield* page.expect(status).toHaveText("Checking your session…");
 });
 

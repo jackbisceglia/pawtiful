@@ -7,6 +7,7 @@ import { AuthDialog, AuthRoute } from "./features/auth/dialog.component.js";
 import { SessionError, SessionSplash } from "./features/auth/session-status.component.js";
 import { SavedLocationUpdates, SavedLocationUpdatesLayer } from "./features/locations/saved-updates.component.js";
 import { RequestError } from "./lib/auth/errors.js";
+import type { User } from "./lib/auth/schema.js";
 import { Auth } from "./lib/auth/service.js";
 import { Session } from "./lib/auth/session.query.js";
 import { DashboardPage } from "./routes/(app)/@dashboard/page.js";
@@ -170,29 +171,37 @@ const Shell = Html.component({
     Router.subscription(Routes, model.route, (route) => Message.RouteChanged({ route })),
   ],
   view: (h, { route, opener, signOut }) => {
-    const { session } = h.queries;
+    const { session: result } = h.queries;
+
+    const appPage = (route: typeof AppRoute.Type, session: Option.Option<User>) =>
+      SavedLocationUpdates(h, {
+        props: { session, route },
+        view: ({ notice }) =>
+          Layout(h, {
+            route,
+            session: result,
+            signOut,
+            onSignOut: Message.SignOutClicked(),
+            onRetry: Message.RetryClicked(),
+          }).children(
+            AppRoute.match(route, {
+              Dashboard: () => DashboardPage(h, { props: { session } }),
+              Profile: () => ProfilePage(h, { props: { session } }),
+              Locations: () => LocationsPage(h, { props: { session } }),
+              Location: ({ params }) => LocationPage(h, { key: params.id, props: { id: params.id, session } }),
+            }),
+            Option.isSome(notice) && Feedback(h, notice.value),
+          ),
+      });
 
     const page = Match.value(Option.getOrElse(opener, () => route)).pipe(
-      Match.when(Schema.is(AppRoute), (route) =>
-        AsyncResult.builder(session)
-          .onSuccess((session) =>
-            SavedLocationUpdates(h, {
-              props: { session, route },
-              view: ({ notice }) =>
-                Layout(h, { route, session, signOut, onSignOut: Message.SignOutClicked() }).children(
-                  AppRoute.match(route, {
-                    Dashboard: () => DashboardPage(h, { props: { session } }),
-                    Profile: () => ProfilePage(h, { props: { session } }),
-                    Locations: () => LocationsPage(h, { props: { session } }),
-                    Location: ({ params }) => LocationPage(h, { key: params.id, props: { id: params.id, session } }),
-                  }),
-                  Option.isSome(notice) && Feedback(h, notice.value),
-                ),
-            }),
-          )
+      Match.when(Schema.is(PrivateRoute), (route) =>
+        AsyncResult.builder(result)
+          .onSuccess((session) => appPage(route, session))
           .onError((error, { waiting }) => SessionError(h, { error, retrying: waiting, onRetry: Message.RetryClicked() }))
           .orElse(() => SessionSplash(h)),
       ),
+      Match.tag("Locations", "Location", (route) => appPage(route, Option.flatten(AsyncResult.value(result)))),
       Match.when(Schema.is(PublicRoute), (route) =>
         PublicRoute.match(route, {
           Flyer: ({ params }) => FlyerPage(h, { key: params.id, props: { id: params.id } }),

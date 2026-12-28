@@ -7,7 +7,7 @@ import { Html } from "effect/ui/html";
 import { LocationHeader } from "../../../../features/locations/header.component.js";
 import { Schedule } from "../../../../features/locations/schedule.component.js";
 import { User } from "../../../../lib/auth/schema.js";
-import { PageHead } from "../../../../lib/layout/page-head.component.js";
+import { PageHead, PendingPageHead } from "../../../../lib/layout/page-head.component.js";
 import { LocationByIdQuery } from "../../../../lib/locations/by-id.query.js";
 import { toPreview } from "../../../../lib/locations/preview.js";
 import { Feedback } from "../../../../ui/Feedback.js";
@@ -40,10 +40,10 @@ export const LocationPage = Html.component({
       .onErrorTag("LocationNotFound", () => NotFound(h, {}))
       .orElse(() =>
         MatchQueryState(h.queries.location, {
-          onInitial: () => page.children(PageHead(h, { title: "Park" }), Loading(h, "Loading park…")),
+          onInitial: () => page.children(PendingPageHead(h), Loading(h, "Loading park…")),
           onFailure: () =>
             page.children(
-              PageHead(h, { title: "Park" }),
+              PageHead(h, { title: "Park unavailable" }),
               Feedback(h, "We couldn’t load the park. Please refresh the page."),
             ),
           onSuccess: (location) => {
@@ -63,4 +63,4 @@ export const LocationPage = Html.component({
         }),
       );
   },
-}).pipe(Component.provide(LocationByIdQuery.layer));
+}).pipe(Component.provide(LocationByIdQuery.layer, { server: false }));

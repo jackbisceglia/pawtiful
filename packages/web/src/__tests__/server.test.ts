@@ -40,7 +40,7 @@ it("prerenders the landing page and its hydration state", async () => {
   expect(page.html.match(/<canvas\b/g)).toHaveLength(2);
 });
 
-it.each(["/dashboard", "/profile", "/parks", "/parks/griggs-park1"])("renders a splash before checking the session on %s", async (url) => {
+it.each(["/dashboard", "/profile"])("renders a splash before checking the session on %s", async (url) => {
   const page = await render(url);
 
   expect(page.failures).toHaveLength(0);
@@ -55,6 +55,24 @@ it.each(["/dashboard", "/profile", "/parks", "/parks/griggs-park1"])("renders a 
   expect(page.html).not.toContain('aria-label="Profile menu"');
   expect(page.html).not.toContain("Sign out");
   expect(page.state["~query"]).toEqual({});
+});
+
+it.each([
+  ["/parks", "Loading parks…"],
+  ["/parks/griggs-park1", "Loading park…"],
+])("renders the public layout on %s without assuming a session", async (url, label) => {
+  const page = await render(url);
+
+  expect(page.failures).toHaveLength(0);
+  expect(fetch).not.toHaveBeenCalled();
+  expect(page.html).toContain('class="account__header"');
+  expect(page.html).toContain('class="page__head"');
+  expect(page.html).toContain('href="/parks"');
+  expect(page.html).toContain(label);
+  expect(page.html).not.toContain("Checking your session");
+  expect(page.html).not.toContain('href="/auth/sign-in"');
+  expect(page.html).not.toContain('href="/dashboard"');
+  expect(page.html).not.toContain(">Park</h1>");
 });
 
 it.each(["/auth/sign-in", "/auth/sign-up"])("renders the form over the landing page on %s", async (url) => {

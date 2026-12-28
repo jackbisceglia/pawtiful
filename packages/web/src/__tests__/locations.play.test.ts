@@ -43,14 +43,15 @@ it("lists Griggs Park from the public API and opens its stable URL while signed 
 
   return Effect.gen(function* () {
     const page = yield* Play.make(App, Router.props(Routes));
-    yield* page.expect(Locator.className("session-splash")).toExist();
-    expect(requests).toHaveLength(0);
-
-    yield* Deferred.succeed(session, Option.none());
     yield* page.expect(Locator.attr("href", Routes.Location.href({ params: { id: griggsPark.id } }))).toExist();
     yield* page.expect(Locator.className("parks__name")).toHaveText("Griggs Park");
     yield* page.expect(Locator.className("parks__address")).toHaveText("Brookline, MA");
     yield* page.expect(Locator.attr("aria-pressed")).toHaveCount(0);
+
+    yield* page.expect(Locator.attr("href", "/dashboard")).toHaveCount(0);
+    yield* page.expect(Locator.attr("href", "/auth/sign-in")).toHaveCount(0);
+    yield* Deferred.succeed(session, Option.none());
+    yield* page.expect(Locator.attr("href", "/auth/sign-in")).toExist();
 
     expect(requests[0]?.credentials).toBe("include");
     expect(requests[0]?.method).toBe("GET");
@@ -62,10 +63,42 @@ it("lists Griggs Park from the public API and opens its stable URL while signed 
     yield* page.expect(Locator.className("page__meta")).toHaveText("Today · 33 Griggs Road, Brookline, MA 02446");
     yield* page.expect(Locator.attr("aria-pressed")).toHaveCount(0);
     expect(requests[1]?.url).toBe(`https://api.example.com/api/locations/${griggsPark.id}`);
+
+    yield* router.push(Routes.Locations());
+    yield* page.expect(Locator.tag("h1")).toHaveText("Parks");
+    yield* router.push(Routes.Location({ params: { id: griggsPark.id } }));
+    yield* page.expect(Locator.tag("h1")).toHaveText("Griggs Park");
     expect(requests).toHaveLength(2);
   }).pipe(
     Effect.scoped,
     Effect.provide([LocationsTestLayer(), fakeAuth(() => Deferred.await(session))]),
+    Effect.runPromise,
+  );
+});
+
+it.each([
+  [griggsPark.id, "Griggs Park"],
+  [LocationId.make("missing-park"), "Page not found"],
+] as const)("looks up %s while checking the session and uses the result once", (id, title) => {
+  const session = Deferred.makeUnsafe<Option.Option<User>>();
+  const request = vi.fn((url: URL) => Promise.resolve(locationResponse(url, [griggsPark])));
+  vi.stubGlobal("fetch", request);
+
+  return Effect.gen(function* () {
+    const page = yield* Play.make(App, Router.props(Routes));
+    yield* page.expect(Locator.tag("h1")).toHaveText(title);
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(request.mock.calls[0]?.[0].pathname).toBe(`/api/locations/${id}`);
+    yield* page.expect(Locator.attr("href", "/dashboard")).toHaveCount(0);
+    yield* page.expect(Locator.attr("href", "/auth/sign-in")).toHaveCount(0);
+
+    yield* Deferred.succeed(session, Option.none());
+    yield* page.expect(Locator.attr("href", "/auth/sign-in")).toExist();
+    yield* page.expect(Locator.tag("h1")).toHaveText(title);
+    expect(request).toHaveBeenCalledTimes(1);
+  }).pipe(
+    Effect.scoped,
+    Effect.provide([LocationsTestLayer(Routes.Location.href({ params: { id } })), fakeAuth(() => Deferred.await(session))]),
     Effect.runPromise,
   );
 });
@@ -107,9 +140,13 @@ it("shows a not-found page inside the app once the API says a park is missing", 
     const nav = Locator.tag("header");
 
     yield* page.expect(Locator.text("Griggs Park")).toExist();
+    yield* router.push(Routes.Location({ params: { id: griggsPark.id } }));
+    yield* page.expect(Locator.tag("h1")).toHaveText("Griggs Park");
     yield* router.push(Routes.Location({ params: { id } }));
     yield* page.expect(Locator.text("Loading park…")).toExist();
     yield* page.expect(nav).toExist();
+    yield* page.expect(Locator.className("sky")).toExist();
+    yield* page.expect(Locator.tag("h1")).toHaveCount(0);
     yield* page.expect(lost).toHaveCount(0);
 
     answer.resolve(locationResponse(`https://api.example.com/api/locations/${id}`, []));
