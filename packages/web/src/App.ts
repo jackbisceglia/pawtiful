@@ -5,7 +5,7 @@ import { Html } from "effect/ui/html";
 
 import { AuthDialog, AuthRoute } from "./features/auth/dialog.component.js";
 import { SessionError, SessionSplash } from "./features/auth/session-status.component.js";
-import { SavedLocationUpdates, SavedLocationUpdatesLayer } from "./features/locations/updates.component.js";
+import { SavedLocationUpdates, SavedLocationUpdatesLayer } from "./features/locations/saved-updates.component.js";
 import { RequestError } from "./lib/auth/errors.js";
 import { Auth } from "./lib/auth/service.js";
 import { Session } from "./lib/auth/session.query.js";

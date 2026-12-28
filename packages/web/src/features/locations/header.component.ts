@@ -7,11 +7,10 @@ import { Html } from "effect/ui/html";
 import { User } from "../../lib/auth/schema.js";
 import { PageHead } from "../../lib/layout/page-head.component.js";
 import { savedLocations, SavedLocationsQuery } from "../../lib/locations/saved.query.js";
-import { ariaBoolean } from "../../ui/aria.js";
-import { Button } from "../../ui/Button.js";
 import { Feedback } from "../../ui/Feedback.js";
+import { SaveLocationButton } from "./save.component.js";
 import { SavedLocationsError } from "./saved-error.component.js";
-import { changeSavedLocation, SavedLocationUpdates } from "./updates.component.js";
+import { changeSavedLocation, SavedLocationUpdates } from "./saved-updates.component.js";
 
 const Message = UiSchema.TaggedEnum({ StarClicked: { saved: Schema.Boolean } });
 
@@ -40,17 +39,14 @@ export const LocationHeader = Html.component({
     const { saved } = h.queries;
     const update = h.reads.updates[locationId] ?? AsyncResult.initial();
     const action = AsyncResult.builder(saved)
-      .onSuccess((locations) => {
-        const pressed = Array.some(locations, (location) => location.id === locationId);
-        return Button(h, {
-          icon: "star",
-          size: "sm",
-          variant: "ghost",
-          ariaLabel: `${title} in My Parks`,
-          loading: update.waiting,
-          onPress: Message.StarClicked({ saved: !pressed }),
-        }).class("parks__star").attr("aria-pressed", ariaBoolean(pressed));
-      })
+      .onSuccess((locations) =>
+        SaveLocationButton(h, {
+          title,
+          saved: Array.some(locations, (location) => location.id === locationId),
+          waiting: update.waiting,
+          onChange: (saved) => Message.StarClicked({ saved }),
+        }),
+      )
       .orNull();
 
     return h.div.class("parks__header").children(
