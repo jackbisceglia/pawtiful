@@ -1,9 +1,9 @@
 import { Array, Boolean, Option, Order, Record, String as Str } from "effect";
 import type { Validation } from "effect/ui";
 
-import type { MinuteOfDay } from "../routes/(marketing)/landing/demo/slot.component.js";
+import type { GuestUser, WhoEntry } from "../features/visits/who-list.component.js";
 import type { Coat, Ears, RowGuest } from "../ui/GuestAvatar.js";
-import type { User, WhoEntry } from "./schedule.js";
+import type { MinuteOfDay } from "../ui/Slot.js";
 
 export const Guests = {
   william: { id: "william", name: "William", portrait: { coat: "black", ears: "flop" } },
@@ -71,8 +71,8 @@ const scheduleGuest = (
   const userName = Option.fromNullOr(user);
   const friend = Option.exists(userName, ([first]) => Array.contains(Friends, first));
   const who = Option.match(userName, {
-    onNone: (): User => ({ kind: "hidden" }),
-    onSome: ([first, last]): User => ({
+    onNone: (): GuestUser => ({ kind: "hidden" }),
+    onSome: ([first, last]): GuestUser => ({
       kind: Boolean.match(friend, { onTrue: () => "friend" as const, onFalse: () => "other" as const }),
       name: `${first} ${last}`,
     }),

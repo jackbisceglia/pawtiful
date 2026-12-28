@@ -4,7 +4,7 @@ import { Html } from "effect/ui/html";
 
 import type { Coat, Ears, RowGuest } from "../../../../ui/GuestAvatar.js";
 import { Icon } from "../../../../ui/Icon.js";
-import { JoinButton, Slot, timeLabel } from "./slot.component.js";
+import { JoinButton, Slot, timeLabel } from "../../../../ui/Slot.js";
 
 /** Made-up parks. The first is the one chosen, and the one the visit beside it is planned for. */
 const Parks = [
