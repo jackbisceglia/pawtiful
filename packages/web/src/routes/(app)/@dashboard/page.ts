@@ -1,4 +1,4 @@
-import { Array, Option, Schema } from "effect";
+import { Array, Option, Schema, String } from "effect";
 import { Head } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -31,7 +31,7 @@ export const DashboardPage = Html.component({
       Option.match(h.props.session, {
         onNone: () => null,
         onSome: ({ name }) => [
-          PageHead(h, { title: `hey, ${name}`, meta: date.format() }),
+          PageHead(h, { title: `Hey, ${String.capitalize(name)}`, meta: date.format() }),
           UpcomingVisits(h, yours),
           YourLocations(h, yours),
         ],
