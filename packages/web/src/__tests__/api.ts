@@ -11,10 +11,13 @@ export const griggsPark = {
   updatedAt: "2026-01-01T00:00:00Z",
 };
 
-/** Answers the Location endpoints as the API does: the list, one Location, or a 404. */
-export const locationResponse = (url: string | URL, locations: readonly { readonly id: string }[]) => {
+type LocationsFixture = readonly { readonly id: string }[];
+
+/** Answers public and saved Location reads, including a 404 for an unknown Location. */
+export const locationResponse = (url: string | URL, locations: LocationsFixture, saved: LocationsFixture = []) => {
   const id = new URL(url).pathname.split("/")[3];
   if (id === undefined) return Response.json(locations);
+  if (id === "saved") return Response.json(saved);
 
   return Option.match(Array.findFirst(locations, (location) => location.id === id), {
     onNone: () => Response.json({ _tag: "LocationNotFound", locationId: id }, { status: 404 }),

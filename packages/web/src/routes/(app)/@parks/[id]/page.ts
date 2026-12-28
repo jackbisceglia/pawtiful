@@ -4,6 +4,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Component, Head, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LocationHeader } from "../../../../features/locations/header.component.js";
 import { Schedule } from "../../../../features/locations/schedule.component.js";
 import { User } from "../../../../lib/auth/schema.js";
 import { PageHead } from "../../../../lib/layout/page-head.component.js";
@@ -49,7 +50,9 @@ export const LocationPage = Html.component({
             const { name, day, address, events } = toPreview(location);
 
             return page.children(
-              PageHead(h, { title: name, meta: `${day} · ${address}` }),
+              LocationHeader(h, {
+                props: { locationId: location.id, title: name, meta: `${day} · ${address}`, session },
+              }),
               Schedule(h, {
                 events,
                 signedIn: Option.isSome(session),

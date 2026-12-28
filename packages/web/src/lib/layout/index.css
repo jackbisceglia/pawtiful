@@ -141,7 +141,10 @@
   margin-bottom: calc(var(--sky-tail) - var(--page-gap));
   color: #fff;
 }
-.page__head .h1 { font-size: 2.125rem; line-height: 1.1; font-weight: var(--weight-medium); letter-spacing: -0.03em; color: inherit; }
+.page__head :is(.h1, .page__title) { font-size: 2.125rem; line-height: 1.1; font-weight: var(--weight-medium); letter-spacing: -0.03em; color: inherit; }
+.page__title { display: flex; gap: var(--space-2); min-width: 0; }
+.page__title .h1 { min-width: 0; }
+.page__action { display: grid; place-items: center; flex: none; width: var(--control-sm); height: 1lh; }
 .page__meta { margin: 0; line-height: 1.5rem; }
 .sky {
   position: absolute;
@@ -154,7 +157,7 @@
 .sky:has(canvas:not([width])) { background: linear-gradient(#233678 calc(100% - var(--sky-tail)), transparent); }
 @media (width < 40rem) {
   .page__head { --sky-top: 3.75rem; --sky-tail: 2.5rem; min-height: 3.375rem; gap: var(--space-0-5); }
-  .page__head .h1 { font-size: 1.75rem; line-height: 2rem; letter-spacing: -0.025em; }
+  .page__head :is(.h1, .page__title) { font-size: 1.75rem; line-height: 2rem; letter-spacing: -0.025em; }
   .page__meta { line-height: 1.25rem; }
 }
 @media (width >= 40rem) {
@@ -165,7 +168,7 @@
   .page { --page-gap: var(--space-6); }
   .dashboard { --page-gap: var(--space-10); }
   .page__head { min-height: 5.25rem; }
-  .page__head .h1 { font-size: 3.25rem; line-height: 1.06; }
+  .page__head :is(.h1, .page__title) { font-size: 3.25rem; line-height: 1.06; }
   .page__meta { font-size: 1rem; }
 }
 
