@@ -1,10 +1,10 @@
 import { Array, Effect, Layer } from "effect";
-import { FetchHttpClient } from "effect/http";
 import { Router } from "effect/ui";
 import { HtmlServer } from "effect/ui/html";
 import { expect, it } from "vitest";
 
 import { App } from "../App.js";
+import { ServerApiClientLayer } from "../lib/api/layer.js";
 import { Auth } from "../lib/auth/service.js";
 import { DuskSky } from "../lib/art/dusk.js";
 import { FooterSky } from "../routes/(marketing)/landing/art/footer.js";
@@ -13,7 +13,7 @@ import { Routes } from "../routes/index.js";
 
 const renderLanding = () =>
   HtmlServer.renderToHtml(App, Router.props(Routes)).pipe(
-    Effect.provide([Router.static({ routes: Routes, url: "/" }), Layer.mock(Auth, {}), FetchHttpClient.layer]),
+    Effect.provide([Router.static({ routes: Routes, url: "/" }), Layer.mock(Auth, {}), ServerApiClientLayer]),
     Effect.runPromise,
   );
 

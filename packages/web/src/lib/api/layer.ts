@@ -1,10 +1,15 @@
 import { ApiUrl } from "@pawtiful/core/lib/config/api";
+import { Api } from "@pawtiful/core/modules/api/contract";
 import { Effect, Layer } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
+import { HttpApiClient } from "effect/http-api";
 
 import { ViteConfigProviderLayer } from "../config/ViteProvider.js";
+import { ApiClient } from "./service.js";
 
-export const BrowserHttpClientLayer = HttpClient.layerMergedContext(
+const ApiClientLayer = Layer.effect(ApiClient, HttpApiClient.make(Api));
+
+const BrowserHttpClientLayer = HttpClient.layerMergedContext(
   Effect.gen(function* () {
     const client = yield* HttpClient.HttpClient;
     const baseUrl = yield* ApiUrl;
@@ -18,3 +23,6 @@ export const BrowserHttpClientLayer = HttpClient.layerMergedContext(
     Layer.succeed(FetchHttpClient.RequestInit, { credentials: "include" }),
   ]),
 );
+
+export const BrowserApiClientLayer = ApiClientLayer.pipe(Layer.provide(BrowserHttpClientLayer));
+export const ServerApiClientLayer = ApiClientLayer.pipe(Layer.provide(FetchHttpClient.layer));

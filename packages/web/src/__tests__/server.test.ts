@@ -1,10 +1,10 @@
 import { Effect, Layer } from "effect";
-import { FetchHttpClient } from "effect/http";
 import { Router } from "effect/ui";
 import { HtmlServer } from "effect/ui/html";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { App } from "../App.js";
+import { ServerApiClientLayer } from "../lib/api/layer.js";
 import { Auth } from "../lib/auth/service.js";
 import { Routes } from "../routes/index.js";
 
@@ -21,7 +21,7 @@ afterEach(() => {
 
 const render = (url: string) =>
   HtmlServer.renderToHtml(App, Router.props(Routes), { static: url === "/" }).pipe(
-    Effect.provide([Router.static({ routes: Routes, url }), Layer.mock(Auth, {}), FetchHttpClient.layer]),
+    Effect.provide([Router.static({ routes: Routes, url }), Layer.mock(Auth, {}), ServerApiClientLayer]),
     Effect.runPromise,
   );
 

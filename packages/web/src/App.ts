@@ -5,7 +5,6 @@ import { Html } from "effect/ui/html";
 
 import { AuthDialog, AuthRoute } from "./features/auth/dialog.component.js";
 import { SessionError, SessionSplash } from "./features/auth/session-status.component.js";
-import { ApiClient } from "./lib/api/service.js";
 import { RequestError } from "./lib/auth/errors.js";
 import { Auth } from "./lib/auth/service.js";
 import { Session } from "./lib/auth/session.query.js";
@@ -204,9 +203,6 @@ const Shell = Html.component({
   },
 });
 
-const ApiClientLayer = Layer.effect(ApiClient, ApiClient.make);
-const AppLayer = Layer.mergeAll(ApiClientLayer, CheckSession.layer, SignOut.layer).pipe(
-  Layer.provideMerge(Session.layer),
-);
+const AppLayer = Layer.merge(CheckSession.layer, SignOut.layer).pipe(Layer.provideMerge(Session.layer));
 
 export const App = Shell.pipe(Component.provide(AppLayer));

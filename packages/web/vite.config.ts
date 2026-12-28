@@ -9,7 +9,7 @@ export default defineConfig({
   optimizeDeps: { noDiscovery: true },
   plugins: [
     prerender(),
-    htmlServer({ entry: "/src/entry.server.ts", serverOutDir: "dist/server" }),
+    htmlServer({ entry: "/src/server/main.ts", serverOutDir: "dist/server" }),
   ],
   server: { port: 4320, strictPort: true },
   envDir:
