@@ -2,6 +2,7 @@ import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as AlchemyPlanetscale from "@alchemy.run/planetscale";
 import ApiLive from "@pawtiful/api/worker";
 import { Api, bindApiService, bindApiUrl } from "@pawtiful/infra/api";
+import { LocationCatalog } from "@pawtiful/infra/catalog";
 import { DatabaseHyperdrive, Planetscale } from "@pawtiful/infra/database";
 import { seedLocationCatalog } from "@pawtiful/infra/seed";
 import { Photos } from "@pawtiful/infra/storage";
@@ -25,7 +26,7 @@ export default Alchemy.Stack(
     yield* Zone;
 
     const planetscale = yield* Planetscale;
-    yield* seedLocationCatalog(planetscale.role);
+    yield* seedLocationCatalog(planetscale.role, LocationCatalog);
 
     const hyperdrive = yield* DatabaseHyperdrive;
     const photos = yield* Photos;

@@ -1,10 +1,10 @@
-import { Effect, Layer } from "effect";
+import { Effect } from "effect";
 import { Router } from "effect/ui";
 import { HtmlServer } from "effect/ui/html";
 import { expect, it } from "vitest";
 
 import { App } from "../App.js";
-import { Locations } from "../lib/locations/service.js";
+import { mockApi } from "../lib/api/mock.js";
 import { Routes } from "../routes/index.js";
 import { fakeAuth } from "./auth.js";
 
@@ -12,7 +12,7 @@ const render = (url: string) =>
   HtmlServer.renderToHtml(App, Router.props(Routes), { static: url === "/" }).pipe(
     Effect.provide([
       Router.static({ routes: Routes, url }),
-      Layer.mock(Locations, {}),
+      mockApi(),
       fakeAuth(() => Effect.die("Session checks must run in the browser")),
     ]),
     Effect.runPromise,

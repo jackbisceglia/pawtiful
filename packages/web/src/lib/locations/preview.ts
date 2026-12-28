@@ -28,5 +28,5 @@ export const toPreview = ({ id, title, address, city, region, zip }: Location): 
   events: [],
 });
 
-/** Dashboard previews stay empty until the User's Visits are available. */
+/** Location previews for the dashboard, pending the User’s Visits. */
 export const Locations: readonly LocationPreview[] = [];

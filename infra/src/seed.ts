@@ -1,32 +1,41 @@
 import type { PostgresRole } from "@alchemy.run/planetscale";
 import { Database } from "@pawtiful/core/lib/database/service";
 import { LocationInsert } from "@pawtiful/core/modules/locations/contract/schema";
-import { SEED_LOCATIONS } from "@pawtiful/core/modules/locations/impl/catalog";
+import { Locations } from "@pawtiful/core/modules/locations/contract/service";
 import { LocationsLayer } from "@pawtiful/core/modules/locations/impl/layer";
-import { seedLocations } from "@pawtiful/core/modules/locations/impl/seed";
 import { Action } from "alchemy";
 import { Effect, Layer, Schema } from "effect";
 
-// Use the catalog itself as the revision so edits don't need a version bump.
-const revision = Schema.encodeSync(
-  Schema.fromJsonString(Schema.Array(LocationInsert)),
-)(SEED_LOCATIONS);
+const Catalog = Schema.Array(LocationInsert);
 
-type SeedInput = { readonly roleId: string; readonly revision: string };
+type SeedInput = {
+  readonly roleId: string;
+  readonly locations: typeof Catalog.Encoded;
+};
 
 export const seedLocationCatalog = (
   role: Pick<PostgresRole, "id" | "connectionUrl">,
+  catalog: typeof Catalog.Encoded,
 ) => {
   const SeedLocations = Action(
     "SeedLocations",
     Effect.gen(function* () {
-      // Capture the stage's direct connection after migrations. It stays out of the action input.
+      // Keep the stage's direct connection out of the action input.
       const url = yield* role.connectionUrl;
-      const layer = LocationsLayer.pipe(Layer.provide(Database.layer(url)));
+      const layer = LocationsLayer.pipe(
+        Layer.provideMerge(Database.layer(url)),
+      );
 
-      return (_input: SeedInput) => seedLocations.pipe(Effect.provide(layer));
+      return Effect.fn("Locations.seed")(function* (input: SeedInput) {
+        const entries = yield* Schema.decodeEffect(Catalog)(input.locations);
+        const database = yield* Database;
+        const locations = yield* Locations;
+        yield* database.transaction(() =>
+          Effect.forEach(entries, locations.upsert, { discard: true }),
+        );
+      }, Effect.provide(layer));
     }),
   );
 
-  return SeedLocations({ roleId: role.id, revision });
+  return SeedLocations({ roleId: role.id, locations: catalog });
 };
