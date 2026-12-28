@@ -100,6 +100,7 @@ describe("infra contract stack", () => {
           Web: {
             props: {
               dev: { port: 4320, strictPort: true },
+              env: { VITE_WEB_URL_BASE: Cloudflare.Worker.URL },
               source: {
                 provider: "@alchemy.run/frontend-frameworks/effect-ui/source",
               },

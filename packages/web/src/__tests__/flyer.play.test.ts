@@ -14,7 +14,8 @@ import { fakeAuth } from "./auth.js";
 beforeEach(() => {
   vi.stubEnv("VITE_API_URL_BASE", "https://api.example.com");
   vi.stubEnv("VITE_API_URL_PORT", undefined);
-  vi.stubGlobal("document", { baseURI: "http://localhost:4320/parks/71P7DywiePQt/flyer" });
+  vi.stubEnv("VITE_WEB_URL_BASE", "https://staging.pawtiful.fyi");
+  vi.stubEnv("VITE_WEB_URL_PORT", undefined);
   vi.stubGlobal("fetch", (url: URL) => Promise.resolve(locationResponse(url, [griggsPark])));
 });
 
@@ -47,7 +48,7 @@ it("prints a Location's flyer without waiting for the session", () => {
     const flyer = yield* page;
 
     yield* flyer.expect(Locator.tag("h1")).toHaveText("Hope to see you at Griggs Park.");
-    yield* flyer.expect(Locator.className("flyer__url")).toHaveText("localhost:4320/parks");
+    yield* flyer.expect(Locator.className("flyer__url")).toHaveText("staging.pawtiful.fyi/parks");
     yield* flyer.expect(Locator.attr("aria-label", "QR code for the Griggs Park schedule")).toExist();
     expect(print).not.toHaveBeenCalled();
 
