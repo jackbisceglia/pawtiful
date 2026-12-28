@@ -1,4 +1,5 @@
 import { Array, Option, Schema, String } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Head } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -7,6 +8,8 @@ import { UpcomingVisits } from "../../../features/visits/upcoming.component.js";
 import { User } from "../../../lib/auth/schema.js";
 import { PageHead } from "../../../lib/layout/page-head.component.js";
 import { Locations } from "../../../lib/locations/preview.js";
+import { savedLocations } from "../../../lib/locations/saved.query.js";
+import { Loading } from "../../../ui/Loading.js";
 
 const date = new Intl.DateTimeFormat("en-US", {
   timeZone: "America/New_York",
@@ -20,6 +23,7 @@ const yours = Array.take(Locations, 2);
 export const DashboardPage = Html.component({
   name: "DashboardPage",
   props: Schema.Struct({ session: Schema.Option(User) }),
+  queries: { saved: savedLocations },
   model: Schema.Struct({}),
   message: Schema.Never,
 }).make({
@@ -30,11 +34,14 @@ export const DashboardPage = Html.component({
     h.main.class("page dashboard").children(
       Option.match(h.props.session, {
         onNone: () => null,
-        onSome: ({ name }) => [
-          PageHead(h, { title: `Hey, ${String.capitalize(name)}`, meta: date.format() }),
-          UpcomingVisits(h, yours),
-          LocationList(h, { props: { session: h.props.session } }),
-        ],
+        onSome: ({ name }) =>
+          AsyncResult.builder(h.queries.saved)
+            .onInitial(() => Loading(h, "Loading dashboard…"))
+            .orElse(() => [
+              PageHead(h, { title: `Hey, ${String.capitalize(name)}`, meta: date.format() }),
+              UpcomingVisits(h, yours),
+              LocationList(h, { props: { session: h.props.session } }),
+            ]),
       }),
     ),
 });

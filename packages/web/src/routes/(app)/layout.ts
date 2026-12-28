@@ -25,7 +25,7 @@ export const Layout = <M>(h: Html.H<M>, { route, session, signOut, onSignOut, on
     .class("account__content")
     .forward((content) =>
       h.div
-        .class("account")
+        .class("account", AsyncResult.isInitial(session) && "account--pending")
         .children(
           Navbar(h, { route, session, signingOut: signOut.waiting, onSignOut, onRetry }),
           signOutError,

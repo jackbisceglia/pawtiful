@@ -30,9 +30,10 @@ export const LocationHeader = Html.component({
     const { location, session } = h.props;
     const { name: title, day, address } = toPreview(location);
     const meta = `${day} · ${address}`;
-    if (Option.isNone(session)) return PageHead(h, { title, meta });
+    const header = h.div.class("parks__header");
+    if (Option.isNone(session)) return header.children(PageHead(h, { title, meta }));
 
-    return h.div.class("parks__header").children(
+    return header.children(
       Option.match(lastSavedLocations(h.queries.saved), {
         onNone: () => [
           PageHead(h, { title, meta, action: null }),

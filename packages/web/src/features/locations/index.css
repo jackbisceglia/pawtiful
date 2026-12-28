@@ -87,6 +87,13 @@
   .parks__location:hover .parks__wash--hover { opacity: 0.6; }
 }
 
+/* Match the star slots before the session identifies the User. */
+[data-session-hint="signed-in"] .account--pending .parks__name {
+  padding-right: calc(var(--icon-sm) + var(--space-1-5));
+}
+[data-session-hint="signed-in"] .account--pending .parks__header .h1 {
+  padding-right: calc(var(--control-sm) + var(--space-2));
+}
 .parks__marker { flex: none; width: var(--icon-sm); color: var(--color-brand-text); }
 .parks__marker [data-icon] { display: block; width: 100%; height: var(--icon-sm); }
 :is(.parks__marker, .parks__star) [data-icon] { translate: 0 1px; }

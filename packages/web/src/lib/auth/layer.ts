@@ -84,11 +84,6 @@ export const AuthLayer = Layer.effect(
         onSome: () => store.set(SIGNED_IN_KEY, "1"),
       }).pipe(Effect.ignore);
 
-    const wasSignedIn = store.get(SIGNED_IN_KEY).pipe(
-      Effect.map((value) => value === "1"),
-      Effect.orElseSucceed(() => false),
-    );
-
     const getSession = Effect.fn("Auth.getSession")(function* () {
       const response = yield* request((auth, fetchOptions) => auth.getSession({ fetchOptions }));
       const session = yield* decodeResponse(SessionResponse, response);
@@ -145,6 +140,6 @@ export const AuthLayer = Layer.effect(
       yield* remember(Option.none());
     });
 
-    return Auth.of({ wasSignedIn, getSession, signIn, signUp, signOut });
+    return Auth.of({ getSession, signIn, signUp, signOut });
   }),
 ).pipe(Layer.provide([ViteConfigProviderLayer, BrowserStorageLayer]));

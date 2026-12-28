@@ -6,7 +6,7 @@ import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 
 import { ApiClient } from "../../lib/api/service.js";
 import { User } from "../../lib/auth/schema.js";
-import { savedLocations, SavedLocationsLayer, SavedLocationsQuery } from "../../lib/locations/saved.query.js";
+import { savedLocations, SavedLocationsQuery } from "../../lib/locations/saved.query.js";
 import { Routes } from "../../routes/index.js";
 
 const includes = (locations: readonly Location[], locationId: LocationId) =>
@@ -88,8 +88,13 @@ const settle = (pending: Pending, locationId: LocationId): Pending => {
 export const SavedLocationUpdates = Component.define({
   name: "SavedLocationUpdates",
   props: Schema.Struct({ session: Schema.Option(User), route: Routes }),
-  // Starts loading before the pages below have their parks, so stars don't trail them by a request.
-  queries: { saved: savedLocations },
+  // Start as soon as the session resolves, even if the public parks are still loading.
+  queries: {
+    saved: {
+      ...savedLocations,
+      args: ({ props }) => props.route._tag === "Profile" ? undefined : savedLocations.args({ props }),
+    },
+  },
   model: Schema.Struct({
     pending: Schema.Record(LocationId, Schema.Int),
     failure: Schema.Option(Failure),
@@ -139,4 +144,4 @@ export const SavedLocationUpdates = Component.define({
   parts: (_, { failure }) => ({ notice: Option.map(failure, failureMessage) }),
 });
 
-export const SavedLocationUpdatesLayer = Layer.merge(ChangeSavedLocation.layer, SavedLocationsLayer);
+export const SavedLocationUpdatesLayer = Layer.merge(ChangeSavedLocation.layer, SavedLocationsQuery.layer);

@@ -922,7 +922,6 @@ it.each([
           ApiClientLayer,
           Router.memory({ routes: Routes, url: href(screen) }),
           Layer.mock(Auth, {
-            wasSignedIn: Effect.succeed(false),
             getSession: () => signedOut,
             signIn: () => Effect.fail(new InvalidCredentials()),
             signUp: () => Effect.fail(new EmailTaken()),

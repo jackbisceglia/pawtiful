@@ -14,7 +14,7 @@ export const AuthAction = Data.taggedEnum<AuthAction>();
 
 export type AuthAnswer = Effect.Effect<Option.Option<User>, RequestError>;
 
-export const fakeAuth = (respond: (action: AuthAction) => AuthAnswer, { wasSignedIn = false } = {}) => {
+export const fakeAuth = (respond: (action: AuthAction) => AuthAnswer) => {
   const answer = (action: AuthAction) => Effect.suspend(() => respond(action));
 
   const user = Effect.fnUntraced(function* (action: AuthAction) {
@@ -29,7 +29,6 @@ export const fakeAuth = (respond: (action: AuthAction) => AuthAnswer, { wasSigne
   return Layer.succeed(
     Auth,
     Auth.of({
-      wasSignedIn: Effect.succeed(wasSignedIn),
       getSession: () => answer(AuthAction.GetSession()),
       signIn: (credentials) => user(AuthAction.SignIn(credentials)),
       signUp: (credentials) => user(AuthAction.SignUp(credentials)),
