@@ -118,7 +118,7 @@ export const LocationPage = Html.component({
                       key: day,
                       props: { location, day, now, session },
                       onEmit: {
-                        TodayRequested: () => show(today),
+                        DayRequested: ({ day }) => show(day),
                         SlotChosen: ({ startsAt }) => Message.SlotChosen({ startsAt }),
                       },
                     }),

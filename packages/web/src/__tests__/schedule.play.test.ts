@@ -114,6 +114,11 @@ it("moves between days in one history entry and returns to today", () =>
       yield* page.click(Locator.className("now-pill"));
       yield* page.expect(day).toHaveText("Today Friday, December 18");
       expect(history.entries()).toEqual([park]);
+
+      yield* page.click(Locator.inside(Locator.className("day-end"), Locator.tag("button")));
+      yield* page.expect(day).toHaveText("Tomorrow Saturday, December 19");
+      yield* page.expect(Locator.className("day-end")).toHaveText(/Sunday/);
+      expect(history.entries()).toEqual([tomorrow]);
     }),
   ));
 
