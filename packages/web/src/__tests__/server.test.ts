@@ -82,6 +82,7 @@ it.each(["/nope", "/auth/nope", "/parks/nope", "/parks/nope/flyer"])("renders th
 
   expect(page.failures).toHaveLength(0);
   expect(page.head).toContain("Page not found, Pawtiful");
+  expect(page.head).toContain("noindex");
   expect(page.html).toContain(">Page not found</h1>");
   expect(page.html).toContain('href="/"');
   expect(page.html).not.toContain("Checking your session");

@@ -18,7 +18,7 @@
   box-shadow: var(--el-card);
 }
 .flyer__page {
-  height: 119.5cqw;
+  height: 120cqw;
   padding: 5.5cqw 5.5cqw 0;
   overflow: hidden;
   color: var(--color-text);
@@ -33,15 +33,16 @@
   font-variation-settings: "opsz" 20;
   letter-spacing: var(--tracking-brand);
 }
-.flyer__scene { position: relative; }
-.flyer__art { display: block; width: 100%; height: auto; image-rendering: pixelated; }
-.flyer__sky {
-  position: absolute;
-  inset: 4.4cqw 3cqw auto 5cqw;
-  /* Browsers darken pale text on paper unless told not to. */
+.flyer__scene {
+  position: relative;
+  /* Keeps the pale text readable if the picture is missing. */
+  background: #233678;
+  /* Browsers darken pale text and drop backgrounds on paper unless told not to. */
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }
+.flyer__art { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+.flyer__sky { position: absolute; inset: 4.4cqw 3cqw auto 5cqw; }
 .flyer__sky :is(.lockup, .lockup__mark, .lockup__word, h1) { color: #FFFAF2; }
 .flyer .lockup { gap: 1cqw; --mark-hardware: currentColor; }
 .flyer .lockup__mark { width: 4.4cqw; height: 4.4cqw; }
@@ -68,7 +69,7 @@
 @page flyer { size: portrait; margin: 0; }
 @media print {
   /* On the body, because Firefox adds a blank sheet when anything after the flyer is on another kind of page. */
-  body:has(.flyer-page) { page: flyer; }
+  body:has(.flyer-page) { page: flyer; background: #fff; }
   .flyer-page { display: block; padding: 0; }
   .flyer-page > :not(main) { display: none; }
   .flyer { aspect-ratio: auto; box-shadow: none; break-inside: avoid; }
