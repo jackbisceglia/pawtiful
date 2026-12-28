@@ -305,10 +305,9 @@ export const VisitsLayer = Layer.effect(
         }
 
         yield* assertActiveOwnedGuests(userId, visit.guestIds);
-        const target = yield* events.getOrCreateImplicit(
-          input.locationId,
-          input.startsAt,
+        const target = yield* events.getOrCreateMoveTarget(
           visit.eventId,
+          input,
         );
 
         const row = Array.head(

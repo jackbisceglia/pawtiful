@@ -950,7 +950,7 @@ Implementation spec for `packages/core/src/modules/events/`. Read [patterns.md](
 4. **Partial unique index for implicit events:**
    - `uniqueIndex("events_implicit_location_starts_at_uidx").on(table.locationId, table.startsAt).where(sql\`${table._tag} = 'implicit'\`)` guarantees at most one implicit `Event` per `(locationId, startsAt)` while allowing multiple future explicit hosted `Event`s at the same slot.
 5. **Server-managed implicit `Event` lifecycle via `Events` service:**
-   - Because `drizzle-orm/effect-postgres` wraps `@effect/sql`'s `client.withTransaction(...)` (propagating active transactions via Effect Fiber context), `Visits` calls `Events.getOrCreateImplicit(...)` and `Events.cleanupEmptyImplicit(...)` directly inside its transactions—keeping all `eventsTable` SQL in `modules/events/`. `Users.remove` calls `Events.cleanupEmptyImplicit` after deletion. `Guests.archive` calls `Visits.removeGuestFromFuture`.
+   - Effect propagates the active transaction across services that share `Database`. `Visits` delegates Event creation, move target resolution and cleanup to `Events` inside that transaction. `Users.remove` calls `Events.cleanupEmptyImplicit` after deletion. `Guests.archive` calls `Visits.removeGuestFromFuture`.
    - No `joined.ts` file: `EventWithVisits` lives in `modules/visits/contract/schema.ts` (avoiding circular imports since `visits` already depends on `events`, `users`, and `guests`).
 
 ---
@@ -1045,10 +1045,7 @@ export class EventNotFound extends Schema.TaggedError<EventNotFound>()(
 ```ts
 import { Context, type Effect, type Schema } from "effect";
 
-import type {
-  DatabaseReadError,
-  DatabaseWriteError,
-} from "../../../lib/database/errors.js";
+import type { DatabaseError } from "../../../lib/database/errors.js";
 import type { HalfHourUtc } from "../../../lib/schema.js";
 import type { LocationNotFound } from "../../locations/contract/errors.js";
 import type { LocationId } from "../../locations/contract/schema.js";
@@ -1062,20 +1059,26 @@ export class Events extends Context.Service<
       eventId: EventId,
     ) => Effect.Effect<
       Event,
-      EventNotFound | DatabaseReadError | Schema.SchemaError
+      EventNotFound | DatabaseError | Schema.SchemaError
     >;
     readonly getOrCreateImplicit: (
       locationId: LocationId,
       startsAt: HalfHourUtc,
-      sourceEventId?: EventId,
     ) => Effect.Effect<
       Event,
-      LocationNotFound | DatabaseWriteError | Schema.SchemaError
+      LocationNotFound | DatabaseError | Schema.SchemaError
     >;
-    /** Locks the given implicit Event(s) FOR UPDATE and deletes any with 0 remaining Visits. */
+    /** Resolves the destination inside the Visit's rescheduling transaction. */
+    readonly getOrCreateMoveTarget: (
+      from: EventId,
+      to: Pick<Event, "locationId" | "startsAt">,
+    ) => Effect.Effect<
+      Event,
+      LocationNotFound | DatabaseError | Schema.SchemaError
+    >;
     readonly cleanupEmptyImplicit: (
       eventIds: readonly EventId[],
-    ) => Effect.Effect<void, DatabaseWriteError>;
+    ) => Effect.Effect<void, DatabaseError>;
   }
 >()("@pawtiful/core/Events") {}
 ```
@@ -1149,7 +1152,8 @@ export const eventsTable = postgresTable(
   - `toInsert(input)` encodes via `Schema.encodeEffect(EventInsert)` and converts `startsAt` to `new Date(encoded.startsAt)`.
 - **`impl/layer.ts`**:
   - `get`: single PK lookup → `EventNotFound` if missing.
-  - `getOrCreateImplicit` returns a new Event via `INSERT ... ON CONFLICT DO NOTHING RETURNING`. On conflict, scheduling takes a shared lock. A move locks the source and destination together in Event ID order with `FOR UPDATE`. If cleanup deleted the destination, the lookup retries the slot. Moves roll back their savepoint first to release any source lock.
+  - `getOrCreateImplicit` and `getOrCreateMoveTarget` first try `INSERT ... ON CONFLICT DO NOTHING RETURNING`. Both retry if cleanup deletes the destination before the lookup.
+  - On conflict, `getOrCreateImplicit` takes a shared lock on the existing Event. `getOrCreateMoveTarget` locks the source and destination together in Event ID order with `FOR UPDATE`. It rolls back its savepoint before retrying to release any source lock.
   - `cleanupEmptyImplicit` locks the candidate implicit Events in ID order with `FOR UPDATE`. A separate statement in the same transaction deletes only Events with no remaining Visits, so it sees Visits committed while waiting for the locks.
 
 ---
@@ -1184,7 +1188,7 @@ Implementation spec for `packages/core/src/modules/visits/`. Read [patterns.md](
    - Scheduling/joining/rescheduling allows the **currently active 30-minute slot** (`startsAt >= floor30m(now)`, e.g. checking in at 5:07 PM for 5:00 PM), rejecting earlier slots with `VisitAlreadyPassed`.
    - Editing (`updateGuests`, `reschedule`) or canceling (`cancel`) a visit whose `Event.startsAt < floor30m(now)` fails with `VisitAlreadyPassed`.
 5. **Cancellation (`cancel`):** Hard delete on `visits` (cascades to `visit_guests`), followed by `Events.cleanupEmptyImplicit([eventId])` inside the same transaction. Hard deleting lets a user cleanly re-schedule the same slot without colliding with `visits_event_id_user_id_uidx`.
-6. **Implicit `Event` delegation:** `Visits.schedule`, `Visits.reschedule`, and `Visits.cancel` call `Events.getOrCreateImplicit` and `Events.cleanupEmptyImplicit` directly inside `db.transaction(...)` (participating automatically via `@effect/sql` Fiber context).
+6. **Implicit `Event` delegation:** `Visits.schedule` calls `Events.getOrCreateImplicit`. `Visits.reschedule` calls `Events.getOrCreateMoveTarget` with the current Event ID and the requested slot. Moves and cancellations call `Events.cleanupEmptyImplicit` in the same transaction as the Visit write.
 7. **Hydrated schedule read model (`EventWithVisits`):** Colocated in `visits/contract/schema.ts` (downstream of `events`, `users`, and `guests`—avoiding circular imports and extra files like `joined.ts`/`schedule.ts`). `Locations.getWithSchedule` loads it in **1 single SQL query** via Drizzle relational `with`.
 8. **Error naming & method naming:**
    - Uniform `<Entity><Condition>` errors: `VisitNotFound` (404, including wrong-owner access), `VisitAlreadyExists`, `VisitGuestsInvalid`, `VisitAlreadyPassed`.

@@ -231,6 +231,44 @@ describe.skipIf(!url)(
           }),
       );
 
+      it.effect(
+        "a move retries when its destination disappears after locking the source",
+        () =>
+          Effect.gen(function* () {
+            const database = yield* Database;
+            const visits = yield* Visits;
+            // Make the source sort first so the move holds it while waiting for the destination.
+            const source = EventId.make(testId(10));
+            const destination = EventId.make(testId(11));
+            yield* insertEvents([
+              { id: source, ...early },
+              { id: destination, ...late },
+            ]);
+            const moving = yield* visits.joinEvent(userA, {
+              eventId: source,
+              guestIds: [guestA],
+            });
+            const leaving = yield* visits.joinEvent(userB, {
+              eventId: destination,
+              guestIds: [guestB],
+            });
+            const [moved] = yield* whileLocked(
+              database
+                .select()
+                .from(eventsTable)
+                .where(eq(eventsTable.id, destination))
+                .for("update"),
+              [visits.reschedule(userA, moving.id, late)],
+              visits.cancel(userB, leaving.id),
+            );
+            expect(moved?.eventId).not.toBe(destination);
+            expect(yield* visits.listUpcoming(userA)).toMatchObject([
+              { id: moving.id, event: late },
+            ]);
+            expect(yield* database.$count(eventsTable)).toBe(1);
+          }),
+      );
+
       it.effect("opposite moves lock both Events in the same order", () =>
         Effect.gen(function* () {
           const database = yield* Database;
