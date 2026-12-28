@@ -25,7 +25,7 @@
   font-size: 2.9cqw;
   line-height: 1.35;
 }
-.flyer__page :is(h1, h2, .flyer__url) {
+.flyer__page :is(h1, h2, .lockup__word) {
   margin: 0;
   font-family: var(--font-heading);
   font-weight: var(--weight-black);
@@ -35,13 +35,19 @@
 }
 .flyer__scene { position: relative; }
 .flyer__art { display: block; width: 100%; height: auto; image-rendering: pixelated; }
-.flyer__headline {
+.flyer__sky {
   position: absolute;
-  inset: 4.6cqw 3cqw auto 5cqw;
-  color: #FFFAF2;
+  inset: 4.4cqw 3cqw auto 5cqw;
   /* Browsers darken pale text on paper unless told not to. */
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
+}
+.flyer__sky :is(.lockup, .lockup__mark, .lockup__word, h1) { color: #FFFAF2; }
+.flyer .lockup { gap: 1cqw; --mark-hardware: currentColor; }
+.flyer .lockup__mark { width: 4.4cqw; height: 4.4cqw; }
+.flyer .lockup__word { font-size: 3.8cqw; }
+.flyer__page .flyer__headline {
+  margin-top: 2cqw;
   font-size: var(--size);
   line-height: 0.95;
   text-wrap: balance;
@@ -54,9 +60,9 @@
   padding-top: 4.5cqw;
 }
 .flyer__words { display: flex; flex-direction: column; }
-.flyer__words p { margin: 2cqw 0 0; }
-.flyer__action { font-size: 7.2cqw; line-height: 1; text-wrap: balance; }
-.flyer__words .flyer__url { margin-top: auto; color: var(--color-brand); font-size: 4.2cqw; line-height: 1; }
+.flyer__words p { margin: 1.6cqw 0 0; text-wrap: balance; }
+.flyer__action { font-size: 5.6cqw; line-height: 1.05; text-wrap: balance; }
+.flyer__words .flyer__url { margin-top: auto; font-weight: var(--weight-semibold); line-height: 1; }
 
 /* No page margin leaves browsers no room for their own header and footer. The flyer brings its own margin. */
 @page flyer { size: portrait; margin: 0; }

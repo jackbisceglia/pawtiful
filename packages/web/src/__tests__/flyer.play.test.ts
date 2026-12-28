@@ -51,7 +51,7 @@ it("prints a Location's flyer without waiting for the session", () => {
   return Effect.gen(function* () {
     const flyer = yield* page;
 
-    yield* flyer.expect(Locator.tag("h1")).toHaveText("Who’s going to Griggs Park?");
+    yield* flyer.expect(Locator.tag("h1")).toHaveText("Griggs Park is better with company.");
     yield* flyer.expect(Locator.className("flyer__url")).toHaveText("pawtiful.fyi/parks");
     yield* flyer.expect(Locator.attr("aria-label", "QR code for the Griggs Park schedule")).toExist();
     expect(print).not.toHaveBeenCalled();
