@@ -203,6 +203,4 @@ const Shell = Html.component({
   },
 });
 
-const AppLayer = Layer.merge(CheckSession.layer, SignOut.layer).pipe(Layer.provideMerge(Session.layer));
-
-export const App = Shell.pipe(Component.provide(AppLayer));
+export const App = Shell.pipe(Component.provide(Layer.provideMerge(Layer.merge(CheckSession.layer, SignOut.layer), Session.layer)));

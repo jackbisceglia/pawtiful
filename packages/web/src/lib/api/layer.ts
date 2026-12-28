@@ -7,7 +7,7 @@ import { HttpApiClient } from "effect/http-api";
 import { ViteConfigProviderLayer } from "../config/ViteProvider.js";
 import { ApiClient } from "./service.js";
 
-const ApiClientLayer = Layer.effect(ApiClient, HttpApiClient.make(Api));
+const ClientLayer = Layer.effect(ApiClient, HttpApiClient.make(Api));
 
 const BrowserHttpClientLayer = HttpClient.layerMergedContext(
   Effect.gen(function* () {
@@ -24,5 +24,10 @@ const BrowserHttpClientLayer = HttpClient.layerMergedContext(
   ]),
 );
 
-export const BrowserApiClientLayer = ApiClientLayer.pipe(Layer.provide(BrowserHttpClientLayer));
-export const ServerApiClientLayer = ApiClientLayer.pipe(Layer.provide(FetchHttpClient.layer));
+const DisabledHttpClientLayer = Layer.succeed(
+  HttpClient.HttpClient,
+  HttpClient.make(() => Effect.die("API requests must run in the browser")),
+);
+
+export const ApiClientLayer = ClientLayer.pipe(Layer.provide(BrowserHttpClientLayer));
+export const DisabledApiClientLayer = ClientLayer.pipe(Layer.provide(DisabledHttpClientLayer));
