@@ -1,5 +1,5 @@
 import type { PostgresRole } from "@alchemy.run/planetscale";
-import { CatalogLocations, type LocationCatalogInput } from "@pawtiful/catalog";
+import type { LocationCatalogInput } from "@pawtiful/catalog";
 import { syncLocations } from "@pawtiful/catalog/sync";
 import { Database } from "@pawtiful/core/lib/database/service";
 import { LocationsLayer } from "@pawtiful/core/modules/locations/impl/layer";
@@ -13,7 +13,7 @@ type SyncInput = {
 
 export const syncLocationCatalog = (
   role: Pick<PostgresRole, "id" | "connectionUrl">,
-  locations: LocationCatalogInput = CatalogLocations,
+  locations: LocationCatalogInput,
 ) => {
   const SyncLocations = Action(
     "SyncLocations",
