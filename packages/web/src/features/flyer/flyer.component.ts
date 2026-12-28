@@ -33,7 +33,7 @@ export const Flyer = <M>(h: Html.H<M>, { id, title }: Pick<Location, "id" | "tit
       ),
       h.div.class("flyer__invite").children(
         h.div.class("flyer__words").children(
-          h.p.class("flyer__note").children("A little page for sharing when you’re coming\u00a0by."),
+          h.p.class("flyer__note").children("See when your dog’s friends are stopping\u00a0by."),
           h.p.class("flyer__url").children(typedUrl),
         ),
         QrCode(h, {
