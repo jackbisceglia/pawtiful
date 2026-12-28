@@ -1,5 +1,4 @@
 import { Array, Option, Schema } from "effect";
-import { AsyncResult } from "effect/reactivity";
 import { Component, Head, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -10,6 +9,7 @@ import { locationList, LocationListQuery } from "../../../../lib/locations/list.
 import { toPreview } from "../../../../lib/locations/preview.js";
 import { Feedback } from "../../../../ui/Feedback.js";
 import { Loading } from "../../../../ui/Loading.js";
+import { MatchQueryState } from "../../../../ui/MatchQueryState.js";
 import { focusSearch } from "../../../../ui/Search.js";
 
 const Message = UiSchema.TaggedEnum({ QueryChanged: { query: Schema.String }, QueryCleared: {} });
@@ -31,8 +31,14 @@ export const LocationPage = Html.component({
     const { id, session } = h.props;
     const page = h.main.class("page");
 
-    return AsyncResult.builder(h.queries.locations)
-      .onSuccess((locations) =>
+    return MatchQueryState(h.queries.locations, {
+      onInitial: () => page.children(PageHead(h, { title: "Park" }), Loading(h, "Loading park…")),
+      onFailure: () =>
+        page.children(
+          PageHead(h, { title: "Park" }),
+          Feedback(h, "We couldn’t load the park. Please refresh the page."),
+        ),
+      onSuccess: (locations) =>
         Option.match(Array.findFirst(locations, (location) => location.id === id).pipe(Option.map(toPreview)), {
           onNone: () =>
             page.children(
@@ -50,13 +56,6 @@ export const LocationPage = Html.component({
               }),
             ),
         }),
-      )
-      .onError(() =>
-        page.children(
-          PageHead(h, { title: "Park" }),
-          Feedback(h, "We couldn’t load the park. Please refresh the page."),
-        ),
-      )
-      .orElse(() => page.children(PageHead(h, { title: "Park" }), Loading(h, "Loading park…")));
+    });
   },
 }).pipe(Component.provide(LocationListQuery.layer));
