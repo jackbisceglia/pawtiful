@@ -1,87 +1,123 @@
-import { Array, String as Str } from "effect";
-import type { Html } from "effect/ui/html";
+import { Location } from "@pawtiful/core/modules/locations/contract/schema";
+import { Array, Option, Schema, String as Str } from "effect";
+import { AsyncResult } from "effect/reactivity";
+import { Component, UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
 
-import type { LocationPreview } from "../../lib/locations/preview.js";
+import { User } from "../../lib/auth/schema.js";
+import { toPreview } from "../../lib/locations/preview.js";
+import { lastSavedLocations, savedLocations, SavedLocationsQuery } from "../../lib/locations/saved.query.js";
 import { Routes } from "../../routes/index.js";
+import { buttonClass } from "../../ui/Button.js";
 import { Icon } from "../../ui/Icon.js";
-import { Row } from "../../ui/Row.js";
-import { matches, NoResults, type Search, SearchField } from "../../ui/Search.js";
-import { LocationTile } from "./tile.component.js";
+import { Loading } from "../../ui/Loading.js";
+import { focusSearch, matches, NoResults, SearchField } from "../../ui/Search.js";
+import { SavedLocationsError } from "./saved-error.component.js";
 import { Wash } from "./wash.component.js";
 
-const LocationCard = <M>(h: Html.H<M>, { id, name, address }: LocationPreview) =>
-  h.li.key(id).children(
+const Message = UiSchema.TaggedEnum({
+  QueryChanged: { query: Schema.String },
+  QueryCleared: {},
+});
+
+const Empty = <M>(h: Html.H<M>) =>
+  h.div.class("card empty").children(
+    h.p.class("p muted").children("Open a park and select the star beside its name to save it here."),
+    h.a.class(buttonClass({ size: "sm" })).attr("href", Routes.Locations.href()).children("Find a park"),
+  );
+
+const List = Html.component({
+  name: "LocationList",
+  props: Schema.Struct({
+    session: Schema.Option(User),
+    directory: Schema.optionalKey(Schema.Array(Location)),
+  }),
+  queries: { saved: savedLocations },
+  model: Schema.Struct({ query: Schema.String }),
+  message: Message,
+});
+
+const LocationCard = List.fragment((h, { id, title, city, region }: Location) => {
+  const showMarker = h.props.directory !== undefined && Option.isSome(h.props.session);
+  const isSaved = Option.exists(lastSavedLocations(h.queries.saved), Array.some((item) => item.id === id));
+
+  return h.li.key(id).children(
     h.a
       .class("card card--interactive row parks__location")
       .attr("href", Routes.Location.href({ params: { id } }))
       .children(
-        Wash(h),
+        Wash(h, "hover"),
+        Wash(h, "press"),
         h.div.class("row__body").children(
-          h.h2.class("parks__name").children(name),
-          h.p.class("parks__address").children(address),
+          (h.props.directory === undefined ? h.h3 : h.h2).class("parks__name").children(
+            title,
+            showMarker && h.span.class("parks__marker").children(
+              isSaved && Icon(h, "star"),
+              isSaved && h.span.class("sr-only").children("In My Parks"),
+            ),
+          ),
+          h.p.class("parks__address").children(`${city}, ${region}`),
         ),
         Icon(h, "chevronRight"),
       ),
   );
+});
 
-const LocationRow = <M>(h: Html.H<M>, { id, art, name }: LocationPreview, meta: string) =>
-  h.li.key(id).children(
-    Row(h, {
-      href: Routes.Location.href({ params: { id } }),
-      tile: LocationTile(h, art),
-      title: name,
-      meta,
-    }),
-  );
+export const LocationList = List.make({
+  init: () => ({ query: "" }),
+  update: {
+    QueryChanged: ($, { query }) => $.evolve({ query }),
+    QueryCleared: ($) => $.evolve({ query: "" }).run(focusSearch),
+  },
+  view: (h, { query }) => {
+    const { directory } = h.props;
+    const { saved } = h.queries;
+    const Cards = (locations: readonly Location[]) =>
+      h.ul.class("list").children(Array.map(locations, (location) => LocationCard(h, location)));
 
-type LocationListOptions<M> = Search<M> & { readonly locations: readonly LocationPreview[] };
-
-export const LocationList = <M>(h: Html.H<M>, { locations, query, onQuery, onClear }: LocationListOptions<M>) => {
-  if (locations.length === 0) {
-    return h.div.class("card empty").children(h.p.class("p muted").children("There are no parks yet."));
-  }
-
-  const words = Str.split(query, /[\s,]+/);
-  const shown = Array.filter(locations, ({ name, address }) =>
-    Array.every(words, (word) => matches(word, [name, address])),
-  );
-
-  return [
-    h.div.class("parks__bar").children(
-      h.div.class("parks__search").children(
-        Icon(h, "search"),
-        SearchField(h, {
-          id: "parks-search",
-          label: "Search parks",
-          placeholder: "Search by name or address",
-          query,
-          onQuery,
+    if (directory === undefined) {
+      return h.section.class("section").attr("aria-labelledby", "home-parks").children(
+        h.h2.class("section__title").attr("id", "home-parks").children("My Parks"),
+        Option.match(lastSavedLocations(saved), {
+          onNone: () => null,
+          onSome: (locations) => (locations.length === 0 ? Empty(h) : Cards(locations)),
         }),
-      ),
-      // NoResults announces an empty search itself.
-      h.p
-        .class("parks__count")
-        .attr("role", "status")
-        .children(shown.length > 0 && `${String(shown.length)} ${shown.length === 1 ? "park" : "parks"}`),
-    ),
-    shown.length === 0
-      ? NoResults(h, { things: "parks", query, onClear })
-      : h.ul
-          .class("list")
-          .children(Array.map(shown, (location) => LocationCard(h, location))),
-  ];
-};
+        AsyncResult.builder(saved)
+          .onError((error, { waiting }) => SavedLocationsError(h, { props: { error, waiting } }))
+          .onSuccess(() => null)
+          .orElse(() => Loading(h, "Loading My Parks…")),
+      );
+    }
 
-export const YourLocations = <M>(h: Html.H<M>, locations: readonly LocationPreview[]) =>
-  locations.length > 0 &&
-  h.section
-    .class("section")
-    .attr("aria-labelledby", "home-parks")
-    .children(
-      h.h2.class("section__title").attr("id", "home-parks").children("Your Parks"),
-      h.ul
-        .class("list list--pair")
-        .children(
-          Array.map(locations, (location) => LocationRow(h, location, Str.split(location.address, ",")[0])),
+    if (directory.length === 0) {
+      return h.div.class("card empty").children(h.p.class("p muted").children("There are no parks yet."));
+    }
+
+    const words = Str.split(query, /[\s,]+/);
+    const shown = Array.filter(directory, (location) => {
+      const { name, address } = toPreview(location);
+      return Array.every(words, (word) => matches(word, [name, address]));
+    });
+
+    return h.div.class("section").children(
+      h.div.class("parks__bar").children(
+        h.div.class("parks__search").children(
+          Icon(h, "search"),
+          SearchField(h, {
+            id: "parks-search",
+            label: "Search parks",
+            placeholder: "Search by name or address",
+            query,
+            onQuery: (query) => Message.QueryChanged({ query }),
+          }),
         ),
+        // NoResults announces an empty search itself.
+        h.p
+          .class("parks__count")
+          .attr("role", "status")
+          .children(shown.length > 0 && `${String(shown.length)} ${shown.length === 1 ? "park" : "parks"}`),
+      ),
+      shown.length === 0 ? NoResults(h, { things: "parks", query, onClear: Message.QueryCleared() }) : Cards(shown),
     );
+  },
+}).pipe(Component.provide(SavedLocationsQuery.layer));

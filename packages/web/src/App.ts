@@ -5,7 +5,9 @@ import { Html } from "effect/ui/html";
 
 import { AuthDialog, AuthRoute } from "./features/auth/dialog.component.js";
 import { SessionError, SessionSplash } from "./features/auth/session-status.component.js";
+import { SavedLocationUpdates, SavedLocationUpdatesLayer } from "./features/locations/saved-updates.component.js";
 import { RequestError } from "./lib/auth/errors.js";
+import type { User } from "./lib/auth/schema.js";
 import { Auth } from "./lib/auth/service.js";
 import { Session } from "./lib/auth/session.query.js";
 import { DashboardPage } from "./routes/(app)/@dashboard/page.js";
@@ -14,9 +16,11 @@ import { LocationPage } from "./routes/(app)/@parks/[id]/page.js";
 import { LocationsPage } from "./routes/(app)/@parks/page.js";
 import { ProfilePage } from "./routes/(app)/@profile/page.js";
 import type { DevRoute } from "./routes/(dev)/page.js";
+import { FlyerPage } from "./routes/(print)/@parks/[id]/@flyer/page.js";
 import { LandingPage } from "./routes/(marketing)/landing/page.js";
 import { AppRouteKeys, PublicRouteKeys, Routes } from "./routes/index.js";
 import { NotFoundPage } from "./routes/not-found.js";
+import { Feedback } from "./ui/Feedback.js";
 
 const LazyDevPage = import.meta.env.DEV
   ? Option.some(Component.lazy("DevPage", () => import("./routes/(dev)/page.js").then((module) => module.DevPage)))
@@ -169,33 +173,38 @@ const Shell = Html.component({
   view: (h, { route, opener, signOut }) => {
     const { session: result } = h.queries;
 
+    const appPage = (route: typeof AppRoute.Type, session: Option.Option<User>) =>
+      SavedLocationUpdates(h, {
+        props: { session, route },
+        view: ({ notice }) =>
+          Layout(h, {
+            route,
+            session: result,
+            signOut,
+            onSignOut: Message.SignOutClicked(),
+            onRetry: Message.RetryClicked(),
+          }).children(
+            AppRoute.match(route, {
+              Dashboard: () => DashboardPage(h, { props: { session } }),
+              Profile: () => ProfilePage(h, { props: { session } }),
+              Locations: () => LocationsPage(h, { props: { session } }),
+              Location: ({ params }) => LocationPage(h, { key: params.id, props: { id: params.id, session } }),
+            }),
+            Option.isSome(notice) && Feedback(h, notice.value),
+          ),
+      });
+
     const page = Match.value(Option.getOrElse(opener, () => route)).pipe(
-      Match.when(Schema.is(AppRoute), (route) => {
-        if (Schema.is(PrivateRoute)(route) && !AsyncResult.isSuccess(result)) {
-          return AsyncResult.builder(result)
-            .onError((error, { waiting }) => SessionError(h, { error, retrying: waiting, onRetry: Message.RetryClicked() }))
-            .orElse(() => SessionSplash(h));
-        }
-
-        const session = Option.flatten(AsyncResult.value(result));
-
-        return Layout(h, {
-          route,
-          session: result,
-          signOut,
-          onSignOut: Message.SignOutClicked(),
-          onRetry: Message.RetryClicked(),
-        }).children(
-          AppRoute.match(route, {
-            Dashboard: () => DashboardPage(h, { props: { session } }),
-            Profile: () => ProfilePage(h, { props: { session } }),
-            Locations: () => LocationsPage(h, {}),
-            Location: ({ params }) => LocationPage(h, { key: params.id, props: { id: params.id, session } }),
-          }),
-        );
-      }),
+      Match.when(Schema.is(PrivateRoute), (route) =>
+        AsyncResult.builder(result)
+          .onSuccess((session) => appPage(route, session))
+          .onError((error, { waiting }) => SessionError(h, { error, retrying: waiting, onRetry: Message.RetryClicked() }))
+          .orElse(() => SessionSplash(h)),
+      ),
+      Match.tag("Locations", "Location", (route) => appPage(route, Option.flatten(AsyncResult.value(result)))),
       Match.when(Schema.is(PublicRoute), (route) =>
         PublicRoute.match(route, {
+          Flyer: ({ params }) => FlyerPage(h, { key: params.id, props: { id: params.id } }),
           Home: () => LandingPage(h, {}),
           SignIn: () => LandingPage(h, {}),
           SignUp: () => LandingPage(h, {}),
@@ -212,4 +221,6 @@ const Shell = Html.component({
   },
 });
 
-export const App = Shell.pipe(Component.provide(Layer.provideMerge(Layer.merge(CheckSession.layer, SignOut.layer), Session.layer)));
+const SessionLayer = Layer.provideMerge(Layer.merge(CheckSession.layer, SignOut.layer), Session.layer);
+
+export const App = Shell.pipe(Component.provide(Layer.merge(SessionLayer, SavedLocationUpdatesLayer)));

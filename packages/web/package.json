@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",
-    "assets:generate": "jiti scripts/og.ts",
+    "assets:generate": "jiti scripts/og.ts && jiti scripts/flyer.ts",
     "typecheck": "tsrs --noEmit",
     "lint": "oxlint .",
     "format": "prettier --write ."
@@ -15,7 +15,8 @@
     "@pawtiful/core": "workspace:*",
     "@pawtiful/infra": "workspace:*",
     "better-auth": "catalog:",
-    "effect": "catalog:"
+    "effect": "catalog:",
+    "lean-qr": "catalog:"
   },
   "devDependencies": {
     "@alchemy.run/cloudflare-runtime": "catalog:",
@@ -23,6 +24,7 @@
     "@napi-rs/canvas": "^1.2.1",
     "@pawtiful/catalog": "workspace:*",
     "jiti": "2.7.0",
+    "jsqr": "catalog:",
     "typescript": "7.0.2",
     "vite": "8.4.1"
   }

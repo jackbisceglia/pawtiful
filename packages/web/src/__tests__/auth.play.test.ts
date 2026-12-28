@@ -33,7 +33,7 @@ const locations = Array.map(MockLocations, ({ id, name, address }) => ({
 beforeEach(() => {
   vi.stubEnv("VITE_API_URL_BASE", "https://api.example.com");
   vi.stubEnv("VITE_API_URL_PORT", undefined);
-  vi.stubGlobal("fetch", (url: URL) => Promise.resolve(locationResponse(url, locations)));
+  vi.stubGlobal("fetch", (url: URL) => Promise.resolve(locationResponse(url, locations, locations)));
 });
 
 afterEach(() => {
@@ -47,7 +47,7 @@ const signedIn: AuthAnswer = Effect.succeedSome({ email, name: "Robin" });
 const unavailable: AuthAnswer = Effect.fail(new AuthUnavailable({ cause: "offline" }));
 const unavailableMessage = "We couldn’t reach Pawtiful. Please try again.";
 
-type Screen = Exclude<Routes["_tag"], "Storybook" | "StorybookIndex" | "NotFound">;
+type Screen = Exclude<Routes["_tag"], "Storybook" | "StorybookIndex" | "Flyer" | "NotFound">;
 const griggs = { params: { id: LocationId.make("griggs-park1") } };
 const href = (screen: Screen) => screen === "Location" ? Routes.Location.href(griggs) : Routes[screen].href();
 
@@ -230,9 +230,8 @@ it("submits an explicit signup and signs out", () =>
       yield* page.expect(Locator.attr("class", "account__header")).toExist();
       yield* page.expect(greeting).toExist();
       yield* page.expect(Locator.text("Upcoming")).toExist();
-      yield* page.expect(Locator.text("Your Parks")).toExist();
-      yield* page.expect(Locator.text("3 Griggs Rd")).toExist();
-      yield* page.expect(Locator.text("Summit Ave")).toExist();
+      yield* page.expect(Locator.text("My Parks")).toExist();
+      yield* page.expect(Locator.text("Brookline, MA")).toHaveCount(3);
       yield* page.expect(Locator.attr("href", "/parks/griggs-park1")).toHaveCount(2);
       yield* page.expect(profile).toHaveAttribute("aria-expanded", "false");
 
@@ -275,11 +274,14 @@ it("filters parks by address and resets search when opening a schedule", () =>
 
       const search = Locator.attr("id", "parks-search");
       const rows = Locator.className("row");
+      const count = Locator.className("parks__count");
 
       yield* page.expect(rows).toHaveCount(3);
+      yield* page.expect(count).toHaveText("3 parks");
 
       yield* page.fire(search, "input", { value: "  sUMmit " });
       yield* page.expect(rows).toHaveCount(1);
+      yield* page.expect(count).toHaveText("1 park");
       yield* page.expect(rows).toHaveAttribute("href", "/parks/corey-hill01");
 
       yield* page.fire(search, "input", { value: "Griggs Park, Brookline" });
@@ -519,7 +521,7 @@ it("shows a park without the User's own Visits to a signed-out visitor", () =>
     }),
   ));
 
-it("adds personal Visit indicators only after the session resolves", () => {
+it("adds the saved park control and personal Visit indicators only after the session resolves", () => {
   const session = Deferred.makeUnsafe<Effect.Success<AuthAnswer>, Effect.Error<AuthAnswer>>();
 
   return run(
@@ -531,9 +533,11 @@ it("adds personal Visit indicators only after the session resolves", () => {
       yield* page.expect(Locator.className("parks__guest--yours")).toHaveCount(0);
       yield* page.expect(Locator.attr("href", "/auth/sign-in")).toHaveCount(0);
       yield* page.expect(profile).toHaveCount(0);
+      yield* page.expect(Locator.attr("aria-pressed")).toHaveCount(0);
 
       yield* Deferred.complete(session, signedIn);
       yield* page.expect(profile).toExist();
+      yield* page.expect(Locator.attr("aria-pressed", "true")).toExist();
       yield* page.expect(Locator.className("parks__going")).toHaveText("You’re going");
       yield* page.expect(Locator.className("parks__guest--yours")).toHaveCount(1);
     }),

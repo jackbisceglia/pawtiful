@@ -221,6 +221,11 @@ const makeFixture = (auth?: Auth["Service"]) => {
   };
 
   const locations = {
+    listSaved: vi.fn<Locations["Service"]["listSaved"]>(() =>
+      Effect.succeed([sampleLocation]),
+    ),
+    save: vi.fn<Locations["Service"]["save"]>(() => Effect.void),
+    unsave: vi.fn<Locations["Service"]["unsave"]>(() => Effect.void),
     list: vi.fn<Locations["Service"]["list"]>(() =>
       Effect.succeed([sampleLocation]),
     ),
@@ -346,7 +351,7 @@ describe("health and auth routes", () => {
     });
     expect(preflight.status).toBe(204);
     const methods = preflight.headers.get("access-control-allow-methods") ?? "";
-    for (const method of ["GET", "POST", "PATCH", "DELETE", "OPTIONS"]) {
+    for (const method of ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]) {
       expect(methods).toContain(method);
     }
   });
@@ -662,6 +667,86 @@ describe("guests routes", () => {
   });
 });
 
+describe("saved Locations", () => {
+  const path = "/api/locations/saved";
+  const location = `/api/locations/${LOCATION_ID}/saved`;
+
+  it.each([
+    ["GET", path],
+    ["PUT", location],
+    ["DELETE", location],
+  ])("requires a session for %s %s", async (method, url) => {
+    const fixture = makeFixture();
+    const response = await fixture.request(url, { method });
+
+    expect(response.status).toBe(401);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(fixture.locations.listSaved).not.toHaveBeenCalled();
+    expect(fixture.locations.save).not.toHaveBeenCalled();
+    expect(fixture.locations.unsave).not.toHaveBeenCalled();
+  });
+
+  it("uses only the session User and keeps the list private", async () => {
+    const fixture = makeFixture();
+    const saved = await fixture.request(`${location}?userId=someone-else`, {
+      method: "PUT",
+      authenticated: true,
+    });
+    expect(saved.status).toBe(204);
+    expect(saved.headers.get("cache-control")).toBe("no-store");
+    expect(fixture.locations.save).toHaveBeenCalledExactlyOnceWith(
+      sampleUser.id,
+      sampleLocation.id,
+    );
+
+    const listed = await fixture.request(path, { authenticated: true });
+    expect(listed.status).toBe(200);
+    expect(listed.headers.get("cache-control")).toBe("no-store");
+    expect(await listed.json()).toEqual([
+      Schema.encodeSync(Location)(sampleLocation),
+    ]);
+    expect(fixture.locations.get).not.toHaveBeenCalled();
+    expect(fixture.locations.listSaved).toHaveBeenCalledExactlyOnceWith(
+      sampleUser.id,
+    );
+
+    const removed = await fixture.request(location, {
+      method: "DELETE",
+      authenticated: true,
+    });
+    expect(removed.status).toBe(204);
+    expect(removed.headers.get("cache-control")).toBe("no-store");
+    expect(fixture.locations.unsave).toHaveBeenCalledExactlyOnceWith(
+      sampleUser.id,
+      sampleLocation.id,
+    );
+  });
+
+  it("rejects malformed IDs and reports missing Locations", async () => {
+    const fixture = makeFixture();
+    const invalid = await fixture.request("/api/locations/bad/saved", {
+      method: "PUT",
+      authenticated: true,
+    });
+    expect(invalid.status).toBe(400);
+    expect(fixture.locations.save).not.toHaveBeenCalled();
+
+    fixture.locations.save.mockReturnValueOnce(
+      Effect.fail(new LocationNotFound({ locationId: sampleLocation.id })),
+    );
+    const missing = await fixture.request(location, {
+      method: "PUT",
+      authenticated: true,
+    });
+    expect(missing.status).toBe(404);
+    expect(missing.headers.get("cache-control")).toBe("no-store");
+    expect(await missing.json()).toEqual({
+      _tag: "LocationNotFound",
+      locationId: LOCATION_ID,
+    });
+  });
+});
+
 describe("public locations and schedule routes", () => {
   it("serves Locations and public schedules without authentication", async () => {
     const fixture = makeFixture();
@@ -700,6 +785,7 @@ describe("public locations and schedule routes", () => {
       Schema.encodeSync(EventWithVisits)(sampleEventWithVisits),
     ]);
     expect(fixture.locations.getWithSchedule).toHaveBeenCalledOnce();
+    expect(fixture.getSession).not.toHaveBeenCalled();
 
     const badRange = await fixture.request(
       `/api/locations/${LOCATION_ID}/events?from=2026-12-06T00:00:00.000Z&to=2026-12-05T00:00:00.000Z`,

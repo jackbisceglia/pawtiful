@@ -1,10 +1,17 @@
 import { sql } from "drizzle-orm";
-import { check, doublePrecision, index, text } from "drizzle-orm/pg-core";
+import {
+  check,
+  doublePrecision,
+  index,
+  primaryKey,
+  text,
+} from "drizzle-orm/pg-core";
 
 import {
   postgresTable,
   timestamps,
 } from "../../../lib/database/drizzle/index.js";
+import { usersTable } from "../../users/contract/sql.js";
 
 export const locationsTable = postgresTable(
   "locations",
@@ -32,6 +39,22 @@ export const locationsTable = postgresTable(
       "locations_longitude_chk",
       sql`${table.longitude} >= -180 AND ${table.longitude} <= 180`,
     ),
+  ],
+);
+
+export const savedLocationsTable = postgresTable(
+  "saved_locations",
+  {
+    userId: text()
+      .notNull()
+      .references(() => usersTable.id, { onDelete: "cascade" }),
+    locationId: text()
+      .notNull()
+      .references(() => locationsTable.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.locationId] }),
+    index("saved_locations_location_id_idx").on(table.locationId),
   ],
 );
 

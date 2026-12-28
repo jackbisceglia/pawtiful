@@ -1,0 +1,217 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "fdacf55e-b17f-4279-a7e2-10138c9055cf",
+  "prevIds": [
+    "98a4f773-4a08-4dbe-af45-59ca1275bc63"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "saved_locations"
+      ],
+      "writes": [
+        "s|tbl|public.saved_locations",
+        "n|tbl|public.saved_locations",
+        "e|tbl|public.saved_locations",
+        "n|rel|public.saved_locations",
+        "n|type|public.saved_locations",
+        "n|rel|public.saved_locations_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "saved_locations",
+        "saved_locations_location_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.saved_locations_location_id_idx",
+        "n|idx|public.saved_locations_location_id_idx",
+        "e|idx|public.saved_locations_location_id_idx",
+        "n|rel|public.saved_locations_location_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.saved_locations",
+        "n|sch|public",
+        "n|col|public.saved_locations.location_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "saved_locations"
+      ],
+      "writes": [
+        "s|fk|public.saved_locations.saved_locations_user_id_users_id_fkey",
+        "n|fk|public.saved_locations.saved_locations_user_id_users_id_fkey",
+        "e|fk|public.saved_locations.saved_locations_user_id_users_id_fkey",
+        "n|con|public.saved_locations.saved_locations_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.saved_locations",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.saved_locations.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "saved_locations"
+      ],
+      "writes": [
+        "s|fk|public.saved_locations.saved_locations_location_id_locations_id_fkey",
+        "n|fk|public.saved_locations.saved_locations_location_id_locations_id_fkey",
+        "e|fk|public.saved_locations.saved_locations_location_id_locations_id_fkey",
+        "n|con|public.saved_locations.saved_locations_location_id_locations_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.saved_locations",
+        "n|sch|public",
+        "n|tbl|public.locations",
+        "n|sch|public",
+        "n|col|public.saved_locations.location_id",
+        "n|col|public.locations.id",
+        "e|uniqueness|public.locations.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "saved_locations",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "saved_locations",
+        "name": "user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "saved_locations",
+        "name": "location_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "saved_locations",
+        "name": "saved_locations_location_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "location_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "saved_locations",
+        "name": "saved_locations_user_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "saved_locations",
+        "name": "saved_locations_location_id_locations_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "location_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "locations",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "saved_locations",
+        "name": "saved_locations_pkey",
+        "columns": [
+          "user_id",
+          "location_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

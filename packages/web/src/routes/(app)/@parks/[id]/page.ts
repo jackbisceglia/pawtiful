@@ -4,6 +4,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Component, Head, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LocationHeader } from "../../../../features/locations/header.component.js";
 import { Schedule } from "../../../../features/locations/schedule.component.js";
 import { User } from "../../../../lib/auth/schema.js";
 import { PageHead, PendingPageHead } from "../../../../lib/layout/page-head.component.js";
@@ -46,10 +47,10 @@ export const LocationPage = Html.component({
               Feedback(h, "We couldn’t load the park. Please refresh the page."),
             ),
           onSuccess: (location) => {
-            const { name, day, address, events } = toPreview(location);
+            const { events } = toPreview(location);
 
             return page.children(
-              PageHead(h, { title: name, meta: `${day} · ${address}` }),
+              LocationHeader(h, { props: { location, session } }),
               Schedule(h, {
                 events,
                 signedIn: Option.isSome(session),
