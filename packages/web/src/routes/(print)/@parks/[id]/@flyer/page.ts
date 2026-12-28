@@ -10,6 +10,7 @@ import { Feedback } from "../../../../../ui/Feedback.js";
 import { Icon } from "../../../../../ui/Icon.js";
 import { Loading } from "../../../../../ui/Loading.js";
 import { Routes } from "../../../../index.js";
+import { NotFoundPage } from "../../../../not-found.js";
 
 const Message = UiSchema.TaggedEnum({ PrintClicked: {} });
 
@@ -44,7 +45,7 @@ export const FlyerPage = Html.component({
     return AsyncResult.builder(h.queries.locations)
       .onSuccess((locations) =>
         Option.match(Array.findFirst(locations, (location) => location.id === id), {
-          onNone: () => page.children(h.h1.class("h1").children("Park not found"), h.p.children("We couldn’t find a park with that link.")),
+          onNone: () => NotFoundPage(h),
           onSome: (location) =>
             page.children(
               h.header.class("flyer-page__bar").children(

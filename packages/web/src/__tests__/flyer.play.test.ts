@@ -67,7 +67,7 @@ it("has nothing to print for a Location that doesn’t exist", () => {
   return Effect.gen(function* () {
     const flyer = yield* page;
 
-    yield* flyer.expect(Locator.tag("h1")).toHaveText("Park not found");
+    yield* flyer.expect(Locator.tag("h1")).toHaveText("Page not found");
     yield* flyer.expect(Locator.text("Print flyer")).toHaveCount(0);
   }).pipe(Effect.scoped, Effect.provide(TestLayer), Effect.runPromise);
 });
