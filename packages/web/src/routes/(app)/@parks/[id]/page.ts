@@ -26,9 +26,14 @@ const Message = UiSchema.TaggedEnum({
   SlotChosen: { startsAt: Schema.DateTimeUtc },
   SignInDismissed: {},
   VisitClosed: {},
+  VisitMoved: { day: Schema.UndefinedOr(Day) },
   GuestRequested: {},
   GuestAdded: {},
 });
+
+// Replaces the history entry, so Back leaves the park however many days were browsed.
+const showDay = (id: LocationId, day: Day | undefined) =>
+  Router.replace(Routes, Routes.Location({ params: { id }, search: { day } })).pipe(Command.asNoop);
 
 export const LocationPage = Html.component({
   name: "LocationPage",
@@ -74,11 +79,10 @@ export const LocationPage = Html.component({
     VisitClosed: ($) => $.evolve({ visit: (visit) => ({ ...visit, open: false }) }),
     GuestRequested: ($) => $.evolve({ visit: (visit) => ({ ...visit, addingGuest: true }) }),
     GuestAdded: ($) => $.evolve({ visit: (visit) => ({ ...visit, addingGuest: false }) }),
-    // Replaces the history entry, so Back leaves the park however many days were browsed.
-    DayChanged: ($, { day }) =>
-      $.run(
-        Router.replace(Routes, Routes.Location({ params: { id: $.props.id }, search: { day } })).pipe(Command.asNoop),
-      ),
+    // Follows the Visit to its new day.
+    VisitMoved: ($, { day }) =>
+      $.evolve({ visit: (visit) => ({ ...visit, open: false }) }).run(showDay($.props.id, day)),
+    DayChanged: ($, { day }) => $.run(showDay($.props.id, day)),
   },
   view: (h, { now, visit }) => {
     const { session } = h.props;
@@ -125,6 +129,10 @@ export const LocationPage = Html.component({
                         slots: { guestForm: GuestForm(h, { onEmit: { GuestAdded: () => Message.GuestAdded() } }) },
                         onEmit: {
                           Closed: () => Message.VisitClosed(),
+                          VisitMoved: ({ startsAt }) => {
+                            const day = dayOf(startsAt, location.timezone);
+                            return Message.VisitMoved({ day: day === today ? undefined : day });
+                          },
                           GuestRequested: () => Message.GuestRequested(),
                         },
                       }),

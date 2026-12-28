@@ -73,5 +73,13 @@
 .visit-sheet > .sheet__body { margin: calc(-1 * var(--space-2-5)) 0 0; }
 .visit-sheet__guests { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .visit-sheet__guests > :is(.chip, .btn) { --_h: var(--tap-min); height: var(--tap-min); max-width: 100%; }
-.visit-sheet__going { margin-inline: calc(-1 * var(--space-3)); }
 .visit-sheet__actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2-5); }
+.visit-sheet__cancel { --_fg: var(--color-danger); }
+
+/* Time form */
+.time-form { display: grid; gap: var(--space-4-5); }
+.time-form .day-bar { padding: 0; background: none; box-shadow: none; clip-path: none; }
+.time-form .day-bar .btn { --_h: var(--tap-min); width: var(--tap-min); height: var(--tap-min); }
+.time-form__time { font-weight: var(--weight-medium); }
+.time-form__select { position: relative; display: block; }
+.time-form__select [data-icon] { position: absolute; right: var(--space-3); top: 50%; translate: 0 -50%; color: var(--color-text-subtle); pointer-events: none; }

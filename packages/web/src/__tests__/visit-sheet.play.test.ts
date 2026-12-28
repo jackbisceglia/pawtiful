@@ -58,6 +58,25 @@ const parkApi = (guests: (typeof wren)[], events: ReturnType<typeof eventAt>[] =
       return Response.json(guest, { status: 201 });
     }
 
+    if (request.method === "PATCH") {
+      const change = body as { readonly startsAt?: string; readonly guestIds?: readonly string[] };
+      const [event] = Array.filter(api.events, ({ visits }) => visits.some(({ visitId }) => path.endsWith(visitId)));
+      const current = event?.visits.find(({ visitId }) => path.endsWith(visitId));
+      if (event === undefined || current === undefined) return Response.json({}, { status: 404 });
+
+      const { guestIds = current.guests.map(({ id }) => id), startsAt = event.startsAt } = change;
+      const others = Array.filter(event.visits, (visit) => visit !== current);
+      const moved = { ...current, guests: Array.filter(api.guests, ({ id }) => guestIds.includes(id)) };
+      api.events = [
+        { ...event, visits: startsAt === event.startsAt ? [...others, moved] : others },
+        ...(startsAt === event.startsAt ? [] : [eventAt(startsAt, [moved])]),
+      ];
+
+      return Response.json({
+        id: current.visitId, userId: robin.id, eventId: event.id, guestIds, createdAt: now, updatedAt: now,
+      });
+    }
+
     const { startsAt, guestIds } = body as { readonly startsAt: string; readonly guestIds: readonly string[] };
     const visit = { user: you, guests: Array.filter(api.guests, ({ id }) => guestIds.includes(id)) };
     const existing = Array.findFirst(api.events, (event) => event.startsAt === startsAt);
@@ -74,7 +93,13 @@ const parkApi = (guests: (typeof wren)[], events: ReturnType<typeof eventAt>[] =
     const request = new Request(url, options);
     if (request.method !== "GET") return write(request, url.pathname);
     if (url.pathname === "/api/guests") return Promise.resolve(Response.json(api.guests));
-    if (url.pathname.endsWith("/events")) return Promise.resolve(Response.json(api.events));
+    if (url.pathname.endsWith("/events")) {
+      const from = url.searchParams.get("from") ?? "";
+      const to = url.searchParams.get("to") ?? "";
+      return Promise.resolve(
+        Response.json(Array.filter(api.events, ({ startsAt }) => startsAt >= from && startsAt < to)),
+      );
+    }
     return Promise.resolve(locationResponse(url, [griggsPark]));
   });
 
@@ -194,6 +219,88 @@ it("cancels your Visit and leaves everyone else's", () => {
       yield* page.expect(Locator.attr("alt", "Birdie")).toExist();
       yield* page.expect(Locator.attr("alt", "Wren")).toHaveCount(0);
       expect(api.writes).toEqual([`DELETE /api/visits/${event.visits[1]?.visitId ?? ""}`]);
+    }),
+  );
+});
+
+it("changes which dogs are coming", () => {
+  const event = eventAt(sevenPm, [{ user: you, guests: [wren] }]);
+  const api = parkApi([wren, otis], [event]);
+
+  return run(
+    Option.some(robin),
+    Effect.fnUntraced(function* (page) {
+      yield* page.click(going);
+      yield* page.expect(Locator.attr("aria-pressed", "true")).toHaveText("Wren");
+      yield* page.expect(Locator.text("Save dogs")).toHaveCount(0);
+
+      yield* page.click(Locator.text("Wren"));
+      yield* page.expect(Locator.attr("disabled", "")).toHaveText("Save dogs");
+      yield* page.click(Locator.text("Otis"));
+      yield* page.click("Save dogs");
+
+      yield* page.expect(sheet).toHaveCount(0);
+      yield* page.expect(Locator.attr("alt", "Otis")).toExist();
+      yield* page.expect(Locator.attr("alt", "Wren")).toHaveCount(0);
+      expect(api.writes).toEqual([
+        `PATCH /api/visits/${event.visits[0]?.visitId ?? ""} ${JSON.stringify({ guestIds: [otis.id] })}`,
+      ]);
+    }),
+  );
+});
+
+it("moves your Visit to another day and time, and follows it there", () => {
+  const event = eventAt(sevenPm, [{ user: you, guests: [wren] }]);
+  const api = parkApi([wren], [event]);
+  const time = Locator.attr("name", "time");
+  const day = Locator.inside(Locator.className("time-form"), Locator.className("day-bar__label"));
+
+  return run(
+    Option.some(robin),
+    Effect.fnUntraced(function* (page, history) {
+      yield* page.click(going);
+      yield* page.click("Change time");
+      yield* page.expect(day).toHaveText("Today Friday, December 18");
+      yield* page.expect(time).toHaveText(/^6:00 pm6:30 pm7:00 pm/);
+
+      yield* page.click(Locator.inside(Locator.className("time-form"), Locator.attr("aria-label", "Next day")));
+      yield* page.expect(day).toHaveText("Tomorrow Saturday, December 19");
+      yield* page.fire(time, "change", { value: "2026-12-19T15:30:00.000Z" });
+      yield* page.fire(Locator.className("time-form"), "submit");
+
+      yield* page.expect(sheet).toHaveCount(0);
+      yield* page.expect(Locator.attr("aria-label", "Going, 10:30 am")).toExist();
+      expect(history.entries()).toEqual([`${park}?day=2026-12-19`]);
+      expect(api.writes).toEqual([
+        `PATCH /api/visits/${event.visits[0]?.visitId ?? ""} ${JSON.stringify({
+          locationId: griggsPark.id,
+          startsAt: "2026-12-19T15:30:00.000Z",
+        })}`,
+      ]);
+    }),
+  );
+});
+
+it("keeps the Visit where it is when the new time is refused", () => {
+  const api = parkApi([wren], [eventAt(sevenPm, [{ user: you, guests: [wren] }])]);
+  api.refusal = Option.some({
+    status: 409,
+    body: { _tag: "VisitAlreadyExists", userId: robin.id, eventId: crypto.randomUUID() },
+  });
+
+  return run(
+    Option.some(robin),
+    Effect.fnUntraced(function* (page) {
+      yield* page.click(going);
+      yield* page.click("Change time");
+      yield* page.expect(Locator.attr("disabled", "")).toExist();
+      yield* page.fire(Locator.attr("name", "time"), "change", { value: "2026-12-19T01:00:00.000Z" });
+      yield* page.fire(Locator.className("time-form"), "submit");
+      yield* page.expect(alert).toHaveText("You’re already going at this time.");
+
+      yield* page.click("Back");
+      yield* page.expect(alert).toHaveCount(0);
+      yield* page.expect(sheet).toHaveText(/You’re going at 7:00 pm/);
     }),
   );
 });
