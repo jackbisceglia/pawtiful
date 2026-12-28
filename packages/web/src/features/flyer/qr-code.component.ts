@@ -7,9 +7,9 @@ type QrCodeOptions = {
   readonly label: string;
 };
 
-/** A link as a black QR code. Leave white space four of its squares wide on every side. */
+/** Draws a link as a QR code. Scanners need a white margin around it, four of its squares wide. */
 export const QrCode = <M>(h: Html.H<M>, { url, label }: QrCodeOptions) => {
-  // Q still scans with an eighth of the code stained. H survives more, but its squares are smaller.
+  // H survives more damage than Q, but its squares print smaller.
   const code = generate(url, { minCorrectionLevel: correction.Q, maxCorrectionLevel: correction.Q });
 
   return h.svg
@@ -20,6 +20,5 @@ export const QrCode = <M>(h: Html.H<M>, { url, label }: QrCodeOptions) => {
       "aria-label": label,
       "shape-rendering": "crispEdges",
     })
-    // One outline around the dark squares. Drawn separately, they print with hairlines between them.
     .children(h.path.attrs({ d: toSvgPath(code), fill: "#000" }));
 };

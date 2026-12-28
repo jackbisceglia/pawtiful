@@ -33,5 +33,5 @@ export const Routes = Route.union({ ...devRoutes, ...appRoutes, ...publicRoutes 
 export const AppRouteKeys = Record.keys(appRoutes);
 export const PublicRouteKeys = Record.keys(publicRoutes);
 
-/** The production address of a page, for links that leave the app. A flyer printed from any other stage still works. */
+/** Builds the production URL of a page, for links that leave the app. */
 export const publicUrl = (href: string) => new URL(href, `https://${domain.name}`).href;
