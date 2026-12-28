@@ -37,9 +37,9 @@ export const LocationsPage = Html.component({
             onClear: Message.QueryCleared(),
           }),
         onNone: () =>
-          AsyncResult.isFailure(h.queries.locations)
-            ? Feedback(h, "We couldn’t load the parks. Please refresh the page.")
-            : Loading(h, "Loading parks…"),
+          AsyncResult.builder(h.queries.locations)
+            .onError(() => Feedback(h, "We couldn’t load the parks. Please refresh the page."))
+            .orElse(() => Loading(h, "Loading parks…")),
       }),
     ),
 }).pipe(Component.provide(LocationListQuery.layer));

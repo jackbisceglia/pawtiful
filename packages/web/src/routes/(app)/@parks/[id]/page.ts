@@ -53,9 +53,9 @@ export const LocationPage = Html.component({
       onNone: () =>
         page.children(
           PageHead(h, { title: "Park" }),
-          AsyncResult.isFailure(h.queries.locations)
-            ? Feedback(h, "We couldn’t load the park. Please refresh the page.")
-            : Loading(h, "Loading park…"),
+          AsyncResult.builder(h.queries.locations)
+            .onError(() => Feedback(h, "We couldn’t load the park. Please refresh the page."))
+            .orElse(() => Loading(h, "Loading park…")),
         ),
     });
   },
