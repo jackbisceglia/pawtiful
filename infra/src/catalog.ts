@@ -1,10 +1,10 @@
 import type { PostgresRole } from "@alchemy.run/planetscale";
-import { LocationCatalog } from "@pawtiful/catalog";
+import type { LocationCatalog } from "@pawtiful/catalog";
+import { syncLocations } from "@pawtiful/catalog/sync";
 import { Database } from "@pawtiful/core/lib/database/service";
-import { Locations } from "@pawtiful/core/modules/locations/contract/service";
 import { LocationsLayer } from "@pawtiful/core/modules/locations/impl/layer";
 import { Action } from "alchemy";
-import { Effect, Layer, Schema } from "effect";
+import { Effect, Layer } from "effect";
 
 type SyncInput = {
   readonly roleId: string;
@@ -24,16 +24,8 @@ export const syncLocationCatalog = (
         Layer.provideMerge(Database.layer(url)),
       );
 
-      return Effect.fn("Locations.sync")(function* (input: SyncInput) {
-        const entries = yield* Schema.decodeEffect(LocationCatalog)(
-          input.locations,
-        );
-        const database = yield* Database;
-        const locations = yield* Locations;
-        yield* database.transaction(() =>
-          Effect.forEach(entries, locations.upsert, { discard: true }),
-        );
-      }, Effect.provide(SyncLayer));
+      return (input: SyncInput) =>
+        syncLocations(input.locations).pipe(Effect.provide(SyncLayer));
     }),
   );
 

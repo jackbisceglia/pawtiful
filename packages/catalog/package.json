@@ -7,6 +7,10 @@
     ".": {
       "types": "./src/index.ts",
       "default": "./dist/index.js"
+    },
+    "./sync": {
+      "types": "./src/sync.ts",
+      "default": "./dist/sync.js"
     }
   },
   "scripts": {
