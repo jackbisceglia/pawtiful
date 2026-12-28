@@ -8,7 +8,6 @@ import { SessionError, SessionSplash } from "./features/auth/session-status.comp
 import { RequestError } from "./lib/auth/errors.js";
 import { Auth } from "./lib/auth/service.js";
 import { Session } from "./lib/auth/session.query.js";
-import { LocationListQuery } from "./lib/locations/list.query.js";
 import { DashboardPage } from "./routes/(app)/@dashboard/page.js";
 import { Layout } from "./routes/(app)/layout.js";
 import { LocationPage } from "./routes/(app)/@parks/[id]/page.js";
@@ -205,7 +204,7 @@ const Shell = Html.component({
 });
 
 const AppLayer = Layer.merge(CheckSession.layer, SignOut.layer).pipe(
-  Layer.provideMerge(Layer.merge(Session.layer, LocationListQuery.layer)),
+  Layer.provideMerge(Session.layer),
 );
 
 export const App = Shell.pipe(Component.provide(AppLayer));

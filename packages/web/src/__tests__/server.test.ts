@@ -4,17 +4,12 @@ import { HtmlServer } from "effect/ui/html";
 import { expect, it } from "vitest";
 
 import { App } from "../App.js";
-import { mockApiClientLayer } from "../lib/api/mock.js";
+import { ServerAppLayer } from "../App.server.js";
 import { Routes } from "../routes/index.js";
-import { fakeAuth } from "./auth.js";
 
 const render = (url: string) =>
   HtmlServer.renderToHtml(App, Router.props(Routes), { static: url === "/" }).pipe(
-    Effect.provide([
-      Router.static({ routes: Routes, url }),
-      mockApiClientLayer(),
-      fakeAuth(() => Effect.die("Session checks must run in the browser")),
-    ]),
+    Effect.provide([Router.static({ routes: Routes, url }), ServerAppLayer]),
     Effect.runPromise,
   );
 
