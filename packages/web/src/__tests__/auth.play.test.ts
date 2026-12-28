@@ -1,16 +1,16 @@
 import { GriggsPark } from "@pawtiful/catalog";
-import { Location } from "@pawtiful/core/modules/locations/contract/schema";
-import { Array, Deferred, Duration, Effect, Layer, Match, Option, Schema } from "effect";
+import type { Location } from "@pawtiful/core/modules/locations/contract/schema";
+import { Array, Deferred, Duration, Effect, Layer, Match, Option } from "effect";
 import { TestClock } from "effect/testing";
 import { Router } from "effect/ui";
 import { TestHtmlHost } from "effect/ui/html/testing";
 import { Locator, Play, TestHost } from "effect/ui/testing";
-import { expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { App } from "../App.js";
+import { BrowserHttpClientLayer } from "../lib/api/layer.js";
 import { AuthUnavailable, EmailTaken, InvalidCredentials } from "../lib/auth/errors.js";
 import { Auth } from "../lib/auth/service.js";
-import { LocationListQuery } from "../lib/locations/list.query.js";
 import { MockLocations } from "../lib/locations/preview.mock.js";
 import { Routes } from "../routes/index.js";
 import { AuthAction, type AuthAnswer, fakeAuth } from "./auth.js";
@@ -23,18 +23,25 @@ vi.mock("../lib/locations/preview.js", async () => {
   };
 });
 
-const decodeLocation = Schema.decodeSync(Location);
-const locations = Array.map(MockLocations, ({ id, name, address }) =>
-  decodeLocation({
-    ...GriggsPark,
-    id,
-    title: name,
-    address,
-    createdAt: "2026-01-01T00:00:00Z",
-    updatedAt: "2026-01-01T00:00:00Z",
-  }),
-);
-const TestLocationsLayer = LocationListQuery.toLayer(() => Effect.succeed(locations));
+const locations = Array.map(MockLocations, ({ id, name, address }) => ({
+  ...GriggsPark,
+  id,
+  title: name,
+  address,
+  createdAt: "2026-01-01T00:00:00Z",
+  updatedAt: "2026-01-01T00:00:00Z",
+}));
+
+beforeEach(() => {
+  vi.stubEnv("VITE_API_URL_BASE", "https://api.example.com");
+  vi.stubEnv("VITE_API_URL_PORT", undefined);
+  vi.stubGlobal("fetch", () => Promise.resolve(Response.json(locations)));
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
 
 const email = "robin@example.com";
 const signedOut: AuthAnswer = Effect.succeedNone;
@@ -67,7 +74,7 @@ const run = (
     Effect.scoped,
     Effect.provide([
       TestHost.layer(),
-      TestLocationsLayer,
+      BrowserHttpClientLayer,
       TestHtmlHost.layer(),
       TestClock.layer(),
       Router.memory({ routes: Routes, history }),
@@ -146,7 +153,7 @@ it("shows the Sign in form when opening the dialog from home after its check fin
     Effect.scoped,
     Effect.provide([
       TestHost.layer(),
-      TestLocationsLayer,
+      BrowserHttpClientLayer,
       Router.memory({ routes: Routes, history }),
       fakeAuth((action) => {
         actions.push(action);
@@ -195,7 +202,7 @@ it("replaces the dialog history entry and keeps signed-in users on the dashboard
     Effect.scoped,
     Effect.provide([
       TestHost.layer(),
-      TestLocationsLayer,
+      BrowserHttpClientLayer,
       Router.memory({ routes: Routes, history }),
       fakeAuth(() => session),
     ]),
@@ -593,7 +600,7 @@ it("closes the dialog before the browser has gone back, so a second click can’
     Effect.scoped,
     Effect.provide([
       TestHost.layer(),
-      TestLocationsLayer,
+      BrowserHttpClientLayer,
       TestHtmlHost.layer(),
       Router.memory({ routes: Routes, history: { ...history, go } }),
       fakeAuth(() => signedOut),
@@ -851,7 +858,7 @@ it.each([
         Effect.scoped,
         Effect.provide([
           TestHost.layer(),
-          TestLocationsLayer,
+          BrowserHttpClientLayer,
           Router.memory({ routes: Routes, url: href(screen) }),
           Layer.mock(Auth, {
             getSession: () => signedOut,
@@ -924,7 +931,7 @@ it.each(["Home", "SignIn", "SignUp", "Dashboard", "Profile", "Locations", "Locat
       Effect.scoped,
       Effect.provide([
         TestHost.layer(),
-        TestLocationsLayer,
+        BrowserHttpClientLayer,
         Router.memory({ routes: Routes, url: href(screen) }),
         fakeAuth(() => Effect.never),
       ]),

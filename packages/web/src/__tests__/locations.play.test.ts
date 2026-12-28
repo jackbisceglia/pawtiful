@@ -6,9 +6,8 @@ import { Locator, Play, TestHost } from "effect/ui/testing";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { App } from "../App.js";
-import { ApiClientLayer } from "../lib/api/layer.js";
+import { BrowserHttpClientLayer } from "../lib/api/layer.js";
 import type { User } from "../lib/auth/schema.js";
-import { LocationListQuery } from "../lib/locations/list.query.js";
 import { Routes } from "../routes/index.js";
 import { fakeAuth } from "./auth.js";
 
@@ -16,8 +15,8 @@ const LocationsTestLayer = Layer.mergeAll(
   TestHost.layer(),
   TestHtmlHost.layer(),
   Router.memory({ routes: Routes, url: "/parks" }),
-  LocationListQuery.layer,
-).pipe(Layer.provide(ApiClientLayer));
+  BrowserHttpClientLayer,
+);
 
 beforeEach(() => {
   vi.stubEnv("VITE_API_URL_BASE", "https://api.example.com");

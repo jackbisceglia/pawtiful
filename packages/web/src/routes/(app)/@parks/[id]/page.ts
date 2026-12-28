@@ -1,12 +1,12 @@
 import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Head, UiSchema } from "effect/ui";
+import { Component, Head, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Schedule } from "../../../../features/locations/schedule.component.js";
 import { User } from "../../../../lib/auth/schema.js";
 import { PageHead } from "../../../../lib/layout/page-head.component.js";
-import { locationList } from "../../../../lib/locations/list.query.js";
+import { locationList, LocationListQuery } from "../../../../lib/locations/list.query.js";
 import { toPreview } from "../../../../lib/locations/preview.js";
 import { Feedback } from "../../../../ui/Feedback.js";
 import { focusSearch } from "../../../../ui/Search.js";
@@ -60,4 +60,4 @@ export const LocationPage = Html.component({
         page.children(PageHead(h, { title: "Park" }), h.p.attr("role", "status").children("Loading park…")),
       );
   },
-});
+}).pipe(Component.provide(LocationListQuery.layer));
