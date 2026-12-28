@@ -1,6 +1,8 @@
 import { Effect, Layer } from "effect";
+import { HttpRouter } from "effect/http";
 import { Router } from "effect/ui";
 import { HtmlServer } from "effect/ui/html";
+import { layerHttp } from "effect/ui/html/HtmlServerHttp";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { App } from "../App.js";
@@ -67,10 +69,27 @@ it.each(["/auth/sign-in", "/auth/sign-up"])("renders the form over the landing p
   expect(page.state["~query"]).toEqual({});
 });
 
-it("links home from a page that doesn’t exist", async () => {
-  const page = await render("/nope");
+it.each(["/nope", "/auth/nope", "/parks/nope"])("renders the 404 page on %s", async (url) => {
+  const page = await render(url);
 
   expect(page.failures).toHaveLength(0);
-  expect(page.html).toContain("Page not found");
+  expect(page.head).toContain("Page not found, Pawtiful");
+  expect(page.html).toContain(">Page not found</h1>");
   expect(page.html).toContain('href="/"');
+  expect(page.html).not.toContain("Checking your session");
+});
+
+it.each([
+  ["/nope", 404],
+  ["/parks/nope", 404],
+  ["/parks/griggs-park1", 200],
+])("answers %s with %i", async (path, status) => {
+  const PagesLayer = layerHttp(App, { routes: Routes, document: ({ html }) => html }).pipe(
+    Layer.provide([Layer.mock(Auth, {}), DisabledApiClientLayer]),
+  );
+  const { dispose, handler } = HttpRouter.toWebHandler(PagesLayer, { disableLogger: true });
+  const response = await handler(new Request(`http://localhost${path}`));
+  await dispose();
+
+  expect(response.status).toBe(status);
 });

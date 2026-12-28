@@ -1,3 +1,4 @@
+import { LocationId } from "@pawtiful/core/modules/locations/contract/schema";
 import { Record, Schema } from "effect";
 import { Route } from "effect/ui";
 
@@ -15,7 +16,7 @@ const appRoutes = {
   Dashboard: Route.make("/dashboard"),
   Profile: Route.make("/profile"),
   Locations: Route.make("/parks"),
-  Location: Route.make("/parks/:id", { params: { id: Schema.String } }),
+  Location: Route.make("/parks/:id", { params: { id: LocationId } }),
 };
 
 const publicRoutes = {
