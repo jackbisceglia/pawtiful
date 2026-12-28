@@ -41,6 +41,13 @@ export const GuestsLayer = Layer.effect(
       return yield* fromRows(rows);
     });
 
+    const lockUser = (userId: UserId) =>
+      database
+        .select({ id: usersTable.id })
+        .from(usersTable)
+        .where(eq(usersTable.id, userId))
+        .for("update");
+
     const lockOwnedGuest = Effect.fnUntraced(function* (
       userId: UserId,
       guestId: GuestId,
@@ -74,11 +81,7 @@ export const GuestsLayer = Layer.effect(
       function* (userId, input) {
         return yield* database.transaction(() =>
           Effect.gen(function* () {
-            yield* database
-              .select({ id: usersTable.id })
-              .from(usersTable)
-              .where(eq(usersTable.id, userId))
-              .for("update");
+            yield* lockUser(userId);
 
             const activeCount = yield* database.$count(
               guestsTable,
@@ -154,6 +157,8 @@ export const GuestsLayer = Layer.effect(
       function* (userId, guestId) {
         return yield* database.transaction(() =>
           Effect.gen(function* () {
+            // Take the same User lock as Visit writes before touching Guests.
+            yield* lockUser(userId);
             const now = yield* DateTime.now;
             const existing = yield* lockOwnedGuest(userId, guestId);
 

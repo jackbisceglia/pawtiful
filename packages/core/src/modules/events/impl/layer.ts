@@ -1,5 +1,5 @@
-import { and, eq, inArray, notExists, sql } from "drizzle-orm";
-import { Array, Effect, Layer, Option } from "effect";
+import { and, eq, inArray, notExists, or, sql } from "drizzle-orm";
+import { Array, Data, Effect, Layer, Option } from "effect";
 
 import { isConstraintViolation } from "../../../lib/database/constraints.js";
 import { PostgresErrorCode } from "../../../lib/database/errors.js";
@@ -14,6 +14,8 @@ import { eventsTable } from "../contract/sql.js";
 import { fromRow, toInsert } from "./row.js";
 
 type Service = Events["Service"];
+
+class SlotChanged extends Data.TaggedError("SlotChanged") {}
 
 export const EventsLayer = Layer.effect(
   Events,
@@ -35,7 +37,7 @@ export const EventsLayer = Layer.effect(
 
     const getOrCreateImplicit: Service["getOrCreateImplicit"] = Effect.fn(
       "Events.getOrCreateImplicit",
-    )(function* (locationId, startsAt) {
+    )(function* (locationId, startsAt, sourceEventId) {
       const eventId = yield* id.makeFromBrandedSchema(EventId);
       const values = yield* toInsert({
         id: eventId,
@@ -45,53 +47,64 @@ export const EventsLayer = Layer.effect(
         details: { _tag: "implicit" },
       });
 
-      const inserted = yield* database
-        .insert(eventsTable)
-        .values(values)
-        .onConflictDoNothing({
-          target: [eventsTable.locationId, eventsTable.startsAt],
-          where: sql`${eventsTable._tag} = 'implicit'`,
-        })
-        .returning()
-        .pipe(
-          Effect.catchTag("EffectDrizzleQueryError", (error) =>
-            Effect.fail(
-              isConstraintViolation(
-                error,
-                PostgresErrorCode.ForeignKeyViolation,
-                "events_location_id_locations_id_fkey",
-              )
-                ? new LocationNotFound({ locationId })
-                : error,
+      const attempt = Effect.gen(function* () {
+        const inserted = yield* database
+          .insert(eventsTable)
+          .values(values)
+          .onConflictDoNothing({
+            target: [eventsTable.locationId, eventsTable.startsAt],
+            where: sql`${eventsTable._tag} = 'implicit'`,
+          })
+          .returning()
+          .pipe(
+            Effect.catchTag("EffectDrizzleQueryError", (error) =>
+              Effect.fail(
+                isConstraintViolation(
+                  error,
+                  PostgresErrorCode.ForeignKeyViolation,
+                  "events_location_id_locations_id_fkey",
+                )
+                  ? new LocationNotFound({ locationId })
+                  : error,
+              ),
             ),
-          ),
+          );
+
+        if (Array.isReadonlyArrayNonEmpty(inserted)) {
+          return yield* fromRow(inserted[0]);
+        }
+
+        const slot = and(
+          eq(eventsTable.locationId, locationId),
+          eq(eventsTable.startsAt, values.startsAt),
+          eq(eventsTable._tag, "implicit"),
         );
 
-      if (Array.isReadonlyArrayNonEmpty(inserted)) {
-        return yield* fromRow(inserted[0]);
-      }
-
-      const row = Array.head(
-        yield* database
-          .select()
+        // Lock both existing Events in cleanup order before moving a Visit.
+        const rows = yield* database
+          .select({ event: eventsTable, target: sql<boolean>`${slot}` })
           .from(eventsTable)
           .where(
-            and(
-              eq(eventsTable.locationId, locationId),
-              eq(eventsTable.startsAt, values.startsAt),
-              eq(eventsTable._tag, "implicit"),
-            ),
+            sourceEventId ? or(slot, eq(eventsTable.id, sourceEventId)) : slot,
           )
-          .for("share"),
+          .orderBy(eventsTable.id)
+          .for(sourceEventId ? "update" : "share");
+
+        const target = Array.findFirst(rows, (row) => row.target);
+        if (Option.isNone(target)) {
+          return yield* new SlotChanged();
+        }
+
+        return yield* fromRow(target.value.event);
+      });
+
+      // Roll back any source lock before retrying a slot lost to cleanup.
+      const lookup = sourceEventId
+        ? database.transaction(() => attempt)
+        : attempt;
+      return yield* lookup.pipe(
+        Effect.retry({ while: (error) => error._tag === "SlotChanged" }),
       );
-
-      if (Option.isNone(row)) {
-        return yield* Effect.die(
-          "Events.getOrCreateImplicit: implicit Event missing after insert",
-        );
-      }
-
-      return yield* fromRow(row.value);
     });
 
     const cleanupEmptyImplicit: Service["cleanupEmptyImplicit"] = Effect.fn(
@@ -111,6 +124,7 @@ export const EventsLayer = Layer.effect(
             .select({ id: eventsTable.id })
             .from(eventsTable)
             .where(candidates)
+            .orderBy(eventsTable.id)
             .for("update");
 
           yield* database

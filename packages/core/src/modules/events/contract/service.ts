@@ -16,9 +16,11 @@ export class Events extends Context.Service<
       Event,
       EventNotFound | DatabaseError | Schema.SchemaError
     >;
+    /** Finds or creates the slot's implicit Event. Pass the source Event ID on moves to lock both Events in order. */
     readonly getOrCreateImplicit: (
       locationId: LocationId,
       startsAt: HalfHourUtc,
+      sourceEventId?: EventId,
     ) => Effect.Effect<
       Event,
       LocationNotFound | DatabaseError | Schema.SchemaError

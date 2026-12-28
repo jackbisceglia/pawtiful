@@ -33,7 +33,7 @@ import {
 } from "../modules/visits/contract/sql.js";
 import { VisitsLayer } from "../modules/visits/impl/layer.js";
 
-export const TestLayer = Layer.mergeAll(
+export const TestServices = Layer.mergeAll(
   UsersLayer,
   GuestsLayer,
   LocationsLayer,
@@ -41,8 +41,9 @@ export const TestLayer = Layer.mergeAll(
   Layer.provideMerge(VisitsLayer),
   Layer.provideMerge(EventsLayer),
   Layer.provideMerge(IdLayer.pipe(Layer.provide(SecureRandom.layerWebCrypto))),
-  Layer.provideMerge(DatabaseTest()),
 );
+
+export const TestLayer = TestServices.pipe(Layer.provideMerge(DatabaseTest()));
 
 export const testId = (n: number) =>
   `00000000-0000-4000-8000-${n.toString(16).padStart(12, "0")}`;
