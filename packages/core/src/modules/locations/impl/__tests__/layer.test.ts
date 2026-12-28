@@ -214,6 +214,20 @@ describe("Locations", () => {
       }),
     );
 
+    it.effect("preserves the database error when the User is missing", () =>
+      Effect.gen(function* () {
+        const locations = yield* Locations;
+        const location = yield* locations.upsert(
+          makeLocation({ id: "saved-user01" }),
+        );
+
+        const error = yield* locations
+          .save(UserId.make(testId(99)), location.id)
+          .pipe(Effect.flip);
+        expect(error._tag).toBe("EffectDrizzleQueryError");
+      }),
+    );
+
     it.effect("fails with LocationNotFound for a missing id", () =>
       Effect.gen(function* () {
         const locations = yield* Locations;

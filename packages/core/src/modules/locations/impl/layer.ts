@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { Array, DateTime, Effect, Layer, Option, Struct } from "effect";
+import { Array, DateTime, Effect, Layer, Match, Option, Struct } from "effect";
 
 import { isConstraintViolation } from "../../../lib/database/constraints.js";
 import { PostgresErrorCode } from "../../../lib/database/errors.js";
@@ -94,17 +94,18 @@ export const LocationsLayer = Layer.effect(
           .onConflictDoNothing();
       },
       (effect, _, locationId) =>
-        effect.pipe(
-          Effect.catchTag("EffectDrizzleQueryError", (error) =>
-            Effect.fail(
-              isConstraintViolation(
-                error,
-                PostgresErrorCode.ForeignKeyViolation,
-                "saved_locations_location_id_locations_id_fkey",
-              )
-                ? new LocationNotFound({ locationId })
-                : error,
+        Effect.mapError(effect, (error) =>
+          Match.value(error).pipe(
+            Match.when(
+              (cause) =>
+                isConstraintViolation(
+                  cause,
+                  PostgresErrorCode.ForeignKeyViolation,
+                  "saved_locations_location_id_locations_id_fkey",
+                ),
+              () => new LocationNotFound({ locationId }),
             ),
+            Match.orElse(() => error),
           ),
         ),
     );
