@@ -43,12 +43,13 @@ it("lists Griggs Park from the public API and opens its stable URL while signed 
 
   return Effect.gen(function* () {
     const page = yield* Play.make(App, Router.props(Routes));
-    yield* page.expect(Locator.className("session-splash")).toExist();
-    expect(requests).toHaveLength(0);
-
-    yield* Deferred.succeed(session, Option.none());
     yield* page.expect(Locator.attr("href", Routes.Location.href({ params: { id: griggsPark.id } }))).toExist();
     yield* page.expect(Locator.className("parks__address")).toHaveText("33 Griggs Road, Brookline, MA 02446");
+
+    yield* page.expect(Locator.attr("href", "/dashboard")).toHaveCount(0);
+    yield* page.expect(Locator.attr("href", "/auth/sign-in")).toHaveCount(0);
+    yield* Deferred.succeed(session, Option.none());
+    yield* page.expect(Locator.attr("href", "/auth/sign-in")).toExist();
 
     expect(requests[0]?.credentials).toBe("include");
     expect(requests[0]?.method).toBe("GET");
@@ -81,12 +82,14 @@ it.each([
 
   return Effect.gen(function* () {
     const page = yield* Play.make(App, Router.props(Routes));
-    yield* page.expect(Locator.className("session-splash")).toExist();
+    yield* page.expect(Locator.tag("h1")).toHaveText(title);
     expect(request).toHaveBeenCalledTimes(1);
     expect(request.mock.calls[0]?.[0].pathname).toBe(`/api/locations/${id}`);
-    yield* page.expect(Locator.tag("header")).toHaveCount(0);
+    yield* page.expect(Locator.attr("href", "/dashboard")).toHaveCount(0);
+    yield* page.expect(Locator.attr("href", "/auth/sign-in")).toHaveCount(0);
 
     yield* Deferred.succeed(session, Option.none());
+    yield* page.expect(Locator.attr("href", "/auth/sign-in")).toExist();
     yield* page.expect(Locator.tag("h1")).toHaveText(title);
     expect(request).toHaveBeenCalledTimes(1);
   }).pipe(

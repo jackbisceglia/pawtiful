@@ -40,4 +40,4 @@ export const LocationsPage = Html.component({
           }),
       }),
     ),
-}).pipe(Component.provide(LocationListQuery.layer));
+}).pipe(Component.provide(LocationListQuery.layer, { server: false }));

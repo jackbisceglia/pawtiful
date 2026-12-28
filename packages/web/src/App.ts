@@ -8,7 +8,6 @@ import { SessionError, SessionSplash } from "./features/auth/session-status.comp
 import { RequestError } from "./lib/auth/errors.js";
 import { Auth } from "./lib/auth/service.js";
 import { Session } from "./lib/auth/session.query.js";
-import { LocationByIdQuery } from "./lib/locations/by-id.query.js";
 import { DashboardPage } from "./routes/(app)/@dashboard/page.js";
 import { Layout } from "./routes/(app)/layout.js";
 import { LocationPage } from "./routes/(app)/@parks/[id]/page.js";
@@ -100,8 +99,6 @@ class CheckSession extends Command.Service<CheckSession>()("auth/CheckSession", 
 
 const checkSession = CheckSession.make().pipe(Command.asNoop);
 
-const pageRoute = ({ route, opener }: Model) => Option.getOrElse(opener, () => route);
-
 const Shell = Html.component({
   name: "PawtifulApp",
   props: Schema.Struct({ route: Routes }),
@@ -109,17 +106,6 @@ const Shell = Html.component({
   message: Message,
   restore: (model) => ({ ...model, signOut: AsyncResult.initial() }),
   queries: {
-    // Waiting for the page to mount would put this public lookup behind the session check.
-    location: {
-      query: LocationByIdQuery,
-      args: ({ model }) => {
-        const route = pageRoute(model);
-        if (route._tag !== "Location") return undefined;
-
-        return { params: { locationId: route.params.id } };
-      },
-      dropPrevious: true,
-    },
     session: {
       query: Session,
       args: () => ({}),
@@ -180,26 +166,34 @@ const Shell = Html.component({
   subscriptions: ({ model }) => [
     Router.subscription(Routes, model.route, (route) => Message.RouteChanged({ route })),
   ],
-  view: (h, model) => {
-    const { route, signOut } = model;
-    const { session, location } = h.queries;
+  view: (h, { route, opener, signOut }) => {
+    const { session: result } = h.queries;
 
-    const page = Match.value(pageRoute(model)).pipe(
-      Match.when(Schema.is(AppRoute), (route) =>
-        AsyncResult.builder(session)
-          .onSuccess((session) =>
-            Layout(h, { route, session, signOut, onSignOut: Message.SignOutClicked() }).children(
-              AppRoute.match(route, {
-                Dashboard: () => DashboardPage(h, { props: { session } }),
-                Profile: () => ProfilePage(h, { props: { session } }),
-                Locations: () => LocationsPage(h, {}),
-                Location: ({ params }) => LocationPage(h, { key: params.id, props: { location, session } }),
-              }),
-            ),
-          )
-          .onError((error, { waiting }) => SessionError(h, { error, retrying: waiting, onRetry: Message.RetryClicked() }))
-          .orElse(() => SessionSplash(h)),
-      ),
+    const page = Match.value(Option.getOrElse(opener, () => route)).pipe(
+      Match.when(Schema.is(AppRoute), (route) => {
+        if (Schema.is(PrivateRoute)(route) && !AsyncResult.isSuccess(result)) {
+          return AsyncResult.builder(result)
+            .onError((error, { waiting }) => SessionError(h, { error, retrying: waiting, onRetry: Message.RetryClicked() }))
+            .orElse(() => SessionSplash(h));
+        }
+
+        const session = Option.flatten(AsyncResult.value(result));
+
+        return Layout(h, {
+          route,
+          session: result,
+          signOut,
+          onSignOut: Message.SignOutClicked(),
+          onRetry: Message.RetryClicked(),
+        }).children(
+          AppRoute.match(route, {
+            Dashboard: () => DashboardPage(h, { props: { session } }),
+            Profile: () => ProfilePage(h, { props: { session } }),
+            Locations: () => LocationsPage(h, {}),
+            Location: ({ params }) => LocationPage(h, { key: params.id, props: { id: params.id, session } }),
+          }),
+        );
+      }),
       Match.when(Schema.is(PublicRoute), (route) =>
         PublicRoute.match(route, {
           Home: () => LandingPage(h, {}),
@@ -218,9 +212,4 @@ const Shell = Html.component({
   },
 });
 
-export const App = Shell.pipe(
-  Component.provide([
-    Layer.provideMerge(Layer.merge(CheckSession.layer, SignOut.layer), Session.layer),
-    LocationByIdQuery.layer,
-  ]),
-);
+export const App = Shell.pipe(Component.provide(Layer.provideMerge(Layer.merge(CheckSession.layer, SignOut.layer), Session.layer)));

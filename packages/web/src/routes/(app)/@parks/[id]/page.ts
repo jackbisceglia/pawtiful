@@ -1,6 +1,7 @@
+import { LocationId } from "@pawtiful/core/modules/locations/contract/schema";
 import { Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Head, UiSchema } from "effect/ui";
+import { Component, Head, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Schedule } from "../../../../features/locations/schedule.component.js";
@@ -18,7 +19,8 @@ const Message = UiSchema.TaggedEnum({ QueryChanged: { query: Schema.String }, Qu
 
 export const LocationPage = Html.component({
   name: "LocationPage",
-  props: Schema.Struct({ location: AsyncResult.Schema(LocationByIdQuery), session: Schema.Option(User) }),
+  props: Schema.Struct({ id: LocationId, session: Schema.Option(User) }),
+  queries: { location: { query: LocationByIdQuery, args: ({ props: { id } }) => ({ params: { locationId: id } }) } },
   model: Schema.Struct({ query: Schema.String }),
   message: Message,
 }).make({
@@ -29,14 +31,14 @@ export const LocationPage = Html.component({
     QueryCleared: ($) => $.set({ query: "" }).run(focusSearch),
   },
   view: (h, { query }) => {
-    const { location: result, session } = h.props;
+    const { session } = h.props;
     const page = h.main.class("page");
 
-    return AsyncResult.builder(result)
+    return AsyncResult.builder(h.queries.location)
       // Comes first, because MatchQueryState would keep showing a park that has since been removed.
       .onErrorTag("LocationNotFound", () => NotFound(h, {}))
       .orElse(() =>
-        MatchQueryState(result, {
+        MatchQueryState(h.queries.location, {
           onInitial: () => page.children(PendingPageHead(h), Loading(h, "Loading park…")),
           onFailure: () =>
             page.children(
@@ -60,4 +62,4 @@ export const LocationPage = Html.component({
         }),
       );
   },
-});
+}).pipe(Component.provide(LocationByIdQuery.layer, { server: false }));

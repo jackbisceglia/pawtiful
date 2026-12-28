@@ -5,7 +5,8 @@ import type { Html } from "effect/ui/html";
 import { animate } from "../art/animate.js";
 import { DuskSky } from "../art/dusk.js";
 
-const Labels = ".account__home, .account__tab, .profile__trigger, .page__head > :not(.sky)";
+// Reserve space for navigation that can arrive after the sky is drawn.
+const Labels = ".account__header:has(> nav:last-child), .account__home, .account__tab, .profile__trigger, .page__head > :not(.sky)";
 
 const DrawSky = Mount.make(
   "DrawSky",
