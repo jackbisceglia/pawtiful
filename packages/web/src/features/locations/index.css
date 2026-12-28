@@ -79,9 +79,9 @@
 
 .parks__header { display: contents; }
 /* Holds the star's place while My Parks loads. */
-.parks__actions { display: grid; grid-template-columns: repeat(2, var(--control-sm)); }
+.parks__actions { display: grid; grid-template-columns: repeat(2, var(--control-md)); }
 .parks__actions > .parks__info { grid-column: -2; }
-.parks__actions--public { grid-template-columns: var(--control-sm); }
+.parks__actions--public { grid-template-columns: var(--control-md); }
 :is(.parks__star, .parks__info) {
   --color-focus: #fff;
   --overlay-hover: rgb(255 255 255 / 0.12);

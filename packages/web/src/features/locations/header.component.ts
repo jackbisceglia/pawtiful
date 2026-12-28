@@ -48,7 +48,7 @@ export const LocationHeader = Html.component({
     );
     const info = Button(h, {
       variant: "ghost",
-      size: "sm",
+      size: "md",
       icon: "info",
       ariaLabel: `About ${title}`,
       onPress: Message.InfoPressed(),

@@ -3,7 +3,7 @@
   position: relative; z-index: var(--z-header);
   display: flex; align-items: center; gap: var(--space-1-5);
   padding: 0 var(--page-x) var(--space-2-5); background: var(--color-bg);
-  font-size: var(--text-md); box-shadow: var(--el-header);
+  font-size: var(--text-lg); box-shadow: var(--el-header);
 }
 .day-bar__label { margin: 0 auto 0 0; font-weight: var(--weight-bold); }
 .day-bar__date { margin-left: var(--space-1-5); font-weight: var(--weight-medium); color: var(--color-text-subtle); }
@@ -13,9 +13,22 @@
 
 .slot-list { position: relative; flex: 1; overflow: auto; padding: 0 var(--page-x) var(--space-10); overscroll-behavior: contain; }
 
+/* The landing page's picture of a slot keeps the smaller sizes. */
+.slot-list .slot { --slot-join: var(--control-sm); }
+.slot-list .slot__top { min-height: var(--slot-join); }
+.slot-list .slot__time { font-size: var(--text-lg); }
+.slot-list .slot__count { font-size: var(--text-md); }
+.slot-list .slot__join > .btn { --_h: var(--slot-join); --_px: var(--control-px-md); --_fs: var(--text-md); }
+
 @media (width >= 56rem) {
   .day-bar { clip-path: inset(0 0 -1.5rem); }
-  .schedule .slot { display: grid; grid-template-columns: 5rem 5.5rem minmax(0, 1fr) auto; align-items: center; padding-block: var(--space-3); }
+  .schedule .slot {
+    --slot-join: var(--control-md);
+    --tile: 40px;
+    --paw-trail-w: 121px;
+    --paw-trail-h: 36px;
+    display: grid; grid-template-columns: 5.5rem 5.5rem minmax(0, 1fr) auto; align-items: center; padding-block: var(--space-3);
+  }
   .schedule .slot__top { display: contents; }
   .schedule .slot__count::before { content: none; }
   .schedule .slot__line { grid-area: 1 / 3; margin: 0; }
@@ -36,8 +49,8 @@
 /* Now pill */
 .now-pill {
   position: absolute; left: 50%; bottom: var(--space-4-5); z-index: var(--z-pill);
-  --_h: auto; --_px: 0; --_fs: var(--text-label); --_fw: var(--weight-strong);
-  padding: 7px 13px 7px var(--space-2-5);  /* optically centred around the arrow */ gap: var(--space-1-5);
+  --_h: auto; --_px: 0; --_fs: var(--text-md); --_fw: var(--weight-strong);
+  padding: 9px 16px 9px 13px;  /* optically centred around the arrow */ gap: var(--space-1-5);
   --_shadow:
     0 0 0 0.5px var(--_edge),
     0 4px 10px -2px color-mix(in srgb, color-mix(in srgb, var(--_fill), #000 40%) 35%, transparent),

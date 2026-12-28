@@ -12,7 +12,7 @@ type SaveLocationOptions<M> = {
 export const SaveLocationButton = <M>(h: Html.H<M>, { title, saved, onChange }: SaveLocationOptions<M>) =>
   Button(h, {
     icon: "star",
-    size: "sm",
+    size: "md",
     variant: "ghost",
     ariaLabel: `${title} in My Parks`,
     onPress: onChange(!saved),
