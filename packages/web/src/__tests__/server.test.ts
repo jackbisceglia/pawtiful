@@ -67,6 +67,14 @@ it.each(["/auth/sign-in", "/auth/sign-up"])("renders the form over the landing p
   expect(page.state["~query"]).toEqual({});
 });
 
+it("leaves a flyer’s Location for the browser to load", async () => {
+  const page = await render("/parks/griggs-park1/flyer");
+
+  expect(page.failures).toHaveLength(0);
+  expect(fetch).not.toHaveBeenCalled();
+  expect(page.html).toContain("Loading flyer…");
+});
+
 it("links home from a page that doesn’t exist", async () => {
   const page = await render("/nope");
 

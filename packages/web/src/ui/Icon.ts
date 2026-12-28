@@ -110,6 +110,9 @@ const Icons = {
   sunrise: <M>(h: Html.H<M>) => [
     h.path.attr("d", "M4 18h16M7 18a5 5 0 0 1 10 0M12 4v4M5.5 10.5l1.4 1.4M18.5 10.5l-1.4 1.4M2.5 21h19"),
   ],
+  printer: <M>(h: Html.H<M>) => [
+    h.path.attr("d", "M7 9V3.5h10V9M7 17H5a1.5 1.5 0 0 1-1.5-1.5v-5A1.5 1.5 0 0 1 5 9h14a1.5 1.5 0 0 1 1.5 1.5v5A1.5 1.5 0 0 1 19 17h-2M7 14h10v6.5H7z"),
+  ],
   trash: <M>(h: Html.H<M>) => [
     h.path.attr("d", "M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"),
   ],

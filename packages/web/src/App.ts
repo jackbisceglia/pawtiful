@@ -14,6 +14,7 @@ import { LocationPage } from "./routes/(app)/@parks/[id]/page.js";
 import { LocationsPage } from "./routes/(app)/@parks/page.js";
 import { ProfilePage } from "./routes/(app)/@profile/page.js";
 import type { DevRoute } from "./routes/(dev)/page.js";
+import { FlyerPage } from "./routes/(print)/@parks/[id]/@flyer/page.js";
 import { LandingPage } from "./routes/(marketing)/landing/page.js";
 import { AppRouteKeys, PublicRouteKeys, Routes } from "./routes/index.js";
 import { NotFoundPage } from "./routes/not-found.js";
@@ -187,6 +188,7 @@ const Shell = Html.component({
       ),
       Match.when(Schema.is(PublicRoute), (route) =>
         PublicRoute.match(route, {
+          Flyer: ({ params }) => FlyerPage(h, { key: params.id, props: { id: params.id } }),
           Home: () => LandingPage(h, {}),
           SignIn: () => LandingPage(h, {}),
           SignUp: () => LandingPage(h, {}),
