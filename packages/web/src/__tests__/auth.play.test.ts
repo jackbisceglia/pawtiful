@@ -1,5 +1,4 @@
-import { Locations } from "@pawtiful/catalog/locations";
-import type { Location } from "@pawtiful/core/modules/locations/contract/schema";
+import { type Location, LocationId } from "@pawtiful/core/modules/locations/contract/schema";
 import { Array, Deferred, Duration, Effect, Layer, Match, Option } from "effect";
 import { TestClock } from "effect/testing";
 import { Router } from "effect/ui";
@@ -13,6 +12,7 @@ import { AuthUnavailable, EmailTaken, InvalidCredentials } from "../lib/auth/err
 import { Auth } from "../lib/auth/service.js";
 import { MockLocations } from "../lib/locations/preview.mock.js";
 import { Routes } from "../routes/index.js";
+import { griggsPark, locationResponse } from "./api.js";
 import { AuthAction, type AuthAnswer, fakeAuth } from "./auth.js";
 
 vi.mock("../lib/locations/preview.js", async () => {
@@ -23,21 +23,17 @@ vi.mock("../lib/locations/preview.js", async () => {
   };
 });
 
-const griggsPark = Option.getOrThrow(Array.head(Locations));
-
 const locations = Array.map(MockLocations, ({ id, name, address }) => ({
   ...griggsPark,
   id,
   title: name,
   address,
-  createdAt: "2026-01-01T00:00:00Z",
-  updatedAt: "2026-01-01T00:00:00Z",
 }));
 
 beforeEach(() => {
   vi.stubEnv("VITE_API_URL_BASE", "https://api.example.com");
   vi.stubEnv("VITE_API_URL_PORT", undefined);
-  vi.stubGlobal("fetch", () => Promise.resolve(Response.json(locations)));
+  vi.stubGlobal("fetch", (url: URL) => Promise.resolve(locationResponse(url, locations)));
 });
 
 afterEach(() => {
@@ -52,7 +48,7 @@ const unavailable: AuthAnswer = Effect.fail(new AuthUnavailable({ cause: "offlin
 const unavailableMessage = "We couldn’t reach Pawtiful. Please try again.";
 
 type Screen = Exclude<Routes["_tag"], "Storybook" | "StorybookIndex" | "NotFound">;
-const griggs = { params: { id: "griggs-park1" } };
+const griggs = { params: { id: LocationId.make("griggs-park1") } };
 const href = (screen: Screen) => screen === "Location" ? Routes.Location.href(griggs) : Routes[screen].href();
 
 const run = (
@@ -594,6 +590,28 @@ it("closes the dialog onto the park that opened it", () =>
       yield* page.expect(dialog).toHaveCount(0);
       yield* page.expect(Locator.className("parks__visit")).toHaveCount(4);
       expect(history.current().url).toBe("/parks/griggs-park1");
+    }),
+  ));
+
+it.each([
+  { visitor: "a signed-in User", link: "/nope", session: signedIn, end: "/dashboard" },
+  { visitor: "a signed-out visitor", link: "/nope", session: signedOut, end: "/" },
+  { visitor: "a signed-in User", link: "/parks/missing-park", session: signedIn, end: "/dashboard" },
+])("takes $visitor home from $link", ({ link, session, end }) =>
+  run(
+    "Locations",
+    [session],
+    Effect.fnUntraced(function* (page, _, history) {
+      const router = yield* Router.Router;
+      const lost = Locator.text("Page not found");
+
+      yield* page.expect(Locator.attr("href", "/parks/griggs-park1")).toExist();
+      yield* router.push(Option.getOrThrow(Routes.parse(link)));
+      yield* page.expect(lost).toExist();
+      yield* page.expect(Locator.text("Back to home")).toHaveAttribute("href", "/");
+      yield* router.push(Routes.Home());
+      yield* page.expect(lost).toHaveCount(0);
+      expect(history.current().url).toBe(end);
     }),
   ));
 

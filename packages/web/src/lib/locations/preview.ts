@@ -1,4 +1,4 @@
-import type { Location } from "@pawtiful/core/modules/locations/contract/schema";
+import type { Location, LocationId } from "@pawtiful/core/modules/locations/contract/schema";
 import { Array, Predicate } from "effect";
 
 import type { RowGuest } from "../../ui/GuestAvatar.js";
@@ -12,7 +12,7 @@ export type EventPreview = {
 };
 
 export type LocationPreview = {
-  readonly id: string;
+  readonly id: LocationId;
   readonly name: string;
   readonly address: string;
   readonly art: LocationArt;

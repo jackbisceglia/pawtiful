@@ -1,23 +1,26 @@
-import { Array, Option, Schema } from "effect";
+import { LocationId } from "@pawtiful/core/modules/locations/contract/schema";
+import { Option, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Component, Head, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Schedule } from "../../../../features/locations/schedule.component.js";
 import { User } from "../../../../lib/auth/schema.js";
 import { PageHead } from "../../../../lib/layout/page-head.component.js";
-import { locationList, LocationListQuery } from "../../../../lib/locations/list.query.js";
+import { LocationByIdQuery } from "../../../../lib/locations/by-id.query.js";
 import { toPreview } from "../../../../lib/locations/preview.js";
 import { Feedback } from "../../../../ui/Feedback.js";
 import { Loading } from "../../../../ui/Loading.js";
 import { MatchQueryState } from "../../../../ui/MatchQueryState.js";
 import { focusSearch } from "../../../../ui/Search.js";
+import { NotFound } from "./not-found.component.js";
 
 const Message = UiSchema.TaggedEnum({ QueryChanged: { query: Schema.String }, QueryCleared: {} });
 
 export const LocationPage = Html.component({
   name: "LocationPage",
-  props: Schema.Struct({ id: Schema.String, session: Schema.Option(User) }),
-  queries: { locations: locationList },
+  props: Schema.Struct({ id: LocationId, session: Schema.Option(User) }),
+  queries: { location: { query: LocationByIdQuery, args: ({ props: { id } }) => ({ params: { locationId: id } }) } },
   model: Schema.Struct({ query: Schema.String }),
   message: Message,
 }).make({
@@ -28,24 +31,24 @@ export const LocationPage = Html.component({
     QueryCleared: ($) => $.set({ query: "" }).run(focusSearch),
   },
   view: (h, { query }) => {
-    const { id, session } = h.props;
+    const { session } = h.props;
     const page = h.main.class("page");
 
-    return MatchQueryState(h.queries.locations, {
-      onInitial: () => page.children(PageHead(h, { title: "Park" }), Loading(h, "Loading park…")),
-      onFailure: () =>
-        page.children(
-          PageHead(h, { title: "Park" }),
-          Feedback(h, "We couldn’t load the park. Please refresh the page."),
-        ),
-      onSuccess: (locations) =>
-        Option.match(Array.findFirst(locations, (location) => location.id === id).pipe(Option.map(toPreview)), {
-          onNone: () =>
+    return AsyncResult.builder(h.queries.location)
+      // Comes first, because MatchQueryState would keep showing a park that has since been removed.
+      .onErrorTag("LocationNotFound", () => NotFound(h, {}))
+      .orElse(() =>
+        MatchQueryState(h.queries.location, {
+          onInitial: () => page.children(PageHead(h, { title: "Park" }), Loading(h, "Loading park…")),
+          onFailure: () =>
             page.children(
-              PageHead(h, { title: "Park not found", meta: "We couldn’t find a park with that link." }),
+              PageHead(h, { title: "Park" }),
+              Feedback(h, "We couldn’t load the park. Please refresh the page."),
             ),
-          onSome: ({ name, day, address, events }) =>
-            page.children(
+          onSuccess: (location) => {
+            const { name, day, address, events } = toPreview(location);
+
+            return page.children(
               PageHead(h, { title: name, meta: `${day} · ${address}` }),
               Schedule(h, {
                 events,
@@ -54,8 +57,9 @@ export const LocationPage = Html.component({
                 onQuery: (query) => Message.QueryChanged({ query }),
                 onClear: Message.QueryCleared(),
               }),
-            ),
+            );
+          },
         }),
-    });
+      );
   },
-}).pipe(Component.provide(LocationListQuery.layer));
+}).pipe(Component.provide(LocationByIdQuery.layer));

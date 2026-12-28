@@ -1,3 +1,5 @@
+import { LocationId } from "@pawtiful/core/modules/locations/contract/schema";
+
 import type { EventPreview, LocationPreview } from "./preview.js";
 
 const Events: readonly EventPreview[] = [
@@ -39,7 +41,7 @@ const Events: readonly EventPreview[] = [
 
 export const MockLocations: readonly LocationPreview[] = [
   {
-    id: "griggs-park1",
+    id: LocationId.make("griggs-park1"),
     name: "Griggs Park",
     art: "tree",
     address: "3 Griggs Rd, Brookline, MA",
@@ -47,7 +49,7 @@ export const MockLocations: readonly LocationPreview[] = [
     events: Events,
   },
   {
-    id: "corey-hill01",
+    id: LocationId.make("corey-hill01"),
     name: "Corey Hill",
     art: "hill",
     address: "Summit Ave, Brookline, MA",
@@ -71,7 +73,7 @@ export const MockLocations: readonly LocationPreview[] = [
     ],
   },
   {
-    id: "larz-anders1",
+    id: LocationId.make("larz-anders1"),
     name: "Larz Anderson Park",
     art: "pond",
     address: "Goddard Ave, Brookline, MA",

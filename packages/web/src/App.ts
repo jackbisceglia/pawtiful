@@ -24,7 +24,7 @@ const LazyDevPage = import.meta.env.DEV
 
 const DevPage = <M>(h: Html.H<M>, route: DevRoute) =>
   Option.match(LazyDevPage, {
-    onNone: () => NotFoundPage(h),
+    onNone: () => NotFoundPage(h, {}),
     onSome: (DevPage) => DevPage(h, { key: "dev", props: { route }, fallback: () => h.p.children("Loading…") }),
   });
 
@@ -190,7 +190,7 @@ const Shell = Html.component({
           Home: () => LandingPage(h, {}),
           SignIn: () => LandingPage(h, {}),
           SignUp: () => LandingPage(h, {}),
-          NotFound: () => NotFoundPage(h),
+          NotFound: () => NotFoundPage(h, {}),
         }),
       ),
       Match.orElse((route) => DevPage(h, route)),

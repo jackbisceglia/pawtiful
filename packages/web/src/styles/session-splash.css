@@ -1,4 +1,4 @@
-.session-splash, .not-found {
+.session-splash {
   min-height: 100dvh;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -22,11 +22,6 @@
   animation: paw-fade-in var(--dur-base) var(--ease-out) var(--dur-base) backwards;
 }
 .session-loading__paw {
-  flex: none;
-  width: calc(var(--paw-pixel) * 11);
-  height: calc(var(--paw-pixel) * 10);
-  background: var(--color-brand);
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 10' shape-rendering='crispEdges'%3E%3Cpath d='M0 3h2v2H0zM3 0h2v3H3zM6 0h2v3H6zM9 3h2v2H9zM4 4h3v1H4zM3 5h5v1H3zM2 6h7v2H2zM2 8h3v1H2zM6 8h1v1H6zM8 8h1v1H8zM3 9h1v1H3zM5 9h1v1H5zM7 9h1v1H7z'/%3E%3C/svg%3E") center / contain no-repeat;
   rotate: 90deg;
   translate: 0 calc(var(--paw-pixel) * 4);
   opacity: 0.16;
