@@ -1,4 +1,4 @@
-import { LocationEntries } from "@pawtiful/catalog/locations";
+import { Locations } from "@pawtiful/catalog/locations";
 import type { Location } from "@pawtiful/core/modules/locations/contract/schema";
 import { Array, Deferred, Duration, Effect, Layer, Match, Option } from "effect";
 import { TestClock } from "effect/testing";
@@ -24,7 +24,7 @@ vi.mock("../lib/locations/preview.js", async () => {
 });
 
 const locations = Array.map(MockLocations, ({ id, name, address }) => ({
-  ...LocationEntries.GriggsPark,
+  ...Locations.GriggsPark,
   id,
   title: name,
   address,

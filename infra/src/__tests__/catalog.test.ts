@@ -1,5 +1,5 @@
 import { expect, it } from "@effect/vitest";
-import { CatalogLocations, LocationEntries } from "@pawtiful/catalog/locations";
+import { Locations } from "@pawtiful/catalog/locations";
 import type { LocationCatalogInput } from "@pawtiful/catalog/schema";
 import { Database } from "@pawtiful/core/lib/database/service";
 import {
@@ -19,7 +19,7 @@ it.effect(
   () =>
     Effect.gen(function* () {
       const database = yield* Database;
-      const griggs = LocationEntries.GriggsPark;
+      const griggs = Locations.GriggsPark;
       const role = {
         id: Output.literal("test-role"),
         connectionUrl: Output.literal(yield* DatabaseTestUrl),
@@ -48,7 +48,7 @@ it.effect(
       const original = yield* griggsRow;
       expect(original?.address).toBe("Old address");
 
-      const update = yield* deploy(CatalogLocations);
+      const update = yield* deploy(Object.values(Locations));
       expect(update.summary.run).toBe(1);
       yield* Alchemist.apply(update);
       expect(yield* griggsRow).toMatchObject({
@@ -60,7 +60,7 @@ it.effect(
           where: { id: "unlisted-001" },
         }),
       ).toMatchObject({ title: "Other Park" });
-      expect((yield* deploy(CatalogLocations)).summary.run).toBe(0);
+      expect((yield* deploy(Object.values(Locations))).summary.run).toBe(0);
     }).pipe(Effect.provide([Alchemist.layer(), DatabaseTest()])),
   30_000,
 );
