@@ -28,7 +28,7 @@ const DomainServicesLayer = Layer.mergeAll(
 
 const WorkerLayer = Cloudflare.Hyperdrive.ConnectBinding;
 
-const ApiLive = Api.make(
+const ApiWorkerLayer = Api.make(
   Api.props(import.meta.url),
   Effect.gen(function* () {
     const hyperdrive = yield* Cloudflare.Hyperdrive.Connect(DatabaseHyperdrive);
@@ -46,12 +46,12 @@ const ApiLive = Api.make(
       Layer.provide([DatabaseLayer, ApiBaseLayer]),
     );
 
-    const ApiWorkerLayer = HttpApiLayer.pipe(
+    const ApiHttpLayer = HttpApiLayer.pipe(
       Layer.provide([ApiServicesLayer, Platform]),
     );
 
     const handler = yield* Effect.orDie(
-      HttpRouter.toHttpEffect(ApiWorkerLayer),
+      HttpRouter.toHttpEffect(ApiHttpLayer),
     );
 
     return {
@@ -60,4 +60,4 @@ const ApiLive = Api.make(
   }).pipe(Effect.provide(WorkerLayer)),
 );
 
-export default ApiLive;
+export default ApiWorkerLayer;

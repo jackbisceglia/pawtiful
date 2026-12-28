@@ -9,7 +9,9 @@ const griggs = Option.getOrThrow(Array.head(Locations));
 
 it.effect("validates the catalog and includes Griggs Park", () =>
   Effect.gen(function* () {
-    const entries = yield* Schema.decodeEffect(LocationCatalog)(Locations);
+    const entries = yield* Schema.decodeEffect(LocationCatalog, {
+      onExcessProperty: "error",
+    })(Locations);
     expect(entries).toContainEqual(
       expect.objectContaining({
         id: griggs.id,
@@ -36,14 +38,28 @@ it.effect("builds valid Towns and Locations with optional addresses", () =>
       longitude: -86.1319,
     });
     expect(location.address).toBeNull();
-    yield* Schema.decodeEffect(LocationCatalog)([location]);
+    yield* Schema.decodeEffect(LocationCatalog, {
+      onExcessProperty: "error",
+    })([location]);
+  }),
+);
+
+it.effect("rejects a Location with an unknown property", () =>
+  Effect.gen(function* () {
+    const location = { ...griggs, adress: "33 Griggs Road" };
+    const error = yield* Effect.flip(
+      Schema.decodeEffect(LocationCatalog, { onExcessProperty: "error" })([
+        location,
+      ]),
+    );
+    expect(error.message).toContain("adress");
   }),
 );
 
 it.effect("rejects two Locations with the same ID", () =>
   Effect.gen(function* () {
     const error = yield* Effect.flip(
-      Schema.decodeEffect(LocationCatalog)([
+      Schema.decodeEffect(LocationCatalog, { onExcessProperty: "error" })([
         griggs,
         { ...griggs, title: "Another Park" },
       ]),

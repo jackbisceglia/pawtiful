@@ -7,7 +7,9 @@ import { LocationCatalog, type LocationCatalogInput } from "./schema.js";
 export const syncLocations = Effect.fn("Catalog.syncLocations")(function* (
   catalog: LocationCatalogInput,
 ) {
-  const entries = yield* Schema.decodeEffect(LocationCatalog)(catalog);
+  const entries = yield* Schema.decodeEffect(LocationCatalog, {
+    onExcessProperty: "error",
+  })(catalog);
   const database = yield* Database;
   const locations = yield* Locations;
 

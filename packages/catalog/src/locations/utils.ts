@@ -19,12 +19,9 @@ export const withState = <
   ...town,
 });
 
-export const withTown = <
-  const T extends TownInput,
-  const D extends LocationDetails,
->(
+export const withTown = <const T extends TownInput>(
   town: T,
-  location: D,
+  location: LocationDetails,
 ) => ({
   ...town,
   ...location,

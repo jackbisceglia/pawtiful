@@ -12,6 +12,7 @@ Always use canonical terms from [docs/GLOSSARY.md](./docs/GLOSSARY.md) and [docs
 
 - `infra`: Alchemy infrastructure package (`@pawtiful/infra`) declaring cloud resources, staged domains, and Worker/Web contracts.
 - `packages/core`: Effect-first domain models, API contracts, and Drizzle/PostgreSQL persistence.
+- `packages/catalog`: Git-managed Location catalog, schemas, and transactional database sync (`@pawtiful/catalog`).
 - `packages/api`: Cloudflare Worker HTTP API via Alchemy + Effect + PlanetScale.
 - `packages/web`: Effect UI (`effect/ui`, `effect/ui/html`, `effect/ui/kit`) web frontend deployed via Vite + Alchemy Cloudflare Website.
 
@@ -33,7 +34,7 @@ State goes down as props and arguments; messages and events come up. `App` owns 
 
 Server data lives in a query's result, never in a Model. A command that changes it writes the new value into the query. Errors stay typed up to the view, which matches the result.
 
-Anything that calls an API is a service: `service.ts` says what it does, `layer.ts` how. Only `main.ts` and tests import a `layer.ts`.
+Anything that calls an API is a service: `service.ts` says what it does, `layer.ts` how. Only entry points (`main.ts`, `entry.server.ts`) and tests import a `layer.ts`.
 
 ## Working agreements
 
