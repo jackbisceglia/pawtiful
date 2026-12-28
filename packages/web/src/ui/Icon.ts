@@ -30,6 +30,10 @@ const Icons = {
   chevronRight: <M>(h: Html.H<M>) => [
     h.path.attr("d", "M9.5 6l6 6-6 6"),
   ],
+  search: <M>(h: Html.H<M>) => [
+    h.circle.attrs({ cx: "11", cy: "11", r: "6.5" }),
+    h.path.attr("d", "M16 16l4 4"),
+  ],
   mapPin: <M>(h: Html.H<M>) => [
     h.path.attr("d", "M12 21.5s-7-6.3-7-11.8a7 7 0 0 1 14 0c0 5.5-7 11.8-7 11.8z"),
     h.circle.attrs({ cx: "12", cy: "9.7", r: "2.6" }),

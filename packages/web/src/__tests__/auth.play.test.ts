@@ -286,6 +286,10 @@ it("filters parks by address and resets search when opening a schedule", () =>
       yield* page.expect(rows).toHaveCount(1);
       yield* page.expect(rows).toHaveAttribute("href", "/parks/corey-hill01");
 
+      yield* page.fire(search, "input", { value: "Griggs Park, Brookline" });
+      yield* page.expect(rows).toHaveCount(1);
+      yield* page.expect(rows).toHaveAttribute("href", "/parks/griggs-park1");
+
       const router = yield* Router.Router;
 
       yield* router.push(Routes.Location(griggs));

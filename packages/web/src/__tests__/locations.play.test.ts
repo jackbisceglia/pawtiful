@@ -52,7 +52,7 @@ it("lists Griggs Park from the public API and opens its stable URL while signed 
 
     yield* Deferred.succeed(session, Option.none());
     yield* page.expect(Locator.attr("href", Routes.Location.href({ params: { id: griggs.id } }))).toExist();
-    yield* page.expect(Locator.className("row__meta")).toHaveText("33 Griggs Road, Brookline, MA 02446");
+    yield* page.expect(Locator.className("parks__address")).toHaveText("33 Griggs Road, Brookline, MA 02446");
 
     expect(requests[0]?.credentials).toBe("include");
     expect(requests[0]?.method).toBe("GET");
