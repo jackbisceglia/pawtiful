@@ -1,8 +1,11 @@
+import { and, eq } from "drizzle-orm";
 import { Array, DateTime, Effect, Layer, Option, Struct } from "effect";
 
+import { isConstraintViolation } from "../../../lib/database/constraints.js";
+import { PostgresErrorCode } from "../../../lib/database/errors.js";
 import { Database } from "../../../lib/database/service.js";
 import { LocationNotFound } from "../contract/errors.js";
-import { locationsTable } from "../contract/sql.js";
+import { locationsTable, savedLocationsTable } from "../contract/sql.js";
 import { Locations } from "../contract/service.js";
 import { fromRow, fromRows, fromRowWithSchedule, toInsert } from "./row.js";
 
@@ -72,6 +75,53 @@ export const LocationsLayer = Layer.effect(
       return yield* fromRows(rows);
     });
 
+    const listSaved: Service["listSaved"] = Effect.fn("Locations.listSaved")(
+      function* (userId) {
+        const rows = yield* database.query.locationsTable.findMany({
+          where: { savedBy: { id: userId } },
+          orderBy: { title: "asc", id: "asc" },
+        });
+
+        return yield* fromRows(rows);
+      },
+    );
+
+    const save: Service["save"] = Effect.fn("Locations.save")(
+      function* (userId, locationId) {
+        yield* database
+          .insert(savedLocationsTable)
+          .values({ userId, locationId })
+          .onConflictDoNothing();
+      },
+      (effect, _, locationId) =>
+        effect.pipe(
+          Effect.catchTag("EffectDrizzleQueryError", (error) =>
+            Effect.fail(
+              isConstraintViolation(
+                error,
+                PostgresErrorCode.ForeignKeyViolation,
+                "saved_locations_location_id_locations_id_fkey",
+              )
+                ? new LocationNotFound({ locationId })
+                : error,
+            ),
+          ),
+        ),
+    );
+
+    const unsave: Service["unsave"] = Effect.fn("Locations.unsave")(
+      function* (userId, locationId) {
+        yield* database
+          .delete(savedLocationsTable)
+          .where(
+            and(
+              eq(savedLocationsTable.userId, userId),
+              eq(savedLocationsTable.locationId, locationId),
+            ),
+          );
+      },
+    );
+
     const upsert: Service["upsert"] = Effect.fn("Locations.upsert")(
       function* (input) {
         const values = yield* toInsert(input);
@@ -95,6 +145,14 @@ export const LocationsLayer = Layer.effect(
       },
     );
 
-    return Locations.of({ get, getWithSchedule, list, upsert });
+    return Locations.of({
+      get,
+      getWithSchedule,
+      list,
+      listSaved,
+      save,
+      unsave,
+      upsert,
+    });
   }),
 );
