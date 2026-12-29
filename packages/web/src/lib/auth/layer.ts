@@ -1,9 +1,9 @@
 import { ApiUrl } from "@pawtiful/core/lib/config/api";
 import { createAuthClient } from "better-auth/client";
 import { Effect, Layer, Match, Option, Predicate, Redacted, Schema } from "effect";
-import { KeyValueStore } from "effect/persistence";
 
 import { ViteConfigProviderLayer } from "../config/ViteProvider.js";
+import { HomePreload } from "../home-preload/service.js";
 import {
   AuthRejected,
   AuthUnavailable,
@@ -13,11 +13,9 @@ import {
   type RequestError,
   TooManyAttempts,
 } from "./errors.js";
+import { SignedInHint } from "./hint.js";
 import { type SignInCredentials, type SignUpCredentials, User } from "./schema.js";
 import { Auth } from "./service.js";
-
-// index.html reads this key before the app loads.
-const SIGNED_IN_KEY = "pawtiful.authenticated";
 
 const makeClient = (baseURL: string) =>
   createAuthClient({
@@ -51,16 +49,10 @@ const toRequestError = (rejection: Rejection): RequestError =>
     ),
   );
 
-// Reading `localStorage` throws when the browser blocks site data.
-const BrowserStorageLayer = KeyValueStore.layerStorage(() => localStorage).pipe(
-  Layer.catchCause(() => KeyValueStore.layerMemory),
-);
-
 export const AuthLayer = Layer.effect(
   Auth,
   Effect.gen(function* () {
-    const store = yield* KeyValueStore.KeyValueStore;
-
+    const preload = yield* HomePreload;
     const url = yield* ApiUrl;
     const client = makeClient(url);
 
@@ -80,9 +72,9 @@ export const AuthLayer = Layer.effect(
 
     const remember = (user: Option.Option<User>) =>
       Option.match(user, {
-        onNone: () => store.remove(SIGNED_IN_KEY),
-        onSome: () => store.set(SIGNED_IN_KEY, "1"),
-      }).pipe(Effect.ignore);
+        onNone: () => Effect.andThen(SignedInHint.clear, preload.discard),
+        onSome: () => SignedInHint.set,
+      });
 
     const getSession = Effect.fn("Auth.getSession")(function* () {
       const response = yield* request((auth, fetchOptions) => auth.getSession({ fetchOptions }));
@@ -92,10 +84,11 @@ export const AuthLayer = Layer.effect(
       yield* remember(user);
 
       return user;
-    });
+    }, Effect.tapError(() => preload.discard));
 
     // A sign-in can succeed while the browser refuses its cookie.
     const confirmSession = Effect.gen(function* () {
+      yield* preload.discard;
       const user = yield* getSession();
 
       return yield* Effect.fromOption(user, () => new CookiesBlocked());
@@ -142,4 +135,4 @@ export const AuthLayer = Layer.effect(
 
     return Auth.of({ getSession, signIn, signUp, signOut });
   }),
-).pipe(Layer.provide([ViteConfigProviderLayer, BrowserStorageLayer]));
+).pipe(Layer.provide(ViteConfigProviderLayer));
