@@ -226,11 +226,21 @@ const makeFixture = (auth?: Auth["Service"]) => {
     ),
     save: vi.fn<Locations["Service"]["save"]>(() => Effect.void),
     unsave: vi.fn<Locations["Service"]["unsave"]>(() => Effect.void),
-    list: vi.fn<Locations["Service"]["list"]>(() =>
-      Effect.succeed([sampleLocation]),
+    list: vi.fn<Locations["Service"]["list"]>((viewerId) =>
+      Effect.succeed([
+        {
+          ...sampleLocation,
+          viewerId: viewerId ?? null,
+          saved: viewerId ? true : null,
+        },
+      ]),
     ),
-    get: vi.fn<Locations["Service"]["get"]>(() =>
-      Effect.succeed(sampleLocation),
+    get: vi.fn<Locations["Service"]["get"]>((_, viewerId) =>
+      Effect.succeed({
+        ...sampleLocation,
+        viewerId: viewerId ?? null,
+        saved: viewerId ? true : null,
+      }),
     ),
     getWithSchedule: vi.fn<Locations["Service"]["getWithSchedule"]>(() =>
       Effect.succeed(sampleLocationWithSchedule),
@@ -748,20 +758,59 @@ describe("saved Locations", () => {
 });
 
 describe("public locations and schedule routes", () => {
+  it.each(["/api/locations", `/api/locations/${LOCATION_ID}`])(
+    "includes only the session User’s saved status on %s",
+    async (path) => {
+      const fixture = makeFixture();
+      const response = await fixture.request(`${path}?viewerId=someone-else`, {
+        authenticated: true,
+      });
+      expect(response.headers.get("cache-control")).toBe("no-store");
+      const summary = {
+        ...Schema.encodeSync(Location)(sampleLocation),
+        viewerId: USER_ID,
+        saved: true,
+      };
+      expect(await response.json()).toEqual(
+        path === "/api/locations" ? [summary] : summary,
+      );
+      expect(fixture.locations.listSaved).not.toHaveBeenCalled();
+    },
+  );
+
+  it("keeps Locations public when the session lookup fails", async () => {
+    const fixture = makeFixture();
+    fixture.getSession.mockReturnValueOnce(
+      Effect.fail(new AuthRequestError({ cause: new Error("auth down") })),
+    );
+    const result = await fixture.request(`/api/locations/${LOCATION_ID}`, {
+      authenticated: true,
+    });
+    expect(result.status).toBe(200);
+    expect(result.headers.get("cache-control")).toBe("no-store");
+    expect(await result.json()).toMatchObject({ viewerId: null, saved: null });
+  });
+
   it("serves Locations and public schedules without authentication", async () => {
     const fixture = makeFixture();
 
     const listed = await fixture.request("/api/locations");
     expect(listed.status).toBe(200);
     expect(await listed.json()).toEqual([
-      Schema.encodeSync(Location)(sampleLocation),
+      {
+        ...Schema.encodeSync(Location)(sampleLocation),
+        viewerId: null,
+        saved: null,
+      },
     ]);
+    expect(listed.headers.get("cache-control")).toBe("no-store");
     expect(fixture.getSession).not.toHaveBeenCalled();
 
     const got = await fixture.request(`/api/locations/${LOCATION_ID}`);
     expect(got.status).toBe(200);
     expect(fixture.locations.get).toHaveBeenCalledExactlyOnceWith(
       sampleLocation.id,
+      undefined,
     );
 
     const badId = await fixture.request("/api/locations/not-12-chars-at-all");

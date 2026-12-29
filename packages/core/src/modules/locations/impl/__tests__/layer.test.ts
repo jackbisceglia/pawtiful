@@ -161,6 +161,28 @@ describe("Locations", () => {
           yield* locations.unsave(alice, west.id);
           expect(yield* locations.listSaved(alice)).toEqual([east]);
           expect(yield* locations.listSaved(bob)).toEqual([west]);
+
+          expect(yield* locations.get(east.id)).toEqual({
+            ...east,
+            viewerId: null,
+            saved: null,
+          });
+          expect(yield* locations.get(east.id, alice)).toEqual({
+            ...east,
+            viewerId: alice,
+            saved: true,
+          });
+          expect(yield* locations.get(east.id, bob)).toEqual({
+            ...east,
+            viewerId: bob,
+            saved: false,
+          });
+          expect(yield* locations.list(alice)).toEqual(
+            expect.arrayContaining([
+              { ...east, viewerId: alice, saved: true },
+              { ...west, viewerId: alice, saved: false },
+            ]),
+          );
         }),
     );
 

@@ -10,7 +10,6 @@ import { User } from "../../../../lib/auth/schema.js";
 import { PageHead, PendingPageHead } from "../../../../lib/layout/page-head.component.js";
 import { LocationByIdQuery } from "../../../../lib/locations/by-id.query.js";
 import { toPreview } from "../../../../lib/locations/preview.js";
-import { savedLocations } from "../../../../lib/locations/saved.query.js";
 import { Feedback } from "../../../../ui/Feedback.js";
 import { Loading } from "../../../../ui/Loading.js";
 import { MatchQueryState } from "../../../../ui/MatchQueryState.js";
@@ -23,8 +22,7 @@ export const LocationPage = Html.component({
   name: "LocationPage",
   props: Schema.Struct({ id: LocationId, session: Schema.Option(User) }),
   queries: {
-    location: { query: LocationByIdQuery, args: ({ props: { id } }) => ({ params: { locationId: id } }) },
-    saved: savedLocations,
+    location: { query: LocationByIdQuery, restore: false, args: ({ props: { id } }) => ({ params: { locationId: id } }) },
   },
   model: Schema.Struct({ query: Schema.String }),
   message: Message,
@@ -54,7 +52,7 @@ export const LocationPage = Html.component({
             const { events } = toPreview(location);
 
             return page.children(
-              LocationHeader(h, { props: { location, session } }),
+              LocationHeader(h, { props: { location } }),
               Schedule(h, {
                 events,
                 signedIn: Option.isSome(session),

@@ -1,6 +1,12 @@
 import { Api } from "@pawtiful/core/modules/api/contract";
 import { Locations } from "@pawtiful/core/modules/locations/contract/service";
-import { Effect } from "effect";
+import { UserId } from "@pawtiful/core/modules/users/contract/schema";
+import { Effect, Schema } from "effect";
+import {
+  HttpEffect,
+  HttpServerResponse,
+  type HttpServerRequest,
+} from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { Auth } from "../auth/auth.js";
@@ -14,11 +20,29 @@ export const LocationsGroupLayer = HttpApiBuilder.group(
     const auth = yield* Auth;
     const locations = yield* Locations;
 
+    const viewer = Effect.fn("LocationsHttpApi.viewer")(function* (
+      request: HttpServerRequest.HttpServerRequest,
+    ) {
+      yield* HttpEffect.appendPreResponseHandler((_request, response) =>
+        Effect.succeed(
+          HttpServerResponse.setHeader(response, "cache-control", "no-store"),
+        ),
+      );
+      if (!request.headers.cookie) return undefined;
+      const session = yield* auth
+        .getSession(request.headers)
+        .pipe(Effect.catchTag("AuthRequestError", () => Effect.succeed(null)));
+      return session
+        ? yield* Schema.decodeEffect(UserId)(session.user.id)
+        : undefined;
+    });
+
     return handlers
       .handle(
         "list",
-        Effect.fn("LocationsHttpApi.list")(function* () {
-          return yield* locations.list();
+        Effect.fn("LocationsHttpApi.list")(function* (ctx) {
+          const viewerId = yield* viewer(ctx.request);
+          return yield* locations.list(viewerId);
         }, dieOnInfrastructureError),
       )
       .handle(
@@ -32,7 +56,8 @@ export const LocationsGroupLayer = HttpApiBuilder.group(
       .handle(
         "get",
         Effect.fn("LocationsHttpApi.get")(function* (ctx) {
-          return yield* locations.get(ctx.params.locationId);
+          const viewerId = yield* viewer(ctx.request);
+          return yield* locations.get(ctx.params.locationId, viewerId);
         }, dieOnInfrastructureError),
       )
       .handle(

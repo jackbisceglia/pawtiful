@@ -9,7 +9,7 @@ import { SavedLocationUpdates, SavedLocationUpdatesLayer } from "./features/loca
 import { RequestError } from "./lib/auth/errors.js";
 import type { User } from "./lib/auth/schema.js";
 import { Auth } from "./lib/auth/service.js";
-import { Session } from "./lib/auth/session.query.js";
+import { Session, ViewerData } from "./lib/auth/session.query.js";
 import { DashboardPage } from "./routes/(app)/@dashboard/page.js";
 import { Layout } from "./routes/(app)/layout.js";
 import { LocationPage } from "./routes/(app)/@parks/[id]/page.js";
@@ -72,7 +72,7 @@ const back = Router.Back.make({}).pipe(Command.asNoop);
 class SignOut extends Command.Service<SignOut>()("auth/SignOut", {
   success: Schema.Void,
   error: RequestError,
-  invalidates: () => [Session],
+  invalidates: () => [Session, ViewerData],
   writes: () => [Session.set({}, Option.none())],
 }) {
   static readonly layer = this.toLayer(
@@ -175,9 +175,10 @@ const Shell = Html.component({
   view: (h, { route, opener, signOut }) => {
     const { session: result } = h.queries;
 
+    const checkingSession = AsyncResult.isInitial(result);
     const appPage = (route: typeof AppRoute.Type, session: Option.Option<User>) =>
       SavedLocationUpdates(h, {
-        props: { session, route },
+        props: { session, route, checkingSession },
         view: ({ notice }) =>
           Layout(h, {
             route,

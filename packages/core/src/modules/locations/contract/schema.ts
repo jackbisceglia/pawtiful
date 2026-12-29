@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 
 import { DisplayId } from "../../../lib/display-id/service.js";
+import { UserId } from "../../users/contract/schema.js";
 
 export type LocationId = typeof LocationId.Type;
 export const LocationId = DisplayId.SchemaBranded("LocationId");
@@ -67,6 +68,13 @@ export const Location = Schema.Struct({
   ...locationFields,
   createdAt: Schema.DateTimeUtcFromString,
   updatedAt: Schema.DateTimeUtcFromString,
+});
+
+export type LocationSummary = typeof LocationSummary.Type;
+export const LocationSummary = Schema.Struct({
+  ...Location.fields,
+  viewerId: Schema.NullOr(UserId),
+  saved: Schema.NullOr(Schema.Boolean),
 });
 
 export type LocationInsert = typeof LocationInsert.Type;
