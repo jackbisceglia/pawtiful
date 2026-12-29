@@ -168,17 +168,16 @@ const Shell = Html.component({
       $.model.signOut.waiting ? $.evolve({ signOut: () => AsyncResult.fail(error) }) : $.model,
   },
   head: () => [Head.title("Pawtiful"), Head.titleTemplate((title) => `${title}, Pawtiful`)],
-  subscriptions: ({ model }) => [
+  subscriptions: ({ model, queries }) => [
     Router.subscription(Routes, model.route, (route) => Message.RouteChanged({ route })),
-    prefetchLocation,
+    prefetchLocation(queries.session),
   ],
   view: (h, { route, opener, signOut }) => {
     const { session: result } = h.queries;
 
-    const checkingSession = AsyncResult.isInitial(result);
     const appPage = (route: typeof AppRoute.Type, session: Option.Option<User>) =>
       SavedLocationUpdates(h, {
-        props: { session, route, checkingSession },
+        props: { session, route },
         view: ({ notice }) =>
           Layout(h, {
             route,
