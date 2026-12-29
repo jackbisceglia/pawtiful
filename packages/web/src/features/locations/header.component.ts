@@ -1,4 +1,4 @@
-import { LocationSummary } from "@pawtiful/core/modules/locations/contract/schema";
+import { LocationWithViewer } from "@pawtiful/core/modules/locations/contract/schema";
 import { Option, Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -13,7 +13,7 @@ const Message = UiSchema.TaggedEnum({ StarClicked: { saved: Schema.Boolean } });
 
 export const LocationHeader = Html.component({
   name: "LocationHeader",
-  props: Schema.Struct({ location: LocationSummary }),
+  props: Schema.Struct({ location: LocationWithViewer }),
   reads: { viewer: SavedLocationUpdates },
   model: Schema.Struct({}),
   message: Message,

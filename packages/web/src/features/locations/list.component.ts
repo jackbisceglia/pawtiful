@@ -1,4 +1,4 @@
-import { LocationSummary } from "@pawtiful/core/modules/locations/contract/schema";
+import { LocationWithViewer } from "@pawtiful/core/modules/locations/contract/schema";
 import { Array, Schema, String as Str } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -17,7 +17,7 @@ const Message = UiSchema.TaggedEnum({
 
 export const LocationList = Html.component({
   name: "LocationList",
-  props: Schema.Struct({ directory: Schema.Array(LocationSummary) }),
+  props: Schema.Struct({ directory: Schema.Array(LocationWithViewer) }),
   reads: { viewer: SavedLocationUpdates },
   model: Schema.Struct({ query: Schema.String }),
   message: Message,

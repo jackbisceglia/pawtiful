@@ -6,7 +6,7 @@ import { LocationNotFound } from "../../locations/contract/errors.js";
 import {
   Location,
   LocationId,
-  LocationSummary,
+  LocationWithViewer,
 } from "../../locations/contract/schema.js";
 import { EventWithVisits } from "../../visits/contract/schema.js";
 import { NoStoreMiddleware } from "./middleware/no-store.js";
@@ -30,11 +30,11 @@ export const LocationsGroup = HttpApiGroup.make("locations")
   .middleware(SessionMiddleware)
   .add(
     HttpApiEndpoint.get("list", "/", {
-      success: Schema.Array(LocationSummary),
+      success: Schema.Array(LocationWithViewer),
     }).middleware(NoStoreMiddleware),
     HttpApiEndpoint.get("get", "/:locationId", {
       params: { locationId: LocationId },
-      success: LocationSummary,
+      success: LocationWithViewer,
       error: LocationNotFound.pipe(HttpApiSchema.status(404)),
     }).middleware(NoStoreMiddleware),
     HttpApiEndpoint.get("listEvents", "/:locationId/events", {

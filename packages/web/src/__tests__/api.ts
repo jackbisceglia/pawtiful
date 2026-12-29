@@ -19,7 +19,7 @@ type LocationsFixture = readonly { readonly id: string }[];
 
 /** Answers public and saved Location reads, including a 404 for an unknown Location. */
 export const locationResponse = (url: string | URL, locations: LocationsFixture, saved?: LocationsFixture, viewerId = robinId) => {
-  const summary = (location: LocationsFixture[number]) => ({
+  const withViewer = (location: LocationsFixture[number]) => ({
     ...location,
     viewer: saved === undefined ? null : {
       userId: viewerId,
@@ -28,11 +28,11 @@ export const locationResponse = (url: string | URL, locations: LocationsFixture,
   });
 
   const id = new URL(url).pathname.split("/")[3];
-  if (id === undefined) return Response.json(Array.map(locations, summary));
+  if (id === undefined) return Response.json(Array.map(locations, withViewer));
   if (id === "saved") return Response.json(saved ?? []);
 
   return Option.match(Array.findFirst(locations, (location) => location.id === id), {
     onNone: () => Response.json({ _tag: "LocationNotFound", locationId: id }, { status: 404 }),
-    onSome: (location) => Response.json(summary(location)),
+    onSome: (location) => Response.json(withViewer(location)),
   });
 };

@@ -9,7 +9,7 @@ import type {
   Location,
   LocationId,
   LocationInsert,
-  LocationSummary,
+  LocationWithViewer,
 } from "./schema.js";
 
 export class Locations extends Context.Service<
@@ -19,7 +19,7 @@ export class Locations extends Context.Service<
       locationId: LocationId,
       viewerId: Option.Option<UserId>,
     ) => Effect.Effect<
-      LocationSummary,
+      LocationWithViewer,
       LocationNotFound | DatabaseError | Schema.SchemaError
     >;
     /** Returns the Location and its public schedule, ordered by Event start time in `[from, to)`. */
@@ -33,7 +33,7 @@ export class Locations extends Context.Service<
     readonly list: (
       viewerId: Option.Option<UserId>,
     ) => Effect.Effect<
-      readonly LocationSummary[],
+      readonly LocationWithViewer[],
       DatabaseError | Schema.SchemaError
     >;
     readonly listSaved: (

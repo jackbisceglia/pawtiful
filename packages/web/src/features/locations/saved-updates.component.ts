@@ -1,5 +1,5 @@
 import { Api } from "@pawtiful/core/modules/api/contract";
-import { LocationId, type LocationSummary } from "@pawtiful/core/modules/locations/contract/schema";
+import { LocationId, type LocationWithViewer } from "@pawtiful/core/modules/locations/contract/schema";
 import { Array, Effect, Equal, Match, Option, Record, Result, Schema } from "effect";
 import { HttpApiClientError } from "effect/http-api";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
@@ -10,7 +10,7 @@ import { LocationByIdQuery } from "../../lib/locations/by-id.query.js";
 import { LocationListQuery } from "../../lib/locations/list.query.js";
 import {
   applyToSaved,
-  applyToSummary,
+  applyToViewer,
   enqueue,
   PendingChanges,
   SavedChange,
@@ -27,7 +27,7 @@ const ChangeArgs = Schema.Struct({
 
 const patches = (change: typeof ChangeArgs.Type) => {
   const { userId, locationId } = change;
-  const patch = (item: LocationSummary) => applyToSummary(item, userId, change);
+  const patch = (item: LocationWithViewer) => applyToViewer(item, userId, change);
 
   return [
     LocationByIdQuery.patch({ params: { locationId } }, patch),

@@ -70,12 +70,15 @@ export const Location = Schema.Struct({
   updatedAt: Schema.DateTimeUtcFromString,
 });
 
-export type LocationSummary = typeof LocationSummary.Type;
-export const LocationSummary = Schema.Struct({
+const LocationViewer = Schema.Struct({
+  userId: UserId,
+  saved: Schema.Boolean,
+});
+
+export type LocationWithViewer = typeof LocationWithViewer.Type;
+export const LocationWithViewer = Schema.Struct({
   ...Location.fields,
-  viewer: Schema.OptionFromNullOr(
-    Schema.Struct({ userId: UserId, saved: Schema.Boolean }),
-  ),
+  viewer: Schema.OptionFromNullOr(LocationViewer),
 });
 
 export type LocationInsert = typeof LocationInsert.Type;

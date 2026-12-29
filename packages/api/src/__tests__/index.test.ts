@@ -221,7 +221,7 @@ const makeFixture = (auth?: Auth["Service"]) => {
     ),
   };
 
-  const locationSummary = (viewerId: Option.Option<User["id"]>) => ({
+  const locationWithViewer = (viewerId: Option.Option<User["id"]>) => ({
     ...sampleLocation,
     viewer: Option.map(viewerId, (userId) => ({ userId, saved: true })),
   });
@@ -233,10 +233,10 @@ const makeFixture = (auth?: Auth["Service"]) => {
     save: vi.fn<Locations["Service"]["save"]>(() => Effect.void),
     unsave: vi.fn<Locations["Service"]["unsave"]>(() => Effect.void),
     list: vi.fn<Locations["Service"]["list"]>((viewerId) =>
-      Effect.succeed([locationSummary(viewerId)]),
+      Effect.succeed([locationWithViewer(viewerId)]),
     ),
     get: vi.fn<Locations["Service"]["get"]>((_, viewerId) =>
-      Effect.succeed(locationSummary(viewerId)),
+      Effect.succeed(locationWithViewer(viewerId)),
     ),
     getWithSchedule: vi.fn<Locations["Service"]["getWithSchedule"]>(() =>
       Effect.succeed(sampleLocationWithSchedule),
@@ -762,12 +762,12 @@ describe("public locations and schedule routes", () => {
         authenticated: true,
       });
       expect(response.headers.get("cache-control")).toBe("no-store");
-      const summary = {
+      const expectedLocation = {
         ...Schema.encodeSync(Location)(sampleLocation),
         viewer: { userId: USER_ID, saved: true },
       };
       expect(await response.json()).toEqual(
-        path === "/api/locations" ? [summary] : summary,
+        path === "/api/locations" ? [expectedLocation] : expectedLocation,
       );
       expect(fixture.locations.listSaved).not.toHaveBeenCalled();
     },
