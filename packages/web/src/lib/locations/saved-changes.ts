@@ -29,22 +29,8 @@ export const applyToSaved = (items: readonly Location[], { location, saved }: Ch
 export type PendingChanges = typeof PendingChanges.Type;
 export const PendingChanges = Schema.Record(LocationId, Schema.Struct({
   ...SavedChange.fields,
-  count: Schema.Int,
+  revision: Schema.Int,
 }));
-
-export const enqueue = (pending: PendingChanges, change: Change) => {
-  const id = change.location.id;
-  const count = (pending[id]?.count ?? 0) + 1;
-
-  return Record.set(pending, id, { ...change, count });
-};
-
-export const settle = (pending: PendingChanges, id: LocationId): PendingChanges => {
-  const change = pending[id];
-  if (!change || change.count === 1) return Record.remove(pending, id);
-
-  return Record.set(pending, id, { ...change, count: change.count - 1 });
-};
 
 export const pendingSavedLocations = (items: readonly Location[], pending: PendingChanges) =>
   Array.reduce(Record.values(pending), items, applyToSaved);
