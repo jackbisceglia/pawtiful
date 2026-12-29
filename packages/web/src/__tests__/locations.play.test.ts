@@ -339,14 +339,14 @@ it.each([
   return Effect.gen(function* () {
     const page = yield* Play.make(App, Router.props(Routes));
     yield* page.expect(Locator.text("Griggs Park")).toExist();
-    expect(request.mock.calls.filter(([url]) => url.pathname === savedPath)).toHaveLength(0);
+    expect(Array.filter(request.mock.calls, ([url]) => url.pathname === savedPath)).toHaveLength(0);
     yield* page.expect(Locator.className("account--pending")).toExist();
     yield* page.expect(saved).toHaveCount(0);
 
     yield* Deferred.succeed(session, Option.some(robin));
     yield* page.expect(saved).toExist();
     yield* page.expect(Locator.className("account--pending")).toHaveCount(0);
-    expect(request.mock.calls.filter(([url]) => url.pathname === savedPath)).toHaveLength(1);
+    expect(Array.filter(request.mock.calls, ([url]) => url.pathname === savedPath)).toHaveLength(1);
   }).pipe(
     Effect.scoped,
     Effect.provide([LocationsTestLayer(url), fakeAuth(() => Deferred.await(session))]),
@@ -369,7 +369,18 @@ it("waits for the initial saved parks response before showing the dashboard", ()
   }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(Routes.Dashboard.href()), signedIn]), Effect.runPromise);
 });
 
-it("starts saved parks as soon as the User is known while public parks are still loading", () => {
+it("skips saved parks on Profile", () => {
+  const request = vi.fn((url: URL) => Promise.resolve(locationResponse(url, [griggsPark])));
+  vi.stubGlobal("fetch", request);
+
+  return Effect.gen(function* () {
+    const page = yield* Play.make(App, Router.props(Routes));
+    yield* page.expect(Locator.attr("aria-label", "Robin, profile menu")).toExist();
+    expect(Array.map(request.mock.calls, ([url]) => url.pathname)).not.toContain(savedPath);
+  }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(Routes.Profile.href()), signedIn]), Effect.runPromise);
+});
+
+it.each([Routes.Locations.href(), schedule])("starts saved parks while the public request for %s is pending", (url) => {
   const parks = Promise.withResolvers<boolean>();
   const requests: string[] = [];
   vi.stubGlobal("fetch", async (url: URL) => {
@@ -385,7 +396,8 @@ it("starts saved parks as soon as the User is known while public parks are still
 
     parks.resolve(true);
     yield* page.expect(marker).toExist();
-  }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(), signedIn]), Effect.runPromise);
+    expect(Array.filter(requests, (path) => path === savedPath)).toHaveLength(1);
+  }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(url), signedIn]), Effect.runPromise);
 });
 
 it.each([

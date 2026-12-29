@@ -168,9 +168,9 @@ const Shell = Html.component({
       $.model.signOut.waiting ? $.evolve({ signOut: () => AsyncResult.fail(error) }) : $.model,
   },
   head: () => [Head.title("Pawtiful"), Head.titleTemplate((title) => `${title}, Pawtiful`)],
-  subscriptions: ({ model, queries }) => [
+  subscriptions: ({ model }) => [
     Router.subscription(Routes, model.route, (route) => Message.RouteChanged({ route })),
-    prefetchLocation(queries.session),
+    prefetchLocation,
   ],
   view: (h, { route, opener, signOut }) => {
     const { session: result } = h.queries;

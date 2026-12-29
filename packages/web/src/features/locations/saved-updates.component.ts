@@ -6,7 +6,7 @@ import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 
 import { ApiClient } from "../../lib/api/service.js";
 import { User } from "../../lib/auth/schema.js";
-import { savedLocations, SavedLocationsQuery } from "../../lib/locations/saved.query.js";
+import { SavedLocationsQuery } from "../../lib/locations/saved.query.js";
 import { Routes } from "../../routes/index.js";
 
 const includes = (locations: readonly Location[], locationId: LocationId) =>
@@ -88,13 +88,6 @@ const settle = (pending: Pending, locationId: LocationId): Pending => {
 export const SavedLocationUpdates = Component.define({
   name: "SavedLocationUpdates",
   props: Schema.Struct({ session: Schema.Option(User), route: Routes }),
-  // Start as soon as the session resolves, even if the public parks are still loading.
-  queries: {
-    saved: {
-      ...savedLocations,
-      args: ({ props }) => props.route._tag === "Profile" ? undefined : savedLocations.args({ props }),
-    },
-  },
   model: Schema.Struct({
     pending: Schema.Record(LocationId, Schema.Int),
     failure: Schema.Option(Failure),

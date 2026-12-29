@@ -10,6 +10,7 @@ import { User } from "../../../../lib/auth/schema.js";
 import { PageHead, PendingPageHead } from "../../../../lib/layout/page-head.component.js";
 import { LocationByIdQuery } from "../../../../lib/locations/by-id.query.js";
 import { toPreview } from "../../../../lib/locations/preview.js";
+import { savedLocations } from "../../../../lib/locations/saved.query.js";
 import { Feedback } from "../../../../ui/Feedback.js";
 import { Loading } from "../../../../ui/Loading.js";
 import { MatchQueryState } from "../../../../ui/MatchQueryState.js";
@@ -21,7 +22,10 @@ const Message = UiSchema.TaggedEnum({ QueryChanged: { query: Schema.String }, Qu
 export const LocationPage = Html.component({
   name: "LocationPage",
   props: Schema.Struct({ id: LocationId, session: Schema.Option(User) }),
-  queries: { location: { query: LocationByIdQuery, args: ({ props: { id } }) => ({ params: { locationId: id } }) } },
+  queries: {
+    location: { query: LocationByIdQuery, args: ({ props: { id } }) => ({ params: { locationId: id } }) },
+    saved: savedLocations,
+  },
   model: Schema.Struct({ query: Schema.String }),
   message: Message,
 }).make({
