@@ -11,7 +11,7 @@ import { App } from "../App.js";
 import { ApiClientLayer } from "../lib/api/layer.js";
 import type { User } from "../lib/auth/schema.js";
 import { Routes } from "../routes/index.js";
-import { griggsPark, locationResponse, robinId } from "./api.js";
+import { griggsPark, locationResponse, robinId, samId } from "./api.js";
 import { fakeAuth } from "./auth.js";
 
 const LocationsTestLayer = (url = Routes.Locations.href()) =>
@@ -254,7 +254,7 @@ it.each([
 const signedIn = fakeAuth((action) =>
   Match.value(action).pipe(
     Match.tag("SignOut", () => Effect.succeedNone),
-    Match.tag("GetSession", "SignIn", "SignUp", () => Effect.succeedSome({ name: "Robin", email: "robin@example.com" })),
+    Match.tag("GetSession", "SignIn", "SignUp", () => Effect.succeedSome({ id: robinId, name: "Robin", email: "robin@example.com" })),
     Match.exhaustive,
   ),
 );
@@ -305,12 +305,12 @@ type Answer = "commit" | "fail" | "lose the response" | "lose the request";
 const savedApi = (initial: readonly (typeof griggsPark)[] = [], parks: readonly (typeof griggsPark)[] = [griggsPark]) => {
   const writes: string[] = [];
   const waiting: ((answer: Answer) => void)[] = [];
-  const api = { saved: initial, offline: false, writes };
+  const api = { viewerId: robinId, saved: initial, offline: false, writes };
 
   vi.stubGlobal("fetch", async (url: URL, options: RequestInit) => {
     if (api.offline) throw new TypeError("Offline");
 
-    if (options.method === "GET") return locationResponse(url, parks, api.saved);
+    if (options.method === "GET") return locationResponse(url, parks, api.saved, api.viewerId);
 
     const id = String(url.pathname.split("/")[3]);
     writes.push(`${String(options.method)} ${id}`);
@@ -518,6 +518,19 @@ it.each([
   }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(schedule), signedIn]), Effect.runPromise);
 });
 
+it("does not confirm a lost save from another User's Location response", () => {
+  const api = savedApi();
+
+  return Effect.gen(function* () {
+    const page = yield* Play.make(App, Router.props(Routes));
+    yield* page.click(star);
+
+    api.viewerId = samId;
+    yield* api.answer("lose the response");
+    yield* page.expect(alert).toHaveText("We couldn’t save Griggs Park. Please try again.");
+  }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(schedule), signedIn]), Effect.runPromise);
+});
+
 it("rolls back a save that never reached the API", () => {
   const api = savedApi();
 
@@ -663,7 +676,7 @@ it("clears a failed change on sign-out without leaving the schedule", () => {
 
 it("drops one User's unsent changes when another User takes over the session", () => {
   const api = savedApi();
-  let user: User = { name: "Robin", email: "robin@example.com" };
+  let user: User = { id: robinId, name: "Robin", email: "robin@example.com" };
   const auth = fakeAuth(() => Effect.sync(() => Option.some(user)));
 
   return Effect.gen(function* () {
@@ -675,7 +688,8 @@ it("drops one User's unsent changes when another User takes over the session", (
     yield* page.click(star);
     yield* page.expect(star).toHaveAttribute("aria-pressed", "false");
 
-    user = { name: "Sam", email: "sam@example.com" };
+    user = { id: samId, name: "Sam", email: "sam@example.com" };
+    api.viewerId = samId;
     api.saved = [griggsPark];
     yield* TestHost.setVisible(true);
     yield* page.expect(Locator.attr("aria-label", "Sam, profile menu")).toExist();
