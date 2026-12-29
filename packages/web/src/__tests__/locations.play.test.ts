@@ -330,6 +330,71 @@ const savedApi = (initial: readonly (typeof griggsPark)[] = [], parks: readonly 
   });
 };
 
+const robin: User = { id: robinId, name: "Robin", email: "robin@example.com" };
+
+it.each([
+  ["directory", Routes.Locations.href(), marker],
+  ["schedule", schedule, Locator.attr("aria-pressed", "true")],
+] as const)("loads the %s and its star in one request while the session is pending", (_, url, saved) => {
+  const session = Deferred.makeUnsafe<Option.Option<User>>();
+  const request = vi.fn((url: URL) => Promise.resolve(locationResponse(url, [griggsPark], [griggsPark])));
+  vi.stubGlobal("fetch", request);
+
+  return Effect.gen(function* () {
+    const page = yield* Play.make(App, Router.props(Routes));
+    yield* page.expect(Locator.text("Griggs Park")).toExist();
+    expect(Array.map(request.mock.calls, ([url]) => url.pathname)).not.toContain(savedPath);
+    yield* page.expect(Locator.className("account--pending")).toExist();
+    yield* page.expect(saved).toExist();
+
+    yield* Deferred.succeed(session, Option.some(robin));
+    yield* page.expect(saved).toExist();
+    yield* page.expect(Locator.className("account--pending")).toHaveCount(0);
+    expect(request).toHaveBeenCalledTimes(1);
+  }).pipe(
+    Effect.scoped,
+    Effect.provide([LocationsTestLayer(url), fakeAuth(() => Deferred.await(session))]),
+    Effect.runPromise,
+  );
+});
+
+it("waits for the initial saved parks response before showing the dashboard", () => {
+  const response = Promise.withResolvers<Response>();
+  vi.stubGlobal("fetch", () => response.promise);
+
+  return Effect.gen(function* () {
+    const page = yield* Play.make(App, Router.props(Routes));
+    yield* page.expect(Locator.text("Loading dashboard…")).toExist();
+    yield* page.expect(Locator.text("Hey, Robin")).toHaveCount(0);
+
+    response.resolve(Response.json([griggsPark]));
+    yield* page.expect(Locator.text("Hey, Robin")).toExist();
+    yield* page.expect(Locator.attr("href", schedule)).toExist();
+  }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(Routes.Dashboard.href()), signedIn]), Effect.runPromise);
+});
+
+it("skips saved parks on Profile", () => {
+  const request = vi.fn((url: URL) => Promise.resolve(locationResponse(url, [griggsPark])));
+  vi.stubGlobal("fetch", request);
+
+  return Effect.gen(function* () {
+    const page = yield* Play.make(App, Router.props(Routes));
+    yield* page.expect(Locator.attr("aria-label", "Robin, profile menu")).toExist();
+    expect(Array.map(request.mock.calls, ([url]) => url.pathname)).not.toContain(savedPath);
+  }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(Routes.Profile.href()), signedIn]), Effect.runPromise);
+});
+
+it.each([Routes.Locations.href(), schedule])("ignores another User’s saved status on %s", (url) => {
+  vi.stubGlobal("fetch", (url: URL) => Promise.resolve(locationResponse(url, [griggsPark], [griggsPark], samId)));
+
+  return Effect.gen(function* () {
+    const page = yield* Play.make(App, Router.props(Routes));
+    yield* page.expect(Locator.text("Griggs Park")).toExist();
+    yield* page.expect(marker).toHaveCount(0);
+    yield* page.expect(star).toHaveCount(0);
+  }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(url), signedIn]), Effect.runPromise);
+});
+
 it.each([
   ["saves", "PUT", false],
   ["removes", "DELETE", true],
@@ -429,7 +494,7 @@ it("doesn't report a failed save the User has already undone", () => {
   }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(schedule), signedIn]), Effect.runPromise);
 });
 
-it("keeps the tapped state when an older saved list arrives before the save finishes", () => {
+it("keeps the tapped state when an older Location arrives before the save finishes", () => {
   const api = savedApi();
 
   return Effect.gen(function* () {
@@ -439,38 +504,71 @@ it("keeps the tapped state when an older saved list arrives before the save fini
     const older = Promise.withResolvers<Response>();
     const answer = globalThis.fetch;
     vi.stubGlobal("fetch", (url: URL, options: RequestInit) =>
-      url.pathname === savedPath ? older.promise.then((response) => response.clone()) : answer(url, options),
+      url.pathname.endsWith(griggsPark.id) ? older.promise.then((response) => response.clone()) : answer(url, options),
     );
-    yield* refetchSaved;
+    yield* TestHost.setVisible(false);
+    yield* TestClock.adjust(Duration.minutes(2));
+    yield* TestHost.setVisible(true);
     yield* page.click(star);
     vi.stubGlobal("fetch", answer);
 
-    older.resolve(Response.json([]));
-    yield* refetchSaved;
+    older.resolve(locationResponse(`https://api.example.com/api/locations/${griggsPark.id}`, [griggsPark], []));
+    yield* TestHost.settle;
     yield* page.expect(star).toHaveAttribute("aria-pressed", "true");
 
     yield* api.answer("commit");
     yield* page.expect(star).toHaveAttribute("aria-pressed", "true");
-  }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(schedule), signedIn]), Effect.runPromise);
+  }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(schedule), TestClock.layer(), signedIn]), Effect.runPromise);
 });
 
-it("opens Home on the new list while it is still being refetched", () => {
+it("keeps the star on a newly opened directory until the save refresh finishes", () => {
   const api = savedApi();
 
   return Effect.gen(function* () {
     const page = yield* Play.make(App, Router.props(Routes));
     const router = yield* Router.Router;
     yield* page.click(star);
+    yield* router.push(Routes.Locations());
+    yield* page.expect(marker).toExist();
+
+    const refresh = Promise.withResolvers<Response>();
+    vi.stubGlobal("fetch", () => refresh.promise);
+    yield* api.answer("commit");
+    yield* page.expect(marker).toExist();
+
+    refresh.resolve(locationResponse("https://api.example.com/api/locations", [griggsPark], api.saved));
+    yield* TestHost.settle;
+    yield* page.expect(marker).toExist();
+  }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(schedule), signedIn]), Effect.runPromise);
+});
+
+it.each([
+  ["Dashboard", Routes.Dashboard, savedPath, Locator.text("My Parks"), Locator.attr("href", schedule)],
+  ["directory", Routes.Locations, "/api/locations", Locator.attr("href", schedule), marker],
+] as const)("keeps a cached %s current when returning after a save", (_, route, path, ready, saved) => {
+  const api = savedApi();
+
+  return Effect.gen(function* () {
+    const page = yield* Play.make(App, Router.props(Routes));
+    const router = yield* Router.Router;
+    yield* page.expect(ready).toExist();
+    yield* router.push(park);
+    yield* page.click(star);
 
     const answer = globalThis.fetch;
+    const refresh = Promise.withResolvers<Response>();
     vi.stubGlobal("fetch", (url: URL, options: RequestInit) =>
-      url.pathname === savedPath ? Promise.withResolvers<Response>().promise : answer(url, options),
+      url.pathname === path ? refresh.promise : answer(url, options),
     );
     yield* api.answer("commit");
-    yield* router.push(Routes.Dashboard());
-    yield* page.expect(Locator.attr("href", schedule)).toExist();
+    yield* router.push(route());
+    yield* page.expect(saved).toExist();
     yield* page.expect(loader).toHaveCount(0);
-  }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(schedule), signedIn]), Effect.runPromise);
+
+    refresh.resolve(locationResponse(new URL(path, "https://api.example.com"), [griggsPark], api.saved));
+    yield* TestHost.settle;
+    yield* page.expect(saved).toExist();
+  }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(route.href()), signedIn]), Effect.runPromise);
 });
 
 it.each([
@@ -563,27 +661,18 @@ it("keeps the star usable when both the save and the saved list fail", () => {
   }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(schedule), signedIn]), Effect.runPromise);
 });
 
-it("keeps browsing available when My Parks fails and lets the User retry", () => {
-  let failed = true;
+it("keeps stars working when the Dashboard’s My Parks endpoint fails", () => {
   vi.stubGlobal("fetch", (url: URL) =>
-    Promise.resolve(failed && url.pathname === savedPath ? unavailable() : locationResponse(url, [griggsPark])),
+    Promise.resolve(url.pathname === savedPath ? unavailable() : locationResponse(url, [griggsPark], [griggsPark])),
   );
-
   return Effect.gen(function* () {
     const page = yield* Play.make(App, Router.props(Routes));
-    yield* page.expect(Locator.attr("href", schedule)).toExist();
-    yield* page.expect(marker).toHaveCount(0);
-    yield* page.expect(alert).toHaveCount(0);
-
+    yield* page.expect(marker).toExist();
     const router = yield* Router.Router;
     yield* router.push(park);
-    yield* page.expect(Locator.tag("h1")).toHaveText("Griggs Park");
+    yield* page.expect(star).toHaveAttribute("aria-pressed", "true");
+    yield* router.push(Routes.Dashboard());
     yield* page.expect(alert).toHaveText("We couldn’t load My Parks.");
-    yield* page.expect(star).toHaveCount(0);
-
-    failed = false;
-    yield* page.click(Locator.text("Try again"));
-    yield* page.expect(star).toHaveAttribute("aria-pressed", "false");
   }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(), signedIn]), Effect.runPromise);
 });
 

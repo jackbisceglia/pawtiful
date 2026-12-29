@@ -21,7 +21,9 @@ const Message = UiSchema.TaggedEnum({ QueryChanged: { query: Schema.String }, Qu
 export const LocationPage = Html.component({
   name: "LocationPage",
   props: Schema.Struct({ id: LocationId, session: Schema.Option(User) }),
-  queries: { location: { query: LocationByIdQuery, restore: false, args: ({ props: { id } }) => ({ params: { locationId: id } }) } },
+  queries: {
+    location: { query: LocationByIdQuery, restore: false, args: ({ props: { id } }) => ({ params: { locationId: id } }) },
+  },
   model: Schema.Struct({ query: Schema.String }),
   message: Message,
 }).make({
@@ -50,7 +52,7 @@ export const LocationPage = Html.component({
             const { events } = toPreview(location);
 
             return page.children(
-              LocationHeader(h, { props: { location, session } }),
+              LocationHeader(h, { props: { location } }),
               Schedule(h, {
                 events,
                 signedIn: Option.isSome(session),

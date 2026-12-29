@@ -521,7 +521,7 @@ it("shows a park without the User's own Visits to a signed-out visitor", () =>
     }),
   ));
 
-it("adds the saved park control and personal Visit indicators only after the session resolves", () => {
+it("shows the saved star immediately and enables it once the session resolves", () => {
   const session = Deferred.makeUnsafe<Effect.Success<AuthAnswer>, Effect.Error<AuthAnswer>>();
 
   return run(
@@ -533,7 +533,8 @@ it("adds the saved park control and personal Visit indicators only after the ses
       yield* page.expect(Locator.className("parks__guest--yours")).toHaveCount(0);
       yield* page.expect(Locator.attr("href", "/auth/sign-in")).toHaveCount(0);
       yield* page.expect(profile).toHaveCount(0);
-      yield* page.expect(Locator.attr("aria-pressed")).toHaveCount(0);
+      yield* page.expect(Locator.attr("aria-pressed", "true")).toExist();
+      yield* page.expect(Locator.className("parks__star")).toHaveAttribute("disabled", "");
 
       yield* Deferred.complete(session, signedIn);
       yield* page.expect(profile).toExist();

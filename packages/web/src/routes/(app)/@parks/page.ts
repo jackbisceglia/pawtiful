@@ -26,7 +26,7 @@ export const LocationsPage = Html.component({
       MatchQueryState(h.queries.locations, {
         onInitial: () => Loading(h, "Loading parks…"),
         onFailure: () => Feedback(h, "We couldn’t load the parks. Please refresh the page."),
-        onSuccess: (directory) => LocationList(h, { props: { directory, session: h.props.session } }),
+        onSuccess: (directory) => LocationList(h, { props: { directory } }),
       }),
     ),
 }).pipe(Component.provide(LocationListQuery.layer, { server: false }));
