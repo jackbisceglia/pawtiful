@@ -542,25 +542,33 @@ it("keeps the star on a newly opened directory until the save refresh finishes",
   }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(schedule), signedIn]), Effect.runPromise);
 });
 
-it("keeps an already loaded Dashboard current while its refresh is pending", () => {
+it.each([
+  ["Dashboard", Routes.Dashboard, savedPath, Locator.text("My Parks"), Locator.attr("href", schedule)],
+  ["directory", Routes.Locations, "/api/locations", Locator.attr("href", schedule), marker],
+] as const)("keeps a cached %s current when returning after a save", (_, route, path, ready, saved) => {
   const api = savedApi();
 
   return Effect.gen(function* () {
     const page = yield* Play.make(App, Router.props(Routes));
     const router = yield* Router.Router;
-    yield* page.expect(Locator.text("My Parks")).toExist();
+    yield* page.expect(ready).toExist();
     yield* router.push(park);
     yield* page.click(star);
 
     const answer = globalThis.fetch;
+    const refresh = Promise.withResolvers<Response>();
     vi.stubGlobal("fetch", (url: URL, options: RequestInit) =>
-      url.pathname === savedPath ? Promise.withResolvers<Response>().promise : answer(url, options),
+      url.pathname === path ? refresh.promise : answer(url, options),
     );
     yield* api.answer("commit");
-    yield* router.push(Routes.Dashboard());
-    yield* page.expect(Locator.attr("href", schedule)).toExist();
+    yield* router.push(route());
+    yield* page.expect(saved).toExist();
     yield* page.expect(loader).toHaveCount(0);
-  }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(Routes.Dashboard.href()), signedIn]), Effect.runPromise);
+
+    refresh.resolve(locationResponse(new URL(path, "https://api.example.com"), [griggsPark], api.saved));
+    yield* TestHost.settle;
+    yield* page.expect(saved).toExist();
+  }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(route.href()), signedIn]), Effect.runPromise);
 });
 
 it.each([
