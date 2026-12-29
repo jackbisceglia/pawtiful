@@ -7,37 +7,36 @@ import type { Auth } from "../auth/auth.js";
 
 const decodeUserId = Schema.decodeEffect(UserId);
 
+type SessionContext = { readonly request: HttpServerRequest.HttpServerRequest };
+
+const authenticatedSession = Effect.fn("Session.authenticated")(function* (
+  auth: Auth["Service"],
+  ctx: SessionContext,
+) {
+  const session = yield* auth.getSession(ctx.request.headers);
+  if (!session) return Option.none();
+
+  const userId = yield* decodeUserId(session.user.id);
+  return Option.some({ ...session, userId });
+});
+
 export const requireAuthenticatedSession = Effect.fn(
   "Session.requireAuthenticated",
-)(function* (
-  auth: Auth["Service"],
-  ctx: { readonly request: HttpServerRequest.HttpServerRequest },
-) {
-  const session = yield* auth
-    .getSession(ctx.request.headers)
-    .pipe(Effect.orDie);
-  if (!session) {
+)(function* (auth: Auth["Service"], ctx: SessionContext) {
+  const session = yield* authenticatedSession(auth, ctx).pipe(Effect.orDie);
+  if (Option.isNone(session)) {
     return yield* new HttpApiError.Unauthorized({});
   }
 
-  const userId = yield* decodeUserId(session.user.id).pipe(Effect.orDie);
-
-  return { ...session, userId };
+  return session.value;
 });
 
-export const optionalViewerId = Effect.fn("Session.optionalViewerId")(
-  function* (
-    auth: Auth["Service"],
-    request: HttpServerRequest.HttpServerRequest,
-  ) {
-    if (!request.headers.cookie) return Option.none<UserId>();
+export const optionalAuthenticatedSession = Effect.fn(
+  "Session.optionalAuthenticated",
+)(function* (auth: Auth["Service"], ctx: SessionContext) {
+  if (!ctx.request.headers.cookie) return Option.none();
 
-    const session = yield* auth
-      .getSession(request.headers)
-      .pipe(Effect.catchTag("AuthRequestError", () => Effect.succeed(null)));
-
-    if (!session) return Option.none<UserId>();
-
-    return Option.some(yield* decodeUserId(session.user.id));
-  },
-);
+  return yield* authenticatedSession(auth, ctx).pipe(
+    Effect.catchTag("AuthRequestError", () => Effect.succeed(Option.none())),
+  );
+});
