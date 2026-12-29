@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, exists, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, Layer, Match, Option, Struct } from "effect";
 
 import { isConstraintViolation } from "../../../lib/database/constraints.js";
@@ -18,21 +18,28 @@ import {
 
 type Service = Locations["Service"];
 
-const viewerFields = (viewerId: Option.Option<UserId>) => ({
-  saved: (location: typeof locationsTable) =>
-    Option.isNone(viewerId)
-      ? sql<boolean>`false`
-      : sql<boolean>`exists (
-          select 1 from ${savedLocationsTable}
-          where ${savedLocationsTable.userId} = ${viewerId.value}
-            and ${savedLocationsTable.locationId} = ${location.id}
-        )`,
-});
-
 export const LocationsLayer = Layer.effect(
   Locations,
   Effect.gen(function* () {
     const database = yield* Database;
+
+    const viewerFields = (viewerId: Option.Option<UserId>) => ({
+      saved: (location: typeof locationsTable) => {
+        if (Option.isNone(viewerId)) return sql<boolean>`false`;
+
+        return exists(
+          database
+            .select({ locationId: savedLocationsTable.locationId })
+            .from(savedLocationsTable)
+            .where(
+              and(
+                eq(savedLocationsTable.userId, viewerId.value),
+                eq(savedLocationsTable.locationId, location.id),
+              ),
+            ),
+        ).mapWith(Boolean);
+      },
+    });
 
     const get: Service["get"] = Effect.fn("Locations.get")(
       function* (locationId, viewerId) {
