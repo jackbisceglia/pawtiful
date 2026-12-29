@@ -6,7 +6,7 @@ import { LocationWithSchedule } from "../contract/schedule.js";
 import {
   Location,
   LocationInsert,
-  LocationSummary,
+  LocationWithViewer,
 } from "../contract/schema.js";
 import type { LocationRow } from "../contract/sql.js";
 
@@ -21,11 +21,11 @@ const toEncoded = (row: LocationRow) => ({
 export const fromRow = (row: LocationRow) =>
   Schema.decodeEffect(Location)(toEncoded(row));
 
-export const fromSummaryRow = (
+export const fromRowWithViewer = (
   { saved, ...row }: LocationRow & { readonly saved: boolean },
   viewerId: Option.Option<UserId>,
 ) =>
-  Schema.decodeEffect(LocationSummary)({
+  Schema.decodeEffect(LocationWithViewer)({
     ...toEncoded(row),
     viewer: Option.isSome(viewerId) ? { userId: viewerId.value, saved } : null,
   });

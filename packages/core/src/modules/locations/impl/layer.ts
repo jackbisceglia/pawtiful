@@ -12,7 +12,7 @@ import {
   fromRow,
   fromRows,
   fromRowWithSchedule,
-  fromSummaryRow,
+  fromRowWithViewer,
   toInsert,
 } from "./row.js";
 
@@ -45,7 +45,7 @@ export const LocationsLayer = Layer.effect(
           return yield* new LocationNotFound({ locationId });
         }
 
-        return yield* fromSummaryRow(row, viewerId);
+        return yield* fromRowWithViewer(row, viewerId);
       },
     );
 
@@ -94,7 +94,7 @@ export const LocationsLayer = Layer.effect(
         });
 
         return yield* Effect.forEach(rows, (row) =>
-          fromSummaryRow(row, viewerId),
+          fromRowWithViewer(row, viewerId),
         );
       },
     );
