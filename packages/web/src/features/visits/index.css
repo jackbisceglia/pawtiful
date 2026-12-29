@@ -13,13 +13,11 @@
 
 .slot-list {
   --_end: var(--slot-list-end, var(--space-10));
-  --_side: var(--slot-list-side, var(--page-x));
   --slot-join: var(--control-sm);
   container-type: size;
-  position: relative; flex: 1; overflow: hidden auto; overscroll-behavior: contain;
-  margin-inline: calc(var(--page-x) - var(--_side)); padding: 0 var(--_side) var(--_end);
+  position: relative; flex: 1; overflow: auto; padding: 0 var(--page-x) var(--_end); overscroll-behavior: contain;
 }
-/* Late in the day the slots left can't fill the list, so the day's end grows until the list can open at the right slot. */
+/* Late in the day the slots left can't fill the list, so the last row grows until the list can open at the right slot. */
 .slot-list:has(> .day-end) { display: grid; grid-template: repeat(var(--rows), auto) 1fr / minmax(0, 1fr) 0; }
 .slot-list:has(> .day-end) > * { grid-column: 1; }
 .slot-list:has(> .day-end)::before { content: ""; grid-area: var(--opening-row) / 2 / -1; min-height: 100cqh; }
@@ -47,36 +45,34 @@
 
 /* Day end */
 .day-end {
-  --color-focus: #fff;
+  --_bleed: var(--space-2);
   view-timeline: --day-end;
-  position: relative; display: grid; align-items: end; min-height: calc(7.5rem + var(--_end));
-  margin: 0 calc(-1 * var(--_side)) calc(-1 * var(--_end)); border: 0;
+  position: relative; display: grid; align-self: start; align-items: center; height: 4.75rem; overflow: hidden;
   /* Room for the now pill, where the browser can't fade it out. */
-  padding: 0 var(--_side) calc(var(--_end) + var(--space-12));
-  background: none; color: #fff; font-size: var(--text-lg); text-align: left; cursor: pointer;
+  margin: var(--space-4) calc(-1 * var(--_bleed)) var(--space-12); padding: 0 var(--_bleed); border: 0; border-radius: var(--radius-xl);
+  background: #233678; color: #fff; font-size: var(--text-lg); text-align: left; cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
 .slot:has(+ .day-end) { border-color: transparent; }
+/* Inside the card, because the list clips anything past its edge. */
+.day-end:focus-visible { outline: var(--focus-width) solid #fff; outline-offset: -6px; }
 .day-end > canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
-/* Keep the words readable until the canvas draws. */
-.day-end:has(> canvas:not([width])) { background: linear-gradient(transparent, #1B2A5E 6.5rem); }
-.day-end__label { position: relative; display: flex; align-items: center; gap: var(--space-2-5); padding: var(--space-1) var(--slot-inset); border-radius: var(--radius-md); }
+.day-end__label { position: relative; display: flex; align-items: center; gap: var(--space-2-5); padding: 0 var(--slot-inset); }
 .day-end__day { font-weight: var(--weight-strong); }
 .day-end__date { color: var(--cobalt-100); font-weight: var(--weight-medium); }
 .day-end [data-icon] { width: var(--icon-lg); height: var(--icon-lg); margin-left: auto; transition: translate var(--dur-move) var(--ease-out); }
-.day-end:focus-visible { outline: none; }
-.day-end:focus-visible > .day-end__label { outline: var(--focus-width) solid var(--color-focus); }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .day-end:hover [data-icon] { translate: 4px 0; }
 }
 @media (width >= 56rem) {
+  .day-end { --_bleed: var(--page-x); }
   .day-end__label { display: grid; grid-template-columns: 5.5rem 5.5rem minmax(0, 1fr) auto; justify-items: start; gap: 0; }
   .day-end__date { grid-column: 3; }
 }
 @media (forced-colors: active) { .day-end > canvas { display: none; } }
 @supports (animation-timeline: --day-end) and (timeline-scope: --day-end) {
   .schedule { timeline-scope: --day-end; }
-  .day-end { padding-bottom: var(--_end); }
+  .day-end { margin-bottom: 0; }
   .now-pill { animation: now-pill-yield linear both; animation-timeline: --day-end; animation-range: entry 0% entry 5rem; }
   @keyframes now-pill-yield { to { opacity: 0; visibility: hidden; } }
 }

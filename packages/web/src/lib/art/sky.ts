@@ -93,13 +93,12 @@ type SnowOptions = {
   readonly width: number;
   readonly height: number;
   readonly clearing: Float32Array;
-  /** The rows it shows against. White flakes would vanish on the pale part of a sky. */
-  readonly top?: number;
+  /** The row it stops at. White flakes would vanish on the pale part of a sky. */
   readonly bottom?: number;
 };
 
 /** Scatters snowflakes once and returns a function that paints them as they fall. */
-export const Snow = ({ width, height, clearing, top = 0, bottom = height }: SnowOptions) => {
+export const Snow = ({ width, height, clearing, bottom = height }: SnowOptions) => {
   const flakes = Array.makeBy(Math.round((width * height) / 420), (i) => ({
     x: random(i, 51) * width,
     y: random(i, 52) * height,
@@ -113,7 +112,7 @@ export const Snow = ({ width, height, clearing, top = 0, bottom = height }: Snow
       const y = Math.floor((from + seconds * fall) % height);
       const drift = start - seconds * 2 + Math.sin(seconds * 1.6 + phase) * 4;
       const i = y * width + Math.floor(((drift % width) + width) % width);
-      if (at(clearing, i) > 0.35 && y >= top && y < bottom) pixels[i] = color;
+      if (at(clearing, i) > 0.35 && y < bottom) pixels[i] = color;
     }
   };
 };

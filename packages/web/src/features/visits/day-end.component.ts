@@ -4,13 +4,11 @@ import type { Html } from "effect/ui/html";
 import { Button as KitButton } from "effect/ui/kit";
 
 import { animate } from "../../lib/art/animate.js";
-import { NightfallSky } from "../../lib/art/nightfall.js";
+import { NightSky } from "../../lib/art/night.js";
 import { Icon } from "../../ui/Icon.js";
 
-const FADE = 104;
-
-const DrawNightfall = Mount.make(
-  "DrawNightfall",
+const DrawNight = Mount.make(
+  "DrawNight",
   {},
   Effect.fnUntraced(function* (canvas: HTMLCanvasElement) {
     const link = canvas.closest(".day-end");
@@ -34,7 +32,7 @@ const DrawNightfall = Mount.make(
           height: Math.round(rect.height / pixel),
         };
       });
-      const paint = NightfallSky({ width, height, scale: 1, words, fade: FADE / pixel });
+      const paint = NightSky({ width, height, scale: 1, words });
 
       return {
         width,
@@ -62,7 +60,7 @@ export const DayEnd = <M>(h: Html.H<M>, { label, date, onNext }: DayEndOptions<M
   KitButton(h, { onPress: onNext })
     .class("day-end")
     .children(
-      h.canvas.attr("aria-hidden", "true").onMount(DrawNightfall()),
+      h.canvas.attr("aria-hidden", "true").onMount(DrawNight()),
       h.span.class("day-end__label").children(
         h.span.class("day-end__day").children(label),
         " ",

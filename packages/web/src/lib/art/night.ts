@@ -1,31 +1,21 @@
-import { at, clamp, noise, shade, smoothstep, threshold } from "./dither.js";
+import { at, clamp, noise, shade, threshold } from "./dither.js";
 import { Night, Winter } from "./palettes.js";
 import { Clearing, Snow, type SkyOptions } from "./sky.js";
 
-/** Returns a painter for a page that ends in night: clear at the top, dark after `fade` rows. `dawn`, from 0 to 1, brings up the sun. */
-export const NightfallSky = ({ width, height, scale, words, fade }: SkyOptions & { readonly fade: number }) => {
+/** Returns a night sky painter that keeps white text legible. `dawn`, from 0 to 1, brings up the sun. */
+export const NightSky = ({ width, height, scale, words }: SkyOptions) => {
   const clearing = Clearing({ width, height, scale, words });
-  const snow = Snow({ width, height, clearing, top: fade * 0.6 });
-
-  /** How far into the night a pixel is, with noise so that the fade isn't in straight bands. */
-  const depth = (x: number, y: number) => y / fade + (noise(x * 0.035, y * 0.09 + 7) - 0.5) * 0.12;
+  const snow = Snow({ width, height, clearing });
 
   const tones = Float32Array.from({ length: width * height }, (_, i) => {
     const x = i % width;
     const y = Math.floor(i / width);
 
-    return 1 - smoothstep(0.15, 1, depth(x, y));
+    return 0.03 + 0.38 * (y / height) ** 1.5 + (noise(x * 0.03, y * 0.08) - 0.5) * 0.08;
   });
-  const sky = Uint32Array.from(tones, (tone, i) => {
-    const x = i % width;
-    const y = Math.floor(i / width);
-    const cut = threshold(x, y);
-    const cover = smoothstep(0, 0.58, depth(x, y));
+  const sky = Uint32Array.from(tones, (tone, i) => shade(Night, tone, threshold(i % width, Math.floor(i / width))));
 
-    return cover > cut ? shade(Night, tone, cut) : 0;
-  });
-
-  const sun = { x: width * 0.6, across: Math.min(width * 0.4, fade * 4), up: fade };
+  const sun = { x: width * 0.6, across: Math.min(width * 0.4, height * 4.5), up: height * 1.05 };
   const sunrise = (pixels: Uint32Array, dawn: number) => {
     const horizon = height + sun.up * (1 - dawn);
     for (let y = Math.max(0, Math.floor(horizon - sun.up)); y < height; y++) {
