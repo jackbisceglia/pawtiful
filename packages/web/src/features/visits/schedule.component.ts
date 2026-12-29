@@ -7,7 +7,7 @@ import { Html } from "effect/ui/html";
 import { Popover } from "effect/ui/kit";
 
 import { User } from "../../lib/auth/schema.js";
-import { addDays, Day, dayInSentence, dayOf, dayRange, isPast, minuteOfDay, slotsOf } from "../../lib/visits/day.js";
+import { addDays, Day, dayLabel, dayOf, dayRange, isPast, minuteOfDay, slotsOf } from "../../lib/visits/day.js";
 import { eventAt, ScheduleQuery } from "../../lib/visits/schedule.query.js";
 import { Feedback } from "../../ui/Feedback.js";
 import { Loading } from "../../ui/Loading.js";
@@ -140,7 +140,7 @@ export const Schedule = Html.component({
                     }).attr("id", id),
                   }),
               }),
-            }).class(start === openAt && "slot--opening").key(id);
+            }).key(id);
           };
 
           const list = h.div.class("slot-list").onMount(
@@ -149,14 +149,18 @@ export const Schedule = Html.component({
             ),
           );
           const [before, after] = Array.span(slots, ({ startsAt }) => isPast(startsAt, now));
+          const rows = [
+            ...Array.map(before, SlotRow),
+            isToday && NowLine(h, minuteOfDay(now, timezone)).key("now"),
+            ...Array.map(after, SlotRow),
+          ];
+          const opening = Array.countBy(slots, ({ start }) => start < openAt);
 
           return h.div.style({ display: "contents" }).children(
             // Scrolling closes who's going; otherwise the popover rides over the header with its row.
-            (who.open ? list.on("scroll", Message.WhoClosed()) : list).children(
-              ...Array.map(before, SlotRow),
-              isToday && NowLine(h, minuteOfDay(now, timezone)).key("now"),
-              ...Array.map(after, SlotRow),
-              DayEnd(h, { next: dayInSentence(nextDay, today), onNext: Message.DayPressed({ day: nextDay }) }).key("end"),
+            (who.open ? list.on("scroll", Message.WhoClosed()) : list).style({ "--rows": String(rows.length), "--opening-row": String(opening + 1) }).children(
+              ...rows,
+              DayEnd(h, { ...dayLabel(nextDay, today), onNext: Message.DayPressed({ day: nextDay }) }).key("end"),
             ),
             popover.portal(h.div)?.children(
               popover.positioner(h.div).children(

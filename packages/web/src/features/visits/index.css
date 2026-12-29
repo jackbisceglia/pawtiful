@@ -13,13 +13,16 @@
 
 .slot-list {
   --_end: var(--slot-list-end, var(--space-10));
+  --_side: var(--slot-list-side, var(--page-x));
   --slot-join: var(--control-sm);
   container-type: size;
-  position: relative; flex: 1; overflow: auto; padding: 0 var(--page-x) var(--_end); overscroll-behavior: contain;
+  position: relative; flex: 1; overflow: hidden auto; overscroll-behavior: contain;
+  margin-inline: calc(var(--page-x) - var(--_side)); padding: 0 var(--_side) var(--_end);
 }
-/* Late in the day the slots left can't fill the list, and without this it couldn't scroll far enough to open here. */
-.slot--opening { position: relative; }
-.slot--opening::after { content: ""; position: absolute; top: 0; left: 0; width: 1px; height: calc(100cqh + var(--_end)); pointer-events: none; }
+/* Late in the day the slots left can't fill the list, so the day's end grows until the list can open at the right slot. */
+.slot-list:has(> .day-end) { display: grid; grid-template: repeat(var(--rows), auto) 1fr / minmax(0, 1fr) 0; }
+.slot-list:has(> .day-end) > * { grid-column: 1; }
+.slot-list:has(> .day-end)::before { content: ""; grid-area: var(--opening-row) / 2 / -1; min-height: 100cqh; }
 
 /* The landing page's picture of a slot keeps the smaller sizes. */
 .slot-list .slot__top { min-height: var(--slot-join); }
@@ -44,24 +47,37 @@
 
 /* Day end */
 .day-end {
-  --paw-pixel: 3px;
+  --color-focus: #fff;
   view-timeline: --day-end;
-  display: flex; align-items: center; justify-content: center; gap: var(--space-1-5);
+  position: relative; display: grid; align-items: end; min-height: calc(7.5rem + var(--_end));
+  margin: 0 calc(-1 * var(--_side)) calc(-1 * var(--_end)); border: 0;
   /* Room for the now pill, where the browser can't fade it out. */
-  padding: var(--space-6) 0 var(--space-12);
+  padding: 0 var(--_side) calc(var(--_end) + var(--space-12));
+  background: none; color: #fff; font-size: var(--text-lg); text-align: left; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
-.day-end > .btn { --_px: var(--space-2); --_fs: var(--text-lg); flex-direction: row-reverse; }
+.slot:has(+ .day-end) { border-color: transparent; }
+.day-end > canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+/* Keep the words readable until the canvas draws. */
+.day-end:has(> canvas:not([width])) { background: linear-gradient(transparent, #1B2A5E 6.5rem); }
+.day-end__label { position: relative; display: flex; align-items: center; gap: var(--space-2-5); padding: var(--space-1) var(--slot-inset); border-radius: var(--radius-md); }
+.day-end__day { font-weight: var(--weight-strong); }
+.day-end__date { color: var(--cobalt-100); font-weight: var(--weight-medium); }
+.day-end [data-icon] { width: var(--icon-lg); height: var(--icon-lg); margin-left: auto; transition: translate var(--dur-move) var(--ease-out); }
+.day-end:focus-visible { outline: none; }
+.day-end:focus-visible > .day-end__label { outline: var(--focus-width) solid var(--color-focus); }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .day-end:has(> .btn:hover) > .paw { animation: day-end-pat 480ms step-end; }
+  .day-end:hover [data-icon] { translate: 4px 0; }
 }
-@keyframes day-end-pat {
-  0%, 50% { translate: 0 calc(var(--paw-pixel) * -2); }
-  25%, 75% { translate: none; }
+@media (width >= 56rem) {
+  .day-end__label { display: grid; grid-template-columns: 5.5rem 5.5rem minmax(0, 1fr) auto; justify-items: start; gap: 0; }
+  .day-end__date { grid-column: 3; }
 }
+@media (forced-colors: active) { .day-end > canvas { display: none; } }
 @supports (animation-timeline: --day-end) and (timeline-scope: --day-end) {
   .schedule { timeline-scope: --day-end; }
-  .day-end { padding-bottom: 0; }
-  .now-pill { animation: now-pill-yield linear both; animation-timeline: --day-end; animation-range: entry 0% entry 50%; }
+  .day-end { padding-bottom: var(--_end); }
+  .now-pill { animation: now-pill-yield linear both; animation-timeline: --day-end; animation-range: entry 0% entry 5rem; }
   @keyframes now-pill-yield { to { opacity: 0; visibility: hidden; } }
 }
 

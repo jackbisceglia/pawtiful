@@ -115,9 +115,9 @@ it("moves between days in one history entry and returns to today", () =>
       yield* page.expect(day).toHaveText("Today Friday, December 18");
       expect(history.entries()).toEqual([park]);
 
-      yield* page.click(Locator.text("On to tomorrow"));
+      yield* page.click(Locator.className("day-end"));
       yield* page.expect(day).toHaveText("Tomorrow Saturday, December 19");
-      yield* page.expect(Locator.className("day-end")).toHaveText(/On to Sunday/);
+      yield* page.expect(Locator.className("day-end")).toHaveText("Sunday December 20");
       expect(history.entries()).toEqual([tomorrow]);
     }),
   ));
@@ -137,12 +137,12 @@ it("moves on to the next slot and the next day as time passes", () =>
     [],
     Effect.fnUntraced(function* (page) {
       yield* page.expect(Locator.className("slot--past")).toHaveCount(46);
-      yield* page.expect(Locator.className("slot--opening")).toHaveAttribute("data-slot", String(22 * 60));
+      yield* page.expect(Locator.className("slot-list")).toHaveAttribute("style", "--rows:49;--opening-row:45");
 
       yield* TestClock.adjust(Duration.minutes(2));
       yield* page.expect(Locator.className("now-line")).toHaveAttribute("aria-label", "Now, 11:30 pm");
       yield* page.expect(Locator.className("slot--past")).toHaveCount(47);
-      yield* page.expect(Locator.className("slot--opening")).toHaveAttribute("data-slot", String(22 * 60 + 30));
+      yield* page.expect(Locator.className("slot-list")).toHaveAttribute("style", "--rows:49;--opening-row:46");
 
       yield* TestClock.adjust(Duration.minutes(30));
       yield* page.expect(day).toHaveText("Today Saturday, December 19");

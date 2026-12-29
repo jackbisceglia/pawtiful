@@ -32,6 +32,10 @@ export const Winter = {
   ...Coats,
 } as const;
 
+// A sunset would draw attention away from the text and toward the horizon.
+/** The night sky over the app, from overhead down to the horizon. */
+export const Night = ramp("#1B2A5E", "#233678", "#29499A", "#3057B7", "#4A6FC4", "#6C8CD1", "#93A9DD", "#B5C4E8", "#D3DDF2");
+
 /** The sky in the footer, around the brand cobalt. White text needs its palest step to stay this dark. */
 export const Fall = {
   sky: ramp("#213A84", "#294A9F", "#3057B7", "#3D63BE", "#4A6FC4"),

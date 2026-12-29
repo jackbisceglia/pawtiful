@@ -13,6 +13,8 @@
   --page-x: var(--space-4);
   --nav-space: calc(var(--space-6) + env(safe-area-inset-bottom));
   --slot-list-end: var(--nav-space);
+  /* The day ends in a sky as wide as the page, like the one it starts under. */
+  --slot-list-side: max(var(--page-x), (100vw - 68rem) / 2);
   flex: 1;
   display: flex;
   flex-direction: column;

@@ -1,6 +1,7 @@
 import { Array } from "effect";
 
-import { at, clamp, EMPTY, noise, shade, smoothstep, threshold, type Ramp, type Shape } from "./dither.js";
+import { at, clamp, EMPTY, noise, random, shade, smoothstep, threshold, type Ramp, type Shape } from "./dither.js";
+import { Winter } from "./palettes.js";
 
 /** Everything is in canvas pixels, which the page shows a few CSS pixels wide. */
 export type Box = { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
@@ -84,6 +85,35 @@ export const Clouds = ({ width, height, horizon, scale, clearing, bands, colors 
           if (at(clearing, i) * solid > cut) pixels[i] = shade(colors, solid + 0.1 - (0.35 * y) / shape.height, cut);
         }
       }
+    }
+  };
+};
+
+type SnowOptions = {
+  readonly width: number;
+  readonly height: number;
+  readonly clearing: Float32Array;
+  /** The rows it shows against. White flakes would vanish on the pale part of a sky. */
+  readonly top?: number;
+  readonly bottom?: number;
+};
+
+/** Scatters snowflakes once and returns a function that paints them as they fall. */
+export const Snow = ({ width, height, clearing, top = 0, bottom = height }: SnowOptions) => {
+  const flakes = Array.makeBy(Math.round((width * height) / 420), (i) => ({
+    x: random(i, 51) * width,
+    y: random(i, 52) * height,
+    fall: 5 + random(i, 53) * 5,
+    phase: random(i, 54) * 6,
+    color: Winter.flakes[Math.floor(random(i + 500, 4) * Winter.flakes.length)] ?? 0,
+  }));
+
+  return (pixels: Uint32Array, seconds: number) => {
+    for (const { x: start, y: from, fall, phase, color } of flakes) {
+      const y = Math.floor((from + seconds * fall) % height);
+      const drift = start - seconds * 2 + Math.sin(seconds * 1.6 + phase) * 4;
+      const i = y * width + Math.floor(((drift % width) + width) % width);
+      if (at(clearing, i) > 0.35 && y >= top && y < bottom) pixels[i] = color;
     }
   };
 };
