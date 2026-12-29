@@ -773,6 +773,22 @@ describe("public locations and schedule routes", () => {
     },
   );
 
+  it("treats an expired session as signed out on public Location routes", async () => {
+    const fixture = makeFixture();
+    fixture.getSession.mockReturnValueOnce(Effect.succeed(null));
+
+    const response = await fixture.request(`/api/locations/${LOCATION_ID}`, {
+      authenticated: true,
+    });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ viewer: null });
+    expect(fixture.locations.get).toHaveBeenCalledExactlyOnceWith(
+      sampleLocation.id,
+      Option.none(),
+    );
+  });
+
   it("keeps Locations public when the session lookup fails", async () => {
     const fixture = makeFixture();
     fixture.getSession.mockReturnValueOnce(
