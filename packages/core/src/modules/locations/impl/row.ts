@@ -12,7 +12,7 @@ import type { LocationRow } from "../contract/sql.js";
 
 export const toInsert = Schema.encodeEffect(LocationInsert);
 
-const toEncoded = <Row extends LocationRow>(row: Row) => ({
+const toEncoded = (row: LocationRow) => ({
   ...row,
   createdAt: row.createdAt.toISOString(),
   updatedAt: row.updatedAt.toISOString(),
@@ -21,13 +21,14 @@ const toEncoded = <Row extends LocationRow>(row: Row) => ({
 export const fromRow = (row: LocationRow) =>
   Schema.decodeEffect(Location)(toEncoded(row));
 
-export const fromSummaryRow =
-  (userId?: UserId) =>
-  ({ saved, ...row }: LocationRow & { readonly saved: boolean }) =>
-    Schema.decodeEffect(LocationSummary)({
-      ...toEncoded(row),
-      viewer: userId === undefined ? null : { userId, saved },
-    });
+export const fromSummaryRow = (
+  { saved, ...row }: LocationRow & { readonly saved: boolean },
+  userId?: UserId,
+) =>
+  Schema.decodeEffect(LocationSummary)({
+    ...toEncoded(row),
+    viewer: userId === undefined ? null : { userId, saved },
+  });
 
 export const fromRowWithSchedule = (
   row: LocationRow & { readonly events: readonly EventWithVisitsRow[] },

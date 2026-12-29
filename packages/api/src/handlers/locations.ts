@@ -1,17 +1,14 @@
 import { Api } from "@pawtiful/core/modules/api/contract";
 import { Locations } from "@pawtiful/core/modules/locations/contract/service";
-import { UserId } from "@pawtiful/core/modules/users/contract/schema";
-import { Effect, Schema } from "effect";
-import {
-  HttpEffect,
-  HttpServerResponse,
-  type HttpServerRequest,
-} from "effect/http";
+import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { Auth } from "../auth/auth.js";
 import { dieOnInfrastructureError } from "../lib/errors.js";
-import { requireAuthenticatedSession } from "../lib/session.js";
+import {
+  optionalViewerId,
+  requireAuthenticatedSession,
+} from "../lib/session.js";
 
 export const LocationsGroupLayer = HttpApiBuilder.group(
   Api,
@@ -20,28 +17,11 @@ export const LocationsGroupLayer = HttpApiBuilder.group(
     const auth = yield* Auth;
     const locations = yield* Locations;
 
-    const viewer = Effect.fn("LocationsHttpApi.viewer")(function* (
-      request: HttpServerRequest.HttpServerRequest,
-    ) {
-      yield* HttpEffect.appendPreResponseHandler((_request, response) =>
-        Effect.succeed(
-          HttpServerResponse.setHeader(response, "cache-control", "no-store"),
-        ),
-      );
-      if (!request.headers.cookie) return undefined;
-      const session = yield* auth
-        .getSession(request.headers)
-        .pipe(Effect.catchTag("AuthRequestError", () => Effect.succeed(null)));
-      return session
-        ? yield* Schema.decodeEffect(UserId)(session.user.id)
-        : undefined;
-    });
-
     return handlers
       .handle(
         "list",
         Effect.fn("LocationsHttpApi.list")(function* (ctx) {
-          const viewerId = yield* viewer(ctx.request);
+          const viewerId = yield* optionalViewerId(auth, ctx.request);
           return yield* locations.list(viewerId);
         }, dieOnInfrastructureError),
       )
@@ -56,7 +36,7 @@ export const LocationsGroupLayer = HttpApiBuilder.group(
       .handle(
         "get",
         Effect.fn("LocationsHttpApi.get")(function* (ctx) {
-          const viewerId = yield* viewer(ctx.request);
+          const viewerId = yield* optionalViewerId(auth, ctx.request);
           return yield* locations.get(ctx.params.locationId, viewerId);
         }, dieOnInfrastructureError),
       )

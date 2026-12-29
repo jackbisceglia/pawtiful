@@ -12,7 +12,7 @@ import { AuthUnavailable, EmailTaken, InvalidCredentials } from "../lib/auth/err
 import { Auth } from "../lib/auth/service.js";
 import { MockLocations } from "../lib/locations/preview.mock.js";
 import { Routes } from "../routes/index.js";
-import { griggsPark, locationResponse, robinId } from "./api.js";
+import { griggsPark, locationResponse } from "./api.js";
 import { AuthAction, type AuthAnswer, fakeAuth } from "./auth.js";
 
 vi.mock("../lib/locations/preview.js", async () => {
@@ -43,7 +43,7 @@ afterEach(() => {
 
 const email = "robin@example.com";
 const signedOut: AuthAnswer = Effect.succeedNone;
-const signedIn: AuthAnswer = Effect.succeedSome({ id: robinId, email, name: "Robin" });
+const signedIn: AuthAnswer = Effect.succeedSome({ email, name: "Robin" });
 const unavailable: AuthAnswer = Effect.fail(new AuthUnavailable({ cause: "offline" }));
 const unavailableMessage = "We couldn’t reach Pawtiful. Please try again.";
 
@@ -324,7 +324,7 @@ it("keeps the whole event when searching by guest and clears an empty result", (
 it("capitalizes the Home greeting while preserving the name's punctuation and internal capitals", () =>
   run(
     "Dashboard",
-    [Effect.succeedSome({ id: robinId, email, name: "jack O'Neil" })],
+    [Effect.succeedSome({ email, name: "jack O'Neil" })],
     Effect.fnUntraced(function* (page) {
       yield* page.expect(Locator.text("Hey, Jack O'Neil")).toExist();
     }),
@@ -521,7 +521,7 @@ it("shows a park without the User's own Visits to a signed-out visitor", () =>
     }),
   ));
 
-it("shows the saved star immediately and enables it once the session resolves", () => {
+it("adds the saved park control and personal Visit indicators only after the session resolves", () => {
   const session = Deferred.makeUnsafe<Effect.Success<AuthAnswer>, Effect.Error<AuthAnswer>>();
 
   return run(
@@ -533,8 +533,7 @@ it("shows the saved star immediately and enables it once the session resolves", 
       yield* page.expect(Locator.className("parks__guest--yours")).toHaveCount(0);
       yield* page.expect(Locator.attr("href", "/auth/sign-in")).toHaveCount(0);
       yield* page.expect(profile).toHaveCount(0);
-      yield* page.expect(Locator.attr("aria-pressed", "true")).toExist();
-      yield* page.expect(Locator.className("parks__star")).toHaveAttribute("disabled", "");
+      yield* page.expect(Locator.attr("aria-pressed")).toHaveCount(0);
 
       yield* Deferred.complete(session, signedIn);
       yield* page.expect(profile).toExist();

@@ -6,8 +6,6 @@ import { RequestError } from "./errors.js";
 import { User } from "./schema.js";
 import { Auth } from "./service.js";
 
-export const ViewerData = Query.Tag("auth/ViewerData");
-
 export type SessionResult = Query.Result<typeof Session>;
 
 /** Who is signed in. A failed recheck keeps the last answer, so an outage doesn't sign anyone out. */

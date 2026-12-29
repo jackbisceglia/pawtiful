@@ -12,17 +12,17 @@ export class SavedLocationsQuery extends UiHttpApi.QueryService<SavedLocationsQu
   group: "locations",
   endpoint: "listSaved",
   // Partition the browser cache by User. Only the session cookie goes to the server.
-  args: { userId: User.fields.id },
+  args: { email: User.fields.email },
   request: () => ({}),
   staleTime: 0,
-  idleTimeToLive: "1 minute",
+  idleTimeToLive: 0,
   persist: false,
 }) {}
 
 export const savedLocations = {
   query: SavedLocationsQuery,
   args: ({ props }: { readonly props: { readonly session: Option.Option<User> } }) =>
-    Option.map(props.session, ({ id }) => ({ userId: id })).pipe(Option.getOrUndefined),
+    Option.map(props.session, ({ email }) => ({ email })).pipe(Option.getOrUndefined),
   dropPrevious: true,
   restore: false,
 } as const;

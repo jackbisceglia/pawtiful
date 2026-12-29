@@ -18,15 +18,6 @@
   min-height: var(--tap-min);
   gap: var(--space-3);
 }
-/* Reserve the avatar while the session check runs. The hint never enables controls. */
-[data-session-hint="signed-in"] .account--pending .account__header::after {
-  content: "";
-  margin-left: auto;
-  width: var(--avatar-sm);
-  height: var(--avatar-sm);
-  border-radius: 50%;
-  background: rgb(255 255 255 / 0.2);
-}
 .account__home { display: flex; flex: none; border-radius: var(--radius-xs); text-decoration: none; }
 .account__home :is(.lockup, .lockup__mark, .lockup__word) { color: #fff; }
 .account__header .profile { margin: 0 calc(-1 * var(--space-2-5)) 0 auto; }

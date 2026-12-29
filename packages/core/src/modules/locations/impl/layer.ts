@@ -45,7 +45,7 @@ export const LocationsLayer = Layer.effect(
           return yield* new LocationNotFound({ locationId });
         }
 
-        return yield* fromSummaryRow(viewerId)(row);
+        return yield* fromSummaryRow(row, viewerId);
       },
     );
 
@@ -93,7 +93,9 @@ export const LocationsLayer = Layer.effect(
           orderBy: { title: "asc", id: "asc" },
         });
 
-        return yield* Effect.forEach(rows, fromSummaryRow(viewerId));
+        return yield* Effect.forEach(rows, (row) =>
+          fromSummaryRow(row, viewerId),
+        );
       },
     );
 
