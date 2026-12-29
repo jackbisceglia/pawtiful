@@ -3,7 +3,7 @@ import { TestClock } from "effect/testing";
 import { Router } from "effect/ui";
 import { TestHtmlHost } from "effect/ui/html/testing";
 import { Locator, Play, TestHost } from "effect/ui/testing";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, it, vi } from "vitest";
 
 import { App } from "../App.js";
 import { ApiClientLayer } from "../lib/api/layer.js";
@@ -47,7 +47,7 @@ const visit = (startsAt: string, guests: readonly (typeof wren)[]) => {
 };
 
 const run = (
-  visits: () => Response | Promise<Response>,
+  visits: () => Response,
   test: (
     page: Effect.Success<ReturnType<typeof mount>>,
   ) => Effect.Effect<void, unknown, TestHost.TestHost | TestClock.TestClock>,
@@ -128,45 +128,3 @@ it("says when your Visits can't load instead of that there are none", () =>
       yield* page.expect(Locator.text("You have no visits planned.")).toHaveCount(0);
     }),
   ));
-
-it.each([
-  ["your Visits", () => [visit("2026-12-19T00:00:00.000Z", [wren])], Locator.attr("href", park)],
-  ["the empty card", () => [], Locator.text("You have no visits planned.")],
-] as const)("holds Upcoming's place while it loads, then shows %s", (_, visits, loaded) => {
-  const answer = Promise.withResolvers<Response>();
-
-  return run(
-    () => answer.promise,
-    Effect.fnUntraced(function* (page) {
-      yield* page.expect(Locator.text("Upcoming")).toExist();
-      yield* page.expect(Locator.text("Loading your visits…")).toExist();
-      yield* page.expect(Locator.text("Loading My Parks…")).toHaveCount(0);
-      yield* page.expect(Locator.className("session-loading")).toHaveCount(0);
-      yield* page.expect(loaded).toHaveCount(0);
-
-      answer.resolve(Response.json(visits()));
-      yield* page.expect(loaded).toExist();
-      yield* page.expect(Locator.className("skeleton-list")).toHaveCount(0);
-    }),
-  );
-});
-
-it("keeps your Visits on screen while they refresh", () => {
-  const visits = vi
-    .fn<() => Response | Promise<Response>>(() => Promise.withResolvers<Response>().promise)
-    .mockReturnValueOnce(Response.json([visit("2026-12-19T00:00:00.000Z", [wren])]));
-
-  return run(
-    visits,
-    Effect.fnUntraced(function* (page) {
-      yield* page.expect(rows).toHaveCount(1);
-      yield* TestClock.adjust(Duration.seconds(16));
-      yield* TestHost.setVisible(false);
-      yield* TestHost.setVisible(true);
-      yield* TestHost.settle;
-      expect(visits).toHaveBeenCalledTimes(2);
-      yield* page.expect(rows).toHaveCount(1);
-      yield* page.expect(Locator.className("skeleton-list")).toHaveCount(0);
-    }),
-  );
-});

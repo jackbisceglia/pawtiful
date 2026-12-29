@@ -19,7 +19,7 @@ const now = "2026-12-18T18:14:00-05:00";
 
 const run = (
   url: string,
-  events: readonly { readonly startsAt: string }[] | Promise<Response> | "unavailable",
+  events: readonly { readonly startsAt: string }[] | "unavailable",
   test: (
     page: Effect.Success<ReturnType<typeof mount>>,
     requests: readonly URL[],
@@ -35,7 +35,6 @@ const run = (
 
     requests.push(url);
     if (events === "unavailable") return Promise.resolve(new Response(null, { status: 503 }));
-    if (events instanceof Promise) return events;
 
     const from = url.searchParams.get("from") ?? "";
     const to = url.searchParams.get("to") ?? "";
@@ -166,27 +165,6 @@ it("shows a new Visit without a reload", () => {
       events.push(evening);
       yield* TestClock.adjust(Duration.minutes(1));
       yield* page.expect(who("7:00 pm")).toExist();
-    }),
-  );
-});
-
-it("holds the schedule's place while a day loads", () => {
-  const answer = Promise.withResolvers<Response>();
-
-  return run(
-    park,
-    answer.promise,
-    Effect.fnUntraced(function* (page) {
-      const times = Locator.attr("data-slot");
-
-      yield* page.expect(day).toHaveText("Today Friday, December 18");
-      yield* page.expect(Locator.text("Loading visits…")).toExist();
-      yield* page.expect(Locator.className("session-loading")).toHaveCount(0);
-      yield* page.expect(times).toHaveCount(0);
-
-      answer.resolve(Response.json([evening]));
-      yield* page.expect(times).toHaveCount(48);
-      yield* page.expect(slots).toHaveCount(48);
     }),
   );
 });

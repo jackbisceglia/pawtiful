@@ -15,12 +15,12 @@ import { dayLabel, dayOf, dayRange, minuteOfDay } from "../../lib/visits/day.js"
 import { ScheduleQuery, visitBy } from "../../lib/visits/schedule.query.js";
 import { UpcomingVisitsQuery } from "../../lib/visits/upcoming.query.js";
 import { Chip } from "../../ui/Badge.js";
-import { Button, buttonClass } from "../../ui/Button.js";
+import { Button } from "../../ui/Button.js";
 import { Feedback } from "../../ui/Feedback.js";
 import { GuestAvatar } from "../../ui/GuestAvatar.js";
 import { MatchQueryState } from "../../ui/MatchQueryState.js";
 import { Sheet } from "../../ui/Sheet.js";
-import { SkeletonText } from "../../ui/Skeleton.js";
+import { Skeleton } from "../../ui/Skeleton.js";
 import { timeLabel } from "../../ui/Slot.js";
 import { TimeForm } from "./time-form.component.js";
 
@@ -142,17 +142,6 @@ const GuestPicker = Definition.fragment((h, { guests, chosen }: GuestPickerProps
       Button(h, { variant: "ghost", icon: "plus", label: "Add a dog", onPress: Message.GuestPressed() }).key("add"),
   ),
 );
-
-const LoadingGuests = <M>(h: Html.H<M>) =>
-  h.div.class("visit-sheet skeleton-in").attr("role", "status").children(
-    h.div.class("sheet__title").children(SkeletonText(h, "8em")),
-    h.div.class("sheet__body").children(SkeletonText(h, "14em")),
-    h.div.class("visit-sheet__guests").children(
-      Array.makeBy(2, () => h.span.class("chip skeleton").style({ width: "6.5em" })),
-    ),
-    h.span.class(buttonClass({ size: "lg", block: true }), "skeleton"),
-    h.span.class("sr-only").children("Loading your dogs…"),
-  );
 
 const idle = { toggled: [], moving: Option.none(), change: AsyncResult.initial() };
 
@@ -322,7 +311,7 @@ export const VisitSheet = Definition.make({
       if (Option.isSome(moving)) return Move(moving.value);
 
       return MatchQueryState(h.queries.guests, {
-        onInitial: () => LoadingGuests(h),
+        onInitial: () => Skeleton(h, "Loading your dogs…"),
         onFailure: () => Feedback(h, "We couldn’t load your dogs. Please refresh the page."),
         onSuccess: (guests) =>
           addingGuest || guests.length === 0

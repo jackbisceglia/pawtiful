@@ -2,12 +2,13 @@ import { Schema } from "effect";
 import { Component, Head } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { LoadingDirectory, LocationList } from "../../../features/locations/list.component.js";
+import { LocationList } from "../../../features/locations/list.component.js";
 import { User } from "../../../lib/auth/schema.js";
 import { PageHead } from "../../../lib/layout/page-head.component.js";
 import { locationList, LocationListQuery } from "../../../lib/locations/list.query.js";
 import { Feedback } from "../../../ui/Feedback.js";
 import { MatchQueryState } from "../../../ui/MatchQueryState.js";
+import { Skeleton } from "../../../ui/Skeleton.js";
 
 export const LocationsPage = Html.component({
   name: "LocationsPage",
@@ -23,7 +24,7 @@ export const LocationsPage = Html.component({
     h.main.class("page").children(
       PageHead(h, { title: "Parks" }),
       MatchQueryState(h.queries.locations, {
-        onInitial: () => LoadingDirectory(h),
+        onInitial: () => Skeleton(h, "Loading parks…"),
         onFailure: () => Feedback(h, "We couldn’t load the parks. Please refresh the page."),
         onSuccess: (directory) => LocationList(h, { props: { directory, session: h.props.session } }),
       }),

@@ -17,6 +17,7 @@
   container-type: size;
   position: relative; flex: 1; overflow: auto; padding: 0 var(--page-x) var(--_end); overscroll-behavior: contain;
 }
+.slot-list.skeleton-list { padding-top: var(--space-2); }
 /* Late in the day the slots left can't fill the list, and without this it couldn't scroll far enough to open here. */
 .slot--opening { position: relative; }
 .slot--opening::after { content: ""; position: absolute; top: 0; left: 0; width: 1px; height: calc(100cqh + var(--_end)); pointer-events: none; }
@@ -26,7 +27,6 @@
 .slot-list .slot__time { font-size: var(--text-lg); }
 .slot-list .slot__count { font-size: var(--text-md); }
 .slot-list .slot__join > .btn { --_h: var(--slot-join); --_px: var(--control-px-md); --_fs: var(--text-md); }
-.slot-list--loading { overflow: hidden; }
 
 @media (width >= 56rem) {
   .day-bar { clip-path: inset(0 0 -1.5rem); }

@@ -3,9 +3,8 @@ import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import { ariaBoolean } from "./aria.js";
-import { Button, buttonClass, type ButtonOptions } from "./Button.js";
+import { Button, type ButtonOptions } from "./Button.js";
 import { AvatarTiles, type RowGuest } from "./GuestAvatar.js";
-import { SkeletonText } from "./Skeleton.js";
 
 /** A time of day as minutes after midnight: 1080 is 6:00 pm. */
 export type MinuteOfDay = typeof MinuteOfDay.Type;
@@ -147,14 +146,3 @@ export const Slot = <M>(h: Html.H<M>, options: SlotOptions<M>) => {
       ),
     );
 };
-
-export const LoadingSlot = <M>(h: Html.H<M>) =>
-  h.div.class("slot").children(
-    h.div.class("slot__top").children(
-      h.span.class("slot__time").children(SkeletonText(h, "3.5em")),
-      h.span.class("slot__join").children(
-        h.span.class(buttonClass({ size: "xs" }), "skeleton").style({ width: "4.25em" }),
-      ),
-    ),
-    h.div.class("slot__line").children(SkeletonText(h, "7em")),
-  );

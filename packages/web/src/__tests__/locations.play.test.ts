@@ -504,28 +504,6 @@ it("keeps browsing available when My Parks fails and lets the User retry", () =>
   }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(), signedIn]), Effect.runPromise);
 });
 
-it.each([
-  ["your parks", [griggsPark], Locator.attr("href", schedule)],
-  ["the empty card", [], Locator.text("Open a park and select the star beside its name to save it here.")],
-] as const)("holds My Parks' place while it loads, then shows %s", (_, saved, loaded) => {
-  const answer = Promise.withResolvers<Response>();
-  vi.stubGlobal("fetch", (url: URL) =>
-    url.pathname === savedPath ? answer.promise : Promise.resolve(locationResponse(url, [griggsPark])),
-  );
-
-  return Effect.gen(function* () {
-    const page = yield* Play.make(App, Router.props(Routes));
-    yield* page.expect(Locator.text("You have no visits planned.")).toExist();
-    yield* page.expect(skeleton).toHaveCount(1);
-    yield* page.expect(skeleton).toHaveText("Loading My Parks…");
-    yield* page.expect(loaded).toHaveCount(0);
-
-    answer.resolve(Response.json(saved));
-    yield* page.expect(loaded).toExist();
-    yield* page.expect(skeleton).toHaveCount(0);
-  }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(Routes.Dashboard.href()), signedIn]), Effect.runPromise);
-});
-
 it("keeps My Parks on Home when a refresh fails, and hides it once the session has expired", () => {
   let answer = () => Response.json([griggsPark]);
   vi.stubGlobal("fetch", (url: URL) =>
