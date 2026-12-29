@@ -1,9 +1,8 @@
-import { Location, LocationId, type LocationWithViewer } from "@pawtiful/core/modules/locations/contract/schema";
+import type { Location, LocationWithViewer } from "@pawtiful/core/modules/locations/contract/schema";
 import type { UserId } from "@pawtiful/core/modules/users/contract/schema";
-import { Array, Option, Order, Schema } from "effect";
+import { Array, Option, Order } from "effect";
 
-export const SavedChange = Schema.Struct({ location: Location, saved: Schema.Boolean });
-type Change = typeof SavedChange.Type;
+type Change = { readonly location: Location; readonly saved: boolean };
 
 export const applyToViewer = (item: LocationWithViewer, userId: UserId, change: Change) => {
   if (item.id !== change.location.id) return item;
@@ -24,10 +23,3 @@ export const applyToSaved = (items: readonly Location[], { location, saved }: Ch
     ? Array.sortWith(Array.append(items, location), (item) => item.title, Order.String)
     : Array.filter(items, (item) => !matches(item));
 };
-
-// A page opened mid-save has no cached result to patch. Keep the latest tap until its refresh settles.
-export type PendingChanges = typeof PendingChanges.Type;
-export const PendingChanges = Schema.Record(LocationId, Schema.Struct({
-  ...SavedChange.fields,
-  revision: Schema.Int,
-}));
