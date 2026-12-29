@@ -1,5 +1,6 @@
 import { WebUrl } from "@pawtiful/core/lib/config/web";
 import { Api } from "@pawtiful/core/modules/api/contract";
+import { NoStoreMiddleware } from "@pawtiful/core/modules/api/contract/middleware/no-store";
 import { SessionMiddleware } from "@pawtiful/core/modules/api/contract/middleware/session";
 import { Effect, Layer } from "effect";
 import { HttpEffect, HttpRouter, HttpServerResponse } from "effect/http";
@@ -24,13 +25,17 @@ const CorsLayer = Layer.unwrap(
   }),
 );
 
-const SessionMiddlewareLayer = Layer.succeed(
-  SessionMiddleware,
+const NoStoreLayer = Layer.succeed(
+  NoStoreMiddleware,
   HttpEffect.withPreResponseHandler((_request, response) =>
     Effect.succeed(
       HttpServerResponse.setHeader(response, "cache-control", "no-store"),
     ),
   ),
+);
+
+const MiddlewareLayer = Layer.effect(SessionMiddleware, NoStoreMiddleware).pipe(
+  Layer.provideMerge(NoStoreLayer),
 );
 
 export const HttpApiLayer = Layer.mergeAll(
@@ -43,7 +48,7 @@ export const HttpApiLayer = Layer.mergeAll(
         GuestsGroupLayer,
         LocationsGroupLayer,
         VisitsGroupLayer,
-      ).pipe(Layer.provideMerge(SessionMiddlewareLayer)),
+      ).pipe(Layer.provideMerge(MiddlewareLayer)),
     ),
   ),
   CorsLayer,
