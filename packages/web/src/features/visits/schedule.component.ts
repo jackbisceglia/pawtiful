@@ -140,7 +140,7 @@ export const Schedule = Html.component({
                     }).attr("id", id),
                   }),
               }),
-            }).key(id);
+            }).class(start === openAt && "slot--opening").key(id);
           };
 
           const list = h.div.class("slot-list").onMount(
@@ -149,17 +149,13 @@ export const Schedule = Html.component({
             ),
           );
           const [before, after] = Array.span(slots, ({ startsAt }) => isPast(startsAt, now));
-          const rows = [
-            ...Array.map(before, SlotRow),
-            isToday && NowLine(h, minuteOfDay(now, timezone)).key("now"),
-            ...Array.map(after, SlotRow),
-          ];
-          const opening = Array.countBy(slots, ({ start }) => start < openAt);
 
           return h.div.style({ display: "contents" }).children(
             // Scrolling closes who's going; otherwise the popover rides over the header with its row.
-            (who.open ? list.on("scroll", Message.WhoClosed()) : list).style({ "--rows": String(rows.length), "--opening-row": String(opening + 1) }).children(
-              ...rows,
+            (who.open ? list.on("scroll", Message.WhoClosed()) : list).children(
+              ...Array.map(before, SlotRow),
+              isToday && NowLine(h, minuteOfDay(now, timezone)).key("now"),
+              ...Array.map(after, SlotRow),
               DayEnd(h, { ...dayLabel(nextDay, today), onNext: Message.DayPressed({ day: nextDay }) }).key("end"),
             ),
             popover.portal(h.div)?.children(

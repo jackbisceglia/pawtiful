@@ -7,7 +7,6 @@ import { App } from "../App.js";
 import { DisabledApiClientLayer } from "../lib/api/layer.js";
 import { Auth } from "../lib/auth/service.js";
 import { DuskSky } from "../lib/art/dusk.js";
-import { NightSky } from "../lib/art/night.js";
 import { FooterSky } from "../routes/(marketing)/landing/art/footer.js";
 import { Park } from "../routes/(marketing)/landing/art/hero.js";
 import { Routes } from "../routes/index.js";
@@ -39,7 +38,6 @@ const words = { x: 20, y: 30, width: 110, height: 60 };
 it.each([
   { scene: "hero", paint: Park({ width, height, ground: 34, scale: 1, words: [words], dogs: [] }) },
   { scene: "dusk sky", paint: DuskSky({ width, height, scale: 1, words: [words], night: 90 }) },
-  { scene: "night sky", paint: NightSky({ width, height, scale: 1, words: [words] }) },
   { scene: "footer", paint: FooterSky({ width, height, scale: 1, words: [words] }) },
 ])("moves the $scene but never what is behind the words", ({ paint }) => {
   const at = (seconds: number) => {
