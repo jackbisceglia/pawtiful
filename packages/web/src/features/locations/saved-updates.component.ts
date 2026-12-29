@@ -13,14 +13,14 @@ const includes = (locations: readonly Location[], locationId: LocationId) =>
   Array.some(locations, ({ id }) => id === locationId);
 
 class ChangeSavedLocation extends Command.Service<ChangeSavedLocation>()("locations/ChangeSaved", {
-  args: { email: User.fields.email, locationId: LocationId, location: Location, saved: Schema.Boolean },
+  args: { userId: User.fields.id, locationId: LocationId, location: Location, saved: Schema.Boolean },
   success: Schema.Void,
   error: UiHttpApi.schemas({ api: Api, group: "locations", endpoint: "save" }).error,
   // Saving and removing share a queue, so the API can't apply quick taps out of order.
   mode: "queue",
   group: ["locationId"],
-  optimistic: ({ email, location, saved }) => [
-    SavedLocationsQuery.patch({ email }, (locations) => {
+  optimistic: ({ userId, location, saved }) => [
+    SavedLocationsQuery.patch({ userId }, (locations) => {
       if (includes(locations, location.id) === saved) return locations;
 
       return saved
@@ -107,14 +107,14 @@ export const SavedLocationUpdates = Component.define({
     ChangeRequested: ($, { location, saved }) =>
       Option.match($.props.session, {
         onNone: () => $.model,
-        onSome: ({ email }) => {
+        onSome: ({ id: userId }) => {
           const { id: locationId } = location;
 
           return $.evolve({
             pending: (pending) => Record.set(pending, locationId, (pending[locationId] ?? 0) + 1),
             failure: Option.none(),
           }).run(
-            ChangeSavedLocation.make({ email, locationId, location, saved }).pipe(
+            ChangeSavedLocation.make({ userId, locationId, location, saved }).pipe(
               Command.match({
                 onSuccess: () => Message.ChangeSucceeded({ locationId }),
                 onFailure: (error) => Message.ChangeFailed({ failure: { location, saved, error } }),

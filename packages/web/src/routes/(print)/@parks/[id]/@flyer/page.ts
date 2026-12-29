@@ -27,7 +27,7 @@ export const FlyerPage = Html.component({
   name: "FlyerPage",
   props: Schema.Struct({ id: LocationId }),
   queries: {
-    location: { query: LocationByIdQuery, args: ({ props: { id } }) => ({ params: { locationId: id } }) },
+    location: { query: LocationByIdQuery, restore: false, args: ({ props: { id } }) => ({ params: { locationId: id } }) },
     webUrl: { query: WebUrlQuery, args: () => ({}) },
   },
   model: Schema.Struct({}),
