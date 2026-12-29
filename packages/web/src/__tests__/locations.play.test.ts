@@ -11,7 +11,7 @@ import { App } from "../App.js";
 import { ApiClientLayer } from "../lib/api/layer.js";
 import type { User } from "../lib/auth/schema.js";
 import { Routes } from "../routes/index.js";
-import { griggsPark, locationResponse, robinId } from "./api.js";
+import { griggsPark, locationResponse, robinId, samId } from "./api.js";
 import { fakeAuth } from "./auth.js";
 
 const LocationsTestLayer = (url = Routes.Locations.href()) =>
@@ -254,7 +254,7 @@ it.each([
 const signedIn = fakeAuth((action) =>
   Match.value(action).pipe(
     Match.tag("SignOut", () => Effect.succeedNone),
-    Match.tag("GetSession", "SignIn", "SignUp", () => Effect.succeedSome({ name: "Robin", email: "robin@example.com" })),
+    Match.tag("GetSession", "SignIn", "SignUp", () => Effect.succeedSome({ id: robinId, name: "Robin", email: "robin@example.com" })),
     Match.exhaustive,
   ),
 );
@@ -663,7 +663,7 @@ it("clears a failed change on sign-out without leaving the schedule", () => {
 
 it("drops one User's unsent changes when another User takes over the session", () => {
   const api = savedApi();
-  let user: User = { name: "Robin", email: "robin@example.com" };
+  let user: User = { id: robinId, name: "Robin", email: "robin@example.com" };
   const auth = fakeAuth(() => Effect.sync(() => Option.some(user)));
 
   return Effect.gen(function* () {
@@ -675,7 +675,7 @@ it("drops one User's unsent changes when another User takes over the session", (
     yield* page.click(star);
     yield* page.expect(star).toHaveAttribute("aria-pressed", "false");
 
-    user = { name: "Sam", email: "sam@example.com" };
+    user = { id: samId, name: "Sam", email: "sam@example.com" };
     api.saved = [griggsPark];
     yield* TestHost.setVisible(true);
     yield* page.expect(Locator.attr("aria-label", "Sam, profile menu")).toExist();
