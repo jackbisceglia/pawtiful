@@ -27,7 +27,10 @@ export const fromRowWithViewer = (
 ) =>
   Schema.decodeEffect(LocationWithViewer)({
     ...toEncoded(row),
-    viewer: Option.isSome(viewerId) ? { userId: viewerId.value, saved } : null,
+    viewer: Option.match(viewerId, {
+      onNone: () => null,
+      onSome: (userId) => ({ userId, saved }),
+    }),
   });
 
 export const fromRowWithSchedule = (
