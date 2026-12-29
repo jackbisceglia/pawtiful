@@ -2,7 +2,7 @@ import { Location, LocationId, type LocationWithViewer } from "@pawtiful/core/mo
 import type { UserId } from "@pawtiful/core/modules/users/contract/schema";
 import { Array, Option, Order, Record, Schema } from "effect";
 
-export const SavedChange = Schema.Struct({ location: Location, saved: Schema.Boolean });
+const SavedChange = Schema.Struct({ location: Location, saved: Schema.Boolean });
 type Change = typeof SavedChange.Type;
 
 export const applyToViewer = (item: LocationWithViewer, userId: UserId, change: Change) => {
@@ -29,7 +29,7 @@ export const applyToSaved = (items: readonly Location[], { location, saved }: Ch
 export type PendingChanges = typeof PendingChanges.Type;
 export const PendingChanges = Schema.Record(LocationId, Schema.Struct({
   ...SavedChange.fields,
-  revision: Schema.Int,
+  count: Schema.Int,
 }));
 
 export const pendingSavedLocations = (items: readonly Location[], pending: PendingChanges) =>

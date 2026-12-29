@@ -1,6 +1,6 @@
 import { Api } from "@pawtiful/core/modules/api/contract";
-import { LocationId, type LocationWithViewer } from "@pawtiful/core/modules/locations/contract/schema";
-import { Array, Effect, Equal, Match, Option, Record, Result, Schema } from "effect";
+import { Location, LocationId, type LocationWithViewer } from "@pawtiful/core/modules/locations/contract/schema";
+import { Array, Effect, Equal, Match, Option, Record, Schema } from "effect";
 import { HttpApiClientError } from "effect/http-api";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 
@@ -8,74 +8,62 @@ import { ApiClient } from "../../lib/api/service.js";
 import { User } from "../../lib/auth/schema.js";
 import { LocationByIdQuery } from "../../lib/locations/by-id.query.js";
 import { LocationListQuery } from "../../lib/locations/list.query.js";
-import {
-  applyToSaved,
-  applyToViewer,
-  PendingChanges,
-  SavedChange,
-} from "../../lib/locations/saved-changes.js";
+import { applyToSaved, applyToViewer, PendingChanges } from "../../lib/locations/saved-changes.js";
 import { SavedLocationsQuery } from "../../lib/locations/saved.query.js";
 import { Routes } from "../../routes/index.js";
 
-const ChangeArgs = Schema.Struct({
-  ...SavedChange.fields,
-  userId: User.fields.id,
-  locationId: LocationId,
-});
-
-const patches = (change: typeof ChangeArgs.Type) => {
-  const { userId, locationId } = change;
-  const patch = (item: LocationWithViewer) => applyToViewer(item, userId, change);
-
-  return [
-    LocationByIdQuery.patch({ params: { locationId } }, patch),
-    LocationListQuery.patch({}, (items) => Array.map(items, patch)),
-    SavedLocationsQuery.patch({ userId }, (items) => applyToSaved(items, change)),
-  ];
-};
-
 class ChangeSavedLocation extends Command.Service<ChangeSavedLocation>()("locations/ChangeSaved", {
-  args: ChangeArgs,
+  args: { userId: User.fields.id, locationId: LocationId, location: Location, saved: Schema.Boolean },
   success: Schema.Void,
   error: UiHttpApi.schemas({ api: Api, group: "locations", endpoint: "save" }).error,
   // Saving and removing share a queue, so the API can't apply quick taps out of order.
   mode: "queue",
   group: ["locationId"],
-  optimistic: patches,
+  optimistic: (change) => {
+    const { userId, locationId } = change;
+    const patch = (item: LocationWithViewer) => applyToViewer(item, userId, change);
+
+    return [
+      LocationByIdQuery.patch({ params: { locationId } }, patch),
+      LocationListQuery.patch({}, (items) => Array.map(items, patch)),
+      SavedLocationsQuery.patch({ userId }, (items) => applyToSaved(items, change)),
+    ];
+  },
 }) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
       const { locations } = yield* ApiClient;
 
-      return Effect.fn("ChangeSavedLocation")(function* ({ locationId, saved, userId }) {
+      return Effect.fn("ChangeSavedLocation")(function* ({ userId, locationId, saved }) {
         const request = { params: { locationId } };
         const change = saved ? locations.save(request) : locations.unsave(request);
 
-        // Without a response, the API may still have applied the change.
-        const verify = Effect.fnUntraced(function* (error: HttpApiClientError.HttpApiClientError) {
-          if (error.status !== undefined) return yield* error;
+        const isApplied = locations.get(request).pipe(
+          Effect.timeout("3 seconds"),
+          Effect.map(({ viewer }) => Option.exists(viewer, (v) => v.userId === userId && v.saved === saved)),
+          Effect.orElseSucceed(() => false),
+        );
 
-          const check = yield* Effect.result(locations.get(request).pipe(Effect.timeout("3 seconds")));
-          if (Result.isFailure(check)) return yield* error;
-
-          const applied = Option.exists(check.success.viewer, (viewer) =>
-            viewer.userId === userId && viewer.saved === saved,
-          );
-          if (!applied) return yield* error;
-        });
-
-        yield* HttpApiClientError.wrap(change).pipe(Effect.catchTag("HttpApiClientError", verify));
+        yield* HttpApiClientError.wrap(change).pipe(
+          Effect.catchTag("HttpApiClientError", (error) =>
+            // Without a response, the API may still have applied the change.
+            Effect.flatMap(error.status === undefined ? isApplied : Effect.succeed(false), (applied) =>
+              applied ? Effect.void : Effect.fail(error),
+            ),
+          ),
+        );
       });
     }),
   );
 }
 
 type Failure = typeof Failure.Type;
-const Failure = Schema.Struct({ ...SavedChange.fields, error: ChangeSavedLocation.error });
+const Failure = Schema.Struct({ location: Location, saved: Schema.Boolean, error: ChangeSavedLocation.error });
 
 const Message = UiSchema.TaggedEnum({
-  ChangeRequested: SavedChange.fields,
-  ChangeSettled: { locationId: LocationId, revision: Schema.Int, error: Schema.Option(ChangeSavedLocation.error) },
+  ChangeRequested: { location: Location, saved: Schema.Boolean },
+  ChangeSucceeded: { locationId: LocationId },
+  ChangeFailed: { failure: Failure },
   SessionChanged: {},
   PageChanged: {},
 });
@@ -90,17 +78,11 @@ const failureMessage = ({ location: { title }, saved, error }: Failure) =>
     Match.exhaustive,
   );
 
-const save = (userId: User["id"], change: typeof SavedChange.Type, revision: number) => {
-  const { location, saved } = change;
-  const locationId = location.id;
+const settle = (pending: PendingChanges, locationId: LocationId): PendingChanges => {
+  const change = pending[locationId];
+  if (!change || change.count === 1) return Record.remove(pending, locationId);
 
-  return ChangeSavedLocation.make({ userId, locationId, location, saved }).pipe(
-    Command.afterRefetch("Infinity"),
-    Command.match({
-      onSuccess: () => Message.ChangeSettled({ locationId, revision, error: Option.none() }),
-      onFailure: (error) => Message.ChangeSettled({ locationId, revision, error: Option.some(error) }),
-    }),
-  );
+  return Record.set(pending, locationId, { ...change, count: change.count - 1 });
 };
 
 // Sits above the pages, so a change outlives the park page it was made on.
@@ -130,29 +112,38 @@ export const SavedLocationUpdates = Component.define({
   update: {
     SessionChanged: ($) => $.set({ pending: {}, failure: Option.none() }).run(Command.interrupt(ChangeSavedLocation)),
     PageChanged: ($) => $.evolve({ failure: Option.none() }),
-    ChangeRequested: ($, { location, saved }) => {
-      const { session } = $.props;
-      if (Option.isNone(session)) return $.model;
+    ChangeRequested: ($, { location, saved }) =>
+      Option.match($.props.session, {
+        onNone: () => $.model,
+        onSome: ({ id: userId }) => {
+          const { id: locationId } = location;
 
-      const revision = ($.model.pending[location.id]?.revision ?? 0) + 1;
-      return $.set({
-        pending: Record.set($.model.pending, location.id, { location, saved, revision }),
-        failure: Option.none(),
-      }).run(save(session.value.id, { location, saved }, revision));
-    },
-    ChangeSettled: ($, { locationId, revision, error }) => {
-      const { pending, failure } = $.model;
-      const change = pending[locationId];
-      if (change?.revision !== revision) return $.model;
+          return $.evolve({
+            pending: (pending) => Record.set(pending, locationId, {
+              location, saved, count: (pending[locationId]?.count ?? 0) + 1,
+            }),
+            failure: Option.none(),
+          }).run(
+            ChangeSavedLocation.make({ userId, locationId, location, saved }).pipe(
+              // Keep the star on a newly opened page until its refresh catches up.
+              Command.afterRefetch("Infinity"),
+              Command.match({
+                onSuccess: () => Message.ChangeSucceeded({ locationId }),
+                onFailure: (error) => Message.ChangeFailed({ failure: { location, saved, error } }),
+              }),
+            ),
+          );
+        },
+      }),
+    ChangeSucceeded: ($, { locationId }) => $.evolve({ pending: (pending) => settle(pending, locationId) }),
+    ChangeFailed: ($, { failure }) => {
+      const { id } = failure.location;
+      const pending = settle($.model.pending, id);
 
-      const { location, saved } = change;
-      return $.set({
-        pending: Record.remove(pending, locationId),
-        failure: Option.match(error, {
-          onNone: () => failure,
-          onSome: (error) => Option.some({ location, saved, error }),
-        }),
-      });
+      // A later tap is still on its way, so this failure no longer decides the outcome.
+      return Record.has(pending, id)
+        ? $.evolve({ pending })
+        : $.set({ pending, failure: Option.some(failure) });
     },
   },
   parts: (_, { failure }) => ({ notice: Option.map(failure, failureMessage) }),
