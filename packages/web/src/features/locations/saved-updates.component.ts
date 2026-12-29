@@ -1,16 +1,16 @@
 import { Api } from "@pawtiful/core/modules/api/contract";
-import { Location, LocationId } from "@pawtiful/core/modules/locations/contract/schema";
-import { Array, Effect, Equal, Match, Option, Order, Record, Schema } from "effect";
+import { Location, LocationId, type LocationWithViewer } from "@pawtiful/core/modules/locations/contract/schema";
+import { Array, Effect, Equal, Match, Option, Record, Schema } from "effect";
 import { HttpApiClientError } from "effect/http-api";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 
 import { ApiClient } from "../../lib/api/service.js";
 import { User } from "../../lib/auth/schema.js";
+import { LocationByIdQuery } from "../../lib/locations/by-id.query.js";
+import { LocationListQuery } from "../../lib/locations/list.query.js";
+import { applyToSaved, applyToViewer } from "../../lib/locations/saved-changes.js";
 import { SavedLocationsQuery } from "../../lib/locations/saved.query.js";
 import { Routes } from "../../routes/index.js";
-
-const includes = (locations: readonly Location[], locationId: LocationId) =>
-  Array.some(locations, ({ id }) => id === locationId);
 
 class ChangeSavedLocation extends Command.Service<ChangeSavedLocation>()("locations/ChangeSaved", {
   args: { userId: User.fields.id, locationId: LocationId, location: Location, saved: Schema.Boolean },
@@ -19,27 +19,28 @@ class ChangeSavedLocation extends Command.Service<ChangeSavedLocation>()("locati
   // Saving and removing share a queue, so the API can't apply quick taps out of order.
   mode: "queue",
   group: ["locationId"],
-  optimistic: ({ userId, location, saved }) => [
-    SavedLocationsQuery.patch({ userId }, (locations) => {
-      if (includes(locations, location.id) === saved) return locations;
+  optimistic: (change) => {
+    const { userId, locationId } = change;
+    const patch = (item: LocationWithViewer) => applyToViewer(item, userId, change);
 
-      return saved
-        ? Array.sortWith(Array.append(locations, location), ({ title }) => title, Order.String)
-        : Array.filter(locations, ({ id }) => id !== location.id);
-    }),
-  ],
+    return [
+      LocationByIdQuery.patch({ params: { locationId } }, patch),
+      LocationListQuery.patch({}, (items) => Array.map(items, patch)),
+      SavedLocationsQuery.patch({ userId }, (items) => applyToSaved(items, change)),
+    ];
+  },
 }) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
       const { locations } = yield* ApiClient;
 
-      return Effect.fn("ChangeSavedLocation")(function* ({ locationId, saved }) {
+      return Effect.fn("ChangeSavedLocation")(function* ({ userId, locationId, saved }) {
         const request = { params: { locationId } };
         const change = saved ? locations.save(request) : locations.unsave(request);
 
-        const isApplied = locations.listSaved().pipe(
+        const isApplied = locations.get(request).pipe(
           Effect.timeout("3 seconds"),
-          Effect.map((current) => includes(current, locationId) === saved),
+          Effect.map(({ viewer }) => Option.exists(viewer, (v) => v.userId === userId && v.saved === saved)),
           Effect.orElseSucceed(() => false),
         );
 
