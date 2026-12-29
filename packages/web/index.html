@@ -6,8 +6,9 @@
     <script>
       // Redirect before first paint to avoid flashing the landing page while Better Auth checks the session.
       try {
-        if (location.pathname === "/" && localStorage.getItem("pawtiful.authenticated") === "1") {
-          location.replace("/dashboard");
+        if (localStorage.getItem("pawtiful.authenticated") === "1") {
+          if (location.pathname === "/") location.replace("/dashboard");
+          else document.documentElement.dataset.sessionHint = "signed-in";
         }
       } catch {
         // Storage may be disabled.
