@@ -11,10 +11,8 @@ import { LocationListQuery } from "../../lib/locations/list.query.js";
 import {
   applyToSaved,
   applyToViewer,
-  enqueue,
   PendingChanges,
   SavedChange,
-  settle,
 } from "../../lib/locations/saved-changes.js";
 import { SavedLocationsQuery } from "../../lib/locations/saved.query.js";
 import { Routes } from "../../routes/index.js";
@@ -77,8 +75,7 @@ const Failure = Schema.Struct({ ...SavedChange.fields, error: ChangeSavedLocatio
 
 const Message = UiSchema.TaggedEnum({
   ChangeRequested: SavedChange.fields,
-  ChangeSucceeded: { locationId: LocationId },
-  ChangeFailed: { failure: Failure },
+  ChangeSettled: { locationId: LocationId, revision: Schema.Int, error: Schema.Option(ChangeSavedLocation.error) },
   SessionChanged: {},
   PageChanged: {},
 });
@@ -93,15 +90,15 @@ const failureMessage = ({ location: { title }, saved, error }: Failure) =>
     Match.exhaustive,
   );
 
-const save = (userId: User["id"], change: typeof SavedChange.Type) => {
+const save = (userId: User["id"], change: typeof SavedChange.Type, revision: number) => {
   const { location, saved } = change;
   const locationId = location.id;
 
   return ChangeSavedLocation.make({ userId, locationId, location, saved }).pipe(
     Command.afterRefetch("Infinity"),
     Command.match({
-      onSuccess: () => Message.ChangeSucceeded({ locationId }),
-      onFailure: (error) => Message.ChangeFailed({ failure: { location, saved, error } }),
+      onSuccess: () => Message.ChangeSettled({ locationId, revision, error: Option.none() }),
+      onFailure: (error) => Message.ChangeSettled({ locationId, revision, error: Option.some(error) }),
     }),
   );
 };
@@ -109,20 +106,13 @@ const save = (userId: User["id"], change: typeof SavedChange.Type) => {
 // Sits above the pages, so a change outlives the park page it was made on.
 export const SavedLocationUpdates = Component.define({
   name: "SavedLocationUpdates",
-  props: Schema.Struct({ session: Schema.Option(User), route: Routes, checkingSession: Schema.Boolean }),
+  props: Schema.Struct({ session: Schema.Option(User), route: Routes }),
   model: Schema.Struct({
     pending: PendingChanges,
     failure: Schema.Option(Failure),
   }),
   message: Message,
-  shares: {
-    value: ({ model, props }) => ({
-      pending: model.pending,
-      checkingSession: props.checkingSession,
-      userId: Option.map(props.session, (user) => user.id),
-    }),
-    receives: ["ChangeRequested"],
-  },
+  shares: { value: () => null, receives: ["ChangeRequested"] },
   restore: false,
 }).make({
   init: () => ({ pending: {}, failure: Option.none() }),
@@ -137,21 +127,25 @@ export const SavedLocationUpdates = Component.define({
       const { session } = $.props;
       if (Option.isNone(session)) return $.model;
 
-      const change = { location, saved };
-      return $.evolve({
-        pending: (pending) => enqueue(pending, change),
+      const revision = ($.model.pending[location.id]?.revision ?? 0) + 1;
+      return $.set({
+        pending: Record.set($.model.pending, location.id, { location, saved, revision }),
         failure: Option.none(),
-      }).run(save(session.value.id, change));
+      }).run(save(session.value.id, { location, saved }, revision));
     },
-    ChangeSucceeded: ($, { locationId }) => $.evolve({ pending: (pending) => settle(pending, locationId) }),
-    ChangeFailed: ($, { failure }) => {
-      const { id } = failure.location;
-      const pending = settle($.model.pending, id);
+    ChangeSettled: ($, { locationId, revision, error }) => {
+      const { pending, failure } = $.model;
+      const change = pending[locationId];
+      if (change?.revision !== revision) return $.model;
 
-      // A later tap is still on its way, so this failure no longer decides the outcome.
-      return Record.has(pending, id)
-        ? $.evolve({ pending })
-        : $.set({ pending, failure: Option.some(failure) });
+      const { location, saved } = change;
+      return $.set({
+        pending: Record.remove(pending, locationId),
+        failure: Option.match(error, {
+          onNone: () => failure,
+          onSome: (error) => Option.some({ location, saved, error }),
+        }),
+      });
     },
   },
   parts: (_, { failure }) => ({ notice: Option.map(failure, failureMessage) }),
