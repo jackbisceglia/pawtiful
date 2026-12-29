@@ -1,4 +1,4 @@
-import { Effect, Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
 
 import type { UserId } from "../../users/contract/schema.js";
 import type { EventWithVisitsRow } from "../../visits/contract/sql.js";
@@ -23,11 +23,11 @@ export const fromRow = (row: LocationRow) =>
 
 export const fromSummaryRow = (
   { saved, ...row }: LocationRow & { readonly saved: boolean },
-  userId?: UserId,
+  viewerId: Option.Option<UserId>,
 ) =>
   Schema.decodeEffect(LocationSummary)({
     ...toEncoded(row),
-    viewer: userId === undefined ? null : { userId, saved },
+    viewer: Option.isSome(viewerId) ? { userId: viewerId.value, saved } : null,
   });
 
 export const fromRowWithSchedule = (

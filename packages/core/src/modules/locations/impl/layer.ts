@@ -18,13 +18,13 @@ import {
 
 type Service = Locations["Service"];
 
-const viewerFields = (viewerId?: UserId) => ({
+const viewerFields = (viewerId: Option.Option<UserId>) => ({
   saved: (location: typeof locationsTable) =>
-    viewerId === undefined
+    Option.isNone(viewerId)
       ? sql<boolean>`false`
       : sql<boolean>`exists (
           select 1 from ${savedLocationsTable}
-          where ${savedLocationsTable.userId} = ${viewerId}
+          where ${savedLocationsTable.userId} = ${viewerId.value}
             and ${savedLocationsTable.locationId} = ${location.id}
         )`,
 });

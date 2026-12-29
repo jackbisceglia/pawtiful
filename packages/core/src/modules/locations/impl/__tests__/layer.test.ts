@@ -46,7 +46,7 @@ describe("Locations", () => {
         });
 
         yield* locations.upsert(input);
-        const location = yield* locations.get(input.id);
+        const location = yield* locations.get(input.id, Option.none());
 
         expect(location).toMatchObject({
           id: "test-alpha01",
@@ -120,7 +120,7 @@ describe("Locations", () => {
           makeLocation({ id: "list-same-01", title: "Tiebreak Park" }),
         );
 
-        const all = yield* locations.list();
+        const all = yield* locations.list(Option.none());
         const titles = all.map((location) => location.title);
 
         expect(all.length).toBeGreaterThanOrEqual(5);
@@ -162,19 +162,19 @@ describe("Locations", () => {
           expect(yield* locations.listSaved(alice)).toEqual([east]);
           expect(yield* locations.listSaved(bob)).toEqual([west]);
 
-          expect(yield* locations.get(east.id)).toEqual({
+          expect(yield* locations.get(east.id, Option.none())).toEqual({
             ...east,
             viewer: Option.none(),
           });
-          expect(yield* locations.get(east.id, alice)).toEqual({
+          expect(yield* locations.get(east.id, Option.some(alice))).toEqual({
             ...east,
             viewer: Option.some({ userId: alice, saved: true }),
           });
-          expect(yield* locations.get(east.id, bob)).toEqual({
+          expect(yield* locations.get(east.id, Option.some(bob))).toEqual({
             ...east,
             viewer: Option.some({ userId: bob, saved: false }),
           });
-          expect(yield* locations.list(alice)).toEqual(
+          expect(yield* locations.list(Option.some(alice))).toEqual(
             expect.arrayContaining([
               { ...east, viewer: Option.some({ userId: alice, saved: true }) },
               { ...west, viewer: Option.some({ userId: alice, saved: false }) },
@@ -251,7 +251,9 @@ describe("Locations", () => {
       Effect.gen(function* () {
         const locations = yield* Locations;
         const locationId = LocationId.make("missing-id01");
-        const error = yield* locations.get(locationId).pipe(Effect.flip);
+        const error = yield* locations
+          .get(locationId, Option.none())
+          .pipe(Effect.flip);
 
         expect(error).toMatchObject({
           _tag: "LocationNotFound",
@@ -273,7 +275,7 @@ describe("Locations", () => {
         });
 
         const error = yield* locations
-          .get(LocationId.make("invalid-tz01"))
+          .get(LocationId.make("invalid-tz01"), Option.none())
           .pipe(Effect.flip);
 
         expect(error).toMatchObject({ _tag: "SchemaError" });

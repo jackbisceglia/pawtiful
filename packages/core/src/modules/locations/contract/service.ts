@@ -1,4 +1,4 @@
-import { Context, type Effect, type Schema } from "effect";
+import { Context, type Effect, type Option, type Schema } from "effect";
 
 import type { DatabaseError } from "../../../lib/database/errors.js";
 import type { EventTimeRange } from "../../events/contract/schema.js";
@@ -17,7 +17,7 @@ export class Locations extends Context.Service<
   {
     readonly get: (
       locationId: LocationId,
-      viewerId?: UserId,
+      viewerId: Option.Option<UserId>,
     ) => Effect.Effect<
       LocationSummary,
       LocationNotFound | DatabaseError | Schema.SchemaError
@@ -31,7 +31,7 @@ export class Locations extends Context.Service<
       LocationNotFound | DatabaseError | Schema.SchemaError
     >;
     readonly list: (
-      viewerId?: UserId,
+      viewerId: Option.Option<UserId>,
     ) => Effect.Effect<
       readonly LocationSummary[],
       DatabaseError | Schema.SchemaError

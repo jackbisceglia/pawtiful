@@ -9,6 +9,7 @@ import {
   LocationSummary,
 } from "../../locations/contract/schema.js";
 import { EventWithVisits } from "../../visits/contract/schema.js";
+import { NoStoreMiddleware } from "./middleware/no-store.js";
 import { SessionMiddleware } from "./middleware/session.js";
 
 export const LocationsGroup = HttpApiGroup.make("locations")
@@ -30,12 +31,12 @@ export const LocationsGroup = HttpApiGroup.make("locations")
   .add(
     HttpApiEndpoint.get("list", "/", {
       success: Schema.Array(LocationSummary),
-    }),
+    }).middleware(NoStoreMiddleware),
     HttpApiEndpoint.get("get", "/:locationId", {
       params: { locationId: LocationId },
       success: LocationSummary,
       error: LocationNotFound.pipe(HttpApiSchema.status(404)),
-    }),
+    }).middleware(NoStoreMiddleware),
     HttpApiEndpoint.get("listEvents", "/:locationId/events", {
       params: { locationId: LocationId },
       query: EventTimeRange,
