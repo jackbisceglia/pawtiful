@@ -1,5 +1,5 @@
 import { LocationSummary } from "@pawtiful/core/modules/locations/contract/schema";
-import { Schema } from "effect";
+import { Option, Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -28,18 +28,20 @@ export const LocationHeader = Html.component({
     const meta = `${day} · ${address}`;
     const saved = savedStatus(location, h.reads.viewer);
 
-    const header = h.div.class("parks__header");
-    if (saved === null) return header.children(PageHead(h, { title, meta }));
-
-    return header.children(PageHead(h, {
-      title,
-      meta,
-      action: SaveLocationButton(h, {
-        title,
-        disabled: h.reads.viewer.checkingSession,
-        saved,
-        onChange: (saved) => Message.StarClicked({ saved }),
+    return h.div.class("parks__header").children(
+      Option.match(saved, {
+        onNone: () => PageHead(h, { title, meta }),
+        onSome: (saved) => PageHead(h, {
+          title,
+          meta,
+          action: SaveLocationButton(h, {
+            title,
+            disabled: h.reads.viewer.checkingSession,
+            saved,
+            onChange: (saved) => Message.StarClicked({ saved }),
+          }),
+        }),
       }),
-    }));
+    );
   },
 });

@@ -73,8 +73,9 @@ export const Location = Schema.Struct({
 export type LocationSummary = typeof LocationSummary.Type;
 export const LocationSummary = Schema.Struct({
   ...Location.fields,
-  viewerId: Schema.NullOr(UserId),
-  saved: Schema.NullOr(Schema.Boolean),
+  viewer: Schema.OptionFromNullOr(
+    Schema.Struct({ userId: UserId, saved: Schema.Boolean }),
+  ),
 });
 
 export type LocationInsert = typeof LocationInsert.Type;

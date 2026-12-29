@@ -32,7 +32,9 @@ class ChangeSavedLocation extends Command.Service<ChangeSavedLocation>()("locati
   group: ["locationId"],
   optimistic: ({ userId, locationId, location, saved }) => {
     const patch = (item: LocationSummary) =>
-      item.viewerId === userId && item.id === locationId ? { ...item, saved } : item;
+      item.id === locationId && Option.exists(item.viewer, (viewer) => viewer.userId === userId)
+        ? { ...item, viewer: Option.some({ userId, saved }) }
+        : item;
     return [
       LocationByIdQuery.patch({ params: { locationId } }, patch),
       LocationListQuery.patch({}, (items) => Array.map(items, patch)),
@@ -54,7 +56,8 @@ class ChangeSavedLocation extends Command.Service<ChangeSavedLocation>()("locati
 
             // Without a response, the API may still have applied the change.
             const check = yield* Effect.result(locations.get(request).pipe(Effect.timeout("3 seconds")));
-            if (Result.isFailure(check) || check.success.viewerId !== userId || check.success.saved !== saved) {
+            if (Result.isFailure(check)) return yield* error;
+            if (!Option.exists(check.success.viewer, (viewer) => viewer.userId === userId && viewer.saved === saved)) {
               return yield* error;
             }
           })),
@@ -95,11 +98,12 @@ export const pendingSavedLocations = (items: readonly Location[], pending: Pendi
 // Cached stars must belong to the confirmed User before they become interactive.
 export const savedStatus = (
   location: LocationSummary,
-  viewer: { readonly checkingSession: boolean; readonly viewerId: User["id"] | null; readonly pending: Pending },
-) => {
-  if (!viewer.checkingSession && viewer.viewerId !== location.viewerId) return null;
-  return viewer.pending[location.id]?.saved ?? location.saved;
-};
+  state: { readonly checkingSession: boolean; readonly userId: Option.Option<User["id"]>; readonly pending: Pending },
+) =>
+  location.viewer.pipe(
+    Option.filter(({ userId }) => state.checkingSession || Option.contains(state.userId, userId)),
+    Option.map(({ saved }) => state.pending[location.id]?.saved ?? saved),
+  );
 
 const settle = (pending: Pending, locationId: LocationId): Pending => {
   const change = pending[locationId];
@@ -121,7 +125,7 @@ export const SavedLocationUpdates = Component.define({
     value: ({ model, props }) => ({
       pending: model.pending,
       checkingSession: props.checkingSession,
-      viewerId: Option.map(props.session, (user) => user.id).pipe(Option.getOrNull),
+      userId: Option.map(props.session, (user) => user.id),
     }),
     receives: ["ChangeRequested"],
   },

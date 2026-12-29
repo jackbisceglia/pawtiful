@@ -1,5 +1,6 @@
 import { Effect, Schema } from "effect";
 
+import type { UserId } from "../../users/contract/schema.js";
 import type { EventWithVisitsRow } from "../../visits/contract/sql.js";
 import { LocationWithSchedule } from "../contract/schedule.js";
 import {
@@ -20,9 +21,13 @@ const toEncoded = <Row extends LocationRow>(row: Row) => ({
 export const fromRow = (row: LocationRow) =>
   Schema.decodeEffect(Location)(toEncoded(row));
 
-export const fromSummaryRow = (
-  row: LocationRow & Pick<typeof LocationSummary.Encoded, "saved" | "viewerId">,
-) => Schema.decodeEffect(LocationSummary)(toEncoded(row));
+export const fromSummaryRow =
+  (userId?: UserId) =>
+  ({ saved, ...row }: LocationRow & { readonly saved: boolean }) =>
+    Schema.decodeEffect(LocationSummary)({
+      ...toEncoded(row),
+      viewer: userId === undefined ? null : { userId, saved },
+    });
 
 export const fromRowWithSchedule = (
   row: LocationRow & { readonly events: readonly EventWithVisitsRow[] },

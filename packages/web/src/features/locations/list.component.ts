@@ -27,7 +27,12 @@ const Empty = <M>(h: Html.H<M>) =>
     h.a.class(buttonClass({ size: "sm" })).attr("href", Routes.Locations.href()).children("Find a park"),
   );
 
-const LocationCard = <M>(h: Html.H<M>, { id, title, city, region }: Location, saved?: boolean | null) => {
+const LocationCard = <M>(
+  h: Html.H<M>,
+  { id, title, city, region }: Location,
+  heading: "h2" | "h3",
+  saved: Option.Option<boolean> = Option.none(),
+) => {
   return h.li.key(id).children(
     h.a
       .class("card card--interactive row parks__location")
@@ -36,11 +41,11 @@ const LocationCard = <M>(h: Html.H<M>, { id, title, city, region }: Location, sa
         Wash(h, "hover"),
         Wash(h, "press"),
         h.div.class("row__body").children(
-          (saved === undefined ? h.h3 : h.h2).class("parks__name").children(
+          h[heading].class("parks__name").children(
             title,
-            saved != null && h.span.class("parks__marker").children(
-              saved && Icon(h, "star"),
-              saved && h.span.class("sr-only").children("In My Parks"),
+            Option.isSome(saved) && h.span.class("parks__marker").children(
+              saved.value && Icon(h, "star"),
+              saved.value && h.span.class("sr-only").children("In My Parks"),
             ),
           ),
           h.p.class("parks__address").children(`${city}, ${region}`),
@@ -71,7 +76,7 @@ export const SavedLocationList = Html.component({
           const items = pendingSavedLocations(locations, h.reads.viewer.pending);
           return items.length === 0
             ? Empty(h)
-            : h.ul.class("list").children(Array.map(items, (item) => LocationCard(h, item)));
+            : h.ul.class("list").children(Array.map(items, (item) => LocationCard(h, item, "h3")));
         },
       }),
       AsyncResult.builder(saved)
@@ -97,7 +102,7 @@ export const LocationList = Html.component({
   view: (h, { query }) => {
     const { directory } = h.props;
     const Cards = (locations: readonly LocationSummary[]) =>
-      h.ul.class("list").children(Array.map(locations, (item) => LocationCard(h, item, savedStatus(item, h.reads.viewer))));
+      h.ul.class("list").children(Array.map(locations, (item) => LocationCard(h, item, "h2", savedStatus(item, h.reads.viewer))));
 
     if (directory.length === 0) {
       return h.div.class("card empty").children(h.p.class("p muted").children("There are no parks yet."));

@@ -230,6 +230,10 @@ it.each([
   ["malformed", "parks", Routes.Locations.href(), () => Response.json([{ id: "missing-fields" }])],
   ["unavailable", "park", Routes.Location.href({ params: { id: griggsPark.id } }), unavailable],
   ["malformed", "park", Routes.Location.href({ params: { id: griggsPark.id } }), () => Response.json({ id: "missing-fields" })],
+  ["missing the viewer’s User ID", "park", Routes.Location.href({ params: { id: griggsPark.id } }), () =>
+    Response.json({ ...griggsPark, viewer: { saved: true } })],
+  ["missing the viewer’s saved status", "parks", Routes.Locations.href(), () =>
+    Response.json([{ ...griggsPark, viewer: { userId: robinId } }])],
   ["a 404 from something else", "park", Routes.Location.href({ params: { id: griggsPark.id } }), () => new Response("Not Found", { status: 404 })],
 ] as const)("shows an error when the first response is %s on the %s page", (_, subject, url, respond) => {
   vi.stubGlobal("fetch", () => Promise.resolve(respond()));

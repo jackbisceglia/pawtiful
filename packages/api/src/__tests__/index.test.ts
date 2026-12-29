@@ -49,6 +49,7 @@ import {
   Context,
   Effect,
   Layer,
+  Option,
   Redacted,
   Schema,
   String,
@@ -220,6 +221,13 @@ const makeFixture = (auth?: Auth["Service"]) => {
     ),
   };
 
+  const locationSummary = (viewerId?: User["id"]) => ({
+    ...sampleLocation,
+    viewer: Option.fromUndefinedOr(viewerId).pipe(
+      Option.map((userId) => ({ userId, saved: true })),
+    ),
+  });
+
   const locations = {
     listSaved: vi.fn<Locations["Service"]["listSaved"]>(() =>
       Effect.succeed([sampleLocation]),
@@ -227,20 +235,10 @@ const makeFixture = (auth?: Auth["Service"]) => {
     save: vi.fn<Locations["Service"]["save"]>(() => Effect.void),
     unsave: vi.fn<Locations["Service"]["unsave"]>(() => Effect.void),
     list: vi.fn<Locations["Service"]["list"]>((viewerId) =>
-      Effect.succeed([
-        {
-          ...sampleLocation,
-          viewerId: viewerId ?? null,
-          saved: viewerId ? true : null,
-        },
-      ]),
+      Effect.succeed([locationSummary(viewerId)]),
     ),
     get: vi.fn<Locations["Service"]["get"]>((_, viewerId) =>
-      Effect.succeed({
-        ...sampleLocation,
-        viewerId: viewerId ?? null,
-        saved: viewerId ? true : null,
-      }),
+      Effect.succeed(locationSummary(viewerId)),
     ),
     getWithSchedule: vi.fn<Locations["Service"]["getWithSchedule"]>(() =>
       Effect.succeed(sampleLocationWithSchedule),
@@ -768,8 +766,7 @@ describe("public locations and schedule routes", () => {
       expect(response.headers.get("cache-control")).toBe("no-store");
       const summary = {
         ...Schema.encodeSync(Location)(sampleLocation),
-        viewerId: USER_ID,
-        saved: true,
+        viewer: { userId: USER_ID, saved: true },
       };
       expect(await response.json()).toEqual(
         path === "/api/locations" ? [summary] : summary,
@@ -788,7 +785,7 @@ describe("public locations and schedule routes", () => {
     });
     expect(result.status).toBe(200);
     expect(result.headers.get("cache-control")).toBe("no-store");
-    expect(await result.json()).toMatchObject({ viewerId: null, saved: null });
+    expect(await result.json()).toMatchObject({ viewer: null });
   });
 
   it("serves Locations and public schedules without authentication", async () => {
@@ -799,8 +796,7 @@ describe("public locations and schedule routes", () => {
     expect(await listed.json()).toEqual([
       {
         ...Schema.encodeSync(Location)(sampleLocation),
-        viewerId: null,
-        saved: null,
+        viewer: null,
       },
     ]);
     expect(listed.headers.get("cache-control")).toBe("no-store");

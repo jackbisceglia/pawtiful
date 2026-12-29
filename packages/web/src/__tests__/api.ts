@@ -21,8 +21,10 @@ type LocationsFixture = readonly { readonly id: string }[];
 export const locationResponse = (url: string | URL, locations: LocationsFixture, saved?: LocationsFixture, viewerId = robinId) => {
   const summary = (location: LocationsFixture[number]) => ({
     ...location,
-    viewerId: saved === undefined ? null : viewerId,
-    saved: saved === undefined ? null : Array.some(saved, (item) => item.id === location.id),
+    viewer: saved === undefined ? null : {
+      userId: viewerId,
+      saved: Array.some(saved, (item) => item.id === location.id),
+    },
   });
 
   const id = new URL(url).pathname.split("/")[3];

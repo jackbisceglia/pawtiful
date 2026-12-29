@@ -19,10 +19,9 @@ import {
 type Service = Locations["Service"];
 
 const viewerFields = (viewerId?: UserId) => ({
-  viewerId: sql<string | null>`${viewerId ?? null}::text`,
   saved: (location: typeof locationsTable) =>
     viewerId === undefined
-      ? sql<null>`null::boolean`
+      ? sql<boolean>`false`
       : sql<boolean>`exists (
           select 1 from ${savedLocationsTable}
           where ${savedLocationsTable.userId} = ${viewerId}
@@ -46,7 +45,7 @@ export const LocationsLayer = Layer.effect(
           return yield* new LocationNotFound({ locationId });
         }
 
-        return yield* fromSummaryRow(row);
+        return yield* fromSummaryRow(viewerId)(row);
       },
     );
 
@@ -94,7 +93,7 @@ export const LocationsLayer = Layer.effect(
           orderBy: { title: "asc", id: "asc" },
         });
 
-        return yield* Effect.forEach(rows, fromSummaryRow);
+        return yield* Effect.forEach(rows, fromSummaryRow(viewerId));
       },
     );
 
