@@ -49,6 +49,7 @@ import {
   Context,
   Effect,
   Layer,
+  Option,
   Redacted,
   Schema,
   String,
@@ -220,17 +221,22 @@ const makeFixture = (auth?: Auth["Service"]) => {
     ),
   };
 
+  const locationWithViewer = (viewerId: Option.Option<User["id"]>) => ({
+    ...sampleLocation,
+    viewer: Option.map(viewerId, (userId) => ({ userId, saved: true })),
+  });
+
   const locations = {
     listSaved: vi.fn<Locations["Service"]["listSaved"]>(() =>
       Effect.succeed([sampleLocation]),
     ),
     save: vi.fn<Locations["Service"]["save"]>(() => Effect.void),
     unsave: vi.fn<Locations["Service"]["unsave"]>(() => Effect.void),
-    list: vi.fn<Locations["Service"]["list"]>(() =>
-      Effect.succeed([sampleLocation]),
+    list: vi.fn<Locations["Service"]["list"]>((viewerId) =>
+      Effect.succeed([locationWithViewer(viewerId)]),
     ),
-    get: vi.fn<Locations["Service"]["get"]>(() =>
-      Effect.succeed(sampleLocation),
+    get: vi.fn<Locations["Service"]["get"]>((_, viewerId) =>
+      Effect.succeed(locationWithViewer(viewerId)),
     ),
     getWithSchedule: vi.fn<Locations["Service"]["getWithSchedule"]>(() =>
       Effect.succeed(sampleLocationWithSchedule),
@@ -748,24 +754,79 @@ describe("saved Locations", () => {
 });
 
 describe("public locations and schedule routes", () => {
+  it.each(["/api/locations", `/api/locations/${LOCATION_ID}`])(
+    "includes only the session User’s saved status on %s",
+    async (path) => {
+      const fixture = makeFixture();
+      const response = await fixture.request(`${path}?viewerId=someone-else`, {
+        authenticated: true,
+      });
+      expect(response.headers.get("cache-control")).toBe("no-store");
+      const expectedLocation = {
+        ...Schema.encodeSync(Location)(sampleLocation),
+        viewer: { userId: USER_ID, saved: true },
+      };
+      expect(await response.json()).toEqual(
+        path === "/api/locations" ? [expectedLocation] : expectedLocation,
+      );
+      expect(fixture.locations.listSaved).not.toHaveBeenCalled();
+    },
+  );
+
+  it("treats an expired session as signed out on public Location routes", async () => {
+    const fixture = makeFixture();
+    fixture.getSession.mockReturnValueOnce(Effect.succeed(null));
+
+    const response = await fixture.request(`/api/locations/${LOCATION_ID}`, {
+      authenticated: true,
+    });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ viewer: null });
+    expect(fixture.locations.get).toHaveBeenCalledExactlyOnceWith(
+      sampleLocation.id,
+      Option.none(),
+    );
+  });
+
+  it("keeps Locations public when the session lookup fails", async () => {
+    const fixture = makeFixture();
+    fixture.getSession.mockReturnValueOnce(
+      Effect.fail(new AuthRequestError({ cause: new Error("auth down") })),
+    );
+    const result = await fixture.request(`/api/locations/${LOCATION_ID}`, {
+      authenticated: true,
+    });
+    expect(result.status).toBe(200);
+    expect(result.headers.get("cache-control")).toBe("no-store");
+    expect(await result.json()).toMatchObject({ viewer: null });
+  });
+
   it("serves Locations and public schedules without authentication", async () => {
     const fixture = makeFixture();
 
     const listed = await fixture.request("/api/locations");
     expect(listed.status).toBe(200);
     expect(await listed.json()).toEqual([
-      Schema.encodeSync(Location)(sampleLocation),
+      {
+        ...Schema.encodeSync(Location)(sampleLocation),
+        viewer: null,
+      },
     ]);
+    expect(listed.headers.get("cache-control")).toBe("no-store");
     expect(fixture.getSession).not.toHaveBeenCalled();
 
     const got = await fixture.request(`/api/locations/${LOCATION_ID}`);
     expect(got.status).toBe(200);
+    expect(got.headers.get("cache-control")).toBe("no-store");
     expect(fixture.locations.get).toHaveBeenCalledExactlyOnceWith(
       sampleLocation.id,
+      Option.none(),
     );
 
     const badId = await fixture.request("/api/locations/not-12-chars-at-all");
     expect(badId.status).toBe(400);
+    expect(badId.headers.get("cache-control")).toBe("no-store");
 
     fixture.locations.get.mockReturnValueOnce(
       Effect.fail(new LocationNotFound({ locationId: sampleLocation.id })),
@@ -781,6 +842,7 @@ describe("public locations and schedule routes", () => {
       `/api/locations/${LOCATION_ID}/events?from=2026-12-05T00:00:00.000Z&to=2026-12-06T00:00:00.000Z`,
     );
     expect(events.status).toBe(200);
+    expect(events.headers.get("cache-control")).toBeNull();
     expect(await events.json()).toEqual([
       Schema.encodeSync(EventWithVisits)(sampleEventWithVisits),
     ]);

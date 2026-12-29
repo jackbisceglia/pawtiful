@@ -1,13 +1,20 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, exists, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, Layer, Match, Option, Struct } from "effect";
 
 import { isConstraintViolation } from "../../../lib/database/constraints.js";
 import { PostgresErrorCode } from "../../../lib/database/errors.js";
 import { Database } from "../../../lib/database/service.js";
+import type { UserId } from "../../users/contract/schema.js";
 import { LocationNotFound } from "../contract/errors.js";
 import { locationsTable, savedLocationsTable } from "../contract/sql.js";
 import { Locations } from "../contract/service.js";
-import { fromRow, fromRows, fromRowWithSchedule, toInsert } from "./row.js";
+import {
+  fromRow,
+  fromRows,
+  fromRowWithSchedule,
+  fromRowWithViewer,
+  toInsert,
+} from "./row.js";
 
 type Service = Locations["Service"];
 
@@ -16,17 +23,36 @@ export const LocationsLayer = Layer.effect(
   Effect.gen(function* () {
     const database = yield* Database;
 
+    const viewerFields = (viewerId: Option.Option<UserId>) => ({
+      saved: (location: typeof locationsTable) => {
+        if (Option.isNone(viewerId)) return sql<boolean>`false`;
+
+        return exists(
+          database
+            .select({ locationId: savedLocationsTable.locationId })
+            .from(savedLocationsTable)
+            .where(
+              and(
+                eq(savedLocationsTable.userId, viewerId.value),
+                eq(savedLocationsTable.locationId, location.id),
+              ),
+            ),
+        ).mapWith(Boolean);
+      },
+    });
+
     const get: Service["get"] = Effect.fn("Locations.get")(
-      function* (locationId) {
+      function* (locationId, viewerId) {
         const row = yield* database.query.locationsTable.findFirst({
           where: { id: locationId },
+          extras: viewerFields(viewerId),
         });
 
         if (!row) {
           return yield* new LocationNotFound({ locationId });
         }
 
-        return yield* fromRow(row);
+        return yield* fromRowWithViewer(row, viewerId);
       },
     );
 
@@ -67,13 +93,18 @@ export const LocationsLayer = Layer.effect(
       return yield* fromRowWithSchedule(row);
     });
 
-    const list: Service["list"] = Effect.fn("Locations.list")(function* () {
-      const rows = yield* database.query.locationsTable.findMany({
-        orderBy: { title: "asc", id: "asc" },
-      });
+    const list: Service["list"] = Effect.fn("Locations.list")(
+      function* (viewerId) {
+        const rows = yield* database.query.locationsTable.findMany({
+          extras: viewerFields(viewerId),
+          orderBy: { title: "asc", id: "asc" },
+        });
 
-      return yield* fromRows(rows);
-    });
+        return yield* Effect.forEach(rows, (row) =>
+          fromRowWithViewer(row, viewerId),
+        );
+      },
+    );
 
     const listSaved: Service["listSaved"] = Effect.fn("Locations.listSaved")(
       function* (userId) {

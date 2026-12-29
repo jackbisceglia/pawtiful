@@ -24,6 +24,7 @@ import {
 } from "../../../visits/contract/schema.js";
 import { ListGuestsQuery, UpdateGuestRequest } from "../guests.js";
 import { Api } from "../index.js";
+import { NoStoreMiddleware } from "../middleware/no-store.js";
 import { SessionMiddleware } from "../middleware/session.js";
 import { UpdateUserRequest } from "../user.js";
 import { CreateVisitRequest, UpdateVisitRequest } from "../visits.js";
@@ -358,15 +359,15 @@ describe("Api contract HTTP encoding", () => {
           .handle("cancel", () => Effect.void),
       );
 
-      const SessionLayer = Layer.succeed(
-        SessionMiddleware,
-        (httpEffect) => httpEffect,
+      const MiddlewareLayer = Layer.merge(
+        Layer.succeed(SessionMiddleware, (httpEffect) => httpEffect),
+        Layer.succeed(NoStoreMiddleware, (httpEffect) => httpEffect),
       );
 
       const client = yield* HttpApiTest.groups(Api, ["visits"]).pipe(
         Effect.provide(
           Layer.merge(VisitsTestLayer, Platform).pipe(
-            Layer.provideMerge(SessionLayer),
+            Layer.provideMerge(MiddlewareLayer),
           ),
         ),
       );

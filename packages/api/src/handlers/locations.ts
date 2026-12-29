@@ -1,11 +1,14 @@
 import { Api } from "@pawtiful/core/modules/api/contract";
 import { Locations } from "@pawtiful/core/modules/locations/contract/service";
-import { Effect } from "effect";
+import { Effect, Option } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { Auth } from "../auth/auth.js";
 import { dieOnInfrastructureError } from "../lib/errors.js";
-import { requireAuthenticatedSession } from "../lib/session.js";
+import {
+  optionalAuthenticatedSession,
+  requireAuthenticatedSession,
+} from "../lib/session.js";
 
 export const LocationsGroupLayer = HttpApiBuilder.group(
   Api,
@@ -17,8 +20,11 @@ export const LocationsGroupLayer = HttpApiBuilder.group(
     return handlers
       .handle(
         "list",
-        Effect.fn("LocationsHttpApi.list")(function* () {
-          return yield* locations.list();
+        Effect.fn("LocationsHttpApi.list")(function* (ctx) {
+          const session = yield* optionalAuthenticatedSession(auth, ctx);
+          const viewerId = Option.map(session, (s) => s.userId);
+
+          return yield* locations.list(viewerId);
         }, dieOnInfrastructureError),
       )
       .handle(
@@ -32,7 +38,10 @@ export const LocationsGroupLayer = HttpApiBuilder.group(
       .handle(
         "get",
         Effect.fn("LocationsHttpApi.get")(function* (ctx) {
-          return yield* locations.get(ctx.params.locationId);
+          const session = yield* optionalAuthenticatedSession(auth, ctx);
+          const viewerId = Option.map(session, (s) => s.userId);
+
+          return yield* locations.get(ctx.params.locationId, viewerId);
         }, dieOnInfrastructureError),
       )
       .handle(

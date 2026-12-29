@@ -11,7 +11,7 @@ import { App } from "../App.js";
 import { ApiClientLayer } from "../lib/api/layer.js";
 import type { User } from "../lib/auth/schema.js";
 import { Routes } from "../routes/index.js";
-import { griggsPark, locationResponse } from "./api.js";
+import { griggsPark, locationResponse, robinId } from "./api.js";
 import { fakeAuth } from "./auth.js";
 
 const LocationsTestLayer = (url = Routes.Locations.href()) =>
@@ -230,6 +230,10 @@ it.each([
   ["malformed", "parks", Routes.Locations.href(), () => Response.json([{ id: "missing-fields" }])],
   ["unavailable", "park", Routes.Location.href({ params: { id: griggsPark.id } }), unavailable],
   ["malformed", "park", Routes.Location.href({ params: { id: griggsPark.id } }), () => Response.json({ id: "missing-fields" })],
+  ["missing the viewer’s User ID", "park", Routes.Location.href({ params: { id: griggsPark.id } }), () =>
+    Response.json({ ...griggsPark, viewer: { saved: true } })],
+  ["missing the viewer’s saved status", "parks", Routes.Locations.href(), () =>
+    Response.json([{ ...griggsPark, viewer: { userId: robinId } }])],
   ["a 404 from something else", "park", Routes.Location.href({ params: { id: griggsPark.id } }), () => new Response("Not Found", { status: 404 })],
 ] as const)("shows an error when the first response is %s on the %s page", (_, subject, url, respond) => {
   vi.stubGlobal("fetch", () => Promise.resolve(respond()));
@@ -288,7 +292,7 @@ it.each([Routes.Locations.href(), Routes.Dashboard.href()])("prefetches the park
 
     yield* router.push(park);
     yield* page.expect(Locator.text("Loading park…")).toExist();
-    response.resolve(Response.json(griggsPark));
+    response.resolve(locationResponse(new URL(detail, "https://api.example.com"), [griggsPark], [griggsPark]));
     yield* page.expect(Locator.tag("h1")).toHaveText("Griggs Park");
     yield* page.expect(star).toHaveAttribute("aria-pressed", "true");
     expect(Array.filter(requests, (path) => path === detail)).toHaveLength(1);

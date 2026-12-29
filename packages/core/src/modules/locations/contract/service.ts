@@ -1,19 +1,25 @@
-import { Context, type Effect, type Schema } from "effect";
+import { Context, type Effect, type Option, type Schema } from "effect";
 
 import type { DatabaseError } from "../../../lib/database/errors.js";
 import type { EventTimeRange } from "../../events/contract/schema.js";
 import type { UserId } from "../../users/contract/schema.js";
 import type { LocationNotFound } from "./errors.js";
 import type { LocationWithSchedule } from "./schedule.js";
-import type { Location, LocationId, LocationInsert } from "./schema.js";
+import type {
+  Location,
+  LocationId,
+  LocationInsert,
+  LocationWithViewer,
+} from "./schema.js";
 
 export class Locations extends Context.Service<
   Locations,
   {
     readonly get: (
       locationId: LocationId,
+      viewerId: Option.Option<UserId>,
     ) => Effect.Effect<
-      Location,
+      LocationWithViewer,
       LocationNotFound | DatabaseError | Schema.SchemaError
     >;
     /** Returns the Location and its public schedule, ordered by Event start time in `[from, to)`. */
@@ -24,8 +30,10 @@ export class Locations extends Context.Service<
       LocationWithSchedule,
       LocationNotFound | DatabaseError | Schema.SchemaError
     >;
-    readonly list: () => Effect.Effect<
-      readonly Location[],
+    readonly list: (
+      viewerId: Option.Option<UserId>,
+    ) => Effect.Effect<
+      readonly LocationWithViewer[],
       DatabaseError | Schema.SchemaError
     >;
     readonly listSaved: (
