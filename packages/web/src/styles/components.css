@@ -431,7 +431,10 @@ img, svg { display: block; max-width: 100%; }
   background: linear-gradient(90deg, var(--color-surface-sunken) 0%, var(--color-divider) 50%, var(--color-surface-sunken) 100%);
   background-size: 200% 100%; animation: paw-shimmer 1.4s linear infinite;
 }
+.skeleton:is(.btn, .chip, .input) { border-color: transparent; border-radius: var(--radius-control); box-shadow: none; }
 .skeleton--text { height: 0.7em; max-width: 100%; margin-block: calc((1lh - 0.7em) / 2); }
+/* The delay keeps fast responses from flashing the skeleton. */
+.skeleton-in { pointer-events: none; animation: paw-fade-in var(--dur-base) var(--ease-out) var(--dur-base) backwards; }
 @keyframes paw-shimmer { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
 
@@ -472,7 +475,7 @@ img, svg { display: block; max-width: 100%; }
 }
 .empty { display: grid; justify-items: center; gap: var(--space-3); padding: var(--space-6); text-align: center; }
 
-/* As tall as .empty with one line of text and a small button. */
+/* Adds up to the height of .empty, so finding nothing doesn't move the page. */
 .skeleton-list {
   --_shadow: 2px;
   height: calc(var(--space-6) * 2 + var(--leading-md) + var(--space-3) + var(--control-sm) + var(--_shadow) * 2);
@@ -481,9 +484,6 @@ img, svg { display: block; max-width: 100%; }
   padding: var(--_shadow);
   overflow: hidden;
   mask: linear-gradient(#000 60%, transparent);
-  pointer-events: none;
-  /* The delay keeps fast responses from flashing the skeleton. */
-  animation: paw-fade-in var(--dur-base) var(--ease-out) var(--dur-base) backwards;
 }
 
 @media (width >= 56rem) {

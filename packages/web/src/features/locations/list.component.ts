@@ -34,6 +34,14 @@ const LoadingCard = <M>(h: Html.H<M>) =>
     ),
   );
 
+export const LoadingDirectory = <M>(h: Html.H<M>) =>
+  h.div.class("section").children(
+    h.div.class("parks__bar skeleton-in").children(
+      h.div.class("parks__search").children(h.span.class("input skeleton")),
+    ),
+    SkeletonList(h, { label: "Loading parks…", row: () => LoadingCard(h) }),
+  );
+
 const List = Html.component({
   name: "LocationList",
   props: Schema.Struct({

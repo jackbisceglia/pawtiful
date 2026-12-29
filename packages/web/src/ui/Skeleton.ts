@@ -14,7 +14,7 @@ export type SkeletonListOptions<M> = {
 /** The start of a list that is still loading. It is as tall as an `.empty` card, so an empty list doesn't move the page. */
 export const SkeletonList = <M>(h: Html.H<M>, { label, row }: SkeletonListOptions<M>) =>
   h.div
-    .class("skeleton-list")
+    .class("skeleton-list skeleton-in")
     .attr("role", "status")
     .children(
       h.ul.class("list").attr("aria-hidden", "true").children(Array.makeBy(2, () => h.li.children(row()))),

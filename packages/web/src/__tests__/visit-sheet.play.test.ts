@@ -179,6 +179,28 @@ it("schedules a Visit with every dog, and shows them on the schedule", () => {
   );
 });
 
+it("holds the sheet's place while your dogs load", () => {
+  const dogs = Promise.withResolvers<Response>();
+  parkApi([wren]);
+  const answer = globalThis.fetch;
+  vi.stubGlobal("fetch", (url: URL, options: RequestInit) =>
+    url.pathname === "/api/guests" ? dogs.promise : answer(url, options),
+  );
+
+  return run(
+    Option.some(robin),
+    Effect.fnUntraced(function* (page) {
+      yield* page.click(join);
+      yield* page.expect(Locator.text("Loading your dogs…")).toExist();
+      yield* page.expect(Locator.className("session-loading")).toHaveCount(0);
+
+      dogs.resolve(Response.json([wren]));
+      yield* page.expect(chips).toHaveText("Wren");
+      yield* page.expect(Locator.text("Loading your dogs…")).toHaveCount(0);
+    }),
+  );
+});
+
 it("joins other dogs with only the ones chosen, and lists your own first", () => {
   const api = parkApi([wren, otis], [eventAt(sevenPm, [{ user: maya, guests: [birdie] }])]);
 

@@ -26,6 +26,7 @@
 .slot-list .slot__time { font-size: var(--text-lg); }
 .slot-list .slot__count { font-size: var(--text-md); }
 .slot-list .slot__join > .btn { --_h: var(--slot-join); --_px: var(--control-px-md); --_fs: var(--text-md); }
+.slot-list--loading { overflow: hidden; }
 
 @media (width >= 56rem) {
   .day-bar { clip-path: inset(0 0 -1.5rem); }

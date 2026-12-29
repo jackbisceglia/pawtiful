@@ -10,9 +10,8 @@ import { User } from "../../lib/auth/schema.js";
 import { addDays, Day, dayLabel, dayOf, dayRange, isPast, minuteOfDay, slotsOf } from "../../lib/visits/day.js";
 import { eventAt, ScheduleQuery } from "../../lib/visits/schedule.query.js";
 import { Feedback } from "../../ui/Feedback.js";
-import { Loading } from "../../ui/Loading.js";
 import { MatchQueryState } from "../../ui/MatchQueryState.js";
-import { GuestRow, Slot, timeLabel } from "../../ui/Slot.js";
+import { GuestRow, LoadingSlot, Slot, timeLabel } from "../../ui/Slot.js";
 import { DayEnd } from "./day-end.component.js";
 import { NowLine, NowPill, NowSide, TrackNow } from "./now.component.js";
 import { type WhoEntry, WhoList } from "./who-list.component.js";
@@ -47,6 +46,12 @@ const attendees = (visits: readonly VisitAttendee[], session: Option.Option<User
 };
 
 const triggerId = (startsAt: DateTime.Utc) => `slot-${String(DateTime.toEpochMillis(startsAt))}`;
+
+const LoadingSlots = <M>(h: Html.H<M>) =>
+  h.div.class("slot-list slot-list--loading skeleton-in").attr("role", "status").children(
+    h.span.class("sr-only").children("Loading visits…"),
+    Array.makeBy(16, () => LoadingSlot(h)),
+  );
 
 const hourBefore = (minutes: number) => Math.max(0, minutes - 60);
 
@@ -190,7 +195,7 @@ export const Schedule = Html.component({
 
     return h.div.class("schedule").children(
       MatchQueryState(h.queries.events, {
-        onInitial: () => Loading(h, "Loading visits…"),
+        onInitial: () => LoadingSlots(h),
         onFailure: () => Feedback(h, "We couldn’t load the visits for this day. Please refresh the page."),
         onSuccess: List,
       }),

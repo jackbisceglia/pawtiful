@@ -70,15 +70,15 @@ it("lists Griggs Park from the public API and opens its stable URL while signed 
 });
 
 it.each([
-  ["Loading parks…", Routes.Locations.href()],
-  ["Loading park…", Routes.Location.href({ params: { id: griggsPark.id } })],
-] as const)("shows the paw loader with the label %s until the API responds", (label, url) => {
+  ["Loading parks…", "skeleton-list", Routes.Locations.href()],
+  ["Loading park…", "session-loading", Routes.Location.href({ params: { id: griggsPark.id } })],
+] as const)("says %s in a %s until the API responds", (label, className, url) => {
   const response = Promise.withResolvers<Response>();
   vi.stubGlobal("fetch", () => response.promise);
 
   return Effect.gen(function* () {
     const page = yield* Play.make(App, Router.props(Routes));
-    const loader = Locator.className("session-loading");
+    const loader = Locator.className(className);
 
     yield* page.expect(Locator.attr("role", "status")).toHaveText(label);
     yield* page.expect(loader).toExist();
