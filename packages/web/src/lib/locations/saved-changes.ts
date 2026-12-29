@@ -1,11 +1,11 @@
-import { Location, LocationId, type LocationSummary } from "@pawtiful/core/modules/locations/contract/schema";
+import { Location, LocationId, type LocationWithViewer } from "@pawtiful/core/modules/locations/contract/schema";
 import type { UserId } from "@pawtiful/core/modules/users/contract/schema";
 import { Array, Option, Order, Record, Schema } from "effect";
 
 export const SavedChange = Schema.Struct({ location: Location, saved: Schema.Boolean });
 type Change = typeof SavedChange.Type;
 
-export const applyToSummary = (item: LocationSummary, userId: UserId, change: Change) => {
+export const applyToViewer = (item: LocationWithViewer, userId: UserId, change: Change) => {
   if (item.id !== change.location.id) return item;
 
   return {
