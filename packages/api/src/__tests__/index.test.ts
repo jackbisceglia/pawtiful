@@ -221,11 +221,9 @@ const makeFixture = (auth?: Auth["Service"]) => {
     ),
   };
 
-  const locationSummary = (viewerId?: User["id"]) => ({
+  const locationSummary = (viewerId: Option.Option<User["id"]>) => ({
     ...sampleLocation,
-    viewer: Option.fromUndefinedOr(viewerId).pipe(
-      Option.map((userId) => ({ userId, saved: true })),
-    ),
+    viewer: Option.map(viewerId, (userId) => ({ userId, saved: true })),
   });
 
   const locations = {
@@ -804,13 +802,15 @@ describe("public locations and schedule routes", () => {
 
     const got = await fixture.request(`/api/locations/${LOCATION_ID}`);
     expect(got.status).toBe(200);
+    expect(got.headers.get("cache-control")).toBe("no-store");
     expect(fixture.locations.get).toHaveBeenCalledExactlyOnceWith(
       sampleLocation.id,
-      undefined,
+      Option.none(),
     );
 
     const badId = await fixture.request("/api/locations/not-12-chars-at-all");
     expect(badId.status).toBe(400);
+    expect(badId.headers.get("cache-control")).toBe("no-store");
 
     fixture.locations.get.mockReturnValueOnce(
       Effect.fail(new LocationNotFound({ locationId: sampleLocation.id })),
@@ -826,6 +826,7 @@ describe("public locations and schedule routes", () => {
       `/api/locations/${LOCATION_ID}/events?from=2026-12-05T00:00:00.000Z&to=2026-12-06T00:00:00.000Z`,
     );
     expect(events.status).toBe(200);
+    expect(events.headers.get("cache-control")).toBeNull();
     expect(await events.json()).toEqual([
       Schema.encodeSync(EventWithVisits)(sampleEventWithVisits),
     ]);

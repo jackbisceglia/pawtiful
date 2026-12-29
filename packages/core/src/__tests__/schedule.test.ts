@@ -1,5 +1,5 @@
 import { describe, expect, layer } from "@effect/vitest";
-import { Effect, Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
 
 import { HalfHourUtcFromString } from "../lib/schema.js";
 import { EventTimeRange } from "../modules/events/contract/schema.js";
@@ -72,7 +72,7 @@ describe("schedule", () => {
         expect(neighborVisit.eventId).toBe(yourVisit.eventId);
 
         yield* locations.upsert({
-          ...(yield* locations.get(locationId)),
+          ...(yield* locations.get(locationId, Option.none())),
           address: "1 Park Road",
         });
 
