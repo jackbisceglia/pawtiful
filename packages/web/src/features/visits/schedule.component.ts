@@ -48,7 +48,7 @@ const attendees = (visits: readonly VisitAttendee[], session: Option.Option<User
 
 const triggerId = (startsAt: DateTime.Utc) => `slot-${String(DateTime.toEpochMillis(startsAt))}`;
 
-const hourBefore = (minutes: number) => Math.max(0, minutes - 60);
+const slotBefore = (minutes: number) => Math.max(0, minutes - 30);
 
 /** One day at a park, half hour by half hour. Key it by day, so each day opens at its own time. */
 export const Schedule = Html.component({
@@ -102,10 +102,10 @@ export const Schedule = Html.component({
       });
       const shown = Array.findFirst(slots, ({ id }) => id === who.trigger);
       const openAt = isToday
-        ? hourBefore(minuteOfDay(floorToHalfHour(now), timezone))
+        ? slotBefore(minuteOfDay(floorToHalfHour(now), timezone))
         : Option.match(Array.findFirst(slots, ({ entries }) => entries.length > 0), {
             onNone: () => EMPTY_DAY_OPENS_AT,
-            onSome: ({ start }) => hourBefore(start),
+            onSome: ({ start }) => slotBefore(start),
           });
 
       return Popover(h, {
