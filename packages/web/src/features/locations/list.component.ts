@@ -4,7 +4,7 @@ import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { toPreview } from "../../lib/locations/preview.js";
-import { savedStatus } from "../../lib/locations/saved-changes.js";
+import { savedStatus } from "../../lib/locations/saved-status.js";
 import { Icon } from "../../ui/Icon.js";
 import { focusSearch, matches, NoResults, SearchField } from "../../ui/Search.js";
 import { LocationCard } from "./card.component.js";
