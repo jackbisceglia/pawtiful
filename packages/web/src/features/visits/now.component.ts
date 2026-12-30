@@ -1,4 +1,4 @@
-import { Boolean } from "effect";
+import { Boolean, Schema } from "effect";
 import type { Html } from "effect/ui/html";
 import { Button as KitButton } from "effect/ui/kit";
 
@@ -7,6 +7,9 @@ import { type MinuteOfDay, timeLabel } from "../../ui/Slot.js";
 
 export const NowLine = <M>(h: Html.H<M>, minutes: MinuteOfDay) =>
   h.div.class("now-line").attrs({ role: "separator", "aria-label": `Now, ${timeLabel(minutes)}` });
+
+export type NowSide = typeof NowSide.Type;
+export const NowSide = Schema.Literals(["above", "visible", "below"]);
 
 const Directions = {
   up: "arrowUp",

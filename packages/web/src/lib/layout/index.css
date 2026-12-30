@@ -28,7 +28,7 @@
   --overlay-hover: rgb(255 255 255 / 0.12);
   --overlay-press: rgb(255 255 255 / 0.2);
 }
-.account__content { margin-top: 2rem; }
+.account__content { margin-top: 1.25rem; }
 .account__content :focus-visible { scroll-margin-block: var(--space-4) calc(6rem + env(safe-area-inset-bottom)); }
 /* An error floats, so it can't push the title off its sky. */
 .account > .feedback, .account__content > .feedback {
@@ -121,7 +121,6 @@
 @media (width >= 40rem) {
   .account { padding-block: var(--space-5) var(--space-12); }
   .account__header { gap: var(--space-6); }
-  .account__content { margin-top: 2rem; }
   .account__content :focus-visible { scroll-margin-bottom: var(--space-4); }
   .account__tab [data-icon], .account__tab--phone { display: none; }
 }
@@ -130,8 +129,8 @@
 .dashboard { --page-gap: var(--space-8); }
 /* Every page reserves the same title and detail lines, so its sky and content never move. */
 .page__head {
-  --sky-top: 5.75rem;
-  --sky-tail: 5.5rem;
+  --sky-top: 5.25rem;
+  --sky-tail: 3.5rem;
   position: relative;
   display: grid;
   align-content: start;
@@ -160,15 +159,11 @@
   .page__head :is(.h1, .page__title) { font-size: 1.75rem; line-height: 2rem; letter-spacing: -0.025em; }
   .page__meta { line-height: 1.25rem; }
 }
-@media (width >= 40rem) {
-  .page__head { --sky-top: 6rem; }
-}
-
 @media (width >= 56rem) {
   .page { --page-gap: var(--space-6); }
   .dashboard { --page-gap: var(--space-10); }
-  .page__head { min-height: 5.25rem; }
-  .page__head :is(.h1, .page__title) { font-size: 3.25rem; line-height: 1.06; }
+  .page__head { min-height: 4.5rem; }
+  .page__head :is(.h1, .page__title) { font-size: 2.5rem; line-height: 1.1; }
   .page__meta { font-size: 1rem; }
 }
 

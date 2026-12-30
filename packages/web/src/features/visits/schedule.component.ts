@@ -1,7 +1,7 @@
 import { Location } from "@pawtiful/core/modules/locations/contract/schema";
 import type { EventWithVisits, VisitAttendee } from "@pawtiful/core/modules/visits/contract/schema";
-import { Array, DateTime, Effect, Option, Order, Schema, Stream } from "effect";
-import { Component, Mount, UiSchema } from "effect/ui";
+import { Array, DateTime, Effect, Match, Option, Order, Queue, Schema, Stream } from "effect";
+import { Command, Component, Mount, Renderer, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Popover } from "effect/ui/kit";
 
@@ -12,16 +12,20 @@ import { Feedback } from "../../ui/Feedback.js";
 import { Loading } from "../../ui/Loading.js";
 import { MatchQueryState } from "../../ui/MatchQueryState.js";
 import { GuestRow, Slot, timeLabel } from "../../ui/Slot.js";
-import { NowLine, NowPill } from "./now.component.js";
+import { NowLine, NowPill, NowSide } from "./now.component.js";
 import { type WhoEntry, WhoList } from "./who-list.component.js";
 
 const DAY_STARTS_AT = 6 * 60;
+const SLOTS_BEFORE_NOW = 2;
 const FEWEST_SLOTS = 6;
 const WIDE_GUESTS = 12;
+const DAY_BAR_HEIGHT = 56;
 
 const Message = UiSchema.TaggedEnum({
   WhoRequested: { trigger: Schema.NullOr(Schema.String) },
   WhoClosed: {},
+  NowMoved: { side: NowSide },
+  NowPressed: {},
   TodayPressed: {},
   JoinPressed: { startsAt: Schema.DateTimeUtc },
 });
@@ -44,6 +48,18 @@ const attendees = (visits: readonly VisitAttendee[], session: Option.Option<User
   });
 };
 
+const ScheduleStart = Html.ref("ScheduleStart", "div");
+
+const ShowNow = Command.make("ShowNow", {}, () =>
+  Effect.gen(function* () {
+    const refs = yield* Renderer.Refs;
+    const start = yield* refs.lookup(ScheduleStart);
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (Option.isSome(start)) start.value.scrollIntoView({ behavior: still ? "instant" : "smooth" });
+  }),
+);
+
 /** Brings the start of a newly opened day back under the day bar. */
 const ShowStart = Mount.make("ShowStart", {}, (node: HTMLElement) =>
   Effect.sync(() => {
@@ -57,9 +73,46 @@ const PageScrolled = Mount.makeStream("PageScrolled", {}, (node: HTMLElement) =>
   Stream.fromEventListener(node.ownerDocument, "scroll"),
 );
 
+// One observer per edge, open on the far side, so a jump from above the window to below it is still reported.
+const TrackLine = Mount.makeStream("TrackLine", {}, (line: HTMLElement) =>
+  Stream.callback<NowSide>((queue) =>
+    Effect.acquireRelease(
+      Effect.sync(() => {
+        const out = { above: false, below: false };
+        const side = () =>
+          Match.value(out).pipe(
+            Match.when({ above: true }, (): NowSide => "above"),
+            Match.when({ below: true }, (): NowSide => "below"),
+            Match.orElse((): NowSide => "visible"),
+          );
+        const watch = (edge: keyof typeof out, rootMargin: string) => {
+          const observer = new IntersectionObserver(
+            (entries) => {
+              for (const { isIntersecting } of entries) out[edge] = !isIntersecting;
+              Queue.offerUnsafe(queue, side());
+            },
+            { rootMargin },
+          );
+          observer.observe(line);
+          return observer;
+        };
+
+        return [
+          watch("above", `-${String(DAY_BAR_HEIGHT)}px 0px 100000px`),
+          watch("below", "100000px 0px 0px"),
+        ];
+      }),
+      (observers) =>
+        Effect.sync(() => {
+          for (const observer of observers) observer.disconnect();
+        }),
+    ),
+  ),
+);
+
 const triggerId = (startsAt: DateTime.Utc) => `slot-${String(DateTime.toEpochMillis(startsAt))}`;
 
-/** One day at a park, half hour by half hour. Today starts at now. Key it by day, so each day opens at its start. */
+/** One day at a park, half hour by half hour. Today starts an hour before now. Key it by day, so each day opens at its start. */
 export const Schedule = Html.component({
   name: "Schedule",
   props: Schema.Struct({ location: Location, day: Day, now: Schema.DateTimeUtc, session: Schema.Option(User) }),
@@ -75,18 +128,21 @@ export const Schedule = Html.component({
   model: Schema.Struct({
     // The trigger outlasts the open popover, so the list doesn't empty while it fades out.
     who: Schema.Struct({ trigger: Schema.NullOr(Schema.String), open: Schema.Boolean }),
+    now: NowSide,
   }),
   message: Message,
   events: ScheduleEvents,
 }).make({
-  init: () => ({ who: { trigger: null, open: false } }),
+  init: () => ({ who: { trigger: null, open: false }, now: "visible" as const }),
   update: {
     WhoRequested: ($, { trigger }) => $.evolve({ who: () => ({ trigger, open: true }) }),
     WhoClosed: ($) => $.evolve({ who: ({ trigger }) => ({ trigger, open: false }) }),
+    NowMoved: ($, { side }) => $.evolve({ now: () => side }),
+    NowPressed: ($) => $.evolve({ who: ({ trigger }) => ({ trigger, open: false }) }).run(ShowNow.make().pipe(Command.asNoop)),
     TodayPressed: ($) => $.emit(ScheduleEvents.TodayRequested()),
     JoinPressed: ($, { startsAt }) => $.emit(ScheduleEvents.SlotChosen({ startsAt })),
   },
-  view: (h, { who }) => {
+  view: (h, { who, now: nowSide }) => {
     const { location: { timezone }, day, now, session } = h.props;
     const today = dayOf(now, timezone);
     const isToday = day === today;
@@ -107,7 +163,10 @@ export const Schedule = Html.component({
       const fromStart = Array.dropWhile(all, ({ start, past, entries }) =>
         isToday ? past : start < DAY_STARTS_AT && entries.length === 0,
       );
-      const slots = Array.takeRight(all, Math.max(FEWEST_SLOTS, fromStart.length));
+      const slots = Array.takeRight(
+        all,
+        Math.max(FEWEST_SLOTS, fromStart.length + (isToday ? SLOTS_BEFORE_NOW : 0)),
+      );
       const shown = Array.findFirst(slots, ({ id }) => id === who.trigger);
 
       return Popover(h, {
@@ -145,7 +204,10 @@ export const Schedule = Html.component({
           return h.div.style({ display: "contents" }).children(
             h.div.class("slot-list").children(
               ...Array.map(before, SlotRow),
-              isToday && NowLine(h, minuteOfDay(now, timezone)).key("now"),
+              isToday &&
+                NowLine(h, minuteOfDay(now, timezone))
+                  .onMount(TrackLine().pipe(Mount.map((side) => Message.NowMoved({ side }))))
+                  .key("now"),
               ...Array.map(after, SlotRow),
             ),
             popover.portal(h.div)?.children(
@@ -162,19 +224,30 @@ export const Schedule = Html.component({
       });
     };
 
-    return h.div.class("schedule").onMount(ShowStart()).children(
+    const Pill = isToday
+      ? NowPill(h, {
+          ...Match.value(nowSide).pipe(
+            Match.when("above", () => ({ direction: "up", shown: true }) as const),
+            Match.when("below", () => ({ direction: "down", shown: true }) as const),
+            Match.when("visible", () => ({ direction: "down", shown: false }) as const),
+            Match.exhaustive,
+          ),
+          onPress: Message.NowPressed(),
+        })
+      : NowPill(h, {
+          direction: day < today ? "right" : "left",
+          shown: true,
+          label: "Today",
+          onPress: Message.TodayPressed(),
+        });
+
+    return h.div.class("schedule").ref(ScheduleStart).onMount(ShowStart()).children(
       MatchQueryState(h.queries.events, {
         onInitial: () => Loading(h, "Loading visits…"),
         onFailure: () => Feedback(h, "We couldn’t load the visits for this day. Please refresh the page."),
         onSuccess: List,
       }),
-      !isToday &&
-        NowPill(h, {
-          direction: day < today ? "right" : "left",
-          shown: true,
-          label: "Today",
-          onPress: Message.TodayPressed(),
-        }),
+      Pill,
     );
   },
 }).pipe(Component.provide(ScheduleQuery.layer));

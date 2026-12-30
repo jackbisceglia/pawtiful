@@ -9,7 +9,7 @@
   top: 0;
   margin-inline: calc(50% - 50vw);
   padding: var(--space-2-5) calc(50vw - 50%);
-  font-size: 1.0625rem;
+  font-size: 1rem;
   box-shadow: none;
 }
 @supports (animation-timeline: view()) {
@@ -28,6 +28,6 @@
   .account:has(.account__nav--bar) .park__schedule .now-pill { bottom: calc(6rem + env(safe-area-inset-bottom)); }
 }
 @media (width >= 56rem) {
-  .park__schedule > .day-bar { font-size: 1.25rem; }
+  .park__schedule > .day-bar { font-size: 1.0625rem; }
   .park__schedule .slot { --tile: 40px; padding-block: 14px var(--space-4); }
 }

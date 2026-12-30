@@ -2,6 +2,7 @@ import { Effect, Match, Option, Queue, Schema, Stream } from "effect";
 import { Mount } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
+import type { NowSide } from "../features/visits/now.component.js";
 import { Button } from "../ui/Button.js";
 import { type Highlight, Highlights } from "../ui/Card.js";
 import { MinuteOfDay } from "../ui/Slot.js";
@@ -36,9 +37,6 @@ export const AboutContent = <M>(h: Html.H<M>, options: AboutOptions<M>) => [
   Highlights(h, options.highlights),
   Button(h, { variant: "primary", size: "lg", block: true, label: "Done", onPress: options.onDone }),
 ];
-
-export type NowSide = typeof NowSide.Type;
-export const NowSide = Schema.Literals(["above", "visible", "below"]);
 
 /** Opens the slot list at `openAt` and reports where the now line is. Raising `returns` scrolls back to `returnTo`. */
 export const TrackNow = Mount.makeStream(

@@ -81,9 +81,10 @@ it("shows anyone the day's slots in the park's time, with who's going and their 
     [evening],
     Effect.fnUntraced(function* (page, requests) {
       yield* page.expect(day).toHaveText("Today Friday, Dec 18");
-      yield* page.expect(slots).toHaveCount(12);
+      yield* page.expect(slots).toHaveCount(14);
+      yield* page.expect(Locator.className("slot-list")).toHaveText(/^5:00 pm/);
       yield* page.expect(Locator.className("now-line")).toHaveAttribute("aria-label", "Now, 6:14 pm");
-      yield* page.expect(Locator.className("slot--past")).toHaveCount(0);
+      yield* page.expect(Locator.className("slot--past")).toHaveCount(2);
 
       expect(requests[0]?.searchParams.get("from")).toBe("2026-12-18T05:00:00.000Z");
       expect(requests[0]?.searchParams.get("to")).toBe("2026-12-19T05:00:00.000Z");
@@ -164,7 +165,7 @@ it("shows a new Visit without a reload", () => {
     park,
     events,
     Effect.fnUntraced(function* (page) {
-      yield* page.expect(slots).toHaveCount(12);
+      yield* page.expect(slots).toHaveCount(14);
       yield* page.expect(who("7:00 pm")).toHaveCount(0);
 
       events.push(evening);
