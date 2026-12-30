@@ -15,7 +15,7 @@
 .auth__fields { row-gap: var(--auth-form-gap); }
 .auth__popup {
   --auth-gap: var(--space-4-5);
-  --auth-form-gap: var(--space-4);
+  --auth-form-gap: var(--space-2);
   --auth-label-gap: 5px;
   --auth-title-line: 2rem;
   --auth-title-space: var(--space-1-5);
@@ -52,7 +52,11 @@
   margin-inline-end: calc(-1 * var(--space-3-5));
 }
 .auth__popup .auth__close > [data-icon] { width: var(--icon-lg); height: var(--icon-lg); }
-.auth__popup .field { gap: var(--auth-label-gap); }
+/* The third track holds one validation message, even before submission. */
+.auth__popup .field {
+  gap: var(--auth-label-gap);
+  grid-template-rows: auto auto minmax(var(--leading-sm), auto);
+}
 .auth__popup .input::placeholder { font-size: var(--text-lg); }
 /* Keep the full descriptions available via aria-describedby alongside the shorter placeholders. */
 .auth__popup .input[placeholder] + .muted { display: none; }
@@ -73,7 +77,6 @@
 @media (max-width: 31.25rem), (max-height: 25rem) {
   .auth__popup {
     --auth-gap: var(--space-4);
-    --auth-form-gap: var(--space-3-5);
     --auth-title-line: 1.75rem;
     --auth-title-space: var(--space-1);
     column-gap: var(--space-1);

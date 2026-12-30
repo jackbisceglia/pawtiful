@@ -111,7 +111,7 @@ it.each([
 
 it.each([
   ["Loading parks…", "skeleton--card", Routes.Locations.href()],
-  ["Loading park…", "session-loading", Routes.Location.href({ params: { id: griggsPark.id } })],
+  ["Loading park…", "park__pending", Routes.Location.href({ params: { id: griggsPark.id } })],
 ] as const)("says %s in a %s until the API responds", (label, className, url) => {
   const response = Promise.withResolvers<Response>();
   vi.stubGlobal("fetch", () => response.promise);
@@ -559,7 +559,7 @@ it.each([
   const saving = verb === "save";
   const api = savedApi(saving ? [] : [griggsPark]);
   const card = Locator.attr("href", schedule);
-  const empty = Locator.text("Open a park and select the star beside its name to save it here.");
+  const empty = Locator.text("Star a park to save it here.");
   const refresh = Promise.withResolvers<Response>();
   const listSaved = vi.fn(() => refresh.promise);
   const request = globalThis.fetch;

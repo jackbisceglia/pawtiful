@@ -51,13 +51,20 @@ const triggerId = (startsAt: DateTime.Utc) => `slot-${String(DateTime.toEpochMil
 const slotBefore = (minutes: number) => Math.max(0, minutes - 30);
 
 const LoadingSlots = <M>(h: Html.H<M>) =>
-  h.div.class("slot-list").attrs({ role: "status", "aria-label": "Loading visits…" }).children(
+  h.div.class("slot-list").children(
     Array.makeBy(8, () =>
       h.div.class("slot").children(
         h.div.class("slot__top").children(h.span.class("skeleton").style({ width: "4rem", height: "1rem" })),
         h.div.class("slot__line"),
       ),
     ),
+  );
+
+export const PendingSchedule = <M>(h: Html.H<M>) =>
+  h.div.class("park__schedule park__pending").attr("role", "status").children(
+    h.span.class("sr-only").children("Loading park…"),
+    h.div.class("day-bar").children(h.span.class("skeleton").style({ width: "8rem", height: "var(--control-md)" })),
+    h.div.class("schedule").children(LoadingSlots(h)),
   );
 
 /** One day at a park, half hour by half hour. Key it by day, so each day opens at its own time. */
@@ -208,7 +215,7 @@ export const Schedule = Html.component({
 
     return h.div.class("schedule").children(
       MatchQueryState(h.props.events, {
-        onInitial: () => LoadingSlots(h),
+        onInitial: () => LoadingSlots(h).attrs({ role: "status", "aria-label": "Loading visits…" }),
         onFailure: () => Feedback(h, "We couldn’t load the visits for this day. Please refresh the page."),
         onSuccess: List,
       }),

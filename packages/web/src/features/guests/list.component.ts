@@ -20,6 +20,7 @@ const LoadingGuests = <M>(h: Html.H<M>) =>
   h.div.class("list guest-list").attr("role", "status").children(
     h.div.class("card row").children(
       h.span.class("row__tile").children(LoadingAvatar(h)),
+      h.span.class("skeleton").style({ width: "5rem", height: "1rem" }),
       h.span.class("sr-only").children("Loading your dogs…"),
     ),
   );
@@ -45,7 +46,7 @@ export const GuestList = <M>(h: Html.H<M>, { guests, sheetId, onAdd }: GuestList
       onFailure: () => Feedback(h, "We couldn’t load your dogs. Please refresh the page."),
       onSuccess: Array.match({
         onEmpty: () =>
-          h.div.class("card empty").children(
+          h.div.class("card empty empty--action").children(
             h.p.class("p muted").children("You haven’t added a dog yet."),
             AddGuest(false),
           ),

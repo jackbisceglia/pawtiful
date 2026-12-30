@@ -18,6 +18,7 @@ type TabLinkOptions = {
 
 const TabLink = <M>(h: Html.H<M>, { href, label, icon, current }: TabLinkOptions) =>
   h.a
+    .key(href)
     .class("account__tab")
     .attrs({ href, "aria-current": current ? "page" : undefined })
     .children(Icon(h, icon), h.span.class("account__tab-label").children(label));

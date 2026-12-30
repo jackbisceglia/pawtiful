@@ -84,7 +84,8 @@
 .account__sign-in { --color-focus: #fff; margin-left: auto; }
 
 @media (width < 40rem) {
-  .account__nav--bar {
+  .account__nav [data-icon] { display: none; }
+  :is(.account__nav--bar, [data-session-hint="signed-in"] .account--pending .account__nav) {
     --color-focus: inherit;
     --overlay-hover: inherit;
     --overlay-press: inherit;
@@ -101,19 +102,20 @@
     background: var(--color-surface);
     border-radius: var(--radius-lg);
     box-shadow: var(--el-float);
+
+    & .account__tab {
+      height: auto;
+      min-height: var(--space-12);
+      padding-inline: 0;
+      flex-direction: column;
+      justify-content: center;
+      gap: var(--space-0-5);
+      font-size: var(--text-xs);
+      line-height: var(--leading-xs);
+    }
+    & [data-icon] { display: block; width: 20px; height: 20px; }
   }
-  .account__nav--bar .account__tab {
-    height: auto;
-    min-height: var(--space-12);
-    padding-inline: 0;
-    flex-direction: column;
-    justify-content: center;
-    gap: var(--space-0-5);
-    font-size: var(--text-xs);
-    line-height: var(--leading-xs);
-  }
-  .account__nav--bar [data-icon] { width: 20px; height: 20px; }
-  .account__nav:not(.account__nav--bar) [data-icon] { display: none; }
+  [data-session-hint="signed-in"] .account--pending .account__tab { grid-column: 2; }
 
   /* Slim header */
   .account { padding-top: var(--space-2); }
@@ -128,6 +130,14 @@
   .account__sign-in::before { content: ""; position: absolute; inset: calc((100% - var(--tap-min)) / 2) 0; }
 }
 @media (width >= 40rem) {
+  /* Reserve the Home tab without enabling private navigation before verification. */
+  [data-session-hint="signed-in"] .account--pending .account__nav::before {
+    content: "Home";
+    visibility: hidden;
+    padding-inline: var(--space-3);
+    font-size: var(--text-md);
+    font-weight: var(--weight-medium);
+  }
   .account { padding-block: var(--space-5) var(--space-12); }
   .account__header { gap: var(--space-6); }
   .account__content :focus-visible { scroll-margin-bottom: var(--space-4); }
