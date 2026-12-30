@@ -1,9 +1,17 @@
 /* Upcoming */
-.upcoming-guests { display: grid; grid-template-columns: repeat(2, auto); gap: var(--space-1); }
-.upcoming-guests .avatar { --_size: var(--avatar-sm); }
-.upcoming-detail { overflow-wrap: anywhere; }
+.upcoming__tile {
+  grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); place-items: stretch; gap: 2px;
+  overflow: hidden; background: var(--color-surface);
+}
+.upcoming__tile > .avatar { width: 100%; height: 100%; border-radius: 0; font-size: 0.6875rem; }
+.upcoming__tile > .avatar:first-child:nth-last-child(3) { grid-row: span 2; }
+.upcoming__meta { display: grid; }
+.upcoming__names { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A quarter of the usual phone tile is too small to make out a dog. Every tile in the list grows, so the titles stay aligned. */
+.list:has(.upcoming__names) .row__tile .avatar { --_size: var(--avatar-lg); }
 @media (width >= 56rem) {
-  .upcoming-guests .avatar { --_size: var(--avatar-md); }
+  .upcoming__meta { display: flex; white-space: nowrap; }
+  .upcoming__names::before { content: "·"; margin-inline: var(--space-1-5); }
 }
 
 /* Day bar */

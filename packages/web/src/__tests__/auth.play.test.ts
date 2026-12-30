@@ -995,7 +995,8 @@ it("links an upcoming Visit to the park’s local day and describes attendance",
     yield* page.expect(Locator.text("7:00 pm")).toExist();
     const attendance = Locator.text("Wren and Otis are going");
     yield* page.expect(attendance).toExist();
-    yield* page.expect(Locator.className("upcoming-detail")).toHaveText("Friday, Dec 18 · Wren and Otis are going");
+    yield* page.expect(Locator.className("upcoming__names")).toHaveText("Wren and Otis");
+    yield* page.expect(Locator.className("avatar--more")).toHaveCount(0);
 
     response = Promise.withResolvers<Response>();
     yield* returnToTab;
@@ -1003,6 +1004,49 @@ it("links an upcoming Visit to the park’s local day and describes attendance",
     yield* page.expect(attendance).toHaveCount(0);
     response.resolve(Response.json([]));
     yield* page.expect(Locator.text("No visits coming up")).toExist();
+  }));
+});
+
+it.each([
+  { count: 1, summary: undefined, photos: 1, more: undefined, description: "Ash is going" },
+  { count: 3, summary: "Ash, Bea, and Cleo", photos: 3, more: undefined, description: "Ash, Bea, and Cleo are going" },
+  { count: 4, summary: "Ash, Bea, Cleo, and Dot", photos: 4, more: undefined, description: "Ash, Bea, Cleo, and Dot are going" },
+  { count: 5, summary: "Ash, Bea, Cleo, and 2 more", photos: 3, more: "+2", description: "Ash, Bea, Cleo, Dot, and Enzo are going" },
+  {
+    count: 10,
+    summary: "Ash, Bea, Cleo, and 7 more",
+    photos: 3,
+    more: "+7",
+    description: "Ash, Bea, Cleo, Dot, Enzo, Fig, Gus, Hank, Iggy, and Juno are going",
+  },
+])("fits $count Guests in one upcoming Visit row", ({ count, summary, photos, more, description }) => {
+  const all = Array.map(["Ash", "Bea", "Cleo", "Dot", "Enzo", "Fig", "Gus", "Hank", "Iggy", "Juno"], guestNamed);
+  const guests = Array.take(all, count);
+  const event = eventAt("2026-12-19T00:00:00.000Z", []);
+  const visit = {
+    ...event,
+    id: crypto.randomUUID(),
+    userId: robinId,
+    eventId: event.id,
+    guestIds: Array.map(guests, ({ id }) => id),
+    event: { ...event, location: griggsPark },
+  };
+  vi.stubGlobal("fetch", (url: URL) => {
+    if (url.pathname === "/api/guests") return Promise.resolve(Response.json(guests));
+    if (url.pathname === "/api/visits") return Promise.resolve(Response.json([visit]));
+    return Promise.resolve(locationResponse(url, locations, []));
+  });
+
+  return run("Dashboard", [signedIn], Effect.fnUntraced(function* (page) {
+    const row = Locator.attr("href", `/parks/${griggsPark.id}?day=2026-12-18`);
+    const names = Locator.className("upcoming__names");
+    const overflow = Locator.className("avatar--more");
+
+    yield* page.expect(Locator.text(description)).toExist();
+    yield* page.expect(row).toHaveCount(1);
+    yield* page.expect(Locator.tag("img").pipe(Locator.inside(Locator.className("row__tile")))).toHaveCount(photos);
+    yield* summary === undefined ? page.expect(names).toHaveCount(0) : page.expect(names).toHaveText(summary);
+    yield* more === undefined ? page.expect(overflow).toHaveCount(0) : page.expect(overflow).toHaveText(more);
   }));
 });
 
