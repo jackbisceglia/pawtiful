@@ -3,7 +3,7 @@ import { Array, Deferred, Duration, Effect, Layer, Match, Option } from "effect"
 import { TestClock } from "effect/testing";
 import { Router } from "effect/ui";
 import type { HtmlHead } from "effect/ui/html";
-import { TestHtmlHost } from "effect/ui/html/testing";
+import { HtmlPlay, TestHtmlHost } from "effect/ui/html/testing";
 import { Locator, Play, TestHost } from "effect/ui/testing";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -118,14 +118,42 @@ it.each([
     const page = yield* Play.make(App, Router.props(Routes));
     const loader = Locator.className("session-loading");
 
-    yield* page.expect(Locator.attr("role", "status")).toHaveText(label);
-    yield* page.expect(loader).toExist();
+    yield* page.expect(loader).toHaveAttribute("role", "status");
+    yield* page.expect(loader).toHaveText(label);
 
     response.resolve(locationResponse(`https://api.example.com/api${url.replace("parks", "locations")}`, [griggsPark]));
     yield* page.expect(loader).toHaveCount(0);
   }).pipe(
     Effect.scoped,
     Effect.provide([LocationsTestLayer(url), fakeAuth(() => Effect.succeedNone)]),
+    Effect.runPromise,
+  );
+});
+
+it("keeps park search focused and filters the first response using text entered while loading", () => {
+  const response = Promise.withResolvers<Response>();
+  vi.stubGlobal("fetch", () => response.promise);
+
+  return Effect.gen(function* () {
+    const page = yield* HtmlPlay.make(App, Router.props(Routes));
+    const search = Locator.attr("id", "parks-search");
+    const count = Locator.className("parks__count");
+
+    yield* page.focus(search);
+    yield* page.type(search, "Corey");
+    yield* page.expect(loader).toExist();
+    yield* page.expect(count).toHaveText("");
+    yield* page.expect(Locator.text("Clear search")).toHaveCount(0);
+
+    const coreyHill = { ...griggsPark, id: "corey-hill01", title: "Corey Hill", address: "Summit Avenue" };
+    response.resolve(locationResponse("https://api.example.com/api/locations", [griggsPark, coreyHill]));
+    yield* page.expect(count).toHaveText("1 park");
+    yield* page.expect(Locator.className("parks__name")).toHaveText("Corey Hill");
+    yield* page.expect(search).toHaveValue("Corey");
+    yield* page.expect(search).toBeFocused();
+  }).pipe(
+    Effect.scoped,
+    Effect.provide([LocationsTestLayer(), fakeAuth(() => Effect.succeedNone)]),
     Effect.runPromise,
   );
 });
