@@ -27,6 +27,10 @@ beforeEach(() => {
   vi.stubEnv("VITE_API_URL_PORT", undefined);
 });
 
+/** Leaves out the reads of a day's Visits, which the park page makes on its own schedule. */
+const withoutVisits = (urls: readonly (string | URL)[]) =>
+  Array.filter(Array.map(urls, (url) => new URL(url).pathname), (path) => !path.endsWith("/events"));
+
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
@@ -60,7 +64,7 @@ it("lists Griggs Park from the public API and opens its stable URL while signed 
     const router = yield* Router.Router;
     yield* router.push(Routes.Location({ params: { id: griggsPark.id } }));
     yield* page.expect(Locator.tag("h1")).toHaveText("Griggs Park");
-    yield* page.expect(Locator.className("page__meta")).toHaveText("Today · 33 Griggs Road, Brookline, MA 02446");
+    yield* page.expect(Locator.className("page__meta")).toHaveText("33 Griggs Road, Brookline, MA 02446");
     yield* page.expect(Locator.attr("aria-pressed")).toHaveCount(0);
     expect(requests[1]?.url).toBe(`https://api.example.com/api/locations/${griggsPark.id}`);
 
@@ -68,7 +72,7 @@ it("lists Griggs Park from the public API and opens its stable URL while signed 
     yield* page.expect(Locator.tag("h1")).toHaveText("Parks");
     yield* router.push(Routes.Location({ params: { id: griggsPark.id } }));
     yield* page.expect(Locator.tag("h1")).toHaveText("Griggs Park");
-    expect(requests).toHaveLength(2);
+    expect(withoutVisits(Array.map(requests, ({ url }) => url))).toHaveLength(2);
   }).pipe(
     Effect.scoped,
     Effect.provide([LocationsTestLayer(), fakeAuth(() => Deferred.await(session))]),
@@ -87,15 +91,15 @@ it.each([
   return Effect.gen(function* () {
     const page = yield* Play.make(App, Router.props(Routes));
     yield* page.expect(Locator.tag("h1")).toHaveText(title);
-    expect(request).toHaveBeenCalledTimes(1);
-    expect(request.mock.calls[0]?.[0].pathname).toBe(`/api/locations/${id}`);
+    const lookups = () => withoutVisits(Array.map(request.mock.calls, ([url]) => url));
+    expect(lookups()).toEqual([`/api/locations/${id}`]);
     yield* page.expect(Locator.attr("href", "/dashboard")).toHaveCount(0);
     yield* page.expect(Locator.attr("href", "/auth/sign-in")).toHaveCount(0);
 
     yield* Deferred.succeed(session, Option.none());
     yield* page.expect(Locator.attr("href", "/auth/sign-in")).toExist();
     yield* page.expect(Locator.tag("h1")).toHaveText(title);
-    expect(request).toHaveBeenCalledTimes(1);
+    expect(lookups()).toHaveLength(1);
   }).pipe(
     Effect.scoped,
     Effect.provide([LocationsTestLayer(Routes.Location.href({ params: { id } })), fakeAuth(() => Deferred.await(session))]),
@@ -173,10 +177,16 @@ const unavailable = () => new Response(null, { status: 503 });
 it.each([Routes.Locations.href(), Routes.Location.href({ params: { id: griggsPark.id } })])(
   "keeps Griggs Park visible on %s when a stale refetch fails",
   (url) => {
-    const request = vi
-      .fn((_: URL) => Promise.resolve(unavailable()))
-      .mockImplementationOnce((url) => Promise.resolve(locationResponse(url, [griggsPark])));
-    vi.stubGlobal("fetch", request);
+    const answered = new Set<string>();
+    const refetched: string[] = [];
+    vi.stubGlobal("fetch", ({ pathname, href }: URL) => {
+      if (!answered.has(pathname)) {
+        answered.add(pathname);
+        return Promise.resolve(locationResponse(href, [griggsPark]));
+      }
+      refetched.push(pathname);
+      return Promise.resolve(unavailable());
+    });
 
     return Effect.gen(function* () {
       const page = yield* Play.make(App, Router.props(Routes));
@@ -189,7 +199,7 @@ it.each([Routes.Locations.href(), Routes.Location.href({ params: { id: griggsPar
 
       yield* page.expect(park).toExist();
       yield* page.expect(Locator.attr("role", "alert")).toHaveCount(0);
-      expect(request).toHaveBeenCalledTimes(2);
+      expect(refetched).toEqual(expect.arrayContaining([...answered]));
     }).pipe(
       Effect.scoped,
       Effect.provide([LocationsTestLayer(url), TestClock.layer(), fakeAuth(() => Effect.succeedNone)]),
@@ -200,18 +210,15 @@ it.each([Routes.Locations.href(), Routes.Location.href({ params: { id: griggsPar
 
 it("stops showing a loaded park once the API says it’s gone", () => {
   const url = Routes.Location.href({ params: { id: griggsPark.id } });
-  vi.stubGlobal(
-    "fetch",
-    vi
-      .fn((url: URL) => Promise.resolve(locationResponse(url, [])))
-      .mockImplementationOnce((url) => Promise.resolve(locationResponse(url, [griggsPark]))),
-  );
+  let locations = [griggsPark];
+  vi.stubGlobal("fetch", (url: URL) => Promise.resolve(locationResponse(url, locations)));
 
   return Effect.gen(function* () {
     const page = yield* Play.make(App, Router.props(Routes));
     const park = Locator.text("Griggs Park");
     yield* page.expect(park).toExist();
 
+    locations = [];
     yield* TestHost.setVisible(false);
     yield* TestClock.adjust(Duration.minutes(2));
     yield* TestHost.setVisible(true);
@@ -350,7 +357,7 @@ it.each([
     yield* Deferred.succeed(session, Option.some(robin));
     yield* page.expect(saved).toExist();
     yield* page.expect(Locator.className("account--pending")).toHaveCount(0);
-    expect(request).toHaveBeenCalledTimes(1);
+    expect(withoutVisits(Array.map(request.mock.calls, ([url]) => url))).toHaveLength(1);
   }).pipe(
     Effect.scoped,
     Effect.provide([LocationsTestLayer(url), fakeAuth(() => Deferred.await(session))]),

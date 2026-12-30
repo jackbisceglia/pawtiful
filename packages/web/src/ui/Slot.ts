@@ -22,6 +22,7 @@ export type GuestRowOptions<M> = {
   readonly time: string;
   readonly past?: boolean | undefined;
   readonly max?: number | undefined;
+  readonly wideMax?: number | undefined;
   readonly expanded?: boolean | undefined;
   readonly onPress?: M | undefined;
 };
@@ -36,45 +37,12 @@ export const GuestRow = <M>(h: Html.H<M>, options: GuestRowOptions<M>) => {
       "aria-haspopup": "dialog",
       "aria-expanded": ariaBoolean(options.expanded === true),
     })
-    .children(...AvatarTiles(h, { guests: options.guests, max: options.max, muted: options.past }));
+    .children(...AvatarTiles(h, { guests: options.guests, max: options.max, wideMax: options.wideMax, muted: options.past }));
 
   return Option.match(Option.fromUndefinedOr(options.onPress), {
     onNone: () => button,
     onSome: (message) => button.on("click", message),
   });
-};
-
-const Paw = <M>(h: Html.H<M>, x: number, y: number, r: number) =>
-  h.g.attr("transform", `translate(${String(x)} ${String(y)}) rotate(${String(r)}) scale(1.45)`).children(
-    h.ellipse.attrs({ cx: "0", cy: "2.2", rx: "3.1", ry: "2.6" }),
-    h.circle.attrs({ cx: "-3.4", cy: "-1.6", r: "1.25" }),
-    h.circle.attrs({ cx: "-1.2", cy: "-3.6", r: "1.25" }),
-    h.circle.attrs({ cx: "1.2", cy: "-3.6", r: "1.25" }),
-    h.circle.attrs({ cx: "3.4", cy: "-1.6", r: "1.25" }),
-  );
-
-export type PawTrailOptions = {
-  readonly seed?: number | undefined;
-  readonly past?: boolean | undefined;
-};
-
-const Drifts = [-1, 0, 1, 0.5, -0.5];
-
-export const PawTrail = <M>(h: Html.H<M>, options: PawTrailOptions = {}) => {
-  const drift = Option.getOrElse(Array.get(Drifts, (options.seed ?? 0) % Drifts.length), () => 0);
-  return h.svg
-    .class("paw-trail", options.past === true && "paw-trail--past")
-    .attrs({ viewBox: "0 0 128 38", width: "128", height: "38", "aria-hidden": "true" })
-    .children(
-      Array.makeBy(5, (i) => {
-        const side = Boolean.match(i % 2 === 1, { onTrue: () => -1, onFalse: () => 1 });
-        return h.g
-          .class("paw-trail__step")
-          .key(String(i))
-          .attr("style", `--i:${String(i)};--o:${(0.3 + i * 0.17).toFixed(2)}`)
-          .children(Paw(h, 12 + i * 26, 19 + side * 6 + drift * (i - 2), 90 + side * 10));
-      }),
-    );
 };
 
 export type JoinButtonOptions<M> = Pick<ButtonOptions<M>, "size" | "disabled" | "loading" | "onPress"> & {
@@ -101,12 +69,12 @@ export type SlotOptions<M> = {
   readonly guestRow?: View.Content<M> | undefined;
   readonly onGuestRow?: M | undefined;
   readonly guestRowExpanded?: boolean | undefined;
-  readonly join?: View.Content<M> | undefined;
+  /** Replaces the Join button. `null` leaves it out. */
+  readonly join?: View.Content<M> | null | undefined;
 };
 
-const countLabel = (count: number, past: boolean) =>
+export const countLabel = (count: number) =>
   Match.value(count).pipe(
-    Match.when(0, () => Boolean.match(past, { onTrue: () => "No one", onFalse: () => "Open" })),
     Match.when(1, () => "1 dog"),
     Match.orElse(() => `${String(count)} dogs`),
   );
@@ -120,20 +88,17 @@ export const Slot = <M>(h: Html.H<M>, options: SlotOptions<M>) => {
     .children(
       h.div.class("slot__top").children(
         h.span.class("slot__time").children(time),
-        h.span.class("slot__count").children(countLabel(options.guests.length, past)),
+        options.guests.length > 0 && h.span.class("slot__count").children(countLabel(options.guests.length)),
         !past &&
           h.span.class("slot__join").children(
-            options.join ??
-              JoinButton(h, {
-                going: options.going === true,
-                time,
-                onPress: options.onJoin,
-              }),
+            options.join === undefined
+              ? JoinButton(h, { going: options.going === true, time, onPress: options.onJoin })
+              : options.join,
           ),
       ),
       h.div.class("slot__line").children(
         Array.match(options.guests, {
-          onEmpty: () => PawTrail(h, { seed: options.start / 30, past }),
+          onEmpty: () => undefined,
           onNonEmpty: (guests) =>
             options.guestRow ??
             GuestRow(h, {

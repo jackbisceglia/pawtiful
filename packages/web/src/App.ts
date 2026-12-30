@@ -191,7 +191,8 @@ const Shell = Html.component({
               Dashboard: () => DashboardPage(h, { props: { session } }),
               Profile: () => ProfilePage(h, { props: { session } }),
               Locations: () => LocationsPage(h, { props: { session } }),
-              Location: ({ params }) => LocationPage(h, { key: params.id, props: { id: params.id, session } }),
+              Location: ({ params: { id }, search: { day } }) =>
+                LocationPage(h, { key: id, props: { id, day, session } }),
             }),
             Option.isSome(notice) && Feedback(h, notice.value),
           ),

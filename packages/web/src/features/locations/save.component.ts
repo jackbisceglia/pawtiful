@@ -14,7 +14,7 @@ export const SaveLocationButton = <M>(h: Html.H<M>, { title, saved, disabled, on
   Button(h, {
     icon: "star",
     disabled,
-    size: "sm",
+    size: "md",
     variant: "ghost",
     ariaLabel: `${title} in My Parks`,
     onPress: onChange(!saved),

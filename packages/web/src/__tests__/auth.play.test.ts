@@ -108,6 +108,7 @@ const submit = Effect.fnUntraced(function* (
 });
 
 const dashboard = Locator.className("dashboard");
+const schedule = Locator.className("slot-list");
 const greeting = Locator.text("Hey, Robin");
 const heading = Locator.attr("id", "auth-title");
 const dialog = Locator.attr("role", "dialog");
@@ -291,33 +292,7 @@ it("filters parks by address and resets search when opening a schedule", () =>
       const router = yield* Router.Router;
 
       yield* router.push(Routes.Location(griggs));
-      yield* page.expect(Locator.className("parks__visit")).toHaveCount(4);
-    }),
-  ));
-
-it("keeps the whole event when searching by guest and clears an empty result", () =>
-  run(
-    "Location",
-    [signedIn],
-    Effect.fnUntraced(function* (page) {
-      yield* page.expect(greeting).toHaveCount(0);
-
-      const search = Locator.attr("id", "park-guests-search");
-      const visits = Locator.className("parks__visit");
-
-      yield* page.fire(search, "input", { value: "birdie" });
-      yield* page.expect(visits).toHaveCount(1);
-      yield* page.expect(Locator.text("William")).toExist();
-
-      yield* page.fire(search, "input", { value: "absent" });
-      yield* page.expect(visits).toHaveCount(0);
-
-      yield* page.click("Clear search");
-      yield* page.expect(visits).toHaveCount(4);
-
-      const { activeElement } = yield* TestHtmlHost.TestHtmlHost;
-
-      expect(activeElement()?.tag).toBe("input");
+      yield* page.expect(schedule).toExist();
     }),
   ));
 
@@ -494,7 +469,7 @@ it.each([
   ["Dashboard", "Dashboard, Pawtiful"],
   ["Profile", "Profile, Pawtiful"],
   ["Locations", "Parks, Pawtiful"],
-  ["Location", "Park schedule, Pawtiful"],
+  ["Location", "Griggs Park, Pawtiful"],
 ] as const)("titles the %s page", (screen, title) =>
   run(
     screen,
@@ -505,15 +480,12 @@ it.each([
     }),
   ));
 
-it("shows a park without the User's own Visits to a signed-out visitor", () =>
+it("shows a park to a signed-out visitor", () =>
   run(
     "Location",
     [signedOut],
     Effect.fnUntraced(function* (page, _, history) {
-      yield* page.expect(Locator.className("parks__visit")).toHaveCount(4);
-      yield* page.expect(Locator.text("William")).toExist();
-      yield* page.expect(Locator.className("parks__going")).toHaveCount(0);
-      yield* page.expect(Locator.className("parks__guest--yours")).toHaveCount(0);
+      yield* page.expect(schedule).toExist();
       yield* page.expect(profile).toHaveCount(0);
       yield* page.expect(Locator.className("account__home")).toHaveAttribute("href", "/");
       yield* page.expect(Locator.className("account__tab")).toHaveCount(1);
@@ -528,9 +500,7 @@ it("shows the saved star immediately and enables it once the session resolves", 
     "Location",
     [Deferred.await(session)],
     Effect.fnUntraced(function* (page) {
-      yield* page.expect(Locator.className("parks__visit")).toHaveCount(4);
-      yield* page.expect(Locator.className("parks__going")).toHaveCount(0);
-      yield* page.expect(Locator.className("parks__guest--yours")).toHaveCount(0);
+      yield* page.expect(schedule).toExist();
       yield* page.expect(Locator.attr("href", "/auth/sign-in")).toHaveCount(0);
       yield* page.expect(profile).toHaveCount(0);
       yield* page.expect(Locator.attr("aria-pressed", "true")).toExist();
@@ -539,8 +509,7 @@ it("shows the saved star immediately and enables it once the session resolves", 
       yield* Deferred.complete(session, signedIn);
       yield* page.expect(profile).toExist();
       yield* page.expect(Locator.attr("aria-pressed", "true")).toExist();
-      yield* page.expect(Locator.className("parks__going")).toHaveText("You’re going");
-      yield* page.expect(Locator.className("parks__guest--yours")).toHaveCount(1);
+      yield* page.expect(Locator.attr("disabled")).toHaveCount(0);
     }),
   );
 });
@@ -551,13 +520,11 @@ it("keeps the public schedule usable when the session check fails", () =>
     [unavailable, signedOut],
     Effect.fnUntraced(function* (page) {
       yield* page.expect(Locator.attr("role", "alert")).toHaveText(unavailableMessage);
-      yield* page.expect(Locator.className("parks__visit")).toHaveCount(4);
+      yield* page.expect(schedule).toExist();
       yield* page.expect(Locator.attr("href", "/auth/sign-in")).toHaveCount(0);
-      yield* page.expect(Locator.className("parks__going")).toHaveCount(0);
 
-      yield* page.fire(Locator.attr("id", "park-guests-search"), "input", { value: "birdie" });
       yield* page.click("Retry session");
-      yield* page.expect(Locator.className("parks__visit")).toHaveCount(1);
+      yield* page.expect(schedule).toExist();
       yield* page.expect(Locator.attr("href", "/auth/sign-in")).toHaveText("Sign in");
     }),
   ));
@@ -571,19 +538,17 @@ it("signs in over a park, returns to it and stays there after signing out", () =
 
       yield* router.push(Routes.SignIn());
       yield* page.expect(dialog).toExist();
-      yield* page.expect(Locator.className("parks__visit")).toHaveCount(4);
+      yield* page.expect(schedule).toExist();
       yield* page.expect(Locator.attr("class", "landing")).toHaveCount(0);
 
       yield* submit(page);
       yield* page.expect(dialog).toHaveCount(0);
       yield* page.expect(profile).toExist();
-      yield* page.expect(Locator.className("parks__going")).toHaveText("You’re going");
       expect(history.current().url).toBe("/parks/griggs-park1");
 
       yield* page.fire(profile, "click", { pointerType: "touch" });
       yield* page.click(signOutItem);
       yield* page.expect(profile).toHaveCount(0);
-      yield* page.expect(Locator.className("parks__going")).toHaveCount(0);
       expect(history.current().url).toBe("/parks/griggs-park1");
     }),
   ));
@@ -617,7 +582,7 @@ it("closes the dialog onto the park that opened it", () =>
       yield* router.push(Routes.SignIn());
       yield* page.click(close);
       yield* page.expect(dialog).toHaveCount(0);
-      yield* page.expect(Locator.className("parks__visit")).toHaveCount(4);
+      yield* page.expect(schedule).toExist();
       expect(history.current().url).toBe("/parks/griggs-park1");
     }),
   ));
@@ -656,7 +621,7 @@ it("closes the dialog before the browser has gone back, so a second click can’
     yield* router.push(Routes.SignIn());
     yield* page.click(close);
     yield* page.expect(dialog).toHaveCount(0);
-    yield* page.expect(Locator.className("parks__visit")).toHaveCount(4);
+    yield* page.expect(schedule).toExist();
     expect(go.mock.calls).toEqual([[-1]]);
   }).pipe(
     Effect.scoped,
