@@ -28,8 +28,10 @@ beforeEach(() => {
 });
 
 /** Leaves out the reads of a day's Visits, which the park page makes on its own schedule. */
-const withoutVisits = (urls: readonly (string | URL)[]) =>
-  Array.filter(Array.map(urls, (url) => new URL(url).pathname), (path) => !path.endsWith("/events"));
+const parkLookups = (urls: readonly (string | URL)[]) =>
+  Array.filter(Array.map(urls, (url) => new URL(url).pathname), (path) =>
+    path.startsWith("/api/locations") && !path.endsWith("/events"),
+  );
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -72,7 +74,7 @@ it("lists Griggs Park from the public API and opens its stable URL while signed 
     yield* page.expect(Locator.tag("h1")).toHaveText("Parks");
     yield* router.push(Routes.Location({ params: { id: griggsPark.id } }));
     yield* page.expect(Locator.tag("h1")).toHaveText("Griggs Park");
-    expect(withoutVisits(Array.map(requests, ({ url }) => url))).toHaveLength(2);
+    expect(parkLookups(Array.map(requests, ({ url }) => url))).toHaveLength(2);
   }).pipe(
     Effect.scoped,
     Effect.provide([LocationsTestLayer(), fakeAuth(() => Deferred.await(session))]),
@@ -91,7 +93,7 @@ it.each([
   return Effect.gen(function* () {
     const page = yield* Play.make(App, Router.props(Routes));
     yield* page.expect(Locator.tag("h1")).toHaveText(title);
-    const lookups = () => withoutVisits(Array.map(request.mock.calls, ([url]) => url));
+    const lookups = () => parkLookups(Array.map(request.mock.calls, ([url]) => url));
     expect(lookups()).toEqual([`/api/locations/${id}`]);
     yield* page.expect(Locator.attr("href", "/dashboard")).toHaveCount(0);
     yield* page.expect(Locator.attr("href", "/auth/sign-in")).toHaveCount(0);
@@ -357,7 +359,7 @@ it.each([
     yield* Deferred.succeed(session, Option.some(robin));
     yield* page.expect(saved).toExist();
     yield* page.expect(Locator.className("account--pending")).toHaveCount(0);
-    expect(withoutVisits(Array.map(request.mock.calls, ([url]) => url))).toHaveLength(1);
+    expect(parkLookups(Array.map(request.mock.calls, ([url]) => url))).toHaveLength(1);
   }).pipe(
     Effect.scoped,
     Effect.provide([LocationsTestLayer(url), fakeAuth(() => Deferred.await(session))]),

@@ -69,8 +69,7 @@ export type SlotOptions<M> = {
   readonly guestRow?: View.Content<M> | undefined;
   readonly onGuestRow?: M | undefined;
   readonly guestRowExpanded?: boolean | undefined;
-  /** Replaces the Join button. `null` leaves it out. */
-  readonly join?: View.Content<M> | null | undefined;
+  readonly join?: View.Content<M> | undefined;
 };
 
 export const countLabel = (count: number) =>
@@ -91,9 +90,7 @@ export const Slot = <M>(h: Html.H<M>, options: SlotOptions<M>) => {
         options.guests.length > 0 && h.span.class("slot__count").children(countLabel(options.guests.length)),
         !past &&
           h.span.class("slot__join").children(
-            options.join === undefined
-              ? JoinButton(h, { going: options.going === true, time, onPress: options.onJoin })
-              : options.join,
+            options.join ?? JoinButton(h, { going: options.going === true, time, onPress: options.onJoin }),
           ),
       ),
       h.div.class("slot__line").children(

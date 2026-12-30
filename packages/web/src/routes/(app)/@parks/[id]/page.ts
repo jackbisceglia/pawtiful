@@ -4,9 +4,11 @@ import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Head, Router, Subscription, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { GuestForm } from "../../../../features/guests/form.component.js";
 import { LocationHeader } from "../../../../features/locations/header.component.js";
 import { DayBar } from "../../../../features/visits/day-bar.component.js";
 import { Schedule } from "../../../../features/visits/schedule.component.js";
+import { VisitSheet } from "../../../../features/visits/visit-sheet.component.js";
 import { User } from "../../../../lib/auth/schema.js";
 import { PageHead, PendingPageHead } from "../../../../lib/layout/page-head.component.js";
 import { LocationByIdQuery } from "../../../../lib/locations/by-id.query.js";
@@ -21,19 +23,37 @@ import { NotFound } from "./not-found.component.js";
 const Message = UiSchema.TaggedEnum({
   MinuteChanged: { now: Schema.DateTimeUtc },
   DayChanged: { day: Schema.UndefinedOr(Day) },
+  SlotChosen: { startsAt: Schema.DateTimeUtc },
+  SignInDismissed: {},
+  VisitClosed: {},
 });
 
 export const LocationPage = Html.component({
   name: "LocationPage",
-  props: Schema.Struct({ id: LocationId, day: Schema.UndefinedOr(Day), session: Schema.Option(User) }),
+  props: Schema.Struct({
+    id: LocationId,
+    day: Schema.UndefinedOr(Day),
+    session: Schema.Option(User),
+    signingIn: Schema.Boolean,
+  }),
   queries: {
     location: { query: LocationByIdQuery, restore: false, args: ({ props: { id } }) => ({ params: { locationId: id } }) },
   },
-  model: Schema.Struct({ now: Schema.Option(Schema.DateTimeUtc) }),
+  model: Schema.Struct({
+    now: Schema.Option(Schema.DateTimeUtc),
+    // The time outlasts the open sheet, so its words don't disappear while it closes.
+    visit: Schema.Struct({ startsAt: Schema.Option(Schema.DateTimeUtc), open: Schema.Boolean }),
+  }),
   message: Message,
   restore: false,
+  children: ($) => ({
+    // Bound here, so closing the sheet doesn't cancel a dog that is still saving.
+    guestForm: Option.isSome($.props.session) && Component.child(GuestForm, { key: $.props.session.value.id }),
+  }),
 }).make({
-  init: () => ({ now: Option.none() }),
+  init: () => ({ now: Option.none(), visit: { startsAt: Option.none(), open: false } }),
+  onPropsChange: (props, previous) =>
+    previous.signingIn && !props.signingIn && Option.isNone(props.session) ? Message.SignInDismissed() : undefined,
   head: ({ queries }) => [
     Head.title(
       Option.match(AsyncResult.value(queries.location), { onNone: () => "Park", onSome: ({ title }) => title }),
@@ -43,14 +63,24 @@ export const LocationPage = Html.component({
     Subscription.make("clock", currentMinute.pipe(Stream.map((now) => Message.MinuteChanged({ now })))),
   ],
   update: {
-    MinuteChanged: ($, { now }) => $.set({ now: Option.some(now) }),
+    MinuteChanged: ($, { now }) => $.evolve({ now: () => Option.some(now) }),
+    SlotChosen: ($, { startsAt }) => {
+      const chosen = $.evolve({ visit: () => ({ startsAt: Option.some(startsAt), open: true }) });
+
+      return Option.isSome($.props.session)
+        ? chosen
+        : chosen.run(Router.push(Routes, Routes.SignIn()).pipe(Command.asNoop));
+    },
+    SignInDismissed: ($) => $.evolve({ visit: (visit) => ({ ...visit, open: false }) }),
+    VisitClosed: ($) => $.evolve({ visit: (visit) => ({ ...visit, open: false }) }),
     // Replaces the history entry, so Back leaves the park however many days were browsed.
     DayChanged: ($, { day }) =>
       $.run(
         Router.replace(Routes, Routes.Location({ params: { id: $.props.id }, search: { day } })).pipe(Command.asNoop),
       ),
   },
-  view: (h, { now }) => {
+  view: (h, { now, visit }) => {
+    const { session } = h.props;
     const page = h.main.class("page park");
 
     return AsyncResult.builder(h.queries.location)
@@ -82,9 +112,18 @@ export const LocationPage = Html.component({
                     }),
                     Schedule(h, {
                       key: day,
-                      props: { location, day, now },
-                      onEmit: { TodayRequested: () => show(today) },
+                      props: { location, day, now, session },
+                      onEmit: {
+                        TodayRequested: () => show(today),
+                        SlotChosen: ({ startsAt }) => Message.SlotChosen({ startsAt }),
+                      },
                     }),
+                    Option.isSome(session) &&
+                      VisitSheet(h, {
+                        props: { location, user: session.value, now, ...visit },
+                        slots: { guestForm: h.div.children(h.children.guestForm()) },
+                        onEmit: { Closed: () => Message.VisitClosed() },
+                      }),
                   );
                 },
               }),

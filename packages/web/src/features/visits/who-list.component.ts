@@ -12,7 +12,7 @@ export type GuestUser =
 
 export type WhoEntry = {
   readonly guest: RowGuest;
-  readonly user: GuestUser;
+  readonly user?: GuestUser | undefined;
 };
 
 const UserLine = <M>(h: Html.H<M>, user: GuestUser) =>
@@ -33,7 +33,7 @@ export const WhoList = <M>(h: Html.H<M>, entries: readonly WhoEntry[]) =>
         .key(entry.guest.id)
         .children(
           GuestAvatar(h, { ...entry.guest, size: "md" }),
-          h.div.children(h.b.class("who-list__name").children(entry.guest.name), UserLine(h, entry.user)),
+          h.div.children(h.b.class("who-list__name").children(entry.guest.name), entry.user !== undefined && UserLine(h, entry.user)),
         ),
     ),
   );
