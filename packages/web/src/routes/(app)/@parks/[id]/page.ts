@@ -67,9 +67,10 @@ export const LocationPage = Html.component({
     SlotChosen: ($, { startsAt }) => {
       const chosen = $.evolve({ visit: () => ({ startsAt: Option.some(startsAt), open: true }) });
 
-      return Option.isSome($.props.session)
-        ? chosen
-        : chosen.run(Router.push(Routes, Routes.SignIn()).pipe(Command.asNoop));
+      return Option.match($.props.session, {
+        onNone: () => chosen.run(Router.push(Routes, Routes.SignIn()).pipe(Command.asNoop)),
+        onSome: () => chosen,
+      });
     },
     SignInDismissed: ($) => $.evolve({ visit: (visit) => ({ ...visit, open: false }) }),
     VisitClosed: ($) => $.evolve({ visit: (visit) => ({ ...visit, open: false }) }),

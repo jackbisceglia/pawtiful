@@ -243,7 +243,7 @@ export const VisitSheet = Definition.make({
               title: `Visit at ${time}`,
               content: [Where, Feedback(h, "We couldn’t load your dogs. Please refresh the page.")],
             }),
-            onSuccess: (guests) => (guests.length === 0 ? AddFirstGuest() : Join(Option.some(guests))),
+            onSuccess: Array.match({ onEmpty: AddFirstGuest, onNonEmpty: (guests) => Join(Option.some(guests)) }),
           }),
       });
     };
