@@ -19,6 +19,7 @@ import { Loading } from "../../../../ui/Loading.js";
 import { MatchQueryState } from "../../../../ui/MatchQueryState.js";
 import { Routes } from "../../../index.js";
 import { NotFound } from "./not-found.component.js";
+import { SchedulePrefetch } from "./schedule.query.js";
 
 const Message = UiSchema.TaggedEnum({
   MinuteChanged: { now: Schema.DateTimeUtc },
@@ -36,6 +37,7 @@ export const LocationPage = Html.component({
   }),
   queries: {
     location: { query: LocationByIdQuery, restore: false, args: ({ props: { id } }) => ({ params: { locationId: id } }) },
+    schedule: { query: SchedulePrefetch, restore: false, args: ({ props: { id, day } }) => ({ id, day }) },
   },
   model: Schema.Struct({
     now: Schema.Option(Schema.DateTimeUtc),

@@ -328,9 +328,9 @@ const connectionLost = (): never => {
 };
 
 it.each([
-  { url: Routes.Locations.href(), intent: "pointerenter", pending: true },
-  { url: Routes.Dashboard.href(), intent: "focus", pending: false },
-])("prefetches the park and local schedule on $intent from $url and reuses both", ({ url, intent, pending }) => {
+  { url: Routes.Locations.href(), pending: true },
+  { url: Routes.Dashboard.href(), pending: false },
+])("prefetches the park and local schedule on intent from $url and reuses both", ({ url, pending }) => {
   const detail = `/api/locations/${griggsPark.id}`;
   const response = Promise.withResolvers<Response>();
   const visits = Promise.withResolvers<Response>();
@@ -346,7 +346,7 @@ it.each([
   return Effect.gen(function* () {
     // Still March 8 in Brookline, the 23-hour day when daylight saving starts.
     yield* TestClock.setTime(Date.parse("2026-03-09T02:00:00Z"));
-    const page = yield* HtmlPlay.make(App, Router.props(Routes));
+    const page = yield* Play.make(App, Router.props(Routes));
     const router = yield* Router.Router;
     const link = Locator.attr("href", schedule);
     yield* page.expect(link).toExist();
@@ -355,9 +355,6 @@ it.each([
       .sort();
     expect(parkRequests()).toEqual([]);
 
-    if (intent === "pointerenter") yield* page.fire(link, "pointerenter", { pointerType: "mouse" });
-    else yield* page.focus(link);
-    // The memory router needs the intent that BrowserRouter sends for the same interaction.
     yield* router.intent(schedule);
     yield* TestHost.settle;
     expect(router.location().url).toBe(url);
@@ -378,6 +375,33 @@ it.each([
     yield* page.expect(Locator.className("slot-list")).toExist();
     expect(parkRequests()).toEqual([detail, events]);
   }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(url), TestClock.layer(), SignedInLayer]), Effect.runPromise);
+});
+
+it("prefetches an explicit day while signed out without fetching My Parks", () => {
+  const requests: URL[] = [];
+  vi.stubGlobal("fetch", (url: URL) => {
+    requests.push(url);
+    return Promise.resolve(locationResponse(url, [griggsPark]));
+  });
+
+  return Effect.gen(function* () {
+    yield* TestClock.setTime(Date.parse("2026-03-09T02:00:00Z"));
+    const page = yield* Play.make(App, Router.props(Routes));
+    const router = yield* Router.Router;
+    yield* page.expect(Locator.attr("href", schedule)).toExist();
+
+    yield* router.intent(`${schedule}?day=2026-11-01`);
+    yield* TestHost.settle;
+    const events = requests.filter(({ pathname }) => pathname.endsWith("/events"));
+    expect(events).toHaveLength(1);
+    expect(events[0]?.searchParams.get("from")).toBe("2026-11-01T04:00:00.000Z");
+    expect(events[0]?.searchParams.get("to")).toBe("2026-11-02T05:00:00.000Z");
+    expect(requests.some(({ pathname }) => pathname === savedPath)).toBe(false);
+  }).pipe(
+    Effect.scoped,
+    Effect.provide([LocationsTestLayer(), TestClock.layer(), fakeAuth(() => Effect.succeedNone)]),
+    Effect.runPromise,
+  );
 });
 
 type Answer = "commit" | "fail" | "lose the response" | "lose the request";

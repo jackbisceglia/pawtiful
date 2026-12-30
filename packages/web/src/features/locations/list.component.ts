@@ -64,10 +64,7 @@ export const LocationList = Html.component({
     const Cards = (shown: Array.NonEmptyReadonlyArray<LocationWithViewer>) => [
       h.p.class("parks__count").attr("role", "status").children(countLabel(shown.length)),
       h.ul.class("list").children(
-        Array.map(shown, (location) => LocationCard(h, {
-          key: location.id,
-          props: { location, heading: "h2", saved: savedStatus(location, h.reads.viewer) },
-        })),
+        Array.map(shown, (location) => LocationCard(h, location, "h2", savedStatus(location, h.reads.viewer))),
       ),
     ];
 
