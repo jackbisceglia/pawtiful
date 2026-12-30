@@ -1,4 +1,4 @@
-import { DateTime, Schema } from "effect";
+import { DateTime, Option, Schema } from "effect";
 
 const HTTPS_URL_PATTERN = /^https:\/\/\S+$/i;
 const BASE64_IMAGE_DATA_URI_PATTERN =
@@ -17,18 +17,18 @@ export const PhotoUrl = Schema.String.check(
   ),
 ).pipe(Schema.brand("PhotoUrl"));
 
-const isCalendarDate = (value: string) =>
-  !value.startsWith("0000") &&
-  /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-  !Number.isNaN(Date.parse(value)) &&
-  new Date(value).toISOString().startsWith(value);
-
 /** A calendar date at a Location, such as 2026-12-18. */
 export type Day = typeof Day.Type;
 export const Day = Schema.String.check(
+  Schema.isPattern(/^(?!0000)\d{4}-\d{2}-\d{2}$/, {
+    message: "Day must use YYYY-MM-DD with a year from 0001 to 9999",
+  }),
   Schema.makeFilter(
     (value) =>
-      isCalendarDate(value) || "Day must be a calendar date such as 2026-12-18",
+      Option.exists(
+        DateTime.make(value),
+        (date) => DateTime.formatIsoDateUtc(date) === value,
+      ) || "Day must be a valid calendar date",
   ),
 ).pipe(Schema.brand("Day"));
 
