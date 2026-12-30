@@ -59,13 +59,13 @@ export const LocationsLayer = Layer.effect(
     const getWithSchedule: Service["getWithSchedule"] = Effect.fn(
       "Locations.getWithSchedule",
     )(function* (locationId, day) {
-      // Convert each local midnight separately because a day can span 23 or 25 hours.
       const date =
         day === undefined
           ? sql`(${DateTime.formatIso(yield* DateTime.now)}::timestamptz at time zone "timezone")::date`
           : sql`${day}::date`;
       const from = sql`${date}::timestamp at time zone "timezone"`;
       const to = sql`(${date} + 1)::timestamp at time zone "timezone"`;
+
       const row = yield* database.query.locationsTable.findFirst({
         where: { id: locationId },
         with: {
