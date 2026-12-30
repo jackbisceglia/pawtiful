@@ -1,0 +1,56 @@
+import { type Guest, MAX_ACTIVE_GUESTS_PER_USER } from "@pawtiful/core/modules/guests/contract/schema";
+import { Array, Option } from "effect";
+import { AsyncResult } from "effect/reactivity";
+import type { Html } from "effect/ui/html";
+
+import type { ActiveGuestsResult } from "../../lib/guests/active.query.js";
+import { LoadingAvatar } from "../../ui/Avatar.js";
+import { Button } from "../../ui/Button.js";
+import { Feedback } from "../../ui/Feedback.js";
+import { GuestAvatar } from "../../ui/GuestAvatar.js";
+import { MatchQueryState } from "../../ui/MatchQueryState.js";
+
+const GuestRow = <M>(h: Html.H<M>, { id, name, photo }: Guest) =>
+  h.li.class("card row").key(id).children(
+    h.span.class("row__tile").attr("aria-hidden", "true").children(GuestAvatar(h, { name, photo })),
+    h.span.class("row__body").children(h.span.class("row__title").children(name)),
+  );
+
+const LoadingGuests = <M>(h: Html.H<M>) =>
+  h.div.class("list guest-list").attr("role", "status").children(
+    h.div.class("card row").children(
+      h.span.class("row__tile").children(LoadingAvatar(h)),
+      h.span.class("sr-only").children("Loading your dogs…"),
+    ),
+  );
+
+type GuestListOptions<M> = {
+  readonly guests: ActiveGuestsResult;
+  readonly sheetId: string;
+  readonly onAdd: M;
+};
+
+export const GuestList = <M>(h: Html.H<M>, { guests, sheetId, onAdd }: GuestListOptions<M>) => {
+  const hasRoom = Option.exists(AsyncResult.value(guests), ({ length }) => length < MAX_ACTIVE_GUESTS_PER_USER);
+  const AddGuest = (disabled: boolean) =>
+    Button(h, { size: "sm", icon: "plus", label: "Add a dog", disabled, onPress: onAdd }).attr("aria-haspopup", "dialog");
+
+  return h.section.class("section").attr("aria-labelledby", "profile-dogs").children(
+    h.div.class("section__head").children(
+      h.h2.class("section__title").attr("id", "profile-dogs").children("My Dogs"),
+      AddGuest(!hasRoom).attr("data-final-focus", sheetId),
+    ),
+    MatchQueryState(guests, {
+      onInitial: () => LoadingGuests(h),
+      onFailure: () => Feedback(h, "We couldn’t load your dogs. Please refresh the page."),
+      onSuccess: Array.match({
+        onEmpty: () =>
+          h.div.class("card empty").children(
+            h.p.class("p muted").children("You haven’t added a dog yet."),
+            AddGuest(false),
+          ),
+        onNonEmpty: (guests) => h.ul.class("list guest-list").children(Array.map(guests, (guest) => GuestRow(h, guest))),
+      }),
+    }),
+  );
+};

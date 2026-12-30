@@ -445,7 +445,7 @@ it("keeps a signed-in profile deep link on the profile page", () =>
       yield* page.expect(Locator.className("account__header")).toExist();
       yield* page.expect(Locator.className("account__home")).toHaveAttribute("href", "/dashboard");
       yield* page.expect(Locator.tag("main")).toHaveAttribute("aria-label", "Profile");
-      yield* page.expect(Locator.tag("main")).toHaveText("Profile");
+      yield* page.expect(Locator.tag("h1")).toHaveText("Robin");
       yield* page.expect(dashboard).toHaveCount(0);
       expect(history.entries()).toEqual(["/profile"]);
     }),

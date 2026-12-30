@@ -1,13 +1,14 @@
 import { floorToHalfHour } from "@pawtiful/core/lib/schema";
 import { Location } from "@pawtiful/core/modules/locations/contract/schema";
-import type { EventWithVisits } from "@pawtiful/core/modules/visits/contract/schema";
-import { Array, DateTime, Equal, Match, Option, Schema } from "effect";
+import type { EventWithVisits, VisitAttendee } from "@pawtiful/core/modules/visits/contract/schema";
+import { Array, DateTime, Match, Option, Order, Schema } from "effect";
 import { Component, Mount, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Popover } from "effect/ui/kit";
 
+import { User } from "../../lib/auth/schema.js";
 import { Day, dayOf, dayRange, isPast, minuteOfDay, slotsOf } from "../../lib/visits/day.js";
-import { ScheduleQuery } from "../../lib/visits/schedule.query.js";
+import { eventAt, ScheduleQuery } from "../../lib/visits/schedule.query.js";
 import { Feedback } from "../../ui/Feedback.js";
 import { Loading } from "../../ui/Loading.js";
 import { MatchQueryState } from "../../ui/MatchQueryState.js";
@@ -24,14 +25,26 @@ const Message = UiSchema.TaggedEnum({
   PillChanged: { target: PillTarget },
   PillPressed: { to: MinuteOfDay },
   TodayPressed: {},
+  JoinPressed: { startsAt: Schema.DateTimeUtc },
 });
 
-const ScheduleEvents = UiSchema.TaggedEnum({ TodayRequested: {} });
+const ScheduleEvents = UiSchema.TaggedEnum({ TodayRequested: {}, SlotChosen: { startsAt: Schema.DateTimeUtc } });
 
-const attendees = (event: Option.Option<EventWithVisits>): readonly WhoEntry[] =>
-  Array.flatMap(Option.match(event, { onNone: () => [], onSome: ({ visits }) => visits }), ({ guests, user }) =>
-    Array.map(guests, (guest) => ({ guest, user: { kind: "other" as const, name: user.displayName } })),
-  );
+const isYours = (session: Option.Option<User>) => ({ user }: VisitAttendee) =>
+  Option.exists(session, ({ id }) => id === user.id);
+
+/** Everyone's Guests, with the User's own first. */
+const attendees = (visits: readonly VisitAttendee[], session: Option.Option<User>): readonly WhoEntry[] => {
+  const ownFirst = Array.sortWith(visits, isYours(session), Order.flip(Order.Boolean));
+
+  return Array.flatMap(ownFirst, (visit) => {
+    const user = isYours(session)(visit)
+      ? { kind: "you" as const }
+      : { kind: "other" as const, name: visit.user.displayName };
+
+    return Array.map(visit.guests, (guest) => ({ guest, user }));
+  });
+};
 
 const triggerId = (startsAt: DateTime.Utc) => `slot-${String(DateTime.toEpochMillis(startsAt))}`;
 
@@ -40,7 +53,7 @@ const slotBefore = (minutes: number) => Math.max(0, minutes - 30);
 /** One day at a park, half hour by half hour. Key it by day, so each day opens at its own time. */
 export const Schedule = Html.component({
   name: "Schedule",
-  props: Schema.Struct({ location: Location, day: Day, now: Schema.DateTimeUtc }),
+  props: Schema.Struct({ location: Location, day: Day, now: Schema.DateTimeUtc, session: Schema.Option(User) }),
   queries: {
     events: {
       query: ScheduleQuery,
@@ -80,19 +93,26 @@ export const Schedule = Html.component({
     PillPressed: ($, { to }) =>
       $.evolve({ scroll: ({ count }) => ({ to, count: count + 1 }), who: ({ trigger }) => ({ trigger, open: false }) }),
     TodayPressed: ($) => $.emit(ScheduleEvents.TodayRequested()),
+    JoinPressed: ($, { startsAt }) => $.emit(ScheduleEvents.SlotChosen({ startsAt })),
   },
   view: (h, { who, pill, scroll }) => {
-    const { location: { timezone }, day, now } = h.props;
+    const { location: { timezone }, day, now, session } = h.props;
     const today = dayOf(now, timezone);
     const isToday = day === today;
 
     const List = (events: readonly EventWithVisits[]) => {
-      const slots = Array.map(slotsOf(day, timezone), (startsAt) => ({
-        past: isPast(startsAt, now),
-        id: triggerId(startsAt),
-        start: minuteOfDay(startsAt, timezone),
-        entries: attendees(Array.findFirst(events, (event) => Equal.equals(event.startsAt, startsAt))),
-      }));
+      const slots = Array.map(slotsOf(day, timezone), (startsAt) => {
+        const visits = Option.match(eventAt(startsAt, events), { onNone: () => [], onSome: ({ visits }) => visits });
+
+        return {
+          startsAt,
+          past: isPast(startsAt, now),
+          id: triggerId(startsAt),
+          start: minuteOfDay(startsAt, timezone),
+          going: Array.some(visits, isYours(session)),
+          entries: attendees(visits, session),
+        };
+      });
       const shown = Array.findFirst(slots, ({ id }) => id === who.trigger);
       const openAt = isToday
         ? slotBefore(minuteOfDay(floorToHalfHour(now), timezone))
@@ -111,12 +131,13 @@ export const Schedule = Html.component({
           Settled: () => undefined,
         },
         view: (popover) => {
-          const SlotRow = ({ past, id, start, entries }: (typeof slots)[number]) =>
+          const SlotRow = ({ startsAt, past, id, start, going, entries }: (typeof slots)[number]) =>
             Slot(h, {
               start,
               past,
               guests: Array.map(entries, ({ guest }) => guest),
-              join: null,
+              going,
+              onJoin: Message.JoinPressed({ startsAt }),
               guestRow: Array.match(entries, {
                 onEmpty: () => undefined,
                 onNonEmpty: (entries) =>

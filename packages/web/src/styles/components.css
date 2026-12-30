@@ -440,6 +440,7 @@ img, svg { display: block; max-width: 100%; }
 
 /* Lists */
 .section { display: grid; gap: var(--space-3); min-width: 0; }
+.section__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--control-sm); }
 .section__title {
   margin: 0;
   font-size: 1.125rem;
@@ -462,7 +463,7 @@ img, svg { display: block; max-width: 100%; }
   border-radius: var(--radius-control-lg);
   -webkit-tap-highlight-color: transparent;
 }
-.list .row { height: 100%; align-items: center; gap: var(--space-3); }
+.list .row { display: flex; height: 100%; align-items: center; gap: var(--space-3); }
 .row__tile { flex: none; }
 .row__body { flex: 1; display: grid; min-width: 0; }
 .row__title { margin: 0; font-size: var(--text-lg); line-height: var(--leading-snug); font-weight: var(--weight-semibold); }

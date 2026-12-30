@@ -27,9 +27,11 @@ beforeEach(() => {
   vi.stubEnv("VITE_API_URL_PORT", undefined);
 });
 
-/** Returns request paths excluding the park page’s independent reads of a day’s Visits. */
-const withoutVisits = (urls: readonly (string | URL)[]) =>
-  Array.filter(Array.map(urls, (url) => new URL(url).pathname), (path) => !Str.endsWith(path, "/events"));
+/** Returns Location request paths excluding the park page’s independent reads of a day’s Visits. */
+const parkLookups = (urls: readonly (string | URL)[]) =>
+  Array.filter(Array.map(urls, (url) => new URL(url).pathname), (path) =>
+    Str.startsWith(path, "/api/locations") && !Str.endsWith(path, "/events"),
+  );
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -72,7 +74,7 @@ it("lists Griggs Park from the public API and opens its stable URL while signed 
     yield* page.expect(Locator.tag("h1")).toHaveText("Parks");
     yield* router.push(Routes.Location({ params: { id: griggsPark.id } }));
     yield* page.expect(Locator.tag("h1")).toHaveText("Griggs Park");
-    expect(withoutVisits(Array.map(requests, ({ url }) => url))).toHaveLength(2);
+    expect(parkLookups(Array.map(requests, ({ url }) => url))).toHaveLength(2);
   }).pipe(
     Effect.scoped,
     Effect.provide([LocationsTestLayer(), fakeAuth(() => Deferred.await(session))]),
@@ -86,7 +88,7 @@ it.each([
 ] as const)("looks up %s while checking the session and uses the result once", (id, title) => {
   const session = Deferred.makeUnsafe<Option.Option<User>>();
   const request = vi.fn((url: URL) => Promise.resolve(locationResponse(url, [griggsPark])));
-  const lookups = () => withoutVisits(Array.map(request.mock.calls, ([url]) => url));
+  const lookups = () => parkLookups(Array.map(request.mock.calls, ([url]) => url));
   vi.stubGlobal("fetch", request);
 
   return Effect.gen(function* () {
@@ -418,7 +420,7 @@ it.each([
     yield* Deferred.succeed(session, Option.some(robin));
     yield* page.expect(saved).toExist();
     yield* page.expect(Locator.className("account--pending")).toHaveCount(0);
-    expect(withoutVisits(Array.map(request.mock.calls, ([url]) => url))).toHaveLength(1);
+    expect(parkLookups(Array.map(request.mock.calls, ([url]) => url))).toHaveLength(1);
   }).pipe(
     Effect.scoped,
     Effect.provide([LocationsTestLayer(url), fakeAuth(() => Deferred.await(session))]),
