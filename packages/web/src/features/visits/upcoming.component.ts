@@ -1,30 +1,44 @@
-import { Array } from "effect";
+import type { VisitWithEvent } from "@pawtiful/core/modules/visits/contract/schema";
+import { Array, DateTime, Option } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import type { Html } from "effect/ui/html";
 
-import type { EventPreview, LocationPreview } from "../../lib/locations/preview.js";
+import type { ActiveGuestsResult } from "../../lib/guests/active.query.js";
+import { dayOf, minuteOfDay } from "../../lib/visits/day.js";
+import type { UpcomingVisitsResult } from "../../lib/visits/upcoming.query.js";
 import { Routes } from "../../routes/index.js";
-import { GuestAvatar, type RowGuest } from "../../ui/GuestAvatar.js";
+import { Avatar } from "../../ui/Avatar.js";
+import { Feedback } from "../../ui/Feedback.js";
+import { GuestAvatar } from "../../ui/GuestAvatar.js";
+import { Icon } from "../../ui/Icon.js";
 import { Row } from "../../ui/Row.js";
+import { Skeleton } from "../../ui/Skeleton.js";
+import { timeLabel } from "../../ui/Slot.js";
 import runningDog from "./running-dog.png";
 
-const attendance = (yours: RowGuest, others: readonly RowGuest[]) =>
-  Array.match(others, {
-    onEmpty: () => `${yours.name} is going`,
-    onNonEmpty: (others) =>
-      `${yours.name} is going with ${Array.join(Array.map(others, (guest) => guest.name), ", ")}`,
-  });
+const names = new Intl.ListFormat("en-US");
 
-const VisitRow = <M>(h: Html.H<M>, location: LocationPreview, { time, otherGuests }: EventPreview, yours: RowGuest) =>
-  h.li.key(`${location.id} ${time}`).children(
+const VisitRow = <M>(h: Html.H<M>, { id, guestIds, event: { location, startsAt } }: VisitWithEvent, active: ActiveGuestsResult) => {
+  const { timezone } = location;
+  const day = dayOf(startsAt, timezone);
+
+  const guests = Array.filter(Option.getOrElse(AsyncResult.value(active), () => []), (guest) => Array.contains(guestIds, guest.id));
+  const going = `${names.format(Array.map(guests, (guest) => guest.name))} ${guests.length === 1 ? "is" : "are"} going`;
+
+  return h.li.key(id).children(
     Row(h, {
-      href: Routes.Location.href({ params: { id: location.id } }),
-      tile: GuestAvatar(h, yours),
-      title: location.name,
-      meta: location.day,
-      trailing: time,
-      description: attendance(yours, otherGuests),
+      href: Routes.Location.href({ params: { id: location.id }, search: { day } }),
+      tile: Array.match(guests, {
+        onEmpty: () => Avatar(h, { child: Icon(h, "paw") }),
+        onNonEmpty: ([first]) => GuestAvatar(h, first),
+      }),
+      title: location.title,
+      meta: DateTime.formatUtc(DateTime.makeUnsafe(day), { locale: "en-US", weekday: "long", month: "short", day: "numeric" }),
+      trailing: timeLabel(minuteOfDay(startsAt, timezone)),
+      description: guests.length === guestIds.length ? going : undefined,
     }),
   );
+};
 
 const NoVisits = <M>(h: Html.H<M>) =>
   h.div.class("card empty no-visits").children(
@@ -39,18 +53,19 @@ const NoVisits = <M>(h: Html.H<M>) =>
     ),
   );
 
-export const UpcomingVisits = <M>(h: Html.H<M>, locations: readonly LocationPreview[]) => {
-  const visits = Array.flatMap(locations, (location) =>
-    Array.flatMap(location.events, (event) =>
-      event.yourGuest === undefined ? [] : [VisitRow(h, location, event, event.yourGuest)],
-    ),
-  );
-
-  return h.section
+export const UpcomingVisits = <M>(h: Html.H<M>, result: UpcomingVisitsResult, active: ActiveGuestsResult) =>
+  h.section
     .class("section")
     .attr("aria-labelledby", "home-upcoming")
     .children(
       h.h2.class("section__title").attr("id", "home-upcoming").children("Upcoming"),
-      visits.length === 0 ? NoVisits(h) : h.ul.class("list").children(visits),
+      AsyncResult.match(result, {
+        onInitial: () => Skeleton(h, "Loading upcoming visits…"),
+        onFailure: () => Feedback(h, "We couldn’t load your visits. Please refresh the page."),
+        onSuccess: ({ value }) =>
+          Array.match(value, {
+            onEmpty: () => NoVisits(h),
+            onNonEmpty: (visits) => h.ul.class("list").children(Array.map(visits, (visit) => VisitRow(h, visit, active))),
+          }),
+      }),
     );
-};

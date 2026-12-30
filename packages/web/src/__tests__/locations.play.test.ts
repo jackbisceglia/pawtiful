@@ -772,7 +772,7 @@ it("keeps stars working when the Dashboard’s My Parks endpoint fails", () => {
 
 it("keeps My Parks on Home when a refresh fails, and hides it once the session has expired", () => {
   let answer = () => Response.json([griggsPark]);
-  vi.stubGlobal("fetch", () => Promise.resolve(answer()));
+  vi.stubGlobal("fetch", (url: URL) => Promise.resolve(url.pathname === "/api/visits" ? Response.json([]) : answer()));
 
   return Effect.gen(function* () {
     const page = yield* Play.make(App, Router.props(Routes));
