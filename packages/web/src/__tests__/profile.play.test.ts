@@ -50,6 +50,7 @@ const dogs = Locator.className("list");
 const main = Locator.tag("main");
 const addDog = Locator.attr("data-final-focus", "add-dog");
 const sheet = Locator.className("sheet");
+const addFirstDog = Locator.tag("button").pipe(Locator.inside(Locator.className("empty")));
 
 it("shows the User's name, email and active dogs", () => {
   const wren = guestNamed("Wren");
@@ -130,7 +131,8 @@ it("adds a first dog from the empty state, and another from the list, each in an
   return run(
     saving(),
     Effect.fnUntraced(function* (page) {
-      yield* page.click(addDog);
+      yield* page.expect(addDog).toExist();
+      yield* page.click(addFirstDog);
       yield* page.expect(sheet).toHaveAttribute("role", "dialog");
       yield* submitDog(page, "Wren");
       yield* page.expect(sheet).toHaveCount(0);
