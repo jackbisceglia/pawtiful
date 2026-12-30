@@ -5,7 +5,7 @@ import { Html } from "effect/ui/html";
 
 import { PageHead } from "../../lib/layout/page-head.component.js";
 import { toPreview } from "../../lib/locations/preview.js";
-import { savedStatus } from "../../lib/locations/saved-changes.js";
+import { savedStatus } from "../../lib/locations/saved-status.js";
 import { SaveLocationButton } from "./save.component.js";
 import { changeSavedLocation, SavedLocationUpdates } from "./saved-updates.component.js";
 
