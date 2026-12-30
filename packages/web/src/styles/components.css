@@ -431,8 +431,11 @@ img, svg { display: block; max-width: 100%; }
 .skeleton {
   display: block; border-radius: var(--radius-xs);
   background: linear-gradient(90deg, var(--color-surface-sunken) 0%, var(--color-divider) 50%, var(--color-surface-sunken) 100%);
-  background-size: 200% 100%; animation: paw-shimmer 1.4s linear infinite;
+  background-size: 200% 100%;
+  /* The delay keeps fast responses from flashing the skeleton. */
+  animation: paw-shimmer 1.4s linear infinite, paw-fade-in var(--dur-base) var(--ease-out) var(--dur-base) backwards;
 }
+.skeleton--card { height: 4.75rem; border-radius: var(--radius-control-lg); }
 @keyframes paw-shimmer { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
 

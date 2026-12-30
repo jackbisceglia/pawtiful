@@ -7,6 +7,7 @@ import type { SavedLocationsResult } from "../../lib/locations/saved.query.js";
 import { Routes } from "../../routes/index.js";
 import { buttonClass } from "../../ui/Button.js";
 import { MatchQueryState } from "../../ui/MatchQueryState.js";
+import { Skeleton } from "../../ui/Skeleton.js";
 import { LocationCard } from "./card.component.js";
 import { SavedLocationsError } from "./saved-error.component.js";
 
@@ -26,11 +27,7 @@ export const SavedLocationList = <M>(h: Html.H<M>, saved: SavedLocationsResult) 
   const cards = AsyncResult.builder(saved)
     .onErrorTag("Unauthorized", () => null)
     .orElse(() => MatchQueryState(saved, {
-      onInitial: () =>
-        h.div.class("card row").attr("role", "status").children(
-          h.span.class("sr-only").children("Loading saved parks…"),
-          h.span.class("skeleton").style({ width: "40%", height: "2rem" }),
-        ),
+      onInitial: () => Skeleton(h, "Loading saved parks…"),
       onFailure: () => null,
       onSuccess: (items) => Cards(h, items),
     }));
