@@ -1,3 +1,4 @@
+import { CreateGuestInput } from "@pawtiful/core/modules/guests/contract/schema";
 import { Deferred, Effect, Layer, Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -8,6 +9,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { GuestForm } from "../features/guests/form.component.js";
 import { ApiClientLayer } from "../lib/api/layer.js";
 import { guestNamed } from "./api.js";
+import { decodeBody, type Respond, stubFetch } from "./fetch.js";
 import { stubImages } from "./photo.js";
 
 const Message = UiSchema.TaggedEnum({ GuestAdded: { name: Schema.String } });
@@ -34,10 +36,10 @@ const file = new File(["photo"], "biscuit.jpg", { type: "image/jpeg" });
 let drawImage: ReturnType<typeof stubImages>;
 
 const run = (
-  respond: (request: Request) => Promise<Response>,
+  respond: Respond,
   test: (page: Effect.Success<ReturnType<typeof mount>>) => Effect.Effect<void, unknown, TestHost.TestHost>,
 ) => {
-  vi.stubGlobal("fetch", (url: URL, options: RequestInit) => respond(new Request(url, options)));
+  stubFetch(respond);
 
   return mount().pipe(
     Effect.flatMap(test),
@@ -49,13 +51,13 @@ const run = (
 
 const mount = () => Play.make(Example, {});
 
-const created = async (request: Request) => {
-  const { name, photo } = (await request.json()) as { readonly name: string; readonly photo: string };
+const created = Effect.fnUntraced(function* (request: Request) {
+  const { name, photo } = yield* decodeBody(CreateGuestInput, request);
 
   return Response.json({ ...guestNamed(name), photo }, { status: 201 });
-};
+});
 
-const failure = (status: number, body: object = {}) => () => Promise.resolve(Response.json(body, { status }));
+const failure = (status: number, body: object = {}) => () => Effect.sync(() => Response.json(body, { status }));
 
 const fill = Effect.fnUntraced(function* (page: Effect.Success<ReturnType<typeof mount>>) {
   yield* page.fire(nameInput, "input", { value: "  Biscuit " });
@@ -78,10 +80,11 @@ it("adds a dog with a small square photo from the middle of the one chosen", () 
   const request = Deferred.makeUnsafe<Request>();
 
   return run(
-    (sent) => {
-      Effect.runSync(Deferred.succeed(request, sent.clone()));
-      return created(sent);
-    },
+    Effect.fnUntraced(function* (sent) {
+      yield* Deferred.succeed(request, sent.clone());
+
+      return yield* created(sent);
+    }),
     Effect.fnUntraced(function* (page) {
       yield* fill(page);
       expect(drawImage.mock.calls[0]?.slice(1)).toEqual([50, 0, 300, 300, 0, 0, 216, 216]);

@@ -1,5 +1,6 @@
+import { PhotoUrl } from "@pawtiful/core/lib/schema";
 import { GuestNameFromString } from "@pawtiful/core/modules/guests/contract/schema";
-import { String } from "effect";
+import { Option, Schema, String } from "effect";
 import { Validation } from "effect/ui";
 
 export const GuestNameRules = {
@@ -8,4 +9,8 @@ export const GuestNameRules = {
   rules: [Validation.Rule.fromSchema(GuestNameFromString, () => "Use 80 characters or fewer.")],
 };
 
-export const GuestPhotoRules = { required: "Choose a photo of your dog." };
+export const GuestPhotoRules = {
+  value: Schema.Option(PhotoUrl),
+  required: "Choose a photo of your dog.",
+  isEmpty: Option.isNone,
+};

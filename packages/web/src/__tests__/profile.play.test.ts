@@ -1,5 +1,5 @@
-import type { Guest } from "@pawtiful/core/modules/guests/contract/schema";
-import { Array, Effect, Layer } from "effect";
+import { CreateGuestInput, type Guest } from "@pawtiful/core/modules/guests/contract/schema";
+import { Array, Deferred, Effect, Layer } from "effect";
 import { TestClock } from "effect/testing";
 import { Router } from "effect/ui";
 import { TestHtmlHost } from "effect/ui/html/testing";
@@ -11,13 +11,14 @@ import { ApiClientLayer } from "../lib/api/layer.js";
 import { Routes } from "../routes/index.js";
 import { guestNamed, robinId } from "./api.js";
 import { fakeAuth } from "./auth.js";
+import { decodeBody, type Respond, stubFetch } from "./fetch.js";
 import { stubImages } from "./photo.js";
 
 const run = (
-  respond: (request: Request) => Promise<Response>,
+  respond: Respond,
   test: (page: Effect.Success<ReturnType<typeof mount>>) => Effect.Effect<void, unknown, TestHost.TestHost>,
 ) => {
-  vi.stubGlobal("fetch", (url: URL, options: RequestInit) => respond(new Request(url, options)));
+  stubFetch(respond);
 
   return mount().pipe(
     Effect.flatMap(test),
@@ -33,7 +34,7 @@ const run = (
 
 const mount = () => Play.make(App, Router.props(Routes));
 
-const listing = (guests: readonly (typeof Guest.Encoded)[]) => () => Promise.resolve(Response.json(guests));
+const listing = (guests: readonly (typeof Guest.Encoded)[]) => () => Effect.sync(() => Response.json(guests));
 
 beforeEach(() => {
   vi.stubEnv("VITE_API_URL_BASE", "https://api.example.com");
@@ -90,7 +91,7 @@ it("shows the heading while the dogs load", () =>
 
 it("keeps the name and says when the dogs can't load", () =>
   run(
-    () => Promise.resolve(new Response(null, { status: 503 })),
+    () => Effect.sync(() => new Response(null, { status: 503 })),
     Effect.fnUntraced(function* (page) {
       yield* page.expect(Locator.attr("role", "alert")).toHaveText(
         "We couldn’t load your dogs. Please refresh the page.",
@@ -99,20 +100,21 @@ it("keeps the name and says when the dogs can't load", () =>
     }),
   ));
 
-/** Lists what it saves, once `saved` resolves. */
-const saving = (saved: Promise<unknown> = Promise.resolve()) => {
+/** Lists what it saves, once `saved` completes. */
+const saving = (saved: Effect.Effect<void> = Effect.void) => {
   let guests: readonly (typeof Guest.Encoded)[] = [];
 
-  return async (request: Request) => {
+  return Effect.fnUntraced(function* (request: Request) {
     if (request.method === "GET") return Response.json(guests);
 
-    const { name } = (await request.json()) as { readonly name: string };
+    const { name } = yield* decodeBody(CreateGuestInput, request);
     const guest = guestNamed(name);
-    await saved;
-    guests = [...guests, guest];
+
+    yield* saved;
+    guests = Array.append(guests, guest);
 
     return Response.json(guest, { status: 201 });
-  };
+  });
 };
 
 const submitDog = Effect.fnUntraced(function* (page: Effect.Success<ReturnType<typeof mount>>, name: string) {
@@ -145,17 +147,17 @@ it("adds a first dog from the empty state, and another from the list, each in an
 
 it("still lists a dog whose form was closed while it was saving", () => {
   stubImages();
-  const saved = Promise.withResolvers<undefined>();
+  const saved = Deferred.makeUnsafe();
 
   return run(
-    saving(saved.promise),
+    saving(Deferred.await(saved)),
     Effect.fnUntraced(function* (page) {
       yield* page.click(addDog);
       yield* submitDog(page, "Wren");
       yield* page.click(Locator.attr("aria-label", "Close"));
       yield* page.expect(sheet).toHaveCount(0);
 
-      saved.resolve(undefined);
+      yield* Deferred.succeed(saved, undefined);
       yield* page.expect(dogs).toHaveText("Wren");
     }),
   );

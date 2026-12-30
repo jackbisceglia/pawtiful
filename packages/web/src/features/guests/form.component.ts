@@ -1,7 +1,7 @@
 import { PhotoUrl } from "@pawtiful/core/lib/schema";
 import { Api } from "@pawtiful/core/modules/api/contract";
-import { Guest, GuestNameFromString } from "@pawtiful/core/modules/guests/contract/schema";
-import { Array, Effect, Match, Option, Schema, String } from "effect";
+import { type CreateGuestInput, Guest, GuestNameFromString } from "@pawtiful/core/modules/guests/contract/schema";
+import { Array, Effect, Match, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiHttpApi, UiSchema, Validation } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -50,16 +50,16 @@ const ReadPhoto = Command.make(
     ),
 );
 
-const createGuest = ({ name, photo }: { readonly name: string; readonly photo: string }) =>
-  CreateGuest.make({
-    payload: { name: GuestNameFromString.make(String.trim(name)), photo: PhotoUrl.make(photo) },
-  }).pipe(
+const createGuest = (payload: CreateGuestInput) =>
+  CreateGuest.make({ payload }).pipe(
     Command.match({
       onSuccess: (guest) => Message.GuestCreated({ guest }),
       onFailure: (error) => Message.GuestFailed({ error }),
     }),
     Command.afterRefetch("10 seconds"),
   );
+
+const decodeName = Schema.decodeOption(GuestNameFromString);
 
 const errorMessage = Match.type<typeof CreateGuest.error.Type>().pipe(
   Match.tag("Unauthorized", () => "Sign in again to add your dog."),
@@ -81,18 +81,18 @@ export const GuestForm = Html.component({
   events: GuestFormEvents,
   restore: false,
 }).make({
-  init: () => ({ fields: Fields.init({ name: "", photo: "" }), submission: AsyncResult.initial() }),
+  init: () => ({ fields: Fields.init({ name: "", photo: Option.none() }), submission: AsyncResult.initial() }),
   update: {
     NameChanged: ($, { value }) =>
       $.evolve({ fields: Fields.change("name", value), submission: () => AsyncResult.initial() }),
     PhotoChosen: ($, { files }) =>
       Option.match(Array.head(files), { onNone: () => $.model, onSome: (file) => $.run(ReadPhoto.make({ file })) }),
     PhotoRead: ($, { photo }) =>
-      $.evolve({ fields: Fields.change("photo", photo), submission: () => AsyncResult.initial() }),
+      $.evolve({ fields: Fields.change("photo", Option.some(photo)), submission: () => AsyncResult.initial() }),
     PhotoFailed: ($) =>
       $.evolve({
         fields: (fields) =>
-          Fields.reject(Fields.change("photo", "")(fields), {
+          Fields.reject(Fields.change("photo", Option.none())(fields), {
             photo: ["We couldn’t open that photo. Try a JPEG or PNG."],
           }),
         submission: () => AsyncResult.initial(),
@@ -102,7 +102,11 @@ export const GuestForm = Html.component({
 
       const fields = Fields.submit($.model.fields);
 
-      return Option.match(Fields.validate(fields).value, {
+      const guest = Option.flatMap(Fields.validate(fields).value, ({ name, photo }) =>
+        Option.all({ name: decodeName(name), photo }),
+      );
+
+      return Option.match(guest, {
         onNone: () => $.evolve({ fields: () => fields }).run(FormFocusInvalid.make({ ref: Form })),
         onSome: (guest) => $.set({ fields, submission: AsyncResult.initial(true) }).run(createGuest(guest)),
       });
@@ -112,7 +116,7 @@ export const GuestForm = Html.component({
   },
   view: (h, { fields, submission }) => {
     const { name, photo } = Fields.validate(fields).fields;
-    const hasPhoto = String.isNonEmpty(photo.value);
+    const PhotoAction = (label: string) => h.span.class(buttonClass({ size: "sm" })).children(label);
 
     return h.form
       .class("guest-form")
@@ -132,12 +136,13 @@ export const GuestForm = Html.component({
                 .value("")
                 .on("change", ({ files }) => Message.PhotoChosen({ files })),
               field.label(h.label).children(
-                hasPhoto
-                  ? Avatar(h, { size: "xl", name: "Your dog’s photo", src: photo.value })
-                  : EmptyAvatar(h, "xl"),
-                h.span
-                  .class(buttonClass({ size: "sm" }))
-                  .children(hasPhoto ? "Change photo" : "Choose a photo"),
+                Option.match(photo.value, {
+                  onNone: () => [EmptyAvatar(h, "xl"), PhotoAction("Choose a photo")],
+                  onSome: (src) => [
+                    Avatar(h, { size: "xl", name: "Your dog’s photo", src }),
+                    PhotoAction("Change photo"),
+                  ],
+                }),
               ),
               field.error(FieldError(h, photo)),
             ),
