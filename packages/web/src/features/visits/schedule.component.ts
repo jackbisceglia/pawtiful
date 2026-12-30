@@ -2,7 +2,8 @@ import { Day, floorToHalfHour } from "@pawtiful/core/lib/schema";
 import { Location } from "@pawtiful/core/modules/locations/contract/schema";
 import type { EventWithVisits, VisitAttendee } from "@pawtiful/core/modules/visits/contract/schema";
 import { Array, DateTime, Match, Option, Order, Schema } from "effect";
-import { Component, Mount, UiSchema } from "effect/ui";
+import { AsyncResult } from "effect/reactivity";
+import { Mount, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Popover } from "effect/ui/kit";
 
@@ -62,16 +63,13 @@ const LoadingSlots = <M>(h: Html.H<M>) =>
 /** One day at a park, half hour by half hour. Key it by day, so each day opens at its own time. */
 export const Schedule = Html.component({
   name: "Schedule",
-  props: Schema.Struct({ location: Location, day: Day, now: Schema.DateTimeUtc, session: Schema.Option(User) }),
-  queries: {
-    events: {
-      query: ScheduleQuery,
-      args: ({ props: { location, day } }) => ({
-        params: { locationId: location.id },
-        query: { day },
-      }),
-    },
-  },
+  props: Schema.Struct({
+    location: Location,
+    day: Day,
+    now: Schema.DateTimeUtc,
+    session: Schema.Option(User),
+    events: AsyncResult.Schema(ScheduleQuery),
+  }),
   model: Schema.Struct({
     // The trigger outlasts the open popover, so the list doesn't empty while it fades out.
     who: Schema.Struct({ trigger: Schema.NullOr(Schema.String), open: Schema.Boolean }),
@@ -209,7 +207,7 @@ export const Schedule = Html.component({
     };
 
     return h.div.class("schedule").children(
-      MatchQueryState(h.queries.events, {
+      MatchQueryState(h.props.events, {
         onInitial: () => LoadingSlots(h),
         onFailure: () => Feedback(h, "We couldn’t load the visits for this day. Please refresh the page."),
         onSuccess: List,
@@ -223,4 +221,4 @@ export const Schedule = Html.component({
         }),
     );
   },
-}).pipe(Component.provide(ScheduleQuery.layer));
+});

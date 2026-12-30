@@ -328,35 +328,78 @@ const connectionLost = (): never => {
   throw new TypeError("Connection lost");
 };
 
-it.each([Routes.Locations.href(), Routes.Dashboard.href()])("prefetches the park on link intent from %s and reuses the pending request", (url) => {
+it.each([
+  { url: Routes.Locations.href(), pending: true },
+  { url: Routes.Dashboard.href(), pending: false },
+])("prefetches the park and local schedule on intent from $url and reuses both", ({ url, pending }) => {
   const detail = `/api/locations/${griggsPark.id}`;
   const response = Promise.withResolvers<Response>();
-  const requests: string[] = [];
+  const visits = Promise.withResolvers<Response>();
+  const requests: URL[] = [];
+  const events = `${detail}/events`;
   vi.stubGlobal("fetch", (url: URL) => {
-    const path = new URL(url).pathname;
-    requests.push(path);
-    return path === detail ? response.promise : Promise.resolve(locationResponse(url, [griggsPark], [griggsPark]));
+    requests.push(url);
+    if (url.pathname === detail) return response.promise;
+    if (url.pathname === events && pending) return visits.promise;
+    return Promise.resolve(locationResponse(url, [griggsPark], [griggsPark]));
   });
 
   return Effect.gen(function* () {
+    // Still March 8 in Brookline, the 23-hour day when daylight saving starts.
+    yield* TestClock.setTime(Date.parse("2026-03-09T02:00:00Z"));
     const page = yield* Play.make(App, Router.props(Routes));
     const router = yield* Router.Router;
-    yield* page.expect(Locator.attr("href", schedule)).toExist();
-    expect(requests).not.toContain(detail);
-    const before = requests.length;
+    const link = Locator.attr("href", schedule);
+    yield* page.expect(link).toExist();
+    const parkRequests = () => Array.map(requests, ({ pathname }) => pathname)
+      .filter((path) => path === detail || path === events)
+      .sort();
+    expect(parkRequests()).toEqual([]);
 
     yield* router.intent(schedule);
     yield* TestHost.settle;
     expect(router.location().url).toBe(url);
-    expect(Array.drop(requests, before)).toEqual([detail]);
+    expect(parkRequests()).toEqual([detail, events]);
+    expect(requests.find(({ pathname }) => pathname === events)?.search).toBe("");
 
     yield* router.push(park);
     yield* page.expect(Locator.text("Loading park…")).toExist();
     response.resolve(locationResponse(new URL(detail, "https://api.example.com"), [griggsPark], [griggsPark]));
     yield* page.expect(Locator.tag("h1")).toHaveText("Griggs Park");
     yield* page.expect(star).toHaveAttribute("aria-pressed", "true");
-    expect(Array.filter(requests, (path) => path === detail)).toHaveLength(1);
-  }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(url), SignedInLayer]), Effect.runPromise);
+    if (pending) {
+      yield* page.expect(Locator.attr("aria-label", "Loading visits…")).toExist();
+      visits.resolve(Response.json([]));
+    }
+    yield* page.expect(Locator.className("slot")).toHaveCount(46);
+    expect(parkRequests()).toEqual([detail, events]);
+  }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(url), TestClock.layer(), SignedInLayer]), Effect.runPromise);
+});
+
+it("prefetches an explicit day while signed out without fetching My Parks", () => {
+  const requests: URL[] = [];
+  vi.stubGlobal("fetch", (url: URL) => {
+    requests.push(url);
+    return Promise.resolve(locationResponse(url, [griggsPark]));
+  });
+
+  return Effect.gen(function* () {
+    yield* TestClock.setTime(Date.parse("2026-03-09T02:00:00Z"));
+    const page = yield* Play.make(App, Router.props(Routes));
+    const router = yield* Router.Router;
+    yield* page.expect(Locator.attr("href", schedule)).toExist();
+
+    yield* router.intent(`${schedule}?day=2026-11-01`);
+    yield* TestHost.settle;
+    const events = requests.filter(({ pathname }) => pathname.endsWith("/events"));
+    expect(events).toHaveLength(1);
+    expect(events[0]?.search).toBe("?day=2026-11-01");
+    expect(requests.some(({ pathname }) => pathname === savedPath)).toBe(false);
+  }).pipe(
+    Effect.scoped,
+    Effect.provide([LocationsTestLayer(), TestClock.layer(), fakeAuth(() => Effect.succeedNone)]),
+    Effect.runPromise,
+  );
 });
 
 type Answer = "commit" | "fail" | "lose the response" | "lose the request";

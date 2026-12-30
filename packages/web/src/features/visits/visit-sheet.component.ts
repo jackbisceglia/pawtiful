@@ -79,6 +79,7 @@ const Definition = Html.component({
   name: "VisitSheet",
   props: Schema.Struct({
     location: Location,
+    events: AsyncResult.Schema(ScheduleQuery),
     user: User,
     now: Schema.DateTimeUtc,
     startsAt: Schema.Option(Schema.DateTimeUtc),
@@ -87,14 +88,6 @@ const Definition = Html.component({
   slots: ["guestForm"],
   queries: {
     guests: { query: ActiveGuestsQuery, args: ({ props: { user } }) => ({ userId: user.id }), restore: false },
-    schedule: {
-      query: ScheduleQuery,
-      args: ({ props: { location: { id, timezone }, startsAt } }) =>
-        Option.map(startsAt, (startsAt) => ({
-          params: { locationId: id },
-          query: { day: dayOf(startsAt, timezone) },
-        })).pipe(Option.getOrUndefined),
-    },
   },
   model: Schema.Struct({
     leftOut: Schema.Array(GuestId),
@@ -194,7 +187,7 @@ export const VisitSheet = Definition.make({
 
       const visit = change.waiting
         ? cancelling
-        : Option.flatMap(AsyncResult.value(h.queries.schedule), (events) => visitBy(user.id, startsAt, events));
+        : Option.flatMap(AsyncResult.value(h.props.events), (events) => visitBy(user.id, startsAt, events));
 
       const { title, description, content } = Option.match(visit, {
         onNone: () =>
@@ -256,6 +249,6 @@ export const VisitSheet = Definition.make({
   },
 }).pipe(
   Component.provide(
-    Layer.mergeAll(CreateVisit.layer, CancelVisit.layer, ActiveGuestsQuery.layer, ScheduleQuery.layer),
+    Layer.mergeAll(CreateVisit.layer, CancelVisit.layer, ActiveGuestsQuery.layer),
   ),
 );
