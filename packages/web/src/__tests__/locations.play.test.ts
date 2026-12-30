@@ -145,7 +145,7 @@ it("keeps park search focused and filters the first response using text entered 
     yield* page.expect(count).toHaveText("");
     yield* page.expect(Locator.text("Clear search")).toHaveCount(0);
 
-    const coreyHill = { ...griggsPark, id: "corey-hill01", title: "Corey Hill", address: "Summit Avenue" };
+    const coreyHill = { ...griggsPark, id: LocationId.make("corey-hill01"), title: "Corey Hill", address: "Summit Avenue" };
     response.resolve(locationResponse("https://api.example.com/api/locations", [griggsPark, coreyHill]));
     yield* page.expect(count).toHaveText("1 park");
     yield* page.expect(Locator.className("parks__name")).toHaveText("Corey Hill");
@@ -157,6 +157,25 @@ it("keeps park search focused and filters the first response using text entered 
     Effect.runPromise,
   );
 });
+it.each([
+  ["an empty list", [], "There are no parks yet."],
+  ["a list with no matches", [griggsPark], "No parks match “Corey”."],
+] as const)("searching %s shows the appropriate message without a count", (_, locations, message) => {
+  vi.stubGlobal("fetch", (url: URL) => Promise.resolve(locationResponse(url, locations)));
+
+  return Effect.gen(function* () {
+    const page = yield* HtmlPlay.make(App, Router.props(Routes));
+
+    yield* page.type(Locator.attr("id", "parks-search"), "Corey");
+    yield* page.expect(Locator.className("parks__count")).toHaveText("");
+    yield* page.expect(Locator.text(message)).toExist();
+  }).pipe(
+    Effect.scoped,
+    Effect.provide([LocationsTestLayer(), fakeAuth(() => Effect.succeedNone)]),
+    Effect.runPromise,
+  );
+});
+
 
 it("shows a not-found page inside the app once the API says a park is missing", () => {
   const id = LocationId.make("missing-park");
