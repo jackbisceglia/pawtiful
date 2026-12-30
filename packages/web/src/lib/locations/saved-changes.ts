@@ -1,6 +1,6 @@
-import { Location, LocationId, type LocationWithViewer } from "@pawtiful/core/modules/locations/contract/schema";
+import { Location, type LocationWithViewer } from "@pawtiful/core/modules/locations/contract/schema";
 import type { UserId } from "@pawtiful/core/modules/users/contract/schema";
-import { Array, Option, Order, Record, Schema } from "effect";
+import { Array, Option, Order, Schema } from "effect";
 
 const SavedChange = Schema.Struct({ location: Location, saved: Schema.Boolean });
 type Change = typeof SavedChange.Type;
@@ -25,24 +25,13 @@ export const applyToSaved = (items: readonly Location[], { location, saved }: Ch
     : Array.filter(items, (item) => !matches(item));
 };
 
-// A page opened mid-save has no cached result to patch. Keep the latest tap until its refresh settles.
-export type PendingChanges = typeof PendingChanges.Type;
-export const PendingChanges = Schema.Record(LocationId, Schema.Struct({
-  ...SavedChange.fields,
-  count: Schema.Int,
-}));
-
-export const pendingSavedLocations = (items: readonly Location[], pending: PendingChanges) =>
-  Array.reduce(Record.values(pending), items, applyToSaved);
-
 type ViewerState = {
   readonly checkingSession: boolean;
   readonly userId: Option.Option<UserId>;
-  readonly pending: PendingChanges;
 };
 
 export const savedStatus = (location: LocationWithViewer, state: ViewerState) =>
   location.viewer.pipe(
     Option.filter(({ userId }) => state.checkingSession || Option.contains(state.userId, userId)),
-    Option.map(({ saved }) => state.pending[location.id]?.saved ?? saved),
+    Option.map(({ saved }) => saved),
   );

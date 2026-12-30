@@ -8,7 +8,7 @@ import { ApiClient } from "../../lib/api/service.js";
 import { User } from "../../lib/auth/schema.js";
 import { LocationByIdQuery } from "../../lib/locations/by-id.query.js";
 import { LocationListQuery } from "../../lib/locations/list.query.js";
-import { applyToSaved, applyToViewer, PendingChanges } from "../../lib/locations/saved-changes.js";
+import { applyToSaved, applyToViewer } from "../../lib/locations/saved-changes.js";
 import { SavedLocationsQuery } from "../../lib/locations/saved.query.js";
 import { Routes } from "../../routes/index.js";
 
@@ -78,11 +78,11 @@ const failureMessage = ({ location: { title }, saved, error }: Failure) =>
     Match.exhaustive,
   );
 
-const settle = (pending: PendingChanges, locationId: LocationId): PendingChanges => {
-  const change = pending[locationId];
-  if (!change || change.count === 1) return Record.remove(pending, locationId);
+const Pending = Schema.Record(LocationId, Schema.Int);
+const settle = (pending: typeof Pending.Type, locationId: LocationId): typeof Pending.Type => {
+  const left = (pending[locationId] ?? 0) - 1;
 
-  return Record.set(pending, locationId, { ...change, count: change.count - 1 });
+  return left > 0 ? Record.set(pending, locationId, left) : Record.remove(pending, locationId);
 };
 
 // Sits above the pages, so a change outlives the park page it was made on.
@@ -90,13 +90,12 @@ export const SavedLocationUpdates = Component.define({
   name: "SavedLocationUpdates",
   props: Schema.Struct({ session: Schema.Option(User), route: Routes, checkingSession: Schema.Boolean }),
   model: Schema.Struct({
-    pending: PendingChanges,
+    pending: Pending,
     failure: Schema.Option(Failure),
   }),
   message: Message,
   shares: {
-    value: ({ model, props }) => ({
-      pending: model.pending,
+    value: ({ props }) => ({
       checkingSession: props.checkingSession,
       userId: Option.map(props.session, (user) => user.id),
     }),
@@ -119,14 +118,10 @@ export const SavedLocationUpdates = Component.define({
           const { id: locationId } = location;
 
           return $.evolve({
-            pending: (pending) => Record.set(pending, locationId, {
-              location, saved, count: (pending[locationId]?.count ?? 0) + 1,
-            }),
+            pending: (pending) => Record.set(pending, locationId, (pending[locationId] ?? 0) + 1),
             failure: Option.none(),
           }).run(
             ChangeSavedLocation.make({ userId, locationId, location, saved }).pipe(
-              // Keep the star on a newly opened page until its refresh catches up.
-              Command.afterRefetch("Infinity"),
               Command.match({
                 onSuccess: () => Message.ChangeSucceeded({ locationId }),
                 onFailure: (error) => Message.ChangeFailed({ failure: { location, saved, error } }),

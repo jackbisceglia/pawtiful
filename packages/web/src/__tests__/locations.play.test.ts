@@ -398,7 +398,7 @@ it.each([Routes.Locations.href(), schedule])("ignores another User’s saved sta
 it.each([
   ["saves", "PUT", false],
   ["removes", "DELETE", true],
-] as const)("%s a park on tap and keeps every page in step while the request is slow", (_, method, before) => {
+] as const)("%s a park on tap and keeps every loaded page in step while the request is slow", (_, method, before) => {
   const api = savedApi(before ? [griggsPark] : []);
   const after = !before;
 
@@ -422,6 +422,12 @@ it.each([
     });
 
     yield* page.expect(star).toHaveAttribute("aria-pressed", String(before));
+    yield* router.push(Routes.Locations());
+    yield* page.expect(marker).toHaveCount(before ? 1 : 0);
+    yield* router.push(Routes.Dashboard());
+    yield* page.expect(Locator.text("My Parks")).toExist();
+    yield* router.push(park);
+
     yield* page.click(star);
     yield* expectAfter;
 
@@ -521,27 +527,6 @@ it("keeps the tapped state when an older Location arrives before the save finish
   }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(schedule), TestClock.layer(), signedIn]), Effect.runPromise);
 });
 
-it("keeps the star on a newly opened directory until the save refresh finishes", () => {
-  const api = savedApi();
-
-  return Effect.gen(function* () {
-    const page = yield* Play.make(App, Router.props(Routes));
-    const router = yield* Router.Router;
-    yield* page.click(star);
-    yield* router.push(Routes.Locations());
-    yield* page.expect(marker).toExist();
-
-    const refresh = Promise.withResolvers<Response>();
-    vi.stubGlobal("fetch", () => refresh.promise);
-    yield* api.answer("commit");
-    yield* page.expect(marker).toExist();
-
-    refresh.resolve(locationResponse("https://api.example.com/api/locations", [griggsPark], api.saved));
-    yield* TestHost.settle;
-    yield* page.expect(marker).toExist();
-  }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(schedule), signedIn]), Effect.runPromise);
-});
-
 it.each([
   ["Dashboard", Routes.Dashboard, savedPath, Locator.text("My Parks"), Locator.attr("href", schedule)],
   ["directory", Routes.Locations, "/api/locations", Locator.attr("href", schedule), marker],
@@ -589,6 +574,25 @@ it.each([
     yield* page.expect(alert).toHaveCount(0);
     yield* api.answer("commit");
     yield* page.expect(star).toHaveAttribute("aria-pressed", String(!before));
+  }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(schedule), signedIn]), Effect.runPromise);
+});
+
+it.each([
+  ["directory", Routes.Locations, marker],
+  ["Dashboard", Routes.Dashboard, Locator.attr("href", schedule)],
+] as const)("catches up on a %s first opened mid-save once the save finishes", (_, route, saved) => {
+  const api = savedApi();
+
+  return Effect.gen(function* () {
+    const page = yield* Play.make(App, Router.props(Routes));
+    const router = yield* Router.Router;
+    yield* page.click(star);
+    yield* router.push(route());
+    yield* TestHost.settle;
+    yield* page.expect(saved).toHaveCount(0);
+    yield* api.answer("commit");
+    yield* page.expect(saved).toExist();
+    yield* page.expect(alert).toHaveCount(0);
   }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(schedule), signedIn]), Effect.runPromise);
 });
 
@@ -708,6 +712,9 @@ it("reports a save that fails after the User has left the park, until they move 
   return Effect.gen(function* () {
     const page = yield* Play.make(App, Router.props(Routes));
     const router = yield* Router.Router;
+    yield* router.push(Routes.Dashboard());
+    yield* page.expect(Locator.text("My Parks")).toExist();
+    yield* router.push(park);
     yield* page.click(star);
     yield* router.push(Routes.Dashboard());
     yield* page.expect(Locator.attr("href", schedule)).toExist();
