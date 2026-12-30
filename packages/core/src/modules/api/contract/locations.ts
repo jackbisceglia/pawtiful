@@ -12,17 +12,22 @@ import { EventWithVisits } from "../../visits/contract/schema.js";
 import { NoStoreMiddleware } from "./middleware/no-store.js";
 import { SessionMiddleware } from "./middleware/session.js";
 
+const expectedViewer = { expectedUserId: Schema.optionalKey(Schema.String) };
+
 export const LocationsGroup = HttpApiGroup.make("locations")
   .add(
     HttpApiEndpoint.get("listSaved", "/saved", {
+      query: expectedViewer,
       success: Schema.Array(Location),
     }),
     HttpApiEndpoint.put("save", "/:locationId/saved", {
+      query: expectedViewer,
       params: { locationId: LocationId },
       success: HttpApiSchema.NoContent,
       error: LocationNotFound.pipe(HttpApiSchema.status(404)),
     }),
     HttpApiEndpoint.delete("unsave", "/:locationId/saved", {
+      query: expectedViewer,
       params: { locationId: LocationId },
       success: HttpApiSchema.NoContent,
     }),

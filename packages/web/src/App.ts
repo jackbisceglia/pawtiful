@@ -1,6 +1,6 @@
-import { Effect, Layer, Match, Option, Schema } from "effect";
+import { Clock, Context, Effect, Layer, Match, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Command, Component, Head, Router, UiSchema } from "effect/ui";
+import { Command, Component, Head, Query, Router, Subscription, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { AuthDialog, AuthRoute } from "./features/auth/dialog.component.js";
@@ -9,7 +9,10 @@ import { SavedLocationUpdates, SavedLocationUpdatesLayer } from "./features/loca
 import { RequestError } from "./lib/auth/errors.js";
 import type { User } from "./lib/auth/schema.js";
 import { Auth } from "./lib/auth/service.js";
-import { Session, ViewerData } from "./lib/auth/session.query.js";
+import { Session, sessionChangeKey, type SessionResult, ViewerData } from "./lib/auth/session.query.js";
+import { LocationByIdQuery } from "./lib/locations/by-id.query.js";
+import { LocationListQuery } from "./lib/locations/list.query.js";
+import { SavedLocationsQuery } from "./lib/locations/saved.query.js";
 import { DashboardPage } from "./routes/(app)/@dashboard/page.js";
 import { Layout } from "./routes/(app)/layout.js";
 import { LocationPage } from "./routes/(app)/@parks/[id]/page.js";
@@ -50,6 +53,7 @@ const Message = UiSchema.TaggedEnum({
   RouteChanged: { route: Routes },
   UserSignedIn: {},
   UserSignedOut: {},
+  SessionChanged: {},
   RetryClicked: {},
   DialogClosed: {},
   SignOutClicked: {},
@@ -91,18 +95,66 @@ const signOut = SignOut.make().pipe(
   }),
 );
 
-/** Asks the server again only when the last answer is old or failed. */
-class CheckSession extends Command.Service<CheckSession>()("auth/CheckSession", { success: Schema.Void }) {
+const sessionChanges = Subscription.direct<undefined, ReturnType<typeof Message.SessionChanged>>(
+  "auth/SessionChanges",
+  undefined,
+  undefined,
+  (context, { emit }) => {
+    const changed = () => {
+      emit(Message.SessionChanged());
+    };
+    const unsubscribe = Context.get(context, Query.Visibility).subscribe((visible) => {
+      if (visible) changed();
+    });
+    const storage = (event: StorageEvent) => {
+      if (event.key === sessionChangeKey) changed();
+    };
+    if (typeof addEventListener === "function") addEventListener("storage", storage);
+    return () => {
+      unsubscribe();
+      if (typeof removeEventListener === "function") removeEventListener("storage", storage);
+    };
+  },
+);
+
+class CheckSession extends Command.Service<CheckSession>()("auth/CheckSession", {
+  args: { force: Schema.Boolean },
+  success: Schema.Void,
+  mode: "switch",
+}) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
       const context = yield* Effect.context<Session>();
 
-      return () => Session.prefetch({}).pipe(Effect.provide(context));
+      return Effect.fn("CheckSession")(function* ({ force }: { readonly force: boolean }) {
+        const last = yield* Session.peek({});
+        if (!force) {
+          if (last.waiting) return;
+          if (AsyncResult.isSuccess(last) && (yield* Clock.currentTimeMillis) - last.timestamp < 60_000) return;
+        }
+
+        yield* Session.invalidate();
+        const session = yield* Session.get({}).pipe(Effect.provide(context), Effect.option);
+        if (Option.isNone(Option.flatten(session))) return;
+
+        yield* SavedLocationsQuery.invalidate();
+        yield* LocationByIdQuery.invalidate();
+        yield* LocationListQuery.invalidate();
+      });
     }),
   );
 }
 
-const checkSession = CheckSession.make().pipe(Command.asNoop);
+const checkSession = CheckSession.make({ force: false }).pipe(Command.asNoop);
+const recheckSession = CheckSession.make({ force: true }).pipe(Command.asNoop);
+
+// A previous success belongs to an unconfirmed User during a recheck or after a failure.
+const confirmedSession = (session: SessionResult): SessionResult =>
+  AsyncResult.match(session, {
+    onInitial: (initial) => initial,
+    onSuccess: (success) => success.waiting ? AsyncResult.initial(true) : success,
+    onFailure: ({ cause, waiting }) => AsyncResult.failure(cause, { waiting }),
+  });
 
 const Shell = Html.component({
   name: "PawtifulApp",
@@ -117,7 +169,7 @@ const Shell = Html.component({
       // Keeps the User's name and email out of the browser's history.
       restore: false,
       onChange: (result) =>
-        AsyncResult.isSuccess(result)
+        AsyncResult.isSuccess(result) && !result.waiting
           ? Option.match(result.value, {
               onNone: () => Message.UserSignedOut(),
               onSome: () => Message.UserSignedIn(),
@@ -132,7 +184,7 @@ const Shell = Html.component({
       const show = () => $.set(visit($.model, route)).run(checkSession);
       const redirect = (to: Routes) => $.set(visit($.model, to)).run(replace(to), checkSession);
 
-      return AsyncResult.builder($.queries.session)
+      return AsyncResult.builder(confirmedSession($.queries.session))
         .onSuccess(
           Option.match({
             onNone: () => (Schema.is(PrivateRoute)(route) ? redirect(Routes.Home()) : show()),
@@ -156,6 +208,7 @@ const Shell = Html.component({
         ? $.set(visit(model, Routes.Home())).run(replace(Routes.Home()))
         : model;
     },
+    SessionChanged: ($) => $.run(recheckSession),
     RetryClicked: ($) => $.run(checkSession),
     DialogClosed: ($) =>
       Option.match($.model.opener, {
@@ -171,11 +224,12 @@ const Shell = Html.component({
   subscriptions: ({ model }) => [
     Router.subscription(Routes, model.route, (route) => Message.RouteChanged({ route })),
     prefetchLocation,
+    sessionChanges,
   ],
   view: (h, { route, opener, signOut }) => {
-    const { session: result } = h.queries;
-
-    const checkingSession = AsyncResult.isInitial(result);
+    const { session } = h.queries;
+    const result = confirmedSession(session);
+    const checkingSession = AsyncResult.isInitial(session);
     const appPage = (route: typeof AppRoute.Type, session: Option.Option<User>) =>
       SavedLocationUpdates(h, {
         props: { session, route, checkingSession },

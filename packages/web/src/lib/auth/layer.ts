@@ -15,6 +15,7 @@ import {
 } from "./errors.js";
 import { type SignInCredentials, type SignUpCredentials, User } from "./schema.js";
 import { Auth } from "./service.js";
+import { sessionChangeKey } from "./session.query.js";
 
 // index.html reads this key before the app loads.
 const SIGNED_IN_KEY = "pawtiful.authenticated";
@@ -94,8 +95,12 @@ export const AuthLayer = Layer.effect(
       return user;
     });
 
+    // Each change must fire a storage event, including a switch between two signed-in Users.
+    const notify = Effect.suspend(() => store.set(sessionChangeKey, crypto.randomUUID())).pipe(Effect.ignore);
+
     // A sign-in can succeed while the browser refuses its cookie.
     const confirmSession = Effect.gen(function* () {
+      yield* notify;
       const user = yield* getSession();
 
       return yield* Effect.fromOption(user, () => new CookiesBlocked());
@@ -137,6 +142,7 @@ export const AuthLayer = Layer.effect(
       const response = yield* request((auth, fetchOptions) => auth.signOut({ fetchOptions }));
       yield* decodeResponse(SignedOutResponse, response);
 
+      yield* notify;
       yield* remember(Option.none());
     });
 

@@ -7,8 +7,8 @@ type ViewerState = {
   readonly userId: Option.Option<UserId>;
 };
 
+export const savedViewer = (location: LocationWithViewer, state: ViewerState) =>
+  Option.filter(location.viewer, ({ userId }) => state.checkingSession || Option.contains(state.userId, userId));
+
 export const savedStatus = (location: LocationWithViewer, state: ViewerState) =>
-  location.viewer.pipe(
-    Option.filter(({ userId }) => state.checkingSession || Option.contains(state.userId, userId)),
-    Option.map(({ saved }) => saved),
-  );
+  Option.map(savedViewer(location, state), ({ saved }) => saved);

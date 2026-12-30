@@ -692,6 +692,20 @@ describe("saved Locations", () => {
     expect(fixture.locations.unsave).not.toHaveBeenCalled();
   });
 
+  it("rejects saved requests from a tab showing another User", async () => {
+    const fixture = makeFixture();
+    for (const method of ["GET", "PUT", "DELETE"] as const) {
+      const response = await fixture.request(
+        `${method === "GET" ? path : location}?expectedUserId=another`,
+        { method, authenticated: true },
+      );
+      expect(response.status).toBe(401);
+    }
+    expect(fixture.locations.listSaved).not.toHaveBeenCalled();
+    expect(fixture.locations.save).not.toHaveBeenCalled();
+    expect(fixture.locations.unsave).not.toHaveBeenCalled();
+  });
+
   it("uses only the session User and keeps the list private", async () => {
     const fixture = makeFixture();
     const saved = await fixture.request(`${location}?userId=someone-else`, {
