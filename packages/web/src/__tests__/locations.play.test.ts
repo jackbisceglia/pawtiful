@@ -436,6 +436,56 @@ it.each([
   }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(schedule), signedIn]), Effect.runPromise);
 });
 
+it.each([
+  ["save", "before", "commit"],
+  ["save", "after", "commit"],
+  ["remove", "before", "commit"],
+  ["remove", "after", "commit"],
+  ["save", "before", "fail"],
+  ["remove", "before", "fail"],
+  ["save", "before", "lose the response"],
+  ["remove", "before", "lose the response"],
+] as const)("updates cached My Parks on %s when Home opens %s the write finishes (%s)", (verb, timing, answer) => {
+  const saving = verb === "save";
+  const api = savedApi(saving ? [] : [griggsPark]);
+  const card = Locator.attr("href", schedule);
+  const empty = Locator.text("Open a park and select the star beside its name to save it here.");
+  const refresh = Promise.withResolvers<Response>();
+  const listSaved = vi.fn(() => refresh.promise);
+  const request = globalThis.fetch;
+
+  return Effect.gen(function* () {
+    const page = yield* Play.make(App, Router.props(Routes));
+    const router = yield* Router.Router;
+    yield* page.expect(saving ? empty : card).toExist();
+    yield* router.push(park);
+    vi.stubGlobal("fetch", (url: URL, options: RequestInit) =>
+      url.pathname === savedPath ? listSaved() : request(url, options),
+    );
+
+    yield* page.click(star);
+    if (timing === "after") yield* api.answer(answer);
+    yield* router.push(Routes.Dashboard());
+    yield* page.expect(saving ? card : empty).toExist();
+    yield* page.expect(loader).toHaveCount(0);
+
+    if (timing === "before") {
+      expect(listSaved).not.toHaveBeenCalled();
+      yield* api.answer(answer);
+    }
+    const failed = answer !== "commit";
+    const saved = failed ? !saving : saving;
+    yield* page.expect(saved ? card : empty).toExist();
+    yield* page.expect(alert).toHaveCount(failed ? 1 : 0);
+    expect(listSaved).toHaveBeenCalledTimes(1);
+
+    const east = { ...griggsPark, id: LocationId.make("saved-east01"), title: "East Park" };
+    refresh.resolve(Response.json([east, ...api.saved]));
+    yield* page.expect(Locator.text("East Park")).toExist();
+    yield* page.expect(card).toHaveCount(api.saved.length);
+  }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(Routes.Dashboard.href()), signedIn]), Effect.runPromise);
+});
+
 const refetchSaved = Effect.gen(function* () {
   yield* TestHost.setVisible(false);
   yield* TestHost.setVisible(true);

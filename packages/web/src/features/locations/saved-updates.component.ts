@@ -1,6 +1,6 @@
 import { Api } from "@pawtiful/core/modules/api/contract";
 import { Location, LocationId } from "@pawtiful/core/modules/locations/contract/schema";
-import { Effect, Equal, Match, Option, Schema, Struct } from "effect";
+import { Array, Effect, Equal, Match, Option, Order, Schema, Struct } from "effect";
 import { HttpApiClientError } from "effect/http-api";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 
@@ -8,21 +8,31 @@ import { ApiClient } from "../../lib/api/service.js";
 import { User } from "../../lib/auth/schema.js";
 import { ViewerData } from "../../lib/auth/session.query.js";
 import { LocationByIdQuery } from "../../lib/locations/by-id.query.js";
+import { SavedLocationsQuery } from "../../lib/locations/saved.query.js";
 import { Routes } from "../../routes/index.js";
 
+const byTitle = Order.Struct({ title: Order.String, id: Order.String });
+
 class ChangeSavedLocation extends Command.Service<ChangeSavedLocation>()("locations/ChangeSaved", {
-  args: { locationId: LocationId, saved: Schema.Boolean },
+  args: { userId: User.fields.id, locationId: LocationId, location: Location, saved: Schema.Boolean },
   success: Schema.Void,
   error: UiHttpApi.schemas({ api: Api, group: "locations", endpoint: "save" }).error,
   // Saving and removing share a queue, so the API can't apply quick taps out of order.
   mode: "queue",
   group: ["locationId"],
-  // Only the park page has a star to tap. The other pages refetch.
   optimistic: (change) => [
     LocationByIdQuery.patch(
       { params: { locationId: change.locationId } },
       Struct.evolve({ viewer: Option.map(Struct.evolve({ saved: () => change.saved })) }),
     ),
+    SavedLocationsQuery.patch({ userId: change.userId }, (items) => {
+      const matches = (item: Location) => item.id === change.locationId;
+      if (Array.some(items, matches) === change.saved) return items;
+
+      return change.saved
+        ? Array.sort(Array.append(items, change.location), byTitle)
+        : Array.filter(items, (item) => !matches(item));
+    }),
   ],
   invalidates: () => [ViewerData],
 }) {
@@ -82,15 +92,19 @@ export const SavedLocationUpdates = Component.define({
   update: {
     SessionChanged: ($) => $.set({ failure: Option.none() }).run(Command.interrupt(ChangeSavedLocation)),
     PageChanged: ($) => $.set({ failure: Option.none() }),
-    ChangeRequested: ($, { location, saved }) =>
-      $.set({ failure: Option.none() }).run(
-        ChangeSavedLocation.make({ locationId: location.id, saved }).pipe(
+    ChangeRequested: ($, { location, saved }) => {
+      if (Option.isNone($.props.session)) return $.model;
+      const userId = $.props.session.value.id;
+
+      return $.set({ failure: Option.none() }).run(
+        ChangeSavedLocation.make({ userId, locationId: location.id, location, saved }).pipe(
           Command.match({
             onSuccess: () => Component.noop,
             onFailure: (error) => Message.ChangeFailed({ failure: { location, saved, error } }),
           }),
         ),
-      ),
+      );
+    },
     ChangeFailed: ($, { failure }) => $.set({ failure: Option.some(failure) }),
   },
   parts: (_, { failure }) => ({ notice: Option.map(failure, failureMessage) }),
