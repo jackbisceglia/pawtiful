@@ -4,17 +4,16 @@ import { Html } from "effect/ui/html";
 import { Popover } from "effect/ui/kit";
 
 import { DayBar } from "../../features/visits/day-bar.component.js";
-import { NowLine, NowPill, NowSide } from "../../features/visits/now.component.js";
+import { NowLine, NowPill, NowSide, TrackNow } from "../../features/visits/now.component.js";
 import { WhoList } from "../../features/visits/who-list.component.js";
 import { Sheet } from "../../ui/Sheet.js";
 import { GuestRow, MinuteOfDay, Slot, timeLabel } from "../../ui/Slot.js";
 import { Hero, Note, Section } from "../docs.js";
 import { goingAt, NOW, Location, slots } from "../fixtures.js";
-import { AboutContent, LocationHeader, TrackNow } from "../schedule.js";
+import { AboutContent, LocationHeader } from "../schedule.js";
 
 const current = Math.floor(NOW / 30) * 30;
 const OPEN_AT = current - 60;
-const BACK_TO_NOW_AT = current - 30;
 const whoId = (start: MinuteOfDay) => `who-${String(start)}`;
 const startOf = (id: string | null) => Option.map(Option.fromNullOr(id), (id) => Number(Str.replace(id, "who-", "")));
 
@@ -100,7 +99,7 @@ const ParkScreen = Html.component({
           const list = h.div
             .class("slot-list")
             .onMount(
-              TrackNow({ openAt: OPEN_AT, returnTo: BACK_TO_NOW_AT, returns: model.returns }).pipe(
+              TrackNow({ openAt: OPEN_AT, returns: model.returns }).pipe(
                 Mount.map((side) => ParkMessage.MovedNow({ side })),
               ),
             );

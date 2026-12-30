@@ -81,10 +81,9 @@ it("shows anyone the day's slots in the park's time, with who's going and their 
     [evening],
     Effect.fnUntraced(function* (page, requests) {
       yield* page.expect(day).toHaveText("Today Friday, Dec 18");
-      yield* page.expect(slots).toHaveCount(14);
-      yield* page.expect(Locator.className("slot-list")).toHaveText(/^5:00 pm/);
+      yield* page.expect(slots).toHaveCount(48);
       yield* page.expect(Locator.className("now-line")).toHaveAttribute("aria-label", "Now, 6:14 pm");
-      yield* page.expect(Locator.className("slot--past")).toHaveCount(2);
+      yield* page.expect(Locator.className("slot--past")).toHaveCount(36);
 
       expect(requests[0]?.searchParams.get("from")).toBe("2026-12-18T05:00:00.000Z");
       expect(requests[0]?.searchParams.get("to")).toBe("2026-12-19T05:00:00.000Z");
@@ -118,18 +117,6 @@ it("moves between days in one history entry and returns to today", () =>
     }),
   ));
 
-it.each([
-  ["6 am", [], /^6:00 am/],
-  ["its first dogs, when they come earlier", [eventAt("2026-12-19T08:30:00.000Z", [{ user: maya, guests: [mochi] }])], /^3:30 am/],
-])("starts another day at %s", (_, events, first) =>
-  run(
-    `${park}?day=2026-12-19`,
-    events,
-    Effect.fnUntraced(function* (page) {
-      yield* page.expect(Locator.className("slot-list")).toHaveText(first);
-    }),
-  ));
-
 it.each(["2026-02-30", "soon"])("shows today for the invalid day %s", (value) =>
   run(
     `${park}?day=${value}`,
@@ -144,11 +131,11 @@ it("moves on to the next slot and the next day as time passes", () =>
     park,
     [],
     Effect.fnUntraced(function* (page) {
-      yield* page.expect(Locator.className("slot--past")).toHaveCount(4);
+      yield* page.expect(Locator.className("slot--past")).toHaveCount(46);
 
       yield* TestClock.adjust(Duration.minutes(2));
       yield* page.expect(Locator.className("now-line")).toHaveAttribute("aria-label", "Now, 11:30 pm");
-      yield* page.expect(Locator.className("slot--past")).toHaveCount(5);
+      yield* page.expect(Locator.className("slot--past")).toHaveCount(47);
 
       yield* TestClock.adjust(Duration.minutes(30));
       yield* page.expect(day).toHaveText("Today Saturday, Dec 19");
@@ -165,7 +152,7 @@ it("shows a new Visit without a reload", () => {
     park,
     events,
     Effect.fnUntraced(function* (page) {
-      yield* page.expect(slots).toHaveCount(14);
+      yield* page.expect(slots).toHaveCount(48);
       yield* page.expect(who("7:00 pm")).toHaveCount(0);
 
       events.push(evening);
