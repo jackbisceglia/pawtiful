@@ -63,6 +63,7 @@
 .sheet[data-starting-style], .sheet[data-ending-style] { transform: translateY(100%); }
 .sheet:focus { outline: none; }
 .sheet__title { margin: 0; padding-right: var(--space-8); font-size: var(--text-xl); line-height: var(--leading-xl); font-weight: var(--weight-heavy); }
+.sheet__description { margin: var(--space-1) 0 0; color: var(--color-text-muted); font-size: var(--text-lg); line-height: var(--leading-lg); text-wrap: pretty; }
 .sheet__body { margin: var(--space-2-5) 0 var(--space-4-5); color: var(--color-text-muted); font-size: var(--text-lg); line-height: var(--leading-relaxed); }
 .sheet__close { position: absolute; top: var(--space-4); right: var(--space-3); }
 .sheet .highlights { margin-bottom: var(--space-5); }

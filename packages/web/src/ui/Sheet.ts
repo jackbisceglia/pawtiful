@@ -9,13 +9,14 @@ export type SheetOptions<M> = {
   readonly id: string;
   readonly open: boolean;
   readonly title: string;
+  readonly description: string;
   readonly onClose: M;
 };
 
 /** A dialog that rises from the bottom on phones and sits in the middle of wider screens. */
 export const Sheet = <M, R = never>(
   h: Html.H<M>,
-  { id, open, title, onClose }: SheetOptions<M>,
+  { id, open, title, description, onClose }: SheetOptions<M>,
   ...children: readonly View.Input<M, R>[]
 ) =>
   Dialog(h, {
@@ -32,6 +33,7 @@ export const Sheet = <M, R = never>(
           dialog.backdrop(h.div.class("sheet-scrim")),
           dialog.popup(h.div.class("sheet")).children(
             dialog.title(h.h2.class("sheet__title")).children(title),
+            dialog.description(h.p.class("sheet__description")).children(description),
             ...children,
             Button(h, { variant: "ghost", icon: "x", ariaLabel: "Close", onPress: onClose }).class("sheet__close"),
           ),

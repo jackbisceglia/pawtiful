@@ -6,32 +6,48 @@
 }
 .guest-form__photo > input:disabled + label { cursor: default; }
 @media (width >= 40rem) {
-  .sheet:has(.guest-form) { width: 34rem; }
+  .sheet:has(.guest-form) { width: 30rem; }
   .guest-form {
-    --photo: 10rem;
+    --photo: 8.5rem;
     grid-template: auto 1fr / var(--photo) minmax(0, 1fr);
     gap: 0 var(--space-6);
+    margin-top: var(--space-5);
   }
   .guest-form > [type="submit"] { align-self: end; }
   .guest-form > .feedback { grid-column: 1 / -1; margin-top: var(--space-4); }
-  /* An error takes the hint's line, so the dialog keeps its height. */
-  .guest-form > .field:has([aria-invalid="true"]) > .muted { display: none; }
+  /* Lifts the label by the space above its letters, to line them up with the top of the photo. */
+  .guest-form > .field:not(.guest-form__photo) { position: relative; margin-top: calc(-1 * var(--space-1)); }
+  /* Errors use space that is already there, so the dialog keeps its height. */
+  .guest-form > .field > .field__error { position: absolute; inset: var(--space-0-5) 0 auto auto; }
 
   .guest-form__photo { position: relative; grid-row: 1 / 3; }
   .guest-form__photo > label { position: relative; display: block; }
   .guest-form__photo .avatar { --_size: var(--photo); }
-  .guest-form__photo .avatar--empty { background: var(--color-surface-sunken); }
-  .guest-form__photo .avatar--empty > [data-icon] { display: none; }
   .guest-form__photo .btn { position: absolute; inset: auto 0 var(--space-2); width: fit-content; margin-inline: auto; }
-  .guest-form__photo .avatar--empty + .btn { inset: 0; margin: auto; }
+
+  .guest-form__photo .avatar--empty { background: var(--color-surface-sunken); }
+  .guest-form__photo .avatar--empty > [data-icon] { width: var(--icon-xl); height: var(--icon-xl); translate: 0 calc(-1 * var(--space-3)); }
+  .guest-form__photo .avatar--empty + .btn {
+    --_fg: var(--color-text-muted); --_surface: none; --_shadow: none;
+    inset: 50% 0 auto; background-color: transparent;
+  }
+  .guest-form__photo > input:focus-visible + label > .avatar--empty {
+    outline: var(--focus-width) solid var(--color-focus);
+    outline-offset: var(--focus-offset);
+  }
+  .guest-form__photo > input:focus-visible + label > .avatar--empty + .btn { outline: none; }
+
   .guest-form__photo > [aria-invalid="true"] + label > .avatar { border-color: var(--color-danger); }
-  .guest-form__photo > [aria-invalid="true"] + label > .avatar--empty + .btn { bottom: var(--space-10); }
-  .guest-form__photo > .field__error {
-    position: absolute; inset: calc(50% + var(--space-1)) var(--space-2) auto;
+  .guest-form__photo > [aria-invalid="true"] + label > .avatar--empty > [data-icon] { translate: 0 calc(-1 * var(--space-5)); }
+  .guest-form__photo > [aria-invalid="true"] + label > .avatar--empty + .btn { opacity: 0; }
+  .guest-form > .guest-form__photo > .field__error {
+    inset: calc(50% - var(--space-0-5)) var(--space-2) auto;
     justify-content: center; text-align: center; text-wrap: balance; pointer-events: none;
   }
   .guest-form__photo > .field__error > [data-icon] { display: none; }
 }
 @media (width >= 40rem) and (hover: hover) and (pointer: fine) {
   .guest-form__photo > input:enabled + label:hover > .btn { --_overlay: var(--overlay-hover); }
+  .guest-form__photo > input:enabled + label:hover > .avatar--empty { background: var(--color-divider); }
+  .guest-form__photo > input:enabled + label:hover > .avatar--empty + .btn { --_overlay: transparent; --_fg: var(--color-text); }
 }

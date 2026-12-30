@@ -144,7 +144,6 @@ export const GuestForm = Html.component({
         }),
         InputField(h, {
           label: "Name",
-          hint: "Other people will see your dog’s name and photo.",
           state: name,
           attrs: { name: "guest-name", type: "text", autocomplete: "off" },
           readOnly: submission.waiting,

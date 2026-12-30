@@ -45,7 +45,13 @@ export const ProfilePage = Html.component({
           GuestList(h, { guests: h.queries.guests, sheetId: SHEET_ID, onAdd: Message.AddPressed() }),
           Sheet(
             h,
-            { id: SHEET_ID, open: sheet.open, title: "Add a dog", onClose: Message.SheetClosed() },
+            {
+              id: SHEET_ID,
+              open: sheet.open,
+              title: "Add a dog",
+              description: "Other people will see your dog’s name and photo.",
+              onClose: Message.SheetClosed(),
+            },
             h.div.children(h.children.guestForm()),
           ),
         ],
