@@ -11,6 +11,6 @@ export const GuestNameRules = {
 
 export const GuestPhotoRules = {
   value: Schema.Option(PhotoUrl),
-  required: "Choose a photo of your dog.",
+  required: "Add a photo.",
   isEmpty: Option.isNone,
 };

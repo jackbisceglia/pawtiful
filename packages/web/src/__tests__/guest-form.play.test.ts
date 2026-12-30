@@ -112,7 +112,7 @@ it("asks for a name and a photo before sending anything", () => {
       yield* page.fire(Locator.tag("form"), "submit");
 
       yield* page.expect(Locator.text("Enter your dog’s name.")).toExist();
-      yield* page.expect(Locator.text("Choose a photo of your dog.")).toExist();
+      yield* page.expect(Locator.text("Add a photo.")).toExist();
       expect(respond).not.toHaveBeenCalled();
     }),
   );
