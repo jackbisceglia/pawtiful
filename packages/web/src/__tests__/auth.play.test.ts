@@ -7,13 +7,13 @@ import { Locator, Play, TestHost } from "effect/ui/testing";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { App } from "../App.js";
-import { ApiClientLayer } from "../lib/api/layer.js";
 import { AuthUnavailable, EmailTaken, InvalidCredentials } from "../lib/auth/errors.js";
 import { Auth } from "../lib/auth/service.js";
 import { MockLocations } from "../lib/locations/preview.mock.js";
 import { Routes } from "../routes/index.js";
 import { eventAt, guestNamed, griggsPark, locationResponse, robinId, samId } from "./api.js";
 import { AuthAction, type AuthAnswer, fakeAuth } from "./auth.js";
+import { TestApiClientLayer } from "./config.js";
 
 vi.mock("../lib/locations/preview.js", async () => {
   const { MockLocations } = await import("../lib/locations/preview.mock.js");
@@ -30,14 +30,11 @@ const locations = Array.map(MockLocations, ({ id, name, address }) => ({
 }));
 
 beforeEach(() => {
-  vi.stubEnv("VITE_API_URL_BASE", "https://api.example.com");
-  vi.stubEnv("VITE_API_URL_PORT", undefined);
   vi.stubGlobal("fetch", (url: URL) => Promise.resolve(locationResponse(url, locations, locations)));
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  vi.unstubAllEnvs();
 });
 
 const email = "robin@example.com";
@@ -71,7 +68,7 @@ const run = (
     Effect.scoped,
     Effect.provide([
       TestHost.layer(),
-      ApiClientLayer,
+      TestApiClientLayer,
       TestHtmlHost.layer(),
       TestClock.layer(),
       Router.memory({ routes: Routes, history }),
@@ -151,7 +148,7 @@ it("shows the Sign in form when opening the dialog from home after its check fin
     Effect.scoped,
     Effect.provide([
       TestHost.layer(),
-      ApiClientLayer,
+      TestApiClientLayer,
       Router.memory({ routes: Routes, history }),
       fakeAuth((action) => {
         actions.push(action);
@@ -200,7 +197,7 @@ it("replaces the dialog history entry and keeps signed-in users on the dashboard
     Effect.scoped,
     Effect.provide([
       TestHost.layer(),
-      ApiClientLayer,
+      TestApiClientLayer,
       Router.memory({ routes: Routes, history }),
       fakeAuth(() => session),
     ]),
@@ -626,7 +623,7 @@ it("closes the dialog before the browser has gone back, so a second click can’
     Effect.scoped,
     Effect.provide([
       TestHost.layer(),
-      ApiClientLayer,
+      TestApiClientLayer,
       TestHtmlHost.layer(),
       Router.memory({ routes: Routes, history: { ...history, go } }),
       fakeAuth(() => signedOut),
@@ -884,7 +881,7 @@ it.each([
         Effect.scoped,
         Effect.provide([
           TestHost.layer(),
-          ApiClientLayer,
+          TestApiClientLayer,
           Router.memory({ routes: Routes, url: href(screen) }),
           Layer.mock(Auth, {
             getSession: () => signedOut,
@@ -959,7 +956,7 @@ it.each(["Home", "SignIn", "SignUp", "Dashboard", "Profile", "Locations", "Locat
       Effect.scoped,
       Effect.provide([
         TestHost.layer(),
-        ApiClientLayer,
+        TestApiClientLayer,
         Router.memory({ routes: Routes, url: href(screen) }),
         fakeAuth(() => Effect.never),
       ]),

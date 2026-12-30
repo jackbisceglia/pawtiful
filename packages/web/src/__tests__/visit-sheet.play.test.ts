@@ -5,14 +5,14 @@ import { TestClock } from "effect/testing";
 import { Router } from "effect/ui";
 import { TestHtmlHost } from "effect/ui/html/testing";
 import { Locator, Play, TestHost } from "effect/ui/testing";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 
 import { App } from "../App.js";
-import { ApiClientLayer } from "../lib/api/layer.js";
 import type { User } from "../lib/auth/schema.js";
 import { Routes } from "../routes/index.js";
 import { eventAt, griggsPark, guestNamed, locationResponse, robinId } from "./api.js";
 import { AuthAction, fakeAuth } from "./auth.js";
+import { TestApiClientLayer } from "./config.js";
 import { decodeBody, stubFetch } from "./fetch.js";
 import { stubImages } from "./photo.js";
 
@@ -94,7 +94,7 @@ const run = (
   }).pipe(
     Effect.scoped,
     Effect.provide([
-      Layer.mergeAll(TestHost.layer(), TestHtmlHost.layer(), TestClock.layer(), ApiClientLayer),
+      Layer.mergeAll(TestHost.layer(), TestHtmlHost.layer(), TestClock.layer(), TestApiClientLayer),
       Router.memory({ routes: Routes, history }),
       fakeAuth((action) =>
         Effect.sync(() => {
@@ -109,14 +109,8 @@ const run = (
 
 const mount = () => Play.make(App, Router.props(Routes));
 
-beforeEach(() => {
-  vi.stubEnv("VITE_API_URL_BASE", "https://api.example.com");
-  vi.stubEnv("VITE_API_URL_PORT", undefined);
-});
-
 afterEach(() => {
   vi.unstubAllGlobals();
-  vi.unstubAllEnvs();
 });
 
 const park = Routes.Location.href({ params: { id: griggsPark.id } });

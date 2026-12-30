@@ -5,8 +5,8 @@ import { Locator, Play, TestHost } from "effect/ui/testing";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { GuestForm } from "../features/guests/form.component.js";
-import { ApiClientLayer } from "../lib/api/layer.js";
 import { guestNamed } from "./api.js";
+import { TestApiClientLayer } from "./config.js";
 import { decodeBody, type Respond, stubFetch } from "./fetch.js";
 import { stubImages } from "./photo.js";
 
@@ -25,7 +25,7 @@ const run = (
   return mount().pipe(
     Effect.flatMap(test),
     Effect.scoped,
-    Effect.provide(Layer.mergeAll(TestHost.layer(), TestHtmlHost.layer(), ApiClientLayer)),
+    Effect.provide(Layer.mergeAll(TestHost.layer(), TestHtmlHost.layer(), TestApiClientLayer)),
     Effect.runPromise,
   );
 };
@@ -47,14 +47,11 @@ const fill = Effect.fnUntraced(function* (page: Effect.Success<ReturnType<typeof
 });
 
 beforeEach(() => {
-  vi.stubEnv("VITE_API_URL_BASE", "https://api.example.com");
-  vi.stubEnv("VITE_API_URL_PORT", undefined);
   drawImage = stubImages();
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  vi.unstubAllEnvs();
 });
 
 it("adds a dog with a small square photo from the middle of the one chosen", () => {

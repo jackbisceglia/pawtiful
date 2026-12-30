@@ -1,9 +1,10 @@
-import { Effect, Fiber, Option, Redacted } from "effect";
+import { Effect, Fiber, Layer, Option, Redacted } from "effect";
 import { TestClock } from "effect/testing";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { AuthLayer } from "../lib/auth/layer.js";
 import { Auth } from "../lib/auth/service.js";
+import { TestConfigLayer } from "./config.js";
 
 const user = { id: "00000000-0000-4000-8000-000000000001", name: "Robin", email: "robin@example.com" };
 const credentials = { email: user.email, password: Redacted.make("test-password") };
@@ -31,11 +32,10 @@ const getSession = Auth.use((auth) => auth.getSession());
 const HINT = "pawtiful.authenticated";
 const stored = new Map<string, string>();
 
-const run = <A, E>(effect: Effect.Effect<A, E, Auth>) => effect.pipe(Effect.provide(AuthLayer), Effect.runPromise);
+const run = <A, E>(effect: Effect.Effect<A, E, Auth>) =>
+  effect.pipe(Effect.provide(Layer.provide(AuthLayer, TestConfigLayer)), Effect.runPromise);
 
 beforeEach(() => {
-  vi.stubEnv("VITE_API_URL_BASE", "https://api.example.com");
-  vi.stubEnv("VITE_API_URL_PORT", undefined);
   vi.stubGlobal("fetch", fetch);
   vi.stubGlobal("localStorage", {
     getItem: (key: string) => stored.get(key) ?? null,
@@ -45,10 +45,18 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   fetch.mockReset();
   stored.clear();
+});
+
+it("requests the session from the configured API", async () => {
+  respond({});
+
+  await run(getSession);
+
+  const input = fetch.mock.calls[0]?.[0];
+  expect(input instanceof Request ? input.url : input?.toString()).toBe("https://api.example.com/api/auth/get-session");
 });
 
 it("reads the session back after signing in or up", async () => {

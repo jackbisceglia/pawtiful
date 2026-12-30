@@ -6,22 +6,17 @@ import { Locator, Play, TestHost } from "effect/ui/testing";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { App } from "../App.js";
-import { ApiClientLayer } from "../lib/api/layer.js";
 import { Routes } from "../routes/index.js";
 import { griggsPark, locationResponse } from "./api.js";
 import { fakeAuth } from "./auth.js";
+import { TestApiClientLayer } from "./config.js";
 
 beforeEach(() => {
-  vi.stubEnv("VITE_API_URL_BASE", "https://api.example.com");
-  vi.stubEnv("VITE_API_URL_PORT", undefined);
-  vi.stubEnv("VITE_WEB_URL_BASE", "https://staging.pawtiful.fyi");
-  vi.stubEnv("VITE_WEB_URL_PORT", undefined);
   vi.stubGlobal("fetch", (url: URL) => Promise.resolve(locationResponse(url, [griggsPark])));
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  vi.unstubAllEnvs();
 });
 
 const flyerOf = (id: LocationId) => {
@@ -33,7 +28,7 @@ const flyerOf = (id: LocationId) => {
       TestHost.layer(),
       TestHtmlHost.layer(),
       Router.memory({ routes: Routes, url: Routes.Flyer.href({ params: { id } }) }),
-      ApiClientLayer,
+      TestApiClientLayer,
       fakeAuth(() => Effect.never),
     ),
   };

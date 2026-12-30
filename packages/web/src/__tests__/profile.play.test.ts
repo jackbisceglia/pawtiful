@@ -4,13 +4,13 @@ import { TestClock } from "effect/testing";
 import { Router } from "effect/ui";
 import { TestHtmlHost } from "effect/ui/html/testing";
 import { Locator, Play, TestHost } from "effect/ui/testing";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 
 import { App } from "../App.js";
-import { ApiClientLayer } from "../lib/api/layer.js";
 import { Routes } from "../routes/index.js";
 import { guestNamed, robinId } from "./api.js";
 import { fakeAuth } from "./auth.js";
+import { TestApiClientLayer } from "./config.js";
 import { decodeBody, type Respond, stubFetch } from "./fetch.js";
 import { stubImages } from "./photo.js";
 
@@ -24,7 +24,7 @@ const run = (
     Effect.flatMap(test),
     Effect.scoped,
     Effect.provide([
-      Layer.mergeAll(TestHost.layer(), TestHtmlHost.layer(), TestClock.layer(), ApiClientLayer),
+      Layer.mergeAll(TestHost.layer(), TestHtmlHost.layer(), TestClock.layer(), TestApiClientLayer),
       Router.memory({ routes: Routes, history: Router.memoryHistory(Routes.Profile.href()) }),
       fakeAuth(() => Effect.succeedSome({ id: robinId, email: "robin@example.com", name: "robin" })),
     ]),
@@ -36,14 +36,8 @@ const mount = () => Play.make(App, Router.props(Routes));
 
 const listing = (guests: readonly (typeof Guest.Encoded)[]) => () => Effect.sync(() => Response.json(guests));
 
-beforeEach(() => {
-  vi.stubEnv("VITE_API_URL_BASE", "https://api.example.com");
-  vi.stubEnv("VITE_API_URL_PORT", undefined);
-});
-
 afterEach(() => {
   vi.unstubAllGlobals();
-  vi.unstubAllEnvs();
 });
 
 const dogs = Locator.className("list");
