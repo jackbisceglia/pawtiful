@@ -70,8 +70,8 @@
 .who-list__user--hidden { color: var(--color-text-subtle); }
 
 /* Visit sheet */
-.visit-sheet { display: grid; gap: var(--space-4-5); }
-.visit-sheet > .sheet__body { margin: var(--space-1) 0 0; }
+.visit-sheet { display: grid; gap: var(--space-4-5); margin-top: var(--space-4-5); }
+.sheet:has(.visit-sheet) > .sheet__description { white-space: pre-line; }
 .visit-sheet__guests { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .visit-sheet__guests > .chip { height: var(--tap-min); max-width: 100%; }
 .visit-sheet__pending { height: var(--tap-min); width: 8rem; border-radius: var(--radius-md); }

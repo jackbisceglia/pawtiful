@@ -177,11 +177,12 @@ export const VisitSheet = Definition.make({
     const At = (startsAt: DateTime.Utc) => {
       const time = timeLabel(minuteOfDay(startsAt, timezone));
       const { label, date } = dayLabel(dayOf(startsAt, timezone), dayOf(now, timezone));
-      const Where = h.p.class("sheet__body").children(`${label}, ${date} at ${park}`);
+      const where = `${label}, ${date} at ${park}`;
 
       const AddFirstGuest = () => ({
         title: "Add a dog",
-        content: [h.p.class("sheet__body").children(`You need a dog to join at ${time}.`), h.slots.guestForm],
+        description: `You need a dog to join at ${time}.\nOther people will see its name and photo.`,
+        content: [h.slots.guestForm],
       });
 
       const Join = (guests: Option.Option<readonly Guest[]>) => {
@@ -192,8 +193,8 @@ export const VisitSheet = Definition.make({
 
         return {
           title: `Visit at ${time}`,
+          description: where,
           content: [
-            Where,
             Option.match(guests, {
               onNone: () => h.div.class("visit-sheet__pending skeleton").attrs({ role: "status", "aria-label": "Loading your dogs…" }),
               onSome: (guests) => GuestPicker(h, { guests, leftOut }),
@@ -216,8 +217,8 @@ export const VisitSheet = Definition.make({
 
       const Going = (visit: VisitAttendee) => ({
         title: `You’re going at ${time}`,
+        description: where,
         content: [
-          Where,
           WhoList(h, Array.map(visit.guests, (guest) => ({ guest }))).class("visit-sheet__going"),
           Button(h, {
             size: "lg",
@@ -241,18 +242,22 @@ export const VisitSheet = Definition.make({
             onInitial: () => Join(Option.none()),
             onFailure: () => ({
               title: `Visit at ${time}`,
-              content: [Where, Feedback(h, "We couldn’t load your dogs. Please refresh the page.")],
+              description: where,
+              content: [Feedback(h, "We couldn’t load your dogs. Please refresh the page.")],
             }),
             onSuccess: Array.match({ onEmpty: AddFirstGuest, onNonEmpty: (guests) => Join(Option.some(guests)) }),
           }),
       });
     };
 
-    const { title, content } = Option.match(startsAt, { onNone: () => ({ title: "", content: [] }), onSome: At });
+    const { title, description, content } = Option.match(startsAt, {
+      onNone: () => ({ title: "", description: "", content: [] }),
+      onSome: At,
+    });
 
     return Sheet(
       h,
-      { id: "visit", open, title, onClose: Message.SheetClosed() },
+      { id: "visit", open, title, description, onClose: Message.SheetClosed() },
       h.div.class("visit-sheet").children(content),
     );
   },
