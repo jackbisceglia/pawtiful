@@ -1,7 +1,7 @@
 import { Api } from "@pawtiful/core/modules/api/contract";
 import { type Guest, GuestId } from "@pawtiful/core/modules/guests/contract/schema";
 import { Location } from "@pawtiful/core/modules/locations/contract/schema";
-import { VisitAttendee } from "@pawtiful/core/modules/visits/contract/schema";
+import { VisitAttendee, VisitId } from "@pawtiful/core/modules/visits/contract/schema";
 import { Array, DateTime, Equal, Layer, Match, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
@@ -26,17 +26,23 @@ const Visits = {
   api: Api,
   client: ApiClient,
   group: "visits",
-  invalidates: () => [ScheduleQuery, UpcomingVisitsQuery],
 } as const;
 
 class CreateVisit extends UiHttpApi.CommandService<CreateVisit>()("visits/Create", {
   ...Visits,
   endpoint: "create",
+  invalidates: () => [ScheduleQuery, UpcomingVisitsQuery],
 }) {}
 
 class CancelVisit extends UiHttpApi.CommandService<CancelVisit>()("visits/Cancel", {
   ...Visits,
   endpoint: "cancel",
+  args: { userId: User.fields.id, visitId: VisitId },
+  request: ({ visitId }) => ({ params: { visitId } }),
+  invalidates: () => [ScheduleQuery],
+  optimistic: ({ userId, visitId }) => [
+    UpcomingVisitsQuery.patch({ userId }, (visits) => Array.filter(visits, (visit) => visit.id !== visitId)),
+  ],
 }) {}
 
 type VisitError = typeof VisitError.Type;
@@ -147,7 +153,7 @@ export const VisitSheet = Definition.make({
       $.model.change.waiting
         ? $.model
         : $.evolve({ change: () => AsyncResult.initial(true), cancelling: () => Option.some(visit) }).run(
-            CancelVisit.make({ params: { visitId: visit.visitId } }).pipe(
+            CancelVisit.make({ userId: $.props.user.id, visitId: visit.visitId }).pipe(
               settle(startsAt),
               Command.afterRefetch("10 seconds"),
             ),

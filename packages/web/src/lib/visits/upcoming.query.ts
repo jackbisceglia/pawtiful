@@ -15,8 +15,8 @@ export class UpcomingVisitsQuery extends UiHttpApi.QueryService<UpcomingVisitsQu
   args: { userId: User.fields.id },
   request: () => ({}),
   tags: [ViewerData],
-  staleTime: 0,
-  idleTimeToLive: 0,
+  staleTime: "1 minute",
+  idleTimeToLive: "5 minutes",
   refetchInterval: "1 minute",
   persist: false,
 }) {}
