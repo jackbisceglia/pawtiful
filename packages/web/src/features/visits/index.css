@@ -1,0 +1,34 @@
+/* No Visits */
+.no-visits { min-height: 6.5rem; align-content: center; overflow: clip; container-type: inline-size; }
+.no-visits__scene { position: relative; min-width: 0; }
+.no-visits__text { position: relative; background: var(--color-surface); box-shadow: 0 0 16px 4px var(--color-surface); }
+.no-visits__detail { margin: 0; text-wrap: balance; }
+.no-visits__track { display: none; position: absolute; inset-inline: 0; bottom: -14px; pointer-events: none; }
+.no-visits__dog { width: 96px; overflow: clip; }
+.no-visits__stride { height: 60px; max-width: none; image-rendering: pixelated; }
+
+@container (width < 28rem) {
+  .no-visits__scene { max-width: 14.5em; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Keep text rasterization stable when the animation layer disappears. */
+  .no-visits__text { transform: translateZ(0); }
+  .no-visits__track {
+    --run-up: max(280px, 50cqw - 50% + 80px);
+    display: block;
+    animation: no-visits-run 4s linear 600ms both;
+  }
+  /* The two leaps peak at 1.4s and 2.6s, just outside the text. */
+  .no-visits__stride { animation: no-visits-stride 1.2s steps(30) 200ms 4; }
+}
+@keyframes no-visits-run {
+  0% { translate: calc(-48px - var(--run-up)); opacity: 0.22; }
+  30% { opacity: 0.22; }
+  35% { translate: -48px; }
+  40%, 60% { opacity: 0; }
+  65% { translate: calc(100% - 12px); }
+  70% { opacity: 0.22; }
+  100% { translate: calc(100% - 12px + var(--run-up)); opacity: 0.22; }
+}
+@keyframes no-visits-stride { to { translate: -100%; } }
