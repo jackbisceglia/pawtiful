@@ -462,7 +462,7 @@ img, svg { display: block; max-width: 100%; }
   border-radius: var(--radius-control-lg);
   -webkit-tap-highlight-color: transparent;
 }
-.list .row { height: 100%; align-items: center; gap: var(--space-3); }
+.list .row { display: flex; height: 100%; align-items: center; gap: var(--space-3); }
 .row__tile { flex: none; }
 .row__body { flex: 1; display: grid; min-width: 0; }
 .row__title { margin: 0; font-size: var(--text-lg); line-height: var(--leading-snug); font-weight: var(--weight-semibold); }
