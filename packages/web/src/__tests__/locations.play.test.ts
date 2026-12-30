@@ -327,35 +327,57 @@ const connectionLost = (): never => {
   throw new TypeError("Connection lost");
 };
 
-it.each([Routes.Locations.href(), Routes.Dashboard.href()])("prefetches the park on link intent from %s and reuses the pending request", (url) => {
+it.each([
+  { url: Routes.Locations.href(), intent: "pointerenter", pending: true },
+  { url: Routes.Dashboard.href(), intent: "focus", pending: false },
+])("prefetches the park and local schedule on $intent from $url and reuses both", ({ url, intent, pending }) => {
   const detail = `/api/locations/${griggsPark.id}`;
   const response = Promise.withResolvers<Response>();
-  const requests: string[] = [];
+  const visits = Promise.withResolvers<Response>();
+  const requests: URL[] = [];
+  const events = `${detail}/events`;
   vi.stubGlobal("fetch", (url: URL) => {
-    const path = new URL(url).pathname;
-    requests.push(path);
-    return path === detail ? response.promise : Promise.resolve(locationResponse(url, [griggsPark], [griggsPark]));
+    requests.push(url);
+    if (url.pathname === detail) return response.promise;
+    if (url.pathname === events && pending) return visits.promise;
+    return Promise.resolve(locationResponse(url, [griggsPark], [griggsPark]));
   });
 
   return Effect.gen(function* () {
-    const page = yield* Play.make(App, Router.props(Routes));
+    // Still March 8 in Brookline, the 23-hour day when daylight saving starts.
+    yield* TestClock.setTime(Date.parse("2026-03-09T02:00:00Z"));
+    const page = yield* HtmlPlay.make(App, Router.props(Routes));
     const router = yield* Router.Router;
-    yield* page.expect(Locator.attr("href", schedule)).toExist();
-    expect(requests).not.toContain(detail);
-    const before = requests.length;
+    const link = Locator.attr("href", schedule);
+    yield* page.expect(link).toExist();
+    const parkRequests = () => Array.map(requests, ({ pathname }) => pathname)
+      .filter((path) => path === detail || path === events)
+      .sort();
+    expect(parkRequests()).toEqual([]);
 
+    if (intent === "pointerenter") yield* page.fire(link, "pointerenter", { pointerType: "mouse" });
+    else yield* page.focus(link);
+    // The memory router needs the intent that BrowserRouter sends for the same interaction.
     yield* router.intent(schedule);
     yield* TestHost.settle;
     expect(router.location().url).toBe(url);
-    expect(Array.drop(requests, before)).toEqual([detail]);
+    expect(parkRequests()).toEqual([detail, events]);
+    const range = requests.find(({ pathname }) => pathname === events)?.searchParams;
+    expect(range?.get("from")).toBe("2026-03-08T05:00:00.000Z");
+    expect(range?.get("to")).toBe("2026-03-09T04:00:00.000Z");
 
     yield* router.push(park);
     yield* page.expect(Locator.text("Loading park…")).toExist();
     response.resolve(locationResponse(new URL(detail, "https://api.example.com"), [griggsPark], [griggsPark]));
     yield* page.expect(Locator.tag("h1")).toHaveText("Griggs Park");
     yield* page.expect(star).toHaveAttribute("aria-pressed", "true");
-    expect(Array.filter(requests, (path) => path === detail)).toHaveLength(1);
-  }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(url), SignedInLayer]), Effect.runPromise);
+    if (pending) {
+      yield* page.expect(Locator.text("Loading visits…")).toExist();
+      visits.resolve(Response.json([]));
+    }
+    yield* page.expect(Locator.className("slot-list")).toExist();
+    expect(parkRequests()).toEqual([detail, events]);
+  }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(url), TestClock.layer(), SignedInLayer]), Effect.runPromise);
 });
 
 type Answer = "commit" | "fail" | "lose the response" | "lose the request";

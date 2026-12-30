@@ -1,5 +1,5 @@
 import type { Location } from "@pawtiful/core/modules/locations/contract/schema";
-import { Array } from "effect";
+import { Array, Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import type { Html } from "effect/ui/html";
 
@@ -19,7 +19,10 @@ const Empty = <M>(h: Html.H<M>) =>
 const Cards = <M>(h: Html.H<M>, items: readonly Location[]) =>
   items.length === 0
     ? Empty(h)
-    : h.ul.class("list").children(Array.map(items, (item) => LocationCard(h, item, "h3")));
+    : h.ul.class("list").children(Array.map(items, (location) => LocationCard(h, {
+      key: location.id,
+      props: { location, heading: "h3", saved: Option.none() },
+    })));
 
 export const SavedLocationList = <M>(h: Html.H<M>, saved: SavedLocationsResult) => {
   // A failed refresh keeps the previous list unless the session has expired.
