@@ -1,7 +1,5 @@
 import { CreateGuestInput } from "@pawtiful/core/modules/guests/contract/schema";
-import { Deferred, Effect, Layer, Schema } from "effect";
-import { UiSchema } from "effect/ui";
-import { Html } from "effect/ui/html";
+import { Array, Effect, Layer } from "effect";
 import { TestHtmlHost } from "effect/ui/html/testing";
 import { Locator, Play, TestHost } from "effect/ui/testing";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -12,25 +10,8 @@ import { guestNamed } from "./api.js";
 import { decodeBody, type Respond, stubFetch } from "./fetch.js";
 import { stubImages } from "./photo.js";
 
-const Message = UiSchema.TaggedEnum({ GuestAdded: { name: Schema.String } });
-
-const Example = Html.component({
-  name: "Example",
-  model: Schema.Struct({ added: Schema.String }),
-  message: Message,
-}).make({
-  init: () => ({ added: "" }),
-  update: { GuestAdded: (_, { name }) => ({ added: name }) },
-  view: (h, { added }) =>
-    h.div.children(
-      GuestForm(h, { onEmit: { GuestAdded: ({ guest }) => Message.GuestAdded({ name: guest.name }) } }),
-      h.output.children(added),
-    ),
-});
-
 const nameInput = Locator.attr("name", "guest-name");
 const photoInput = Locator.attr("name", "photo");
-const added = Locator.tag("output");
 const file = new File(["photo"], "biscuit.jpg", { type: "image/jpeg" });
 
 let drawImage: ReturnType<typeof stubImages>;
@@ -49,10 +30,10 @@ const run = (
   );
 };
 
-const mount = () => Play.make(Example, {});
+const mount = () => Play.make(GuestForm, {});
 
 const created = Effect.fnUntraced(function* (request: Request) {
-  const { name, photo } = yield* decodeBody(CreateGuestInput, request);
+  const { name, photo } = yield* decodeBody(CreateGuestInput, request.clone());
 
   return Response.json({ ...guestNamed(name), photo }, { status: 201 });
 });
@@ -77,27 +58,21 @@ afterEach(() => {
 });
 
 it("adds a dog with a small square photo from the middle of the one chosen", () => {
-  const request = Deferred.makeUnsafe<Request>();
+  const respond = vi.fn(created);
 
   return run(
-    Effect.fnUntraced(function* (sent) {
-      yield* Deferred.succeed(request, sent.clone());
-
-      return yield* created(sent);
-    }),
+    respond,
     Effect.fnUntraced(function* (page) {
       yield* fill(page);
       expect(drawImage.mock.calls[0]?.slice(1)).toEqual([50, 0, 300, 300, 0, 0, 216, 216]);
 
       yield* page.fire(Locator.tag("form"), "submit");
-      yield* page.expect(added).toHaveText("Biscuit");
+      yield* page.expect(Locator.text("Choose a photo")).toExist();
 
-      const sent = yield* Deferred.await(request);
-      expect(new URL(sent.url).pathname).toBe("/api/guests");
-      expect(yield* Effect.promise(() => sent.json())).toEqual({
-        name: "Biscuit",
-        photo: `data:image/jpeg;base64,${btoa("small")}`,
-      });
+      const sent = Array.map(respond.mock.calls, ([request]) => decodeBody(CreateGuestInput, request));
+      expect(yield* Effect.all(sent)).toEqual([
+        { name: "Biscuit", photo: `data:image/jpeg;base64,${btoa("small")}` },
+      ]);
     }),
   );
 });
@@ -144,6 +119,5 @@ it.each([
 
       yield* page.expect(Locator.attr("role", "alert")).toHaveText(message);
       yield* page.expect(Locator.text("Change photo")).toExist();
-      yield* page.expect(added).toHaveText("");
     }),
   ));

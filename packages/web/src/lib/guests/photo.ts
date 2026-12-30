@@ -1,14 +1,9 @@
 import { PhotoUrl } from "@pawtiful/core/lib/schema";
-import { Effect, Schema } from "effect";
+import { Effect } from "effect";
 import { Base64 } from "effect/encoding";
 
 // Three times the largest avatar, for the sharpest phone screens.
 const SIDE = 216;
-
-export class PhotoUnreadable extends Schema.TaggedError<
-  PhotoUnreadable,
-  { readonly brand: unique symbol }
->()("PhotoUnreadable", { cause: Schema.Defect() }) {}
 
 /** Crops an image file to a small square and encodes it for the API, which stores photos inline. */
 export const readPhoto = Effect.fn("readPhoto")(
@@ -36,5 +31,4 @@ export const readPhoto = Effect.fn("readPhoto")(
     return PhotoUrl.make(`data:${photo.type};base64,${Base64.encode(new Uint8Array(bytes))}`);
   },
   Effect.scoped,
-  Effect.mapError((cause) => new PhotoUnreadable({ cause })),
 );

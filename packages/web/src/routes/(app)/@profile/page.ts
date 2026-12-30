@@ -17,26 +17,22 @@ export const ProfilePage = Html.component({
   name: "ProfilePage",
   props: Schema.Struct({ session: Schema.Option(User) }),
   queries: { guests: activeGuests },
-  model: Schema.Struct({ sheet: Schema.Struct({ open: Schema.Boolean, count: Schema.Finite }) }),
+  model: Schema.Struct({ adding: Schema.Boolean }),
   message: Message,
   restore: false,
-  children: ($) => ({
+  children: () => ({
     // Bound here, so closing the sheet doesn't cancel a dog that is still saving.
-    guestForm: Component.child(GuestForm, {
-      key: $.model.sheet.count.toString(),
-      onEmit: { GuestAdded: () => Message.GuestAdded() },
-    }),
+    guestForm: Component.child(GuestForm, { onEmit: { GuestAdded: () => Message.GuestAdded() } }),
   }),
 }).make({
-  init: () => ({ sheet: { open: false, count: 0 } }),
+  init: () => ({ adding: false }),
   head: () => [Head.title("Profile")],
   update: {
-    // A new count starts an empty form.
-    AddPressed: ($) => $.evolve({ sheet: ({ count }) => ({ open: true, count: count + 1 }) }),
-    SheetClosed: ($) => $.evolve({ sheet: ({ count }) => ({ open: false, count }) }),
-    GuestAdded: ($) => $.evolve({ sheet: ({ count }) => ({ open: false, count }) }),
+    AddPressed: () => ({ adding: true }),
+    SheetClosed: () => ({ adding: false }),
+    GuestAdded: () => ({ adding: false }),
   },
-  view: (h, { sheet }) =>
+  view: (h, { adding }) =>
     h.main.class("page").attr("aria-label", "Profile").children(
       Option.match(h.props.session, {
         onNone: () => null,
@@ -47,7 +43,7 @@ export const ProfilePage = Html.component({
             h,
             {
               id: SHEET_ID,
-              open: sheet.open,
+              open: adding,
               title: "Add a dog",
               description: "Other people will see your dog’s name and photo.",
               onClose: Message.SheetClosed(),

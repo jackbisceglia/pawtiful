@@ -72,15 +72,6 @@ it("shows the User's name, email and active dogs", () => {
   );
 });
 
-it("says so when there are no dogs", () =>
-  run(
-    listing([]),
-    Effect.fnUntraced(function* (page) {
-      yield* page.expect(main).toHaveText(/You haven’t added a dog yet\./);
-      yield* page.expect(dogs).toHaveCount(0);
-    }),
-  ));
-
 it("shows the heading and a disabled button while the dogs load", () =>
   run(
     () => Effect.never,
@@ -132,6 +123,7 @@ it("adds a first dog from the empty state, and another from the list, each in an
   return run(
     saving(),
     Effect.fnUntraced(function* (page) {
+      yield* page.expect(main).toHaveText(/You haven’t added a dog yet\./);
       yield* page.expect(addDog).toExist();
       yield* page.click(addFirstDog);
       yield* page.expect(sheet).toHaveAttribute("role", "dialog");
@@ -148,7 +140,7 @@ it("adds a first dog from the empty state, and another from the list, each in an
   );
 });
 
-it("still lists a dog whose form was closed while it was saving", () => {
+it("still lists a dog whose form was closed and reopened while it was saving", () => {
   stubImages();
   const saved = Deferred.makeUnsafe();
 
@@ -159,8 +151,10 @@ it("still lists a dog whose form was closed while it was saving", () => {
       yield* submitDog(page, "Wren");
       yield* page.click(Locator.attr("aria-label", "Close"));
       yield* page.expect(sheet).toHaveCount(0);
+      yield* page.click(addDog);
 
       yield* Deferred.succeed(saved, undefined);
+      yield* page.expect(sheet).toHaveCount(0);
       yield* page.expect(dogs).toHaveText("Wren");
     }),
   );

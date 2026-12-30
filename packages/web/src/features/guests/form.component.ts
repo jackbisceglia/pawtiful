@@ -1,6 +1,6 @@
 import { PhotoUrl } from "@pawtiful/core/lib/schema";
 import { Api } from "@pawtiful/core/modules/api/contract";
-import { type CreateGuestInput, Guest, GuestNameFromString } from "@pawtiful/core/modules/guests/contract/schema";
+import { type CreateGuestInput, GuestNameFromString } from "@pawtiful/core/modules/guests/contract/schema";
 import { Array, Effect, Match, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiHttpApi, UiSchema, Validation } from "effect/ui";
@@ -32,11 +32,11 @@ const Message = UiSchema.TaggedEnum({
   PhotoRead: { photo: PhotoUrl },
   PhotoFailed: {},
   FormSubmitted: {},
-  GuestCreated: { guest: Guest },
+  GuestCreated: {},
   GuestFailed: { error: CreateGuest.error },
 });
 
-const GuestFormEvents = UiSchema.TaggedEnum({ GuestAdded: { guest: Guest } });
+const GuestFormEvents = UiSchema.TaggedEnum({ GuestAdded: {} });
 
 const ReadPhoto = Command.make(
   "guests/ReadPhoto",
@@ -53,7 +53,7 @@ const ReadPhoto = Command.make(
 const createGuest = (payload: CreateGuestInput) =>
   CreateGuest.make({ payload }).pipe(
     Command.match({
-      onSuccess: (guest) => Message.GuestCreated({ guest }),
+      onSuccess: () => Message.GuestCreated(),
       onFailure: (error) => Message.GuestFailed({ error }),
     }),
     Command.afterRefetch("10 seconds"),
@@ -70,6 +70,8 @@ const errorMessage = Match.type<typeof CreateGuest.error.Type>().pipe(
 
 const Form = Html.ref("GuestForm", "form");
 
+const blank = { fields: Fields.init({ name: "", photo: Option.none() }), submission: AsyncResult.initial() };
+
 /** Adds a dog for the signed-in User. */
 export const GuestForm = Html.component({
   name: "GuestForm",
@@ -81,7 +83,7 @@ export const GuestForm = Html.component({
   events: GuestFormEvents,
   restore: false,
 }).make({
-  init: () => ({ fields: Fields.init({ name: "", photo: Option.none() }), submission: AsyncResult.initial() }),
+  init: () => blank,
   update: {
     NameChanged: ($, { value }) =>
       $.evolve({ fields: Fields.change("name", value), submission: () => AsyncResult.initial() }),
@@ -111,7 +113,7 @@ export const GuestForm = Html.component({
         onSome: (guest) => $.set({ fields, submission: AsyncResult.initial(true) }).run(createGuest(guest)),
       });
     },
-    GuestCreated: ($, { guest }) => $.emit(GuestFormEvents.GuestAdded({ guest })),
+    GuestCreated: ($) => $.set(blank).emit(GuestFormEvents.GuestAdded()),
     GuestFailed: ($, { error }) => $.evolve({ submission: () => AsyncResult.fail(error) }),
   },
   view: (h, { fields, submission }) => {
