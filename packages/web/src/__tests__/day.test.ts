@@ -1,7 +1,8 @@
+import { Day } from "@pawtiful/core/lib/schema";
 import { Array, DateTime, Option, Schema } from "effect";
 import { expect, it } from "vitest";
 
-import { addDays, Day, dayLabel, dayOf, dayRange, isPast, minuteOfDay, slotsOf } from "../lib/visits/day.js";
+import { addDays, dayLabel, dayOf, dayRange, isPast, minuteOfDay, slotsOf } from "../lib/visits/day.js";
 
 const boston = DateTime.zoneMakeNamedUnsafe("America/New_York");
 const utc = (iso: string) => DateTime.toUtc(DateTime.makeUnsafe(iso));

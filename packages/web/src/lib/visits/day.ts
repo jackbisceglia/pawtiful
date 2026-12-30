@@ -1,8 +1,6 @@
 import { Day, floorToHalfHour, HALF_HOUR_MILLIS } from "@pawtiful/core/lib/schema";
 import { Array, DateTime, Match } from "effect";
 
-export { Day };
-
 export const dayOf = (instant: DateTime.DateTime, timeZone: DateTime.TimeZone): Day =>
   Day.make(DateTime.formatIsoDate(DateTime.setZone(instant, timeZone)));
 
