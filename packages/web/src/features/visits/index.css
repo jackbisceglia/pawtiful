@@ -5,8 +5,8 @@
   padding: 0 var(--page-x) var(--space-2-5); background: var(--color-bg);
   font-size: var(--text-lg); box-shadow: var(--el-header);
 }
-.day-bar__label { display: flex; flex-wrap: wrap; column-gap: var(--space-2-5); margin: 0 auto 0 0; font-weight: var(--weight-bold); }
-.day-bar__date { font-weight: var(--weight-medium); color: var(--color-text-subtle); }
+.day-bar__label { display: flex; flex-wrap: wrap; column-gap: var(--space-2-5); margin: 0 auto 0 0; font-weight: var(--weight-semibold); }
+.day-bar__date { font-weight: var(--weight-regular); color: var(--color-text-subtle); }
 
 /* Schedule */
 .schedule { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 0; }
@@ -18,9 +18,10 @@
 
 /* The landing page's picture of a slot keeps the smaller sizes. */
 .slot-list .slot__top { min-height: var(--slot-join); }
-.slot-list .slot__time { font-size: var(--text-lg); }
+.slot-list .slot__time { font-weight: var(--weight-semibold); }
 .slot-list .slot__count { font-size: var(--text-md); }
 .slot-list .slot__join > .btn { --_h: var(--slot-join); --_px: var(--control-px-md); --_fs: var(--text-md); }
+.slot-list .avatar--more { font-size: var(--text-md); font-weight: var(--weight-semibold); }
 
 /* Now line */
 .now-line { position: relative; height: 0; }
@@ -36,7 +37,7 @@
 /* Now pill */
 .now-pill {
   position: absolute; left: 50%; bottom: var(--space-4-5); z-index: var(--z-pill);
-  --_h: auto; --_px: 0; --_fs: var(--text-md); --_fw: var(--weight-strong);
+  --_h: auto; --_px: 0; --_fs: var(--text-md);
   padding: 9px 16px 9px 13px;  /* optically centred around the arrow */ gap: var(--space-1-5);
   --_shadow:
     0 0 0 0.5px var(--_edge),
@@ -63,9 +64,9 @@
 .who-list__item { display: grid; grid-template-columns: var(--avatar-list) 1fr; gap: var(--space-2-5); align-items: center; padding: var(--space-1-5) var(--space-3); }
 .who-list__item > .avatar { --_size: var(--avatar-list); box-shadow: none; }
 .who-list__item > .avatar::after { box-shadow: none; }
-.who-list__name { display: block; font-size: var(--text-lg); line-height: var(--leading-snug); font-weight: var(--weight-bold); }
-.who-list__user { display: block; font-size: var(--text-sm); line-height: var(--leading-normal); color: var(--color-text-muted); }
-.who-list__user--friend { color: var(--color-brand-text); font-weight: var(--weight-strong); }
+.who-list__name { display: block; font-size: var(--text-md); line-height: var(--leading-snug); font-weight: var(--weight-semibold); }
+.who-list__user { display: block; font-size: var(--text-md); line-height: var(--leading-normal); color: var(--color-text-muted); }
+.who-list__user--friend { color: var(--color-brand-text); font-weight: var(--weight-semibold); }
 .who-list__user--hidden { color: var(--color-text-subtle); }
 
 /* Visit sheet */
