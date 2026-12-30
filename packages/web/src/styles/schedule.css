@@ -8,7 +8,7 @@
   --paw-trail-h: 30px;
   --now-dot: 8px;
   --who-pop-w: 250px;
-  --who-list-max-h: 300px;
+  --who-list-max-h: 265px;
 }
 
 /* Location header */
@@ -26,12 +26,12 @@
 .slot__top { display: flex; align-items: center; gap: var(--space-2); min-height: var(--control-xs); }
 .slot__time { font-size: var(--text-md); line-height: var(--control-xs); font-weight: var(--weight-strong); font-variant-numeric: tabular-nums; }
 .slot__count { font-size: var(--text-sm); line-height: var(--control-xs); color: var(--color-text-subtle); }
-.slot__count::before { content: "·"; margin-right: var(--space-2); color: var(--color-border-strong); }
+.slot__count::before { content: "·"; margin-right: var(--space-2); color: var(--color-text-soft); }
 .slot__join { margin-left: auto; }
 .slot__line { display: flex; align-items: center; margin-top: var(--slot-line-gap); min-height: var(--tile); }
 
 .slot--past .slot__time { color: var(--color-text-soft); font-weight: var(--weight-semibold); }
-.slot--past .slot__count { color: var(--color-text-subtle); }
+.slot--past .slot__count { color: var(--color-text-soft); }
 
 /* Negative margin cancels the hit pad, so the tiles stay aligned with the row. */
 .dog-row {
@@ -54,7 +54,12 @@
 .paw-trail__step { opacity: calc(var(--o) * 0.3); }
 .paw-trail--past { fill: var(--color-trail-past); }
 .paw-trail--past .paw-trail__step { opacity: calc(var(--o) * 0.12); }
-.slot:hover .paw-trail:not(.paw-trail--past) .paw-trail__step,
+/* Waits for the mouse to rest, so moving down the list doesn't set off every row. */
+@media (hover: hover) and (pointer: fine) {
+  .slot:hover .paw-trail:not(.paw-trail--past) .paw-trail__step {
+    animation: paw-step var(--dur-step) var(--ease-step) calc(400ms + var(--i) * var(--step-stagger)) both;
+  }
+}
 .paw-trail.is-hover .paw-trail__step {
   animation: paw-step var(--dur-step) var(--ease-step) calc(var(--i) * var(--step-stagger)) both;
 }

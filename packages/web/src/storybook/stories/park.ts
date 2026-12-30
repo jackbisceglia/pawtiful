@@ -4,7 +4,7 @@ import { Html } from "effect/ui/html";
 import { Popover } from "effect/ui/kit";
 
 import { DayBar } from "../../features/visits/day-bar.component.js";
-import { NowLine, NowPill, NowSide, TrackNow } from "../../features/visits/now.component.js";
+import { NowLine, NowPill, PillTarget, TrackNow } from "../../features/visits/now.component.js";
 import { WhoList } from "../../features/visits/who-list.component.js";
 import { Sheet } from "../../ui/Sheet.js";
 import { GuestRow, MinuteOfDay, Slot, timeLabel } from "../../ui/Slot.js";
@@ -23,7 +23,7 @@ const ParkMessage = UiSchema.TaggedEnum({
   ClosedWho: {},
   OpenedAbout: {},
   ClosedAbout: {},
-  MovedNow: { side: NowSide },
+  MovedNow: { target: PillTarget },
   PressedNow: {},
   Ignored: {},
 });
@@ -32,7 +32,7 @@ const ParkModel = Schema.Struct({
   joined: Schema.Array(MinuteOfDay),
   who: Schema.NullOr(Schema.String),
   about: Schema.Boolean,
-  now: NowSide,
+  now: PillTarget,
   returns: Schema.Finite,
 });
 
@@ -41,7 +41,7 @@ const ParkScreen = Html.component({
   model: ParkModel,
   message: ParkMessage,
 }).make({
-  init: () => ({ joined: [18 * 60 + 30], who: null, about: false, now: "visible" as const, returns: 0 }),
+  init: () => ({ joined: [18 * 60 + 30], who: null, about: false, now: "none" as const, returns: 0 }),
   update: {
     ToggledJoin: ($, { start }) =>
       $.evolve({
@@ -55,7 +55,7 @@ const ParkScreen = Html.component({
     ClosedWho: ($) => $.evolve({ who: null }),
     OpenedAbout: ($) => $.evolve({ about: true, who: null }),
     ClosedAbout: ($) => $.evolve({ about: false }),
-    MovedNow: ($, { side }) => $.evolve({ now: side }),
+    MovedNow: ($, { target }) => $.evolve({ now: target }),
     PressedNow: ($) => $.evolve({ returns: (n) => n + 1, who: null }),
     Ignored: ($) => $.model,
   },
@@ -99,8 +99,8 @@ const ParkScreen = Html.component({
           const list = h.div
             .class("slot-list")
             .onMount(
-              TrackNow({ openAt: OPEN_AT, returns: model.returns }).pipe(
-                Mount.map((side) => ParkMessage.MovedNow({ side })),
+              TrackNow({ openAt: OPEN_AT, nextAt: null, scroll: { to: OPEN_AT, count: model.returns } }).pipe(
+                Mount.map((target) => ParkMessage.MovedNow({ target })),
               ),
             );
           return h.div.style({ display: "contents" }).children(
@@ -128,7 +128,7 @@ const ParkScreen = Html.component({
         ...Match.value(model.now).pipe(
           Match.when("above", () => ({ direction: "up", shown: true }) as const),
           Match.when("below", () => ({ direction: "down", shown: true }) as const),
-          Match.when("visible", () => ({ direction: "down", shown: false }) as const),
+          Match.whenOr("next", "none", () => ({ direction: "down", shown: false }) as const),
           Match.exhaustive,
         ),
         onPress: ParkMessage.PressedNow(),

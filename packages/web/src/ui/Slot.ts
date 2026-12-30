@@ -105,7 +105,7 @@ export type SlotOptions<M> = {
   readonly join?: View.Content<M> | undefined;
 };
 
-const countLabel = (count: number) =>
+export const countLabel = (count: number) =>
   Match.value(count).pipe(
     Match.when(1, () => "1 dog"),
     Match.orElse(() => `${String(count)} dogs`),
