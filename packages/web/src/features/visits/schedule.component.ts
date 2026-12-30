@@ -1,4 +1,4 @@
-import { floorToHalfHour } from "@pawtiful/core/lib/schema";
+import { Day, floorToHalfHour } from "@pawtiful/core/lib/schema";
 import { Location } from "@pawtiful/core/modules/locations/contract/schema";
 import type { EventWithVisits, VisitAttendee } from "@pawtiful/core/modules/visits/contract/schema";
 import { Array, DateTime, Match, Option, Order, Schema } from "effect";
@@ -7,7 +7,7 @@ import { Html } from "effect/ui/html";
 import { Popover } from "effect/ui/kit";
 
 import { User } from "../../lib/auth/schema.js";
-import { Day, dayOf, isPast, minuteOfDay, slotsOf } from "../../lib/visits/day.js";
+import { dayOf, isPast, minuteOfDay, slotsOf } from "../../lib/visits/day.js";
 import { eventAt, ScheduleQuery } from "../../lib/visits/schedule.query.js";
 import { Feedback } from "../../ui/Feedback.js";
 import { MatchQueryState } from "../../ui/MatchQueryState.js";

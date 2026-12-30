@@ -1,8 +1,7 @@
+import { Day } from "@pawtiful/core/lib/schema";
 import { LocationId } from "@pawtiful/core/modules/locations/contract/schema";
 import { Record, Schema } from "effect";
 import { Route } from "effect/ui";
-
-import { Day } from "../lib/visits/day.js";
 
 const devRoutes = import.meta.env.DEV && {
   StorybookIndex: Route.make("/storybook", {
