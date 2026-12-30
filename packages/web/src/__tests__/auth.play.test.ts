@@ -1011,3 +1011,20 @@ it("distinguishes a failed Visit request from an empty schedule", () => {
     yield* page.expect(Locator.text("No visits coming up")).toHaveCount(0);
   }));
 });
+
+it("reuses upcoming Visits on a quick return to the dashboard", () => {
+  const upcoming = vi.fn(() => Response.json([]));
+  vi.stubGlobal("fetch", (url: URL) =>
+    Promise.resolve(url.pathname === "/api/visits" ? upcoming() : locationResponse(url, locations, [])),
+  );
+
+  return run("Dashboard", [signedIn], Effect.fnUntraced(function* (page) {
+    const router = yield* Router.Router;
+    yield* page.expect(Locator.text("No visits coming up")).toExist();
+    yield* router.push(Routes.Locations());
+    yield* page.expect(Locator.text("Upcoming")).toHaveCount(0);
+    yield* router.push(Routes.Dashboard());
+    yield* page.expect(Locator.text("No visits coming up")).toExist();
+    expect(upcoming).toHaveBeenCalledTimes(1);
+  }));
+});
