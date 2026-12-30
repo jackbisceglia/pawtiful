@@ -10,7 +10,6 @@ import { User } from "../../lib/auth/schema.js";
 import { Day, dayOf, dayRange, isPast, minuteOfDay, slotsOf } from "../../lib/visits/day.js";
 import { eventAt, ScheduleQuery } from "../../lib/visits/schedule.query.js";
 import { Feedback } from "../../ui/Feedback.js";
-import { Loading } from "../../ui/Loading.js";
 import { MatchQueryState } from "../../ui/MatchQueryState.js";
 import { countLabel, GuestRow, MinuteOfDay, Slot, timeLabel } from "../../ui/Slot.js";
 import { NowLine, NowPill, PillTarget, TrackNow } from "./now.component.js";
@@ -49,6 +48,16 @@ const attendees = (visits: readonly VisitAttendee[], session: Option.Option<User
 const triggerId = (startsAt: DateTime.Utc) => `slot-${String(DateTime.toEpochMillis(startsAt))}`;
 
 const slotBefore = (minutes: number) => Math.max(0, minutes - 30);
+
+const LoadingSlots = <M>(h: Html.H<M>) =>
+  h.div.class("slot-list").attrs({ role: "status", "aria-label": "Loading visits…" }).children(
+    Array.makeBy(8, () =>
+      h.div.class("slot").children(
+        h.div.class("slot__top").children(h.span.class("skeleton").style({ width: "4rem", height: "1rem" })),
+        h.div.class("slot__line"),
+      ),
+    ),
+  );
 
 /** One day at a park, half hour by half hour. Key it by day, so each day opens at its own time. */
 export const Schedule = Html.component({
@@ -201,7 +210,7 @@ export const Schedule = Html.component({
 
     return h.div.class("schedule").children(
       MatchQueryState(h.queries.events, {
-        onInitial: () => Loading(h, "Loading visits…"),
+        onInitial: () => LoadingSlots(h),
         onFailure: () => Feedback(h, "We couldn’t load the visits for this day. Please refresh the page."),
         onSuccess: List,
       }),

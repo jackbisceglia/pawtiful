@@ -9,9 +9,9 @@ import { toPreview } from "../../lib/locations/preview.js";
 import { savedStatus } from "../../lib/locations/saved-status.js";
 import { Feedback } from "../../ui/Feedback.js";
 import { Icon } from "../../ui/Icon.js";
-import { Loading } from "../../ui/Loading.js";
 import { MatchQueryState } from "../../ui/MatchQueryState.js";
 import { focusSearch, matches, NoResults, SearchField } from "../../ui/Search.js";
+import { Skeleton } from "../../ui/Skeleton.js";
 import { LocationCard } from "./card.component.js";
 import { SavedLocationUpdates } from "./saved-updates.component.js";
 
@@ -69,7 +69,7 @@ export const LocationList = Html.component({
     ];
 
     const list = MatchQueryState(h.props.locations, {
-      onInitial: () => Loading(h, "Loading parks…"),
+      onInitial: () => Skeleton(h, "Loading parks…"),
       onFailure: () => Feedback(h, "We couldn’t load the parks. Please refresh the page."),
       onSuccess: (locations) =>
         Array.match(locations, {

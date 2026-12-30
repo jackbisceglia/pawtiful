@@ -110,14 +110,15 @@ it.each([
 });
 
 it.each([
-  ["Loading parks…", Routes.Locations.href()],
-  ["Loading park…", Routes.Location.href({ params: { id: griggsPark.id } })],
-] as const)("shows the paw loader with the label %s until the API responds", (label, url) => {
+  ["Loading parks…", "skeleton--card", Routes.Locations.href()],
+  ["Loading park…", "session-loading", Routes.Location.href({ params: { id: griggsPark.id } })],
+] as const)("says %s in a %s until the API responds", (label, className, url) => {
   const response = Promise.withResolvers<Response>();
   vi.stubGlobal("fetch", () => response.promise);
 
   return Effect.gen(function* () {
     const page = yield* Play.make(App, Router.props(Routes));
+    const loader = Locator.className(className);
 
     yield* page.expect(loader).toHaveAttribute("role", "status");
     yield* page.expect(loader).toHaveText(label);
@@ -142,7 +143,7 @@ it("keeps park search focused and filters the first response using text entered 
 
     yield* page.focus(search);
     yield* page.type(search, "Corey");
-    yield* page.expect(loader).toExist();
+    yield* page.expect(skeleton).toExist();
     yield* page.expect(count).toHaveCount(0);
     yield* page.expect(Locator.text("Clear search")).toHaveCount(0);
 
@@ -321,7 +322,7 @@ const schedule = Routes.Location.href({ params: { id: griggsPark.id } });
 const marker = Locator.attr("data-icon", "star");
 
 const alert = Locator.attr("role", "alert");
-const loader = Locator.className("session-loading");
+const skeleton = Locator.className("skeleton--card");
 const noContent = () => new Response(null, { status: 204 });
 const connectionLost = (): never => {
   throw new TypeError("Connection lost");
@@ -496,7 +497,7 @@ it.each([
     yield* page.expect(marker).toHaveCount(after ? 1 : 0);
     yield* router.push(Routes.Dashboard());
     yield* page.expect(Locator.attr("href", schedule)).toHaveCount(after ? 1 : 0);
-    yield* page.expect(loader).toHaveCount(0);
+    yield* page.expect(skeleton).toHaveCount(0);
     yield* page.expect(alert).toHaveCount(0);
     expect(api.writes).toEqual([`${method} ${griggsPark.id}`]);
   }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(schedule), SignedInLayer]), Effect.runPromise);
@@ -533,7 +534,7 @@ it.each([
     if (timing === "after") yield* api.answer(answer);
     yield* router.push(Routes.Dashboard());
     yield* page.expect(saving ? card : empty).toExist();
-    yield* page.expect(loader).toHaveCount(0);
+    yield* page.expect(skeleton).toHaveCount(0);
 
     if (timing === "before") {
       expect(listSaved).not.toHaveBeenCalled();
