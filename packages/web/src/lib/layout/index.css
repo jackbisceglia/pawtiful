@@ -24,7 +24,7 @@
   margin-left: auto;
   width: var(--avatar-sm);
   height: var(--avatar-sm);
-  border-radius: 50%;
+  border-radius: var(--radius-xs);
   background: rgb(255 255 255 / 0.2);
 }
 .account__home { display: flex; flex: none; border-radius: var(--radius-xs); text-decoration: none; }

@@ -84,9 +84,15 @@
   --overlay-press: rgb(255 255 255 / 0.2);
   color: rgb(255 255 255 / 0.78);
 }
-.parks__star:is(:hover, :focus-visible, [aria-pressed="true"]) { color: #fff; }
+.parks__star:is(:focus-visible, [aria-pressed="true"]) { color: #fff; }
+@media (hover: hover) and (pointer: fine) {
+  .parks__star:hover:not(:disabled, [aria-disabled="true"]) { color: #fff; }
+}
+.parks__star:is(:disabled, [aria-disabled="true"]) { color: rgb(255 255 255 / 0.38); cursor: not-allowed; }
 .parks__star [data-icon] { transition: scale var(--dur-fast) var(--ease-out); }
-.parks__star:active [data-icon] { scale: 0.88; }
+.parks__star:active:not(:disabled, [aria-disabled="true"]) [data-icon] { scale: 0.88; }
 .parks__star svg { fill: currentColor; fill-opacity: 0; transition: fill-opacity var(--dur-fast) var(--ease-out); }
 .parks__star[aria-pressed="true"] svg { fill-opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .parks__star:active [data-icon] { scale: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .parks__star:active:not(:disabled, [aria-disabled="true"]) [data-icon] { scale: none; }
+}

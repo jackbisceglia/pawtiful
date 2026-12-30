@@ -507,6 +507,7 @@ it("shows the saved star immediately and enables it once the session resolves", 
 
       yield* Deferred.complete(session, signedIn);
       yield* page.expect(profile).toExist();
+      yield* page.expect(Locator.className("parks__star")).toHaveAttribute("disabled", false);
       yield* page.expect(Locator.attr("aria-pressed", "true")).toExist();
       yield* page.expect(Locator.attr("disabled")).toHaveCount(0);
     }),
