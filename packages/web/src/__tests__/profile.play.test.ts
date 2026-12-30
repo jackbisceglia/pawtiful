@@ -47,7 +47,7 @@ afterEach(() => {
 const dogs = Locator.className("list");
 const main = Locator.tag("main");
 
-it("shows the User's name and active dogs", () => {
+it("shows the User's name, email and active dogs", () => {
   const wren = guestNamed("Wren");
   const respond = vi.fn(listing([wren, guestNamed("Otis")]));
 
@@ -55,6 +55,7 @@ it("shows the User's name and active dogs", () => {
     respond,
     Effect.fnUntraced(function* (page) {
       yield* page.expect(Locator.tag("h1")).toHaveText("Robin");
+      yield* page.expect(Locator.className("page__meta")).toHaveText("robin@example.com");
       yield* page.expect(dogs).toHaveText(/Wren.*Otis/);
       yield* page.expect(Locator.attr("alt", "Wren")).toHaveAttribute("src", wren.photo);
 

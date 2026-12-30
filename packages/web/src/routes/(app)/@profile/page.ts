@@ -24,8 +24,8 @@ export const ProfilePage = Html.component({
     h.main.class("page").attr("aria-label", "Profile").children(
       Option.match(h.props.session, {
         onNone: () => null,
-        onSome: ({ name }) => [
-          PageHead(h, { title: String.capitalize(name) }),
+        onSome: ({ name, email }) => [
+          PageHead(h, { title: String.capitalize(name), meta: email }),
           MatchQueryState(h.queries.guests, {
             onInitial: () => Loading(h, "Loading your dogs…"),
             onFailure: () => Feedback(h, "We couldn’t load your dogs. Please refresh the page."),
