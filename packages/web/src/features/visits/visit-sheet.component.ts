@@ -1,7 +1,7 @@
 import { Api } from "@pawtiful/core/modules/api/contract";
 import { type Guest, GuestId } from "@pawtiful/core/modules/guests/contract/schema";
 import { Location } from "@pawtiful/core/modules/locations/contract/schema";
-import { VisitAttendee, VisitGuestIds } from "@pawtiful/core/modules/visits/contract/schema";
+import { VisitAttendee } from "@pawtiful/core/modules/visits/contract/schema";
 import { Array, DateTime, Equal, Layer, Match, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
@@ -55,7 +55,7 @@ const errorMessage = Match.type<VisitError>().pipe(
 const Message = UiSchema.TaggedEnum({
   SlotChanged: {},
   GuestToggled: { id: GuestId },
-  JoinSubmitted: { startsAt: Schema.DateTimeUtc, guestIds: VisitGuestIds },
+  JoinSubmitted: { startsAt: Schema.DateTimeUtc, guestIds: Schema.Array(GuestId) },
   CancelPressed: { startsAt: Schema.DateTimeUtc, visit: VisitAttendee },
   ChangeSucceeded: { startsAt: Schema.DateTimeUtc },
   ChangeFailed: { startsAt: Schema.DateTimeUtc, error: VisitError },
@@ -63,6 +63,8 @@ const Message = UiSchema.TaggedEnum({
 });
 
 const VisitSheetEvents = UiSchema.TaggedEnum({ Closed: {} });
+
+const Screen = UiSchema.TaggedEnum({ Joining: {}, Going: { visit: VisitAttendee } });
 
 const settle = (startsAt: DateTime.Utc) =>
   Command.match({
@@ -73,7 +75,7 @@ const settle = (startsAt: DateTime.Utc) =>
 const isOpenAt = (
   { open, startsAt }: { readonly open: boolean; readonly startsAt: Option.Option<DateTime.Utc> },
   time: DateTime.Utc,
-) => open && Option.exists(startsAt, Equal.equals(time));
+) => open && Option.contains(startsAt, time);
 
 const Definition = Html.component({
   name: "VisitSheet",
@@ -99,8 +101,8 @@ const Definition = Html.component({
   model: Schema.Struct({
     leftOut: Schema.Array(GuestId),
     change: AsyncResult.Schema({ error: VisitError }),
-    // The User's Visit before the change, drawn until the sheet closes so its content doesn't flip.
-    before: Schema.Option(Schema.Option(VisitAttendee)),
+    // Keeps the screen a change was sent from until the sheet closes, so the refetch doesn't flip it.
+    sentFrom: Schema.Option(Screen),
   }),
   message: Message,
   events: VisitSheetEvents,
@@ -121,7 +123,7 @@ const GuestPicker = Definition.fragment(
     ),
 );
 
-const idle = { leftOut: [], change: AsyncResult.initial(), before: Option.none() };
+const idle = { leftOut: [], change: AsyncResult.initial(), sentFrom: Option.none() };
 
 /** Joins the Event at one time, or cancels the User's Visit to it. */
 export const VisitSheet = Definition.make({
@@ -143,7 +145,7 @@ export const VisitSheet = Definition.make({
     JoinSubmitted: ($, { startsAt, guestIds }) =>
       $.model.change.waiting
         ? $.model
-        : $.evolve({ change: () => AsyncResult.initial(true), before: () => Option.some(Option.none()) }).run(
+        : $.evolve({ change: () => AsyncResult.initial(true), sentFrom: () => Option.some(Screen.Joining()) }).run(
             CreateVisit.make({ payload: { locationId: $.props.location.id, startsAt, guestIds } }).pipe(
               settle(startsAt),
               Command.afterRefetch("10 seconds"),
@@ -152,7 +154,7 @@ export const VisitSheet = Definition.make({
     CancelPressed: ($, { startsAt, visit }) =>
       $.model.change.waiting
         ? $.model
-        : $.evolve({ change: () => AsyncResult.initial(true), before: () => Option.some(Option.some(visit)) }).run(
+        : $.evolve({ change: () => AsyncResult.initial(true), sentFrom: () => Option.some(Screen.Going({ visit })) }).run(
             CancelVisit.make({ params: { visitId: visit.visitId } }).pipe(
               settle(startsAt),
               Command.afterRefetch("10 seconds"),
@@ -163,102 +165,98 @@ export const VisitSheet = Definition.make({
       isOpenAt($.props, startsAt) ? $.emit(VisitSheetEvents.Closed()) : $.model,
     ChangeFailed: ($, { startsAt, error }) =>
       isOpenAt($.props, startsAt)
-        ? $.evolve({ change: () => AsyncResult.fail(error), before: () => Option.none() })
+        ? $.evolve({ change: () => AsyncResult.fail(error), sentFrom: () => Option.none() })
         : $.model,
     SheetClosed: ($) => $.emit(VisitSheetEvents.Closed()),
   },
-  view: (h, { leftOut, change, before }) => {
+  view: (h, { leftOut, change, sentFrom }) => {
     const { location: { title: park, timezone }, user, now, startsAt, open } = h.props;
 
     const ChangeError = AsyncResult.builder(change)
       .onError((error) => Feedback(h, errorMessage(error)))
       .orNull();
 
-    const At = (startsAt: DateTime.Utc) => {
+    const SheetAt = (startsAt: DateTime.Utc) => {
       const time = timeLabel(minuteOfDay(startsAt, timezone));
       const { label, date } = dayLabel(dayOf(startsAt, timezone), dayOf(now, timezone));
-      const where = `${label}, ${date} at ${park}`;
+      const joining = { title: `Visit at ${time}`, description: `${label}, ${date} at ${park}` };
 
-      const AddFirstGuest = () => ({
-        title: "Add a dog",
-        description: `You need a dog to join at ${time}.\nOther people will see its name and photo.`,
-        content: [h.slots.guestForm],
-      });
+      const JoinButton = (guestIds: readonly GuestId[]) =>
+        Button(h, {
+          variant: "primary",
+          size: "lg",
+          block: true,
+          label: "I’m going",
+          loading: change.waiting,
+          ...Array.match(guestIds, {
+            onEmpty: () => ({ disabled: true }),
+            onNonEmpty: (guestIds) => ({ onPress: Message.JoinSubmitted({ startsAt, guestIds }) }),
+          }),
+        });
 
-      const Join = (guests: Option.Option<readonly Guest[]>) => {
-        const coming = Array.filter(
-          Array.map(Option.getOrElse(guests, () => []), ({ id }) => id),
-          (id) => !Array.contains(leftOut, id),
-        );
-
-        return {
-          title: `Visit at ${time}`,
-          description: where,
-          content: [
-            Option.match(guests, {
-              onNone: () => h.div.class("visit-sheet__pending skeleton").attrs({ role: "status", "aria-label": "Loading your dogs…" }),
-              onSome: (guests) => GuestPicker(h, { guests, leftOut }),
-            }),
-            Button(h, {
-              variant: "primary",
-              size: "lg",
-              block: true,
-              label: "I’m going",
-              disabled: coming.length === 0,
-              loading: change.waiting,
-              onPress: Array.isReadonlyArrayNonEmpty(coming)
-                ? Message.JoinSubmitted({ startsAt, guestIds: VisitGuestIds.make(coming) })
-                : undefined,
-            }),
-            ChangeError,
-          ],
-        };
-      };
-
-      const Going = (visit: VisitAttendee) => ({
-        title: `You’re going at ${time}`,
-        description: where,
-        content: [
-          WhoList(h, Array.map(visit.guests, (guest) => ({ guest }))).class("visit-sheet__going"),
-          Button(h, {
-            size: "lg",
-            block: true,
-            label: "Cancel visit",
-            loading: change.waiting,
-            onPress: Message.CancelPressed({ startsAt, visit }),
-          }).class("visit-sheet__cancel"),
-          ChangeError,
-        ],
-      });
-
-      const current = Option.flatMap(AsyncResult.value(h.queries.schedule), (events) =>
-        visitBy(user.id, startsAt, events),
+      const screen = Option.getOrElse(sentFrom, () =>
+        AsyncResult.value(h.queries.schedule).pipe(
+          Option.flatMap((events) => visitBy(user.id, startsAt, events)),
+          Option.match({ onNone: () => Screen.Joining(), onSome: (visit) => Screen.Going({ visit }) }),
+        ),
       );
 
-      return Option.match(Option.getOrElse(before, () => current), {
-        onSome: Going,
-        onNone: () =>
+      const { title, description, content } = Screen.match(screen, {
+        Joining: () =>
           MatchQueryState(h.queries.guests, {
-            onInitial: () => Join(Option.none()),
+            onInitial: () => ({
+              ...joining,
+              content: [
+                h.div.class("visit-sheet__pending skeleton").attrs({ role: "status", "aria-label": "Loading your dogs…" }),
+                JoinButton([]),
+              ],
+            }),
             onFailure: () => ({
-              title: `Visit at ${time}`,
-              description: where,
+              ...joining,
               content: [Feedback(h, "We couldn’t load your dogs. Please refresh the page.")],
             }),
-            onSuccess: Array.match({ onEmpty: AddFirstGuest, onNonEmpty: (guests) => Join(Option.some(guests)) }),
+            onSuccess: Array.match({
+              onEmpty: () => ({
+                title: "Add a dog",
+                description: `You need a dog to join at ${time}.\nOther people will see its name and photo.`,
+                content: [h.slots.guestForm],
+              }),
+              onNonEmpty: (guests) => ({
+                ...joining,
+                content: [
+                  GuestPicker(h, { guests, leftOut }),
+                  JoinButton(Array.difference(Array.map(guests, ({ id }) => id), leftOut)),
+                  ChangeError,
+                ],
+              }),
+            }),
           }),
+        Going: ({ visit }) => ({
+          title: `You’re going at ${time}`,
+          description: joining.description,
+          content: [
+            WhoList(h, Array.map(visit.guests, (guest) => ({ guest }))).class("visit-sheet__going"),
+            Button(h, {
+              size: "lg",
+              block: true,
+              label: "Cancel visit",
+              loading: change.waiting,
+              onPress: Message.CancelPressed({ startsAt, visit }),
+            }).class("visit-sheet__cancel"),
+            ChangeError,
+          ],
+        }),
       });
+
+      return Sheet(
+        h,
+        { id: "visit", open, title, description, onClose: Message.SheetClosed() },
+        h.div.class("visit-sheet").children(content),
+      );
     };
 
-    const { title, description, content } = Option.match(startsAt, {
-      onNone: () => ({ title: "", description: "", content: [] }),
-      onSome: At,
-    });
-
-    return Sheet(
-      h,
-      { id: "visit", open, title, description, onClose: Message.SheetClosed() },
-      h.div.class("visit-sheet").children(content),
+    return h.div.style({ display: "contents" }).children(
+      Option.match(startsAt, { onNone: () => null, onSome: SheetAt }),
     );
   },
 }).pipe(

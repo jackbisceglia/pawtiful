@@ -48,7 +48,10 @@ export const LocationPage = Html.component({
   restore: false,
   children: ($) => ({
     // Bound here, so closing the sheet doesn't cancel a dog that is still saving.
-    guestForm: Option.isSome($.props.session) && Component.child(GuestForm, { key: $.props.session.value.id }),
+    guestForm: Option.match($.props.session, {
+      onNone: () => null,
+      onSome: ({ id }) => Component.child(GuestForm, { key: id }),
+    }),
   }),
 }).make({
   init: () => ({ now: Option.none(), visit: { startsAt: Option.none(), open: false } }),
@@ -119,12 +122,15 @@ export const LocationPage = Html.component({
                         SlotChosen: ({ startsAt }) => Message.SlotChosen({ startsAt }),
                       },
                     }),
-                    Option.isSome(session) &&
-                      VisitSheet(h, {
-                        props: { location, user: session.value, now, ...visit },
-                        slots: { guestForm: h.div.children(h.children.guestForm()) },
-                        onEmit: { Closed: () => Message.VisitClosed() },
-                      }),
+                    Option.match(session, {
+                      onNone: () => null,
+                      onSome: (user) =>
+                        VisitSheet(h, {
+                          props: { location, user, now, ...visit },
+                          slots: { guestForm: h.div.children(h.children.guestForm()) },
+                          onEmit: { Closed: () => Message.VisitClosed() },
+                        }),
+                    }),
                   );
                 },
               }),

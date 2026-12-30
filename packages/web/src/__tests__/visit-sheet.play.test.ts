@@ -1,4 +1,6 @@
-import { Array, DateTime, Effect, Layer, Option } from "effect";
+import { CreateGuestInput } from "@pawtiful/core/modules/guests/contract/schema";
+import { ScheduleVisitInput } from "@pawtiful/core/modules/visits/contract/schema";
+import { Array, DateTime, Deferred, Effect, Layer, Option, Predicate } from "effect";
 import { TestClock } from "effect/testing";
 import { Router } from "effect/ui";
 import { TestHtmlHost } from "effect/ui/html/testing";
@@ -10,7 +12,8 @@ import { ApiClientLayer } from "../lib/api/layer.js";
 import type { User } from "../lib/auth/schema.js";
 import { Routes } from "../routes/index.js";
 import { eventAt, griggsPark, guestNamed, locationResponse, robinId } from "./api.js";
-import { fakeAuth } from "./auth.js";
+import { AuthAction, fakeAuth } from "./auth.js";
+import { decodeBody, stubFetch } from "./fetch.js";
 import { stubImages } from "./photo.js";
 
 const now = "2026-12-18T18:14:00-05:00";
@@ -27,48 +30,71 @@ const birdie = guestNamed("Birdie");
 type Refusal = { readonly status: number; readonly body?: object };
 
 /** The parts of the API the park page uses, keeping what it is sent. */
-const parkApi = (guests: (typeof wren)[], events: ReturnType<typeof eventAt>[] = []) => {
-  const api = { guests, events, writes: [] as string[], refusal: Option.none<Refusal>(), saved: Promise.resolve<unknown>(undefined) };
+const parkApi = (guests: readonly (typeof wren)[], events: readonly ReturnType<typeof eventAt>[] = []) => {
+  const api = {
+    guests,
+    events,
+    writes: Array.empty<string>(),
+    refusal: Option.none<Refusal>(),
+    saved: Effect.void,
+  };
 
-  const write = async (request: Request, path: string) => {
-    const body: unknown = request.method === "DELETE" ? undefined : await request.json();
-    api.writes.push([request.method, path, ...(body === undefined ? [] : [JSON.stringify(body)])].join(" "));
+  const createGuest = Effect.fnUntraced(function* (request: Request) {
+    const { name } = yield* decodeBody(CreateGuestInput, request);
+    const guest = guestNamed(name);
+    api.guests = Array.append(api.guests, guest);
 
-    await api.saved;
-    if (Option.isSome(api.refusal)) {
-      return Response.json(api.refusal.value.body ?? {}, { status: api.refusal.value.status });
-    }
-    if (request.method === "DELETE") {
-      api.events = Array.map(api.events, (event) => ({
-        ...event,
-        visits: Array.filter(event.visits, ({ visitId }) => !path.endsWith(visitId)),
-      }));
-      return new Response(null, { status: 204 });
-    }
-    if (path === "/api/guests") {
-      const guest = guestNamed((body as { readonly name: string }).name);
-      api.guests = [...api.guests, guest];
-      return Response.json(guest, { status: 201 });
-    }
+    return Response.json(guest, { status: 201 });
+  });
 
-    const { startsAt, guestIds } = body as { readonly startsAt: string; readonly guestIds: readonly string[] };
-    const visit = { user: you, guests: Array.filter(api.guests, ({ id }) => guestIds.includes(id)) };
-    const existing = Array.findFirst(api.events, (event) => event.startsAt === startsAt);
-    const event = eventAt(startsAt, [...Option.match(existing, { onNone: () => [], onSome: ({ visits }) => visits }), visit]);
-    api.events = [...Array.filter(api.events, (other) => other.startsAt !== startsAt), event];
+  const createVisit = Effect.fnUntraced(function* (request: Request) {
+    const { startsAt: time, guestIds } = yield* decodeBody(ScheduleVisitInput, request);
+    const startsAt = DateTime.formatIso(time);
+    const isThen = (event: { readonly startsAt: string }) => event.startsAt === startsAt;
+    const joined = Option.match(Array.findFirst(api.events, isThen), { onNone: () => [], onSome: ({ visits }) => visits });
+    const visit = { user: you, guests: Array.filter(api.guests, ({ id }) => Array.contains(guestIds, id)) };
+    const event = eventAt(startsAt, Array.append(joined, visit));
+    api.events = Array.append(Array.filter(api.events, Predicate.not(isThen)), event);
 
     return Response.json(
       { id: event.visits.at(-1)?.visitId, userId: robin.id, eventId: event.id, guestIds, createdAt: now, updatedAt: now },
       { status: 201 },
     );
-  };
+  });
 
-  vi.stubGlobal("fetch", (url: URL, options: RequestInit) => {
-    const request = new Request(url, options);
-    if (request.method !== "GET") return write(request, url.pathname);
-    if (url.pathname === "/api/guests") return Promise.resolve(Response.json(api.guests));
-    if (url.pathname.endsWith("/events")) return Promise.resolve(Response.json(api.events));
-    return Promise.resolve(locationResponse(url, [griggsPark]));
+  const cancelVisit = (path: string) =>
+    Effect.sync(() => {
+      api.events = Array.map(api.events, (event) => ({
+        ...event,
+        visits: Array.filter(event.visits, ({ visitId }) => !path.endsWith(visitId)),
+      }));
+
+      return new Response(null, { status: 204 });
+    });
+
+  const write = Effect.fnUntraced(function* (request: Request, path: string) {
+    const body = yield* Effect.promise(() => request.clone().text());
+    api.writes.push(`${request.method} ${path} ${body}`.trim());
+    yield* api.saved;
+
+    return yield* Option.match(api.refusal, {
+      onSome: ({ status, body = {} }) => Effect.sync(() => Response.json(body, { status })),
+      onNone: () => {
+        if (request.method === "DELETE") return cancelVisit(path);
+        return path === "/api/guests" ? createGuest(request) : createVisit(request);
+      },
+    });
+  });
+
+  stubFetch((request) => {
+    const { pathname } = new URL(request.url);
+    if (request.method !== "GET") return write(request, pathname);
+
+    return Effect.sync(() => {
+      if (pathname === "/api/guests") return Response.json(api.guests);
+      if (pathname.endsWith("/events")) return Response.json(api.events);
+      return locationResponse(request.url, [griggsPark]);
+    });
   });
 
   return api;
@@ -95,7 +121,7 @@ const run = (
       Router.memory({ routes: Routes, history }),
       fakeAuth((action) =>
         Effect.sync(() => {
-          if (action._tag === "SignIn") current = Option.some(robin);
+          if (AuthAction.$is("SignIn")(action)) current = Option.some(robin);
           return current;
         }),
       ),
@@ -288,8 +314,8 @@ it.each<[Refusal, string]>([
 
 it("keeps a Visit that finishes saving after its sheet is closed", () => {
   const api = parkApi([wren]);
-  const saved = Promise.withResolvers<undefined>();
-  api.saved = saved.promise;
+  const saved = Deferred.makeUnsafe();
+  api.saved = Deferred.await(saved);
 
   return run(
     Option.some(robin),
@@ -299,7 +325,7 @@ it("keeps a Visit that finishes saving after its sheet is closed", () => {
       yield* page.click(Locator.attr("aria-label", "Close"));
       yield* page.expect(sheet).toHaveCount(0);
 
-      saved.resolve(undefined);
+      yield* Deferred.succeed(saved, undefined);
       yield* page.expect(going).toExist();
       yield* page.expect(sheet).toHaveCount(0);
     }),
