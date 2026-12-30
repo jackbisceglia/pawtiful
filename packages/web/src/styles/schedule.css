@@ -51,24 +51,18 @@
 
 /* Paw trail */
 .paw-trail { display: block; flex: none; width: var(--paw-trail-w); height: var(--paw-trail-h); fill: var(--color-trail); }
-.paw-trail__step { opacity: calc(var(--o) * 0.3); }
+.paw-trail__step { opacity: calc(var(--o) * 0.3); transition: opacity var(--dur-base) var(--ease-hover); }
 .paw-trail--past { fill: var(--color-trail-past); }
 .paw-trail--past .paw-trail__step { opacity: calc(var(--o) * 0.12); }
-/* Waits for the mouse to rest, so moving down the list doesn't set off every row. */
+.paw-trail.is-hover .paw-trail__step { opacity: calc(var(--o) * 0.55); }
 @media (hover: hover) and (pointer: fine) {
   .slot:hover .paw-trail:not(.paw-trail--past) .paw-trail__step {
-    animation: paw-step var(--dur-step) var(--ease-step) calc(400ms + var(--i) * var(--step-stagger)) both;
+    opacity: calc(var(--o) * 0.55);
+    /* Waits for the mouse to rest, so moving down the list doesn't set off every row. */
+    transition: opacity 240ms var(--ease-hover) calc(250ms + var(--i) * 80ms);
   }
 }
-.paw-trail.is-hover .paw-trail__step {
-  animation: paw-step var(--dur-step) var(--ease-step) calc(var(--i) * var(--step-stagger)) both;
-}
-@keyframes paw-step {
-  0% { opacity: calc(var(--o) * 0.3); }
-  35% { opacity: calc(var(--o) * 0.62); }
-  100% { opacity: calc(var(--o) * 0.42); }
-}
-@media (prefers-reduced-motion: reduce) { .paw-trail__step { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .paw-trail .paw-trail__step { transition: none; } }
 
 /* Sheet */
 .sheet-scrim {
