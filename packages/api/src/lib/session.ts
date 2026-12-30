@@ -37,6 +37,12 @@ export const optionalAuthenticatedSession = Effect.fn(
   if (!ctx.request.headers.cookie) return Option.none();
 
   return yield* authenticatedSession(auth, ctx).pipe(
-    Effect.catchTag("AuthRequestError", () => Effect.succeed(Option.none())),
+    Effect.catchTags({
+      AuthRequestError: () => Effect.succeed(Option.none()),
+      SchemaError: () =>
+        Effect.logWarning("Ignoring optional session with invalid User ID").pipe(
+          Effect.as(Option.none()),
+        ),
+    }),
   );
 });

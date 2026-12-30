@@ -44,6 +44,7 @@ const unused = () => Effect.die("unused");
 describe("Pawtiful HTTP API route inventory", () => {
   it("declares the complete MVP endpoint table in Api", () => {
     const routes: string[] = [];
+    const privateEndpoints: string[] = [];
     const statuses = new Map<
       string,
       { readonly success: number[]; readonly error: number[] }
@@ -54,6 +55,9 @@ describe("Pawtiful HTTP API route inventory", () => {
       onEndpoint: ({ group, endpoint, successes, errors }) => {
         const key = `${group.identifier}:${endpoint.identifier} ${endpoint.method} ${endpoint.path}`;
         routes.push(key);
+        if (errors.has(401)) {
+          privateEndpoints.push(`${group.identifier}:${endpoint.identifier}`);
+        }
         statuses.set(key, {
           success: Array.sort(successes.keys(), Order.Number),
           error: Array.sort(errors.keys(), Order.Number),
@@ -83,6 +87,24 @@ describe("Pawtiful HTTP API route inventory", () => {
       "visits:create POST /api/visits",
       "visits:update PATCH /api/visits/:visitId",
       "visits:cancel DELETE /api/visits/:visitId",
+    ]);
+
+    expect(privateEndpoints).toEqual([
+      "user:get",
+      "user:update",
+      "user:remove",
+      "guests:list",
+      "guests:create",
+      "guests:update",
+      "guests:archive",
+      "locations:listSaved",
+      "locations:save",
+      "locations:unsave",
+      "visits:listUpcoming",
+      "visits:get",
+      "visits:create",
+      "visits:update",
+      "visits:cancel",
     ]);
 
     expect(statuses.get("health:get GET /api/health")).toEqual({
