@@ -11,6 +11,7 @@ import { Avatar } from "../../ui/Avatar.js";
 import { Feedback } from "../../ui/Feedback.js";
 import { GuestAvatar } from "../../ui/GuestAvatar.js";
 import { Icon } from "../../ui/Icon.js";
+import { MatchQueryState } from "../../ui/MatchQueryState.js";
 import { Row } from "../../ui/Row.js";
 import { Skeleton } from "../../ui/Skeleton.js";
 import { timeLabel } from "../../ui/Slot.js";
@@ -55,17 +56,19 @@ const NoVisits = <M>(h: Html.H<M>) =>
 
 export const UpcomingVisits = <M>(h: Html.H<M>, result: UpcomingVisitsResult, active: ActiveGuestsResult) =>
   h.section
-    .class("section")
+    .class("section upcoming")
     .attr("aria-labelledby", "home-upcoming")
     .children(
       h.h2.class("section__title").attr("id", "home-upcoming").children("Upcoming"),
-      AsyncResult.match(result, {
-        onInitial: () => Skeleton(h, "Loading upcoming visits…"),
-        onFailure: () => Feedback(h, "We couldn’t load your visits. Please refresh the page."),
-        onSuccess: ({ value }) =>
-          Array.match(value, {
-            onEmpty: () => NoVisits(h),
-            onNonEmpty: (visits) => h.ul.class("list").children(Array.map(visits, (visit) => VisitRow(h, visit, active))),
-          }),
-      }),
+      AsyncResult.builder(result)
+        .onErrorTag("Unauthorized", () => Feedback(h, "Sign in again to see your visits."))
+        .orElse(() => MatchQueryState(result, {
+          onInitial: () => Skeleton(h, "Loading upcoming visits…"),
+          onFailure: () => Feedback(h, "We couldn’t load your visits. Please refresh the page."),
+          onSuccess: (value) =>
+            Array.match(value, {
+              onEmpty: () => NoVisits(h),
+              onNonEmpty: (visits) => h.ul.class("list").children(Array.map(visits, (visit) => VisitRow(h, visit, active))),
+            }),
+        })),
     );

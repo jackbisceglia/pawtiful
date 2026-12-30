@@ -18,7 +18,7 @@ export const SavedLocationsError = Html.component({
   init: () => ({}),
   update: { RetryClicked: ($) => $.run(Retry.make().pipe(Command.asNoop)) },
   view: (h) =>
-    h.div.class("card empty").children(
+    h.div.class("card empty empty--action").children(
       Feedback(h, Match.value(h.props.error).pipe(
         Match.tag("Unauthorized", () => "Sign in again to see My Parks."),
         Match.tag("HttpApiClientError", () => "We couldn’t load My Parks."),

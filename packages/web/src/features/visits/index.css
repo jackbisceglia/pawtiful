@@ -79,8 +79,11 @@
 .visit-sheet__cancel { --_fg: var(--color-danger); }
 .visit-sheet .guest-form { margin-top: 0; }
 
-/* No Visits */
-.no-visits { min-height: 6.5rem; align-content: center; overflow: clip; container-type: inline-size; }
+/* One Visit, or the title and two lines of empty copy. Longer lists grow normally. */
+.upcoming > :is(.skeleton, .no-visits, .feedback),
+.upcoming .list > :only-child .row { min-height: 5.5rem; }
+.upcoming > .feedback { display: grid; align-content: center; }
+.no-visits { padding-block: var(--space-3); align-content: center; overflow: clip; container-type: inline-size; }
 .no-visits__scene { position: relative; min-width: 0; }
 .no-visits__text { position: relative; background: var(--color-surface); box-shadow: 0 0 16px 4px var(--color-surface); }
 .no-visits__detail { margin: 0; text-wrap: balance; }

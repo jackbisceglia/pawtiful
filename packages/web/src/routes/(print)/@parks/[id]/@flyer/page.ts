@@ -1,7 +1,7 @@
 import { LocationId } from "@pawtiful/core/modules/locations/contract/schema";
 import { Effect, Layer, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Command, Component, Head, UiSchema } from "effect/ui";
+import { Command, Component, Head, UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Flyer } from "../../../../../features/flyer/flyer.component.js";
@@ -49,27 +49,29 @@ export const FlyerPage = Html.component({
     const { location, webUrl } = h.queries;
     const page = h.div.class("flyer-page");
 
+    const previewPage = (preview: View.Content<typeof Message.Type>, ready: boolean) =>
+      page.children(
+        h.header.class("flyer-page__bar").children(
+          h.a
+            .class(buttonClass({ variant: "ghost" }))
+            .attr("href", Routes.Location.href({ params: { id } }))
+            .children(Icon(h, "chevronLeft"), h.span.children("Back to park")),
+          Button(h, { variant: "primary", icon: "printer", label: "Print flyer", disabled: !ready, onPress: Message.PrintClicked() }),
+        ),
+        h.p
+          .class("flyer-page__help")
+          .children("If nothing opens, print from your browser’s menu."),
+        h.main.children(preview),
+      );
+
     return AsyncResult.builder(location)
       // Comes first, because MatchQueryState would keep showing a park that has since been removed.
       .onErrorTag("LocationNotFound", () => NotFoundPage(h, {}))
       .orElse(() =>
         MatchQueryState(AsyncResult.all({ location, webUrl }), {
-          onInitial: () => page.children(Loading(h, "Loading flyer…")),
-          onFailure: () => page.children(Feedback(h, "We couldn’t load the park. Please refresh the page.")),
-          onSuccess: (flyer) =>
-            page.children(
-              h.header.class("flyer-page__bar").children(
-                h.a
-                  .class(buttonClass({ variant: "ghost" }))
-                  .attr("href", Routes.Location.href({ params: { id } }))
-                  .children(Icon(h, "chevronLeft"), h.span.children("Back to park")),
-                Button(h, { variant: "primary", icon: "printer", label: "Print flyer", onPress: Message.PrintClicked() }),
-              ),
-              h.p
-                .class("flyer-page__help")
-                .children("If nothing opens, print from your browser’s menu."),
-              h.main.children(Flyer(h, flyer)),
-            ),
+          onInitial: () => previewPage(h.div.class("flyer").children(Loading(h, "Loading flyer…")), false),
+          onFailure: () => previewPage(Feedback(h, "We couldn’t load the park. Please refresh the page."), false),
+          onSuccess: (flyer) => previewPage(Flyer(h, flyer), true),
         }),
       );
   },

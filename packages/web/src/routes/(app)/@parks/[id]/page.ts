@@ -8,7 +8,7 @@ import { Html } from "effect/ui/html";
 import { GuestForm } from "../../../../features/guests/form.component.js";
 import { LocationHeader } from "../../../../features/locations/header.component.js";
 import { DayBar } from "../../../../features/visits/day-bar.component.js";
-import { Schedule } from "../../../../features/visits/schedule.component.js";
+import { PendingSchedule, Schedule } from "../../../../features/visits/schedule.component.js";
 import { VisitSheet } from "../../../../features/visits/visit-sheet.component.js";
 import { User } from "../../../../lib/auth/schema.js";
 import { PageHead, PendingPageHead } from "../../../../lib/layout/page-head.component.js";
@@ -17,7 +17,6 @@ import { currentMinute } from "../../../../lib/visits/clock.js";
 import { addDays, dayLabel, dayOf } from "../../../../lib/visits/day.js";
 import { ScheduleQuery } from "../../../../lib/visits/schedule.query.js";
 import { Feedback } from "../../../../ui/Feedback.js";
-import { Loading } from "../../../../ui/Loading.js";
 import { MatchQueryState } from "../../../../ui/MatchQueryState.js";
 import { Routes } from "../../../index.js";
 import { NotFound } from "./not-found.component.js";
@@ -114,7 +113,7 @@ export const LocationPage = Html.component({
       .onErrorTag("LocationNotFound", () => NotFound(h, {}))
       .orElse(() =>
         MatchQueryState(h.queries.location, {
-          onInitial: () => page.children(PendingPageHead(h), Loading(h, "Loading park…")),
+          onInitial: () => page.children(PendingPageHead(h), PendingSchedule(h)),
           onFailure: () =>
             page.children(
               PageHead(h, { title: "Park unavailable" }),
@@ -124,7 +123,7 @@ export const LocationPage = Html.component({
             page.children(
               LocationHeader(h, { props: { location } }),
               Option.match(now, {
-                onNone: () => null,
+                onNone: () => PendingSchedule(h),
                 onSome: (now) => {
                   const today = dayOf(now, location.timezone);
                   const day = h.props.day ?? today;
