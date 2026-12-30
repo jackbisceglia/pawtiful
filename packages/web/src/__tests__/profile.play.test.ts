@@ -81,12 +81,13 @@ it("says so when there are no dogs", () =>
     }),
   ));
 
-it("shows the heading while the dogs load", () =>
+it("shows the heading and a disabled button while the dogs load", () =>
   run(
-    () => new Promise(() => undefined),
+    () => Effect.never,
     Effect.fnUntraced(function* (page) {
       yield* page.expect(Locator.attr("role", "status")).toHaveText("Loading your dogs…");
       yield* page.expect(Locator.tag("h2")).toHaveText("My Dogs");
+      yield* page.expect(addDog).toHaveAttribute("disabled", "");
     }),
   ));
 
@@ -169,7 +170,7 @@ it("offers no more dogs at the limit", () =>
   run(
     listing(Array.makeBy(10, (i) => guestNamed(`Dog${i.toString()}`))),
     Effect.fnUntraced(function* (page) {
-      yield* page.expect(dogs).toExist();
-      yield* page.expect(addDog).toHaveCount(0);
+      yield* page.expect(dogs).toHaveText(/Dog9/);
+      yield* page.expect(addDog).toHaveAttribute("disabled", "");
     }),
   ));
