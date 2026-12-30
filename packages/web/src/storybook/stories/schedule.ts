@@ -94,13 +94,13 @@ export const ScheduleStory = (h: H, model: Model) => [
     h,
     {
       title: "Paw trail",
-      description: "An open slot: five faint prints fading in left to right, drifting a little per slot so no two rows look stamped. Hovering the slot presses them in one after another (2.2s each, 420ms apart), once. Off with reduced motion.",
+      description: "An open slot: five faint prints fading in left to right, drifting a little per slot so no two rows look stamped.",
     },
     Specimen(
       h,
       { tint: true },
-      StateMatrix(h, ["default", "hover"], [
-        { label: "Open", cell: (state) => pinned(PawTrail(h, { seed: 0 }), pinOf(state)) },
+      StateMatrix(h, ["default"], [
+        { label: "Open", cell: () => PawTrail(h, { seed: 0 }) },
         { label: "Other seeds", cell: () => h.div.class("row").children(PawTrail(h, { seed: 1 }), PawTrail(h, { seed: 2 })) },
         { label: "Past", sub: "No one came", cell: () => PawTrail(h, { seed: 0, past: true }) },
       ]),
@@ -110,7 +110,7 @@ export const ScheduleStory = (h: H, model: Model) => [
     h,
     {
       title: "Now",
-      description: "A coral hairline across the list at the current time, with a dot and a hair of glow. The Now pill floats at the bottom only while that line is off screen; its arrow points the way back. The list opens an hour before now, and the pill scrolls back to half an hour before.",
+      description: "A coral hairline across the list at the current time, with a dot and a hair of glow. The Now pill floats at the bottom only while that line is off screen; its arrow points the way back. The list opens an hour before now, and the pill scrolls back there.",
     },
     Specimen(
       h,

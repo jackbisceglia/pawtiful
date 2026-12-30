@@ -156,7 +156,7 @@ export const ParkStory = <M>(h: Html.H<M>) => [
       Note(h, "check", "Join a slot, or leave 6:30 pm. Only Join joins."),
       Note(h, "check", "Tap a row of dogs for who’s going, with owners."),
       Note(h, "check", "Scroll away from the coral line: the Now pill appears and takes you back."),
-      Note(h, "check", "Hover an open slot to walk the paw trail. The info button opens the About sheet."),
+      Note(h, "check", "The info button opens the About sheet."),
     ),
   ),
 ];
