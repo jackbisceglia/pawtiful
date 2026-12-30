@@ -311,6 +311,8 @@ img, svg { display: block; max-width: 100%; }
   font-size: var(--text-tile); font-variant-numeric: tabular-nums;
 }
 
+@media (width < 56rem) { .avatar--wide { display: none; } }
+@media (width >= 56rem) { .avatar--narrow { display: none; } }
 .avatar-row { display: flex; align-items: center; gap: var(--space-1-5); min-width: 0; }
 .avatar-row--muted { filter: grayscale(0.9); opacity: 0.5; }
 .avatar.is-entering { animation: paw-settle var(--dur-settle) var(--ease-out) both; }

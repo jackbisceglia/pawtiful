@@ -22,6 +22,7 @@ export type GuestRowOptions<M> = {
   readonly time: string;
   readonly past?: boolean | undefined;
   readonly max?: number | undefined;
+  readonly wideMax?: number | undefined;
   readonly expanded?: boolean | undefined;
   readonly onPress?: M | undefined;
 };
@@ -36,7 +37,7 @@ export const GuestRow = <M>(h: Html.H<M>, options: GuestRowOptions<M>) => {
       "aria-haspopup": "dialog",
       "aria-expanded": ariaBoolean(options.expanded === true),
     })
-    .children(...AvatarTiles(h, { guests: options.guests, max: options.max, muted: options.past }));
+    .children(...AvatarTiles(h, { guests: options.guests, max: options.max, wideMax: options.wideMax, muted: options.past }));
 
   return Option.match(Option.fromUndefinedOr(options.onPress), {
     onNone: () => button,

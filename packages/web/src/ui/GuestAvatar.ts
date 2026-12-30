@@ -118,24 +118,32 @@ export type AvatarRowOptions = {
   readonly guests: readonly RowGuest[];
   readonly size?: AvatarSize | undefined;
   readonly max?: number | undefined;
+  /** How many fit on a wide screen. */
+  readonly wideMax?: number | undefined;
   readonly muted?: boolean | undefined;
 };
 
 export const AVATAR_ROW_MAX = 5;
 
 /** AvatarRow without its wrapper. */
-export const AvatarTiles = <M>(h: Html.H<M>, { max = AVATAR_ROW_MAX, ...options }: AvatarRowOptions) => {
-  const shown = Array.take(options.guests, Number.max(1, max));
-  const extra = options.guests.length - shown.length;
+export const AvatarTiles = <M>(h: Html.H<M>, { max = AVATAR_ROW_MAX, wideMax = max, ...options }: AvatarRowOptions) => {
+  const narrow = Number.max(1, max);
+  const wide = Number.max(narrow, wideMax);
+  const More = (shown: number, on?: "avatar--narrow" | "avatar--wide") =>
+    options.guests.length > shown &&
+    h.span
+      .class(avatarClass(options.size), "avatar--more", options.muted === true && "avatar--flat", on)
+      .key(on ?? "more")
+      .attr("aria-hidden", "true")
+      .children(`+${String(options.guests.length - shown)}`);
 
   return [
-    ...Array.map(shown, (guest) => GuestAvatar(h, { ...guest, size: options.size, flat: options.muted }).key(guest.id)),
-    extra > 0 &&
-      h.span
-        .class(avatarClass(options.size), "avatar--more", options.muted === true && "avatar--flat")
-        .key("more")
-        .attr("aria-hidden", "true")
-        .children(`+${String(extra)}`),
+    ...Array.map(Array.take(options.guests, wide), (guest, i) =>
+      GuestAvatar(h, { ...guest, size: options.size, flat: options.muted })
+        .class(i >= narrow && "avatar--wide")
+        .key(guest.id),
+    ),
+    ...(wide > narrow ? [More(narrow, "avatar--narrow"), More(wide, "avatar--wide")] : [More(narrow)]),
   ];
 };
 
