@@ -12,6 +12,7 @@ import { User } from "../../lib/auth/schema.js";
 import { ActiveGuestsQuery } from "../../lib/guests/active.query.js";
 import { dayLabel, dayOf, dayRange, minuteOfDay } from "../../lib/visits/day.js";
 import { ScheduleQuery, visitBy } from "../../lib/visits/schedule.query.js";
+import { UpcomingVisitsQuery } from "../../lib/visits/upcoming.query.js";
 import { Chip } from "../../ui/Badge.js";
 import { Button } from "../../ui/Button.js";
 import { Feedback } from "../../ui/Feedback.js";
@@ -25,7 +26,7 @@ const Visits = {
   api: Api,
   client: ApiClient,
   group: "visits",
-  invalidates: () => [ScheduleQuery],
+  invalidates: () => [ScheduleQuery, UpcomingVisitsQuery],
 } as const;
 
 class CreateVisit extends UiHttpApi.CommandService<CreateVisit>()("visits/Create", {

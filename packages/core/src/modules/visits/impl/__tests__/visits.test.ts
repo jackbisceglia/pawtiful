@@ -559,6 +559,10 @@ describe("Visits", () => {
             startsAt: at("2026-12-06T12:00:00.000Z"),
             guestIds: [GUEST_A1],
           });
+          yield* visits.joinEvent(USER_B, {
+            eventId: current.eventId,
+            guestIds: [GUEST_B1],
+          });
           const upcoming = yield* visits.schedule(USER_A, {
             locationId: LOCATION,
             startsAt: at("2026-12-06T12:30:00.000Z"),
@@ -580,6 +584,9 @@ describe("Visits", () => {
             visits.listUpcoming(USER_A),
           );
           expect(operations).toHaveLength(1);
+          expect(list[0]?.guests).toMatchObject([{ id: GUEST_A1 }]);
+          expect(list[0]?.otherGuests).toMatchObject([{ id: GUEST_B1 }]);
+          expect(list[1]?.otherGuests).toEqual([]);
           expect(list[0]?.event).toMatchObject({
             id: current.eventId,
             startsAt: at("2026-12-06T12:00:00.000Z"),

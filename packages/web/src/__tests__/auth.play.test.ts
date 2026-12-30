@@ -12,13 +12,12 @@ import { AuthUnavailable, EmailTaken, InvalidCredentials } from "../lib/auth/err
 import { Auth } from "../lib/auth/service.js";
 import { MockLocations } from "../lib/locations/preview.mock.js";
 import { Routes } from "../routes/index.js";
-import { griggsPark, locationResponse, robinId } from "./api.js";
+import { eventAt, guestNamed, griggsPark, locationResponse, robinId, samId } from "./api.js";
 import { AuthAction, type AuthAnswer, fakeAuth } from "./auth.js";
 
 vi.mock("../lib/locations/preview.js", async () => {
   const { MockLocations } = await import("../lib/locations/preview.mock.js");
   return {
-    Locations: MockLocations,
     toPreview: ({ id }: Location) => Option.getOrThrow(Array.findFirst(MockLocations, (location) => location.id === id)),
   };
 });
@@ -233,7 +232,7 @@ it("submits an explicit signup and signs out", () =>
       yield* page.expect(Locator.text("Upcoming")).toExist();
       yield* page.expect(Locator.text("My Parks")).toExist();
       yield* page.expect(Locator.text("Brookline, MA")).toHaveCount(3);
-      yield* page.expect(Locator.attr("href", "/parks/griggs-park1")).toHaveCount(2);
+      yield* page.expect(Locator.attr("href", "/parks/griggs-park1")).toHaveCount(1);
       yield* page.expect(profile).toHaveAttribute("aria-expanded", "false");
 
       yield* page.fire(profile, "mousedown", { button: 0, pointerType: "mouse" });
@@ -967,3 +966,48 @@ it.each(["Home", "SignIn", "SignUp", "Dashboard", "Profile", "Locations", "Locat
       Effect.runPromise,
     ),
 );
+
+it("links an upcoming Visit to the park’s local day and describes attendance", () => {
+  const sam = Effect.succeedSome({ id: samId, name: "Sam", email: "sam@example.com" });
+  let response = Promise.withResolvers<Response>();
+  vi.stubGlobal("fetch", (url: URL) =>
+    url.pathname === "/api/visits" ? response.promise.then((answer) => answer.clone()) : Promise.resolve(locationResponse(url, locations, [])),
+  );
+  return run("Dashboard", [signedIn, sam], Effect.fnUntraced(function* (page) {
+    yield* page.expect(Locator.text("Loading upcoming visits…")).toExist();
+    const guests = [guestNamed("Wren"), guestNamed("Otis")];
+    const event = eventAt("2026-12-19T00:00:00.000Z", []);
+    response.resolve(Response.json([{
+      ...event,
+      id: crypto.randomUUID(),
+      userId: robinId,
+      eventId: event.id,
+      guestIds: Array.map(guests, ({ id }) => id),
+      guests,
+      otherGuests: [guestNamed("Birdie")],
+      event: { ...event, location: griggsPark },
+    }]));
+    yield* page.expect(Locator.attr("href", `/parks/${griggsPark.id}?day=2026-12-18`)).toExist();
+    yield* page.expect(Locator.text("Friday, Dec 18")).toExist();
+    yield* page.expect(Locator.text("7:00 pm")).toExist();
+    const attendance = Locator.text("Wren and Otis are going with Birdie");
+    yield* page.expect(attendance).toExist();
+
+    response = Promise.withResolvers<Response>();
+    yield* returnToTab;
+    yield* page.expect(Locator.text("Hey, Sam")).toExist();
+    yield* page.expect(attendance).toHaveCount(0);
+    response.resolve(Response.json([]));
+    yield* page.expect(Locator.text("No visits coming up")).toExist();
+  }));
+});
+
+it("distinguishes a failed Visit request from an empty schedule", () => {
+  vi.stubGlobal("fetch", (url: URL) =>
+    Promise.resolve(url.pathname === "/api/visits" ? Response.json({}, { status: 500 }) : locationResponse(url, locations, [])),
+  );
+  return run("Dashboard", [signedIn], Effect.fnUntraced(function* (page) {
+    yield* page.expect(Locator.text("We couldn’t load your visits. Please refresh the page.")).toExist();
+    yield* page.expect(Locator.text("No visits coming up")).toHaveCount(0);
+  }));
+});

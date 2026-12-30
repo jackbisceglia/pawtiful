@@ -1,4 +1,5 @@
 import { Effect, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Html, HtmlServer } from "effect/ui/html";
 import { expect, it } from "vitest";
 
@@ -12,7 +13,7 @@ it("explains an empty Upcoming section without linking elsewhere", async () => {
   }).make({
     init: () => ({}),
     update: ($) => $.model,
-    view: (h) => h.div.children(UpcomingVisits(h, [])),
+    view: (h) => h.div.children(UpcomingVisits(h, AsyncResult.success([]))),
   });
 
   const { html } = await Effect.runPromise(HtmlServer.renderToHtml(Example, {}));

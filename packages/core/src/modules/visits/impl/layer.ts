@@ -171,6 +171,11 @@ export const VisitsLayer = Layer.effect(
       },
     );
 
+    const publicGuests = {
+      columns: { id: true, name: true, photo: true },
+      orderBy: { id: "asc" },
+    } as const;
+
     const listUpcoming: Service["listUpcoming"] = Effect.fn(
       "Visits.listUpcoming",
     )(function* (userId) {
@@ -182,8 +187,18 @@ export const VisitsLayer = Layer.effect(
           event: { startsAt: { gte: DateTime.toDateUtc(earliest) } },
         },
         with: {
-          event: { with: { location: true } },
-          guests: { columns: { id: true }, orderBy: { id: "asc" } },
+          event: {
+            with: {
+              location: true,
+              visits: {
+                where: { userId: { ne: userId } },
+                columns: { id: true },
+                orderBy: { id: "asc" },
+                with: { guests: publicGuests },
+              },
+            },
+          },
+          guests: publicGuests,
         },
       });
 

@@ -36,6 +36,8 @@ export const Visit = Schema.Struct({
 export type VisitWithEvent = typeof VisitWithEvent.Type;
 export const VisitWithEvent = Schema.Struct({
   ...Visit.fields,
+  guests: Schema.NonEmptyArray(PublicGuest),
+  otherGuests: Schema.Array(PublicGuest),
   event: Schema.Struct({
     ...Event.fields,
     location: Location,

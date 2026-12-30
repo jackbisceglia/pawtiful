@@ -1,4 +1,4 @@
-import { Array, Option, Schema, String } from "effect";
+import { Layer, Option, Schema, String } from "effect";
 import { Component, Head } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -6,8 +6,8 @@ import { SavedLocationList } from "../../../features/locations/saved-list.compon
 import { UpcomingVisits } from "../../../features/visits/upcoming.component.js";
 import { User } from "../../../lib/auth/schema.js";
 import { PageHead } from "../../../lib/layout/page-head.component.js";
-import { Locations } from "../../../lib/locations/preview.js";
 import { savedLocations, SavedLocationsQuery } from "../../../lib/locations/saved.query.js";
+import { upcomingVisits, UpcomingVisitsQuery } from "../../../lib/visits/upcoming.query.js";
 
 const date = new Intl.DateTimeFormat("en-US", {
   timeZone: "America/New_York",
@@ -16,12 +16,10 @@ const date = new Intl.DateTimeFormat("en-US", {
   day: "numeric",
 });
 
-const yours = Array.take(Locations, 2);
-
 export const DashboardPage = Html.component({
   name: "DashboardPage",
   props: Schema.Struct({ session: Schema.Option(User) }),
-  queries: { saved: savedLocations },
+  queries: { saved: savedLocations, upcoming: upcomingVisits },
   model: Schema.Struct({}),
   message: Schema.Never,
 }).make({
@@ -34,9 +32,9 @@ export const DashboardPage = Html.component({
         onNone: () => null,
         onSome: ({ name }) => [
           PageHead(h, { title: `Hey, ${String.capitalize(name)}`, meta: date.format() }),
-          UpcomingVisits(h, yours),
+          UpcomingVisits(h, h.queries.upcoming),
           SavedLocationList(h, h.queries.saved),
         ],
       }),
     ),
-}).pipe(Component.provide(SavedLocationsQuery.layer));
+}).pipe(Component.provide(Layer.merge(SavedLocationsQuery.layer, UpcomingVisitsQuery.layer)));

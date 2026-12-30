@@ -1,30 +1,35 @@
-import { Array } from "effect";
+import type { VisitWithEvent } from "@pawtiful/core/modules/visits/contract/schema";
+import { Array, DateTime } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import type { Html } from "effect/ui/html";
 
-import type { EventPreview, LocationPreview } from "../../lib/locations/preview.js";
+import { dayOf, minuteOfDay } from "../../lib/visits/day.js";
+import type { UpcomingVisitsResult } from "../../lib/visits/upcoming.query.js";
 import { Routes } from "../../routes/index.js";
-import { GuestAvatar, type RowGuest } from "../../ui/GuestAvatar.js";
+import { Feedback } from "../../ui/Feedback.js";
+import { GuestAvatar } from "../../ui/GuestAvatar.js";
 import { Row } from "../../ui/Row.js";
+import { Skeleton } from "../../ui/Skeleton.js";
+import { timeLabel } from "../../ui/Slot.js";
 import runningDog from "./running-dog.png";
 
-const attendance = (yours: RowGuest, others: readonly RowGuest[]) =>
-  Array.match(others, {
-    onEmpty: () => `${yours.name} is going`,
-    onNonEmpty: (others) =>
-      `${yours.name} is going with ${Array.join(Array.map(others, (guest) => guest.name), ", ")}`,
-  });
+const names = new Intl.ListFormat("en-US");
 
-const VisitRow = <M>(h: Html.H<M>, location: LocationPreview, { time, otherGuests }: EventPreview, yours: RowGuest) =>
-  h.li.key(`${location.id} ${time}`).children(
+const VisitRow = <M>(h: Html.H<M>, { id, guests, otherGuests, event: { location, startsAt } }: VisitWithEvent) => {
+  const { timezone } = location;
+  const day = dayOf(startsAt, timezone);
+  const going = `${names.format(Array.map(guests, (guest) => guest.name))} ${guests.length === 1 ? "is" : "are"} going`;
+  return h.li.key(id).children(
     Row(h, {
-      href: Routes.Location.href({ params: { id: location.id } }),
-      tile: GuestAvatar(h, yours),
-      title: location.name,
-      meta: location.day,
-      trailing: time,
-      description: attendance(yours, otherGuests),
+      href: Routes.Location.href({ params: { id: location.id }, search: { day } }),
+      tile: GuestAvatar(h, guests[0]),
+      title: location.title,
+      meta: DateTime.formatUtc(DateTime.makeUnsafe(day), { locale: "en-US", weekday: "long", month: "short", day: "numeric" }),
+      trailing: timeLabel(minuteOfDay(startsAt, timezone)),
+      description: otherGuests.length === 0 ? going : `${going} with ${names.format(Array.map(otherGuests, (guest) => guest.name))}`,
     }),
   );
+};
 
 const NoVisits = <M>(h: Html.H<M>) =>
   h.div.class("card empty no-visits").children(
@@ -39,18 +44,15 @@ const NoVisits = <M>(h: Html.H<M>) =>
     ),
   );
 
-export const UpcomingVisits = <M>(h: Html.H<M>, locations: readonly LocationPreview[]) => {
-  const visits = Array.flatMap(locations, (location) =>
-    Array.flatMap(location.events, (event) =>
-      event.yourGuest === undefined ? [] : [VisitRow(h, location, event, event.yourGuest)],
-    ),
-  );
-
-  return h.section
+export const UpcomingVisits = <M>(h: Html.H<M>, result: UpcomingVisitsResult) =>
+  h.section
     .class("section")
     .attr("aria-labelledby", "home-upcoming")
     .children(
       h.h2.class("section__title").attr("id", "home-upcoming").children("Upcoming"),
-      visits.length === 0 ? NoVisits(h) : h.ul.class("list").children(visits),
+      AsyncResult.match(result, {
+        onInitial: () => Skeleton(h, "Loading upcoming visits…"),
+        onFailure: () => Feedback(h, "We couldn’t load your visits. Please refresh the page."),
+        onSuccess: ({ value }) => value.length === 0 ? NoVisits(h) : h.ul.class("list").children(Array.map(value, (visit) => VisitRow(h, visit))),
+      }),
     );
-};

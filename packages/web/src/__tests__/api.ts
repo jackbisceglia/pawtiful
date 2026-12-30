@@ -20,6 +20,8 @@ type LocationsFixture = readonly { readonly id: string }[];
 
 /** Answers public and saved Location reads, including a 404 for an unknown Location. Every day is empty. */
 export const locationResponse = (url: string | URL, locations: LocationsFixture, saved?: LocationsFixture, viewerId = robinId) => {
+  if (new URL(url).pathname === "/api/visits") return Response.json([]);
+
   const withViewer = (location: LocationsFixture[number]) => ({
     ...location,
     viewer: saved === undefined ? null : {

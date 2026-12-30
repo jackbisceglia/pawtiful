@@ -123,6 +123,8 @@ const sampleVisit = Schema.decodeSync(Visit)({
 });
 
 const sampleVisitWithEvent = Schema.decodeSync(VisitWithEvent)({
+  guests: [{ id: GUEST_ID_1, name: "William", photo: SAMPLE_PHOTO }],
+  otherGuests: [],
   id: VISIT_ID,
   eventId: EVENT_ID,
   userId: USER_ID,
