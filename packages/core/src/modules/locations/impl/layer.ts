@@ -58,16 +58,21 @@ export const LocationsLayer = Layer.effect(
 
     const getWithSchedule: Service["getWithSchedule"] = Effect.fn(
       "Locations.getWithSchedule",
-    )(function* (locationId, range) {
+    )(function* (locationId, day) {
+      // The nested Events query sees the outer Location's timezone.
+      const date =
+        day === undefined
+          ? sql`(${DateTime.formatIso(yield* DateTime.now)}::timestamptz at time zone "timezone")::date`
+          : sql`${day}::date`;
       const row = yield* database.query.locationsTable.findFirst({
         where: { id: locationId },
         with: {
           events: {
             where: {
-              startsAt: {
-                gte: DateTime.toDateUtc(range.from),
-                lt: DateTime.toDateUtc(range.to),
-              },
+              RAW: (event) => sql`
+                ${event.startsAt} >= (${date}::timestamp at time zone "timezone")
+                and ${event.startsAt} < ((${date} + 1)::timestamp at time zone "timezone")
+              `,
             },
             orderBy: { startsAt: "asc", id: "asc" },
             with: {

@@ -839,20 +839,30 @@ describe("public locations and schedule routes", () => {
     });
 
     const events = await fixture.request(
-      `/api/locations/${LOCATION_ID}/events?from=2026-12-05T00:00:00.000Z&to=2026-12-06T00:00:00.000Z`,
+      `/api/locations/${LOCATION_ID}/events?day=2026-12-05`,
     );
     expect(events.status).toBe(200);
     expect(events.headers.get("cache-control")).toBeNull();
     expect(await events.json()).toEqual([
       Schema.encodeSync(EventWithVisits)(sampleEventWithVisits),
     ]);
-    expect(fixture.locations.getWithSchedule).toHaveBeenCalledOnce();
+    expect(fixture.locations.getWithSchedule).toHaveBeenCalledWith(
+      LOCATION_ID,
+      "2026-12-05",
+    );
+
+    const today = await fixture.request(`/api/locations/${LOCATION_ID}/events`);
+    expect(today.status).toBe(200);
+    expect(fixture.locations.getWithSchedule).toHaveBeenLastCalledWith(
+      LOCATION_ID,
+      undefined,
+    );
     expect(fixture.getSession).not.toHaveBeenCalled();
 
-    const badRange = await fixture.request(
-      `/api/locations/${LOCATION_ID}/events?from=2026-12-06T00:00:00.000Z&to=2026-12-05T00:00:00.000Z`,
+    const badDay = await fixture.request(
+      `/api/locations/${LOCATION_ID}/events?day=2026-02-30`,
     );
-    expect(badRange.status).toBe(400);
+    expect(badDay.status).toBe(400);
 
     fixture.locations.list.mockReturnValueOnce(
       Effect.fail(

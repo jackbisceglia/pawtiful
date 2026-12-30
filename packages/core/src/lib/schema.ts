@@ -17,6 +17,21 @@ export const PhotoUrl = Schema.String.check(
   ),
 ).pipe(Schema.brand("PhotoUrl"));
 
+const isCalendarDate = (value: string) =>
+  !value.startsWith("0000") &&
+  /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+  !Number.isNaN(Date.parse(value)) &&
+  new Date(value).toISOString().startsWith(value);
+
+/** A calendar date at a Location, such as 2026-12-18. */
+export type Day = typeof Day.Type;
+export const Day = Schema.String.check(
+  Schema.makeFilter(
+    (value) =>
+      isCalendarDate(value) || "Day must be a calendar date such as 2026-12-18",
+  ),
+).pipe(Schema.brand("Day"));
+
 export const HALF_HOUR_MILLIS = 30 * 60 * 1000;
 
 export const isHalfHourBoundary = Schema.makeFilter(
@@ -26,9 +41,8 @@ export const isHalfHourBoundary = Schema.makeFilter(
 );
 
 export type HalfHourUtc = typeof HalfHourUtcFromString.Type;
-export const HalfHourUtcFromString = Schema.DateTimeUtcFromString.check(
-  isHalfHourBoundary,
-);
+export const HalfHourUtcFromString =
+  Schema.DateTimeUtcFromString.check(isHalfHourBoundary);
 
 export const floorToHalfHour = (now: DateTime.DateTime): DateTime.Utc =>
   DateTime.makeUnsafe(

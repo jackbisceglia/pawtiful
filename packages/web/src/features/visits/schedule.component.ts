@@ -7,7 +7,7 @@ import { Html } from "effect/ui/html";
 import { Popover } from "effect/ui/kit";
 
 import { User } from "../../lib/auth/schema.js";
-import { Day, dayOf, dayRange, isPast, minuteOfDay, slotsOf } from "../../lib/visits/day.js";
+import { Day, dayOf, isPast, minuteOfDay, slotsOf } from "../../lib/visits/day.js";
 import { eventAt, ScheduleQuery } from "../../lib/visits/schedule.query.js";
 import { Feedback } from "../../ui/Feedback.js";
 import { MatchQueryState } from "../../ui/MatchQueryState.js";
@@ -68,7 +68,7 @@ export const Schedule = Html.component({
       query: ScheduleQuery,
       args: ({ props: { location, day } }) => ({
         params: { locationId: location.id },
-        query: dayRange(day, location.timezone),
+        query: { day },
       }),
     },
   },

@@ -7,6 +7,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { App } from "../App.js";
 import { ApiClientLayer } from "../lib/api/layer.js";
+import { dayOf } from "../lib/visits/day.js";
 import { Routes } from "../routes/index.js";
 import { eventAt, griggsPark, locationResponse } from "./api.js";
 import { fakeAuth } from "./auth.js";
@@ -36,9 +37,9 @@ const run = (
     requests.push(url);
     if (events === "unavailable") return Promise.resolve(new Response(null, { status: 503 }));
 
-    const from = url.searchParams.get("from") ?? "";
-    const to = url.searchParams.get("to") ?? "";
-    return Promise.resolve(Response.json(Array.filter(events, ({ startsAt }) => startsAt >= from && startsAt < to)));
+    const zone = DateTime.zoneMakeNamedUnsafe(griggsPark.timezone);
+    const day = url.searchParams.get("day") ?? dayOf(DateTime.makeUnsafe(startsAt), zone);
+    return Promise.resolve(Response.json(Array.filter(events, (event) => dayOf(DateTime.makeUnsafe(event.startsAt), zone) === day)));
   });
 
   return Effect.gen(function* () {
@@ -85,8 +86,7 @@ it("shows anyone the day's slots in the park's time, with who's going and their 
       yield* page.expect(Locator.className("now-line")).toHaveAttribute("aria-label", "Now, 6:14 pm");
       yield* page.expect(Locator.className("slot--past")).toHaveCount(36);
 
-      expect(requests[0]?.searchParams.get("from")).toBe("2026-12-18T05:00:00.000Z");
-      expect(requests[0]?.searchParams.get("to")).toBe("2026-12-19T05:00:00.000Z");
+      expect(requests[0]?.searchParams.get("day")).toBe("2026-12-18");
 
       yield* page.expect(Locator.attr("alt", "Birdie")).toHaveAttribute("src", birdie.photo);
       yield* page.click(who("7:00 pm"));

@@ -90,7 +90,7 @@ Exact routes, schemas, and Effect/Drizzle types will be finalized in the schema 
 - **Guests:** Create (requires `name` + `photo`), list active, update, archive (`User`'s own `Guest`s only).
 - **Locations:** List seeded `Location`s, get `Location` by `id`.
 - **Events (Read-only in MVP):**
-  - `GET /locations/:id/events?from=...&to=...` — Public read-only query returning `Event`s and their `Visit`s (with `Guest` photos/names and `User` display names) within the requested time window.
+  - `GET /locations/:id/events?day=YYYY-MM-DD` — Public read-only query returning `Event`s and their `Visit`s (with `Guest` photos/names and `User` display names) for one calendar day in the Location’s timezone. Omit `day` for today at the Location.
   - *(Future)* `POST /events` for explicit hosted `Event`s.
 - **Visits (Authenticated):**
   - `POST /visits` — Atomic creation accepting `{ locationId, startsAt, guestIds }` (or `{ eventId, guestIds }` for "+1" on an existing `Event`). Finds or creates the implicit `Event` for `(locationId, startsAt)` in a single transaction.
