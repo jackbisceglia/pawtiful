@@ -34,11 +34,8 @@ const countLabel = Match.type<number>().pipe(
   Match.orElse((count) => `${String(count)} parks`),
 );
 
-const Empty = (h: Html.H<typeof Message.Type>, locations: readonly LocationWithViewer[], query: string) =>
-  Array.match(locations, {
-    onEmpty: () => h.div.class("card empty").children(h.p.class("p muted").children("There are no parks yet.")),
-    onNonEmpty: () => NoResults(h, { things: "parks", query, onClear: Message.QueryCleared() }),
-  });
+const EmptyDirectory = <M>(h: Html.H<M>) =>
+  h.div.class("card empty").children(h.p.class("p muted").children("There are no parks yet."));
 
 export const LocationList = Html.component({
   name: "LocationList",
@@ -64,18 +61,27 @@ export const LocationList = Html.component({
       }),
     );
 
+    const Cards = (shown: Array.NonEmptyReadonlyArray<LocationWithViewer>) => [
+      h.p.class("parks__count").attr("role", "status").children(countLabel(shown.length)),
+      h.ul.class("list").children(
+        Array.map(shown, (location) => LocationCard(h, location, "h2", savedStatus(location, h.reads.viewer))),
+      ),
+    ];
+
     const list = MatchQueryState(h.props.locations, {
       onInitial: () => Loading(h, "Loading parks…"),
       onFailure: () => Feedback(h, "We couldn’t load the parks. Please refresh the page."),
       onSuccess: (locations) =>
-        Array.match(filterLocations(locations, query), {
-          onEmpty: () => Empty(h, locations, query),
-          onNonEmpty: (shown) => [
-            h.p.class("parks__count").attr("role", "status").children(countLabel(shown.length)),
-            h.ul.class("list").children(
-              Array.map(shown, (location) => LocationCard(h, location, "h2", savedStatus(location, h.reads.viewer))),
-            ),
-          ],
+        Array.match(locations, {
+          onEmpty: () => EmptyDirectory(h),
+          onNonEmpty: (all) => {
+            const filtered = filterLocations(all, query);
+
+            return Array.match(filtered, {
+              onEmpty: () => NoResults(h, { things: "parks", query, onClear: Message.QueryCleared() }),
+              onNonEmpty: Cards,
+            });
+          },
         }),
     });
 
