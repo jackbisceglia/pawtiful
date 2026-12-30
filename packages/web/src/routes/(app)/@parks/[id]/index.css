@@ -21,9 +21,10 @@
   min-height: 0;
   margin-inline: calc(50% - 50vw);
 }
-.park__schedule > .day-bar { font-size: 1rem; }
+.park__schedule > .day-bar { padding-block: var(--space-2) var(--space-2-5); font-size: 1rem; box-shadow: none; }
+.park__schedule > .day-bar::after { content: ""; position: absolute; inset: auto var(--page-x) 0; height: 1px; background: var(--color-divider); }
 /* The rows set their own width, so the scrollbar doesn't push them out of line with the day bar. */
-.park__schedule .slot-list { padding: 0 0 var(--nav-space) var(--page-x); overscroll-behavior: auto; }
+.park__schedule .slot-list { padding: 0 0 var(--nav-space) var(--page-x); overscroll-behavior: auto; scrollbar-width: thin; scrollbar-color: var(--color-border-strong) transparent; }
 .park__schedule .slot-list > * { width: calc(100cqw - 2 * var(--page-x)); }
 .park__schedule .now-pill { bottom: var(--nav-space); }
 @media (width < 40rem) {
