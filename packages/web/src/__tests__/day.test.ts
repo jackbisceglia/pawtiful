@@ -46,9 +46,9 @@ it("keeps the slot in progress open until it ends", () => {
 });
 
 it.each([
-  ["2026-12-18", "Today", "Fri, Dec 18"],
-  ["2026-12-19", "Tomorrow", "Sat, Dec 19"],
-  ["2026-12-17", "Yesterday", "Thu, Dec 17"],
+  ["2026-12-18", "Today", "Friday, Dec 18"],
+  ["2026-12-19", "Tomorrow", "Saturday, Dec 19"],
+  ["2026-12-17", "Yesterday", "Thursday, Dec 17"],
   ["2026-12-20", "Sunday", "Dec 20"],
 ])("labels %s as %s, %s", (value, label, date) => {
   expect(dayLabel(day(value), day("2026-12-18"))).toEqual({ label, date });

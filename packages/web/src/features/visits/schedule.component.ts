@@ -7,13 +7,12 @@ import { Html } from "effect/ui/html";
 import { Popover } from "effect/ui/kit";
 
 import { User } from "../../lib/auth/schema.js";
-import { addDays, Day, dayLabel, dayOf, dayRange, isPast, minuteOfDay, slotsOf } from "../../lib/visits/day.js";
+import { Day, dayOf, dayRange, isPast, minuteOfDay, slotsOf } from "../../lib/visits/day.js";
 import { eventAt, ScheduleQuery } from "../../lib/visits/schedule.query.js";
 import { Feedback } from "../../ui/Feedback.js";
 import { Loading } from "../../ui/Loading.js";
 import { MatchQueryState } from "../../ui/MatchQueryState.js";
 import { GuestRow, Slot, timeLabel } from "../../ui/Slot.js";
-import { DayEnd } from "./day-end.component.js";
 import { NowLine, NowPill, NowSide, TrackNow } from "./now.component.js";
 import { type WhoEntry, WhoList } from "./who-list.component.js";
 
@@ -24,11 +23,11 @@ const Message = UiSchema.TaggedEnum({
   WhoClosed: {},
   NowMoved: { side: NowSide },
   NowPressed: {},
-  DayPressed: { day: Day },
+  TodayPressed: {},
   JoinPressed: { startsAt: Schema.DateTimeUtc },
 });
 
-const ScheduleEvents = UiSchema.TaggedEnum({ DayRequested: { day: Day }, SlotChosen: { startsAt: Schema.DateTimeUtc } });
+const ScheduleEvents = UiSchema.TaggedEnum({ TodayRequested: {}, SlotChosen: { startsAt: Schema.DateTimeUtc } });
 
 const isYours = (session: Option.Option<User>) => ({ user }: VisitAttendee) =>
   Option.exists(session, ({ id }) => id === user.id);
@@ -79,7 +78,7 @@ export const Schedule = Html.component({
     NowMoved: ($, { side }) => $.evolve({ side }),
     NowPressed: ($) =>
       $.evolve({ returns: (returns) => returns + 1, who: ({ trigger }) => ({ trigger, open: false }) }),
-    DayPressed: ($, { day }) => $.emit(ScheduleEvents.DayRequested({ day })),
+    TodayPressed: ($) => $.emit(ScheduleEvents.TodayRequested()),
     JoinPressed: ($, { startsAt }) => $.emit(ScheduleEvents.SlotChosen({ startsAt })),
   },
   view: (h, { who, side, returns }) => {
@@ -87,7 +86,6 @@ export const Schedule = Html.component({
     const today = dayOf(now, timezone);
     const isToday = day === today;
     const current = floorToHalfHour(now);
-    const nextDay = addDays(day, 1);
 
     const List = (events: readonly EventWithVisits[]) => {
       const slots = Array.map(slotsOf(day, timezone), (startsAt) => {
@@ -156,7 +154,6 @@ export const Schedule = Html.component({
               ...Array.map(before, SlotRow),
               isToday && NowLine(h, minuteOfDay(now, timezone)).key("now"),
               ...Array.map(after, SlotRow),
-              DayEnd(h, { ...dayLabel(nextDay, today), onNext: Message.DayPressed({ day: nextDay }) }).key("end"),
             ),
             popover.portal(h.div)?.children(
               popover.positioner(h.div).children(
@@ -185,7 +182,7 @@ export const Schedule = Html.component({
           direction: day < today ? "right" : "left",
           shown: true,
           label: "Today",
-          onPress: Message.DayPressed({ day: today }),
+          onPress: Message.TodayPressed(),
         });
 
     return h.div.class("schedule").children(

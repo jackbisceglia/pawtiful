@@ -2,19 +2,18 @@
 .day-bar {
   position: relative; z-index: var(--z-header);
   display: flex; align-items: center; gap: var(--space-1-5);
-  padding: 0 var(--page-x) var(--space-2-5); background: var(--schedule-ground, var(--color-bg));
+  padding: 0 var(--page-x) var(--space-2-5); background: var(--color-bg);
   font-size: var(--text-lg); box-shadow: var(--el-header);
 }
-.day-bar__label { margin: 0 auto 0 0; font-weight: var(--weight-bold); }
-.day-bar__date { margin-left: var(--space-1-5); font-weight: var(--weight-medium); color: var(--color-text-subtle); }
+.day-bar__label { display: flex; flex-wrap: wrap; column-gap: var(--space-2-5); margin: 0 auto 0 0; font-weight: var(--weight-bold); }
+.day-bar__date { font-weight: var(--weight-medium); color: var(--color-text-subtle); }
 
 /* Schedule */
 .schedule { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 0; }
 
 .slot-list {
-  --_end: var(--slot-list-end, var(--space-10));
   --slot-join: var(--control-sm);
-  position: relative; flex: 1; overflow: auto; padding: 0 var(--page-x) var(--_end); overscroll-behavior: contain;
+  position: relative; flex: 1; overflow: auto; padding: 0 var(--page-x) var(--space-10); overscroll-behavior: contain;
 }
 
 /* The landing page's picture of a slot keeps the smaller sizes. */
@@ -22,41 +21,6 @@
 .slot-list .slot__time { font-size: var(--text-lg); }
 .slot-list .slot__count { font-size: var(--text-md); }
 .slot-list .slot__join > .btn { --_h: var(--slot-join); --_px: var(--control-px-md); --_fs: var(--text-md); }
-
-@media (width >= 56rem) {
-  .day-bar { clip-path: inset(0 0 -1.5rem); }
-  .schedule .slot-list { --slot-join: var(--control-md); }
-  .schedule .slot {
-    --tile: 40px;
-    --paw-trail-w: 121px;
-    --paw-trail-h: 36px;
-    display: grid; grid-template-columns: 5.5rem 5.5rem minmax(0, 1fr) auto; align-items: center; padding-block: var(--space-3-5);
-  }
-  .schedule .slot__top { display: contents; }
-  .schedule .slot__count::before { content: none; }
-  .schedule .slot__line { grid-area: 1 / 3; margin: 0; }
-  .schedule .slot__join { grid-area: 1 / 4; }
-}
-
-/* Day end */
-.day-end {
-  view-timeline: --day-end;
-  display: flex; align-items: center; gap: var(--space-1-5); width: 100%; min-height: var(--tap-min);
-  margin-bottom: var(--page-x); padding: 0 var(--space-3); border: 0; border-radius: var(--radius-control);
-  background: var(--color-surface-sunken); color: var(--color-text); font-size: var(--text-lg); text-align: left; cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.slot:has(+ .day-end) { border-bottom-color: transparent; }
-.day-end__day { font-weight: var(--weight-strong); }
-.day-end__date { color: var(--color-text-subtle); font-weight: var(--weight-medium); }
-.day-end [data-icon] {
-  width: var(--icon-lg); height: var(--icon-lg); flex: none; margin: 0 0 0 auto; color: var(--color-text-muted);
-  transition: translate var(--dur-move) var(--ease-out), color var(--dur-hover) var(--ease-hover);
-}
-@media (hover: hover) and (pointer: fine) {
-  .day-end:hover [data-icon] { color: var(--color-text); translate: 4px 0; }
-}
-@media (prefers-reduced-motion: reduce) { .day-end:hover [data-icon] { translate: none; } }
 
 /* Now line */
 .now-line { position: relative; height: 0; }
@@ -66,15 +30,10 @@
 }
 .now-line::after {
   content: ""; position: absolute; left: calc(var(--now-dot) / -2); top: calc(var(--now-dot) / -2); width: var(--now-dot); height: var(--now-dot); border-radius: var(--radius-round); background: var(--color-now);
-  box-shadow: 0 0 0 2px var(--schedule-ground, var(--color-bg)), 0 1px 3px color-mix(in srgb, var(--color-now) 45%, transparent);
+  box-shadow: 0 0 0 2px var(--color-bg), 0 1px 3px color-mix(in srgb, var(--color-now) 45%, transparent);
 }
 
 /* Now pill */
-@supports (animation-timeline: --day-end) and (timeline-scope: --day-end) {
-  .schedule { timeline-scope: --day-end; }
-  .now-pill { animation: now-pill-yield linear both; animation-timeline: --day-end; animation-range: entry 0% entry 50%; }
-  @keyframes now-pill-yield { to { opacity: 0; visibility: hidden; } }
-}
 .now-pill {
   position: absolute; left: 50%; bottom: var(--space-4-5); z-index: var(--z-pill);
   --_h: auto; --_px: 0; --_fs: var(--text-md); --_fw: var(--weight-strong);
@@ -119,7 +78,7 @@
 
 /* Time form */
 .time-form { display: grid; gap: var(--space-4-5); }
-.time-form .day-bar { padding: 0; background: none; box-shadow: none; clip-path: none; }
+.time-form .day-bar { padding: 0; background: none; box-shadow: none; }
 .time-form .day-bar .btn { --_h: var(--tap-min); width: var(--tap-min); height: var(--tap-min); }
 .time-form__time { font-weight: var(--weight-medium); }
 .time-form__select { position: relative; display: block; }

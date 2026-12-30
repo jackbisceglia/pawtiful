@@ -80,7 +80,7 @@ it("shows anyone the day's slots in the park's time, with who's going and their 
     park,
     [evening],
     Effect.fnUntraced(function* (page, requests) {
-      yield* page.expect(day).toHaveText("Today Fri, Dec 18");
+      yield* page.expect(day).toHaveText("Today Friday, Dec 18");
       yield* page.expect(slots).toHaveCount(48);
       yield* page.expect(Locator.className("now-line")).toHaveAttribute("aria-label", "Now, 6:14 pm");
       yield* page.expect(Locator.className("slot--past")).toHaveCount(36);
@@ -104,7 +104,7 @@ it("moves between days in one history entry and returns to today", () =>
 
       yield* page.expect(who("7:00 pm")).toExist();
       yield* page.click(Locator.attr("aria-label", "Next day"));
-      yield* page.expect(day).toHaveText("Tomorrow Sat, Dec 19");
+      yield* page.expect(day).toHaveText("Tomorrow Saturday, Dec 19");
       yield* page.expect(who("10:00 am")).toExist();
       yield* page.expect(who("7:00 pm")).toHaveCount(0);
       yield* page.expect(Locator.className("now-line")).toHaveCount(0);
@@ -112,13 +112,8 @@ it("moves between days in one history entry and returns to today", () =>
       expect(history.entries()).toEqual([tomorrow]);
 
       yield* page.click(Locator.className("now-pill"));
-      yield* page.expect(day).toHaveText("Today Fri, Dec 18");
+      yield* page.expect(day).toHaveText("Today Friday, Dec 18");
       expect(history.entries()).toEqual([park]);
-
-      yield* page.click(Locator.className("day-end"));
-      yield* page.expect(day).toHaveText("Tomorrow Sat, Dec 19");
-      yield* page.expect(Locator.className("day-end")).toHaveText("Sunday Dec 20");
-      expect(history.entries()).toEqual([tomorrow]);
     }),
   ));
 
@@ -127,7 +122,7 @@ it.each(["2026-02-30", "soon"])("shows today for the invalid day %s", (value) =>
     `${park}?day=${value}`,
     [],
     Effect.fnUntraced(function* (page) {
-      yield* page.expect(day).toHaveText("Today Fri, Dec 18");
+      yield* page.expect(day).toHaveText("Today Friday, Dec 18");
     }),
   ));
 
@@ -143,7 +138,7 @@ it("moves on to the next slot and the next day as time passes", () =>
       yield* page.expect(Locator.className("slot--past")).toHaveCount(47);
 
       yield* TestClock.adjust(Duration.minutes(30));
-      yield* page.expect(day).toHaveText("Today Sat, Dec 19");
+      yield* page.expect(day).toHaveText("Today Saturday, Dec 19");
       yield* page.expect(Locator.className("slot--past")).toHaveCount(0);
     }),
     // Close to midnight, because simulating a whole evening takes seconds.

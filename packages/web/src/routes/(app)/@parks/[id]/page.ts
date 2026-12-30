@@ -108,7 +108,7 @@ export const LocationPage = Html.component({
                   const day = h.props.day ?? today;
                   const show = (day: Day) => Message.DayChanged({ day: day === today ? undefined : day });
 
-                  return h.section.class("card park__schedule").attr("aria-label", "Schedule").children(
+                  return h.section.class("park__schedule").attr("aria-label", "Schedule").children(
                     DayBar(h, {
                       ...dayLabel(day, today),
                       onPrevious: show(addDays(day, -1)),
@@ -118,7 +118,7 @@ export const LocationPage = Html.component({
                       key: day,
                       props: { location, day, now, session },
                       onEmit: {
-                        DayRequested: ({ day }) => show(day),
+                        TodayRequested: () => show(today),
                         SlotChosen: ({ startsAt }) => Message.SlotChosen({ startsAt }),
                       },
                     }),

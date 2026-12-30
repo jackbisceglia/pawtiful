@@ -10,27 +10,22 @@
 .park { flex: 1; }
 .park:has(.park__schedule) { display: flex; flex-direction: column; min-height: 0; }
 .park__schedule {
-  --page-x: var(--space-3);
-  --slot-inset: 0px;
-  --schedule-ground: var(--color-surface);
   flex: 1;
   display: flex;
   flex-direction: column;
   min-height: 0;
   margin-bottom: calc(var(--space-6) + env(safe-area-inset-bottom));
-  padding: 0;
-  border-radius: var(--radius-xl);
   overflow: hidden;
+  border-radius: var(--radius-xl);
+  background: var(--color-bg);
+  box-shadow: var(--el-card);
 }
-.park__schedule > .day-bar { padding: var(--page-x); border-bottom: 1px solid var(--color-divider); box-shadow: none; }
+.park__schedule > .day-bar { padding-top: var(--space-2-5); }
 .park__schedule .schedule { container-type: inline-size; }
-.park__schedule .slot-list {
-  /* Takes a scrollbar's width off the rows' own margin, so they line up with the day bar with or without one. */
-  --slot-end: max(var(--space-0-5), var(--page-x) - (100cqw - 100%));
-  padding: 0;
-}
-.park__schedule :is(.slot, .now-line, .day-end) { margin-inline: var(--page-x) var(--slot-end); }
-.park__schedule .day-end { width: calc(100% - var(--page-x) - var(--slot-end)); }
+.park__schedule .feedback { margin: 0; padding: var(--space-4) var(--page-x); }
+.park__schedule .slot-list { padding-inline: 0; }
+/* Takes the scrollbar's width off the margin beside it, so the rows end where the day bar does. */
+.park__schedule :is(.slot, .now-line) { margin-inline: var(--page-x) max(var(--space-0-5), var(--page-x) - (100cqw - 100%)); }
 .park__schedule .slot-list::-webkit-scrollbar { width: 10px; }
 /* The track stops short of the card's rounded corners. */
 .park__schedule .slot-list::-webkit-scrollbar-track { margin-block: var(--space-1) var(--radius-xl); }
