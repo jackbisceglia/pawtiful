@@ -76,6 +76,15 @@ it("says so when there are no dogs", () =>
     }),
   ));
 
+it("shows the heading while the dogs load", () =>
+  run(
+    () => new Promise(() => undefined),
+    Effect.fnUntraced(function* (page) {
+      yield* page.expect(Locator.attr("role", "status")).toHaveText("Loading your dogs…");
+      yield* page.expect(Locator.tag("h2")).toHaveText("My Dogs");
+    }),
+  ));
+
 it("keeps the name and says when the dogs can't load", () =>
   run(
     () => Promise.resolve(new Response(null, { status: 503 })),

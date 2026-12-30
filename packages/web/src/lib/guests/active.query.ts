@@ -1,6 +1,6 @@
 import { Api } from "@pawtiful/core/modules/api/contract";
 import { Option } from "effect";
-import { UiHttpApi } from "effect/ui";
+import { type Query, UiHttpApi } from "effect/ui";
 
 import { ApiClient } from "../api/service.js";
 import { User } from "../auth/schema.js";
@@ -26,3 +26,5 @@ export const activeGuests = {
   dropPrevious: true,
   restore: false,
 } as const;
+
+export type ActiveGuestsResult = Query.Result<typeof ActiveGuestsQuery>;

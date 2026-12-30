@@ -6,9 +6,6 @@ import { GuestList } from "../../../features/guests/list.component.js";
 import { User } from "../../../lib/auth/schema.js";
 import { ActiveGuestsQuery, activeGuests } from "../../../lib/guests/active.query.js";
 import { PageHead } from "../../../lib/layout/page-head.component.js";
-import { Feedback } from "../../../ui/Feedback.js";
-import { Loading } from "../../../ui/Loading.js";
-import { MatchQueryState } from "../../../ui/MatchQueryState.js";
 
 export const ProfilePage = Html.component({
   name: "ProfilePage",
@@ -26,11 +23,7 @@ export const ProfilePage = Html.component({
         onNone: () => null,
         onSome: ({ name, email }) => [
           PageHead(h, { title: String.capitalize(name), meta: email }),
-          MatchQueryState(h.queries.guests, {
-            onInitial: () => Loading(h, "Loading your dogs…"),
-            onFailure: () => Feedback(h, "We couldn’t load your dogs. Please refresh the page."),
-            onSuccess: (guests) => GuestList(h, guests),
-          }),
+          GuestList(h, h.queries.guests),
         ],
       }),
     ),
