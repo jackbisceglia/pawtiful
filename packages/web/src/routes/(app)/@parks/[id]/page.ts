@@ -24,7 +24,6 @@ const Message = UiSchema.TaggedEnum({
   MinuteChanged: { now: Schema.DateTimeUtc },
   DayChanged: { day: Schema.UndefinedOr(Day) },
   SlotChosen: { startsAt: Schema.DateTimeUtc },
-  SignInDismissed: {},
   VisitClosed: {},
 });
 
@@ -34,7 +33,6 @@ export const LocationPage = Html.component({
     id: LocationId,
     day: Schema.UndefinedOr(Day),
     session: Schema.Option(User),
-    signingIn: Schema.Boolean,
   }),
   queries: {
     location: { query: LocationByIdQuery, restore: false, args: ({ props: { id } }) => ({ params: { locationId: id } }) },
@@ -55,8 +53,6 @@ export const LocationPage = Html.component({
   }),
 }).make({
   init: () => ({ now: Option.none(), visit: { startsAt: Option.none(), open: false } }),
-  onPropsChange: (props, previous) =>
-    previous.signingIn && !props.signingIn && Option.isNone(props.session) ? Message.SignInDismissed() : undefined,
   head: ({ queries }) => [
     Head.title(
       Option.match(AsyncResult.value(queries.location), { onNone: () => "Park", onSome: ({ title }) => title }),
@@ -75,7 +71,6 @@ export const LocationPage = Html.component({
         onSome: () => chosen,
       });
     },
-    SignInDismissed: ($) => $.evolve({ visit: (visit) => ({ ...visit, open: false }) }),
     VisitClosed: ($) => $.evolve({ visit: (visit) => ({ ...visit, open: false }) }),
     // Replaces the history entry, so Back leaves the park however many days were browsed.
     DayChanged: ($, { day }) =>

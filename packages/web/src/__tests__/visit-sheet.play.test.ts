@@ -259,30 +259,6 @@ it("signs a visitor in, then opens the time they chose", () => {
   );
 });
 
-it("forgets the chosen time when a visitor closes sign-in", () => {
-  parkApi([wren]);
-
-  return run(
-    Option.none(),
-    Effect.fnUntraced(function* (page) {
-      const router = yield* Router.Router;
-
-      yield* page.click(join);
-      yield* page.expect(Locator.attr("name", "password")).toExist();
-      yield* router.back;
-      yield* page.expect(Locator.attr("name", "password")).toHaveCount(0);
-
-      yield* router.push(Routes.SignIn());
-      yield* page.fire(Locator.attr("name", "email"), "input", { value: robin.email });
-      yield* page.fire(Locator.attr("name", "password"), "input", { value: "test-password" });
-      yield* page.fire(Locator.tag("form"), "submit");
-
-      yield* page.expect(Locator.attr("aria-label", "Robin, profile menu")).toExist();
-      yield* page.expect(sheet).toHaveCount(0);
-    }),
-  );
-});
-
 it.each<[Refusal, string]>([
   [{ status: 503 }, "We couldn’t save that. Please try again."],
   [{ status: 401, body: { _tag: "Unauthorized" } }, "Sign in again to change your visits."],

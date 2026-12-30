@@ -174,7 +174,6 @@ const Shell = Html.component({
   ],
   view: (h, { route, opener, signOut }) => {
     const { session: result } = h.queries;
-    const signingIn = Schema.is(AuthRoute)(route);
 
     const checkingSession = AsyncResult.isInitial(result);
     const appPage = (route: typeof AppRoute.Type, session: Option.Option<User>) =>
@@ -193,7 +192,7 @@ const Shell = Html.component({
               Profile: () => ProfilePage(h, { props: { session } }),
               Locations: () => LocationsPage(h, { props: { session } }),
               Location: ({ params: { id }, search: { day } }) =>
-                LocationPage(h, { key: id, props: { id, day, session, signingIn } }),
+                LocationPage(h, { key: id, props: { id, day, session } }),
             }),
             Option.isSome(notice) && Feedback(h, notice.value),
           ),
