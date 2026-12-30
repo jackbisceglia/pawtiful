@@ -27,10 +27,7 @@ const Visits = {
   api: Api,
   client: ApiClient,
   group: "visits",
-  invalidates: ({ userId }: { readonly userId: User["id"] }) => [
-    ScheduleQuery,
-    UpcomingVisitsQuery.entry({ userId }),
-  ],
+  invalidates: () => [ScheduleQuery, UpcomingVisitsQuery],
 } as const;
 
 // A cancellation can arrive before the dashboard replaces the temporary IDs.
