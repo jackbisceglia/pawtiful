@@ -435,7 +435,16 @@ img, svg { display: block; max-width: 100%; }
   /* The delay keeps fast responses from flashing the skeleton. */
   animation: paw-shimmer 1.4s linear var(--loading-delay) infinite, paw-fade-in var(--dur-base) linear var(--loading-delay) backwards;
 }
-.skeleton--card { height: 4.75rem; border-radius: var(--radius-control-lg); }
+/* Paint the card with its section. Only the two lines wait for the loading delay. */
+.skeleton--card {
+  display: grid;
+  align-content: center;
+  gap: var(--space-2);
+  min-height: 4.75rem;
+  border-radius: var(--radius-control-lg);
+}
+.skeleton--card .skeleton { width: min(60%, 10rem); height: 1rem; }
+.skeleton--card .skeleton:last-child { width: min(40%, 7rem); height: 0.75rem; }
 @keyframes paw-shimmer { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: paw-fade-in 0s var(--loading-delay) backwards; } }
 

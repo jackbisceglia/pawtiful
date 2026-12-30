@@ -369,7 +369,14 @@ it.each([
     yield* page.expect(star).toHaveAttribute("aria-pressed", "true");
     if (pending) {
       yield* page.expect(Locator.attr("aria-label", "Loading visits…")).toExist();
+      yield* page.expect(Locator.className("slot__time")).toHaveCount(46);
+      yield* page.expect(Locator.attr("data-slot", "120")).toHaveCount(0);
+      yield* page.expect(Locator.className("now-line")).toExist();
+      yield* page.expect(Locator.className("slot__join")).toHaveCount(0);
+      yield* page.expect(Locator.className("slot__count")).toHaveCount(0);
       visits.resolve(Response.json([]));
+      yield* page.expect(Locator.attr("aria-label", "Loading visits…")).toHaveCount(0);
+      yield* page.expect(Locator.attr("aria-label", "Join, 11:30 pm")).toExist();
     }
     yield* page.expect(Locator.className("slot")).toHaveCount(46);
     expect(parkRequests()).toEqual([detail, events]);

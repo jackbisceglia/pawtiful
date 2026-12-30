@@ -62,6 +62,7 @@ export const JoinButton = <M>(h: Html.H<M>, { size = "xs", going, time, ...optio
 
 export type SlotOptions<M> = {
   readonly start: MinuteOfDay;
+  readonly pending?: boolean;
   readonly guests: readonly RowGuest[];
   readonly past?: boolean | undefined;
   readonly going?: boolean | undefined;
@@ -88,24 +89,26 @@ export const Slot = <M>(h: Html.H<M>, options: SlotOptions<M>) => {
       h.div.class("slot__top").children(
         h.span.class("slot__time").children(time),
         options.guests.length > 0 && h.span.class("slot__count").children(countLabel(options.guests.length)),
-        !past &&
+        options.pending !== true && !past &&
           h.span.class("slot__join").children(
             options.join ?? JoinButton(h, { going: options.going === true, time, onPress: options.onJoin }),
           ),
       ),
       h.div.class("slot__line").children(
-        Array.match(options.guests, {
-          onEmpty: () => undefined,
-          onNonEmpty: (guests) =>
-            options.guestRow ??
-            GuestRow(h, {
-              guests,
-              time,
-              past,
-              expanded: options.guestRowExpanded,
-              onPress: options.onGuestRow,
+        options.pending === true
+          ? h.span.class("skeleton").style({ width: "5rem", height: "var(--tile)" })
+          : Array.match(options.guests, {
+              onEmpty: () => undefined,
+              onNonEmpty: (guests) =>
+                options.guestRow ??
+                GuestRow(h, {
+                  guests,
+                  time,
+                  past,
+                  expanded: options.guestRowExpanded,
+                  onPress: options.onGuestRow,
+                }),
             }),
-        }),
       ),
     );
 };
