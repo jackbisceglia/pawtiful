@@ -1,0 +1,123 @@
+import { CreateGuestInput } from "@pawtiful/core/modules/guests/contract/schema";
+import { Array, Effect, Layer } from "effect";
+import { TestHtmlHost } from "effect/ui/html/testing";
+import { Locator, Play, TestHost } from "effect/ui/testing";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+import { GuestForm } from "../features/guests/form.component.js";
+import { ApiClientLayer } from "../lib/api/layer.js";
+import { guestNamed } from "./api.js";
+import { decodeBody, type Respond, stubFetch } from "./fetch.js";
+import { stubImages } from "./photo.js";
+
+const nameInput = Locator.attr("name", "guest-name");
+const photoInput = Locator.attr("name", "photo");
+const file = new File(["photo"], "biscuit.jpg", { type: "image/jpeg" });
+
+let drawImage: ReturnType<typeof stubImages>;
+
+const run = (
+  respond: Respond,
+  test: (page: Effect.Success<ReturnType<typeof mount>>) => Effect.Effect<void, unknown, TestHost.TestHost>,
+) => {
+  stubFetch(respond);
+
+  return mount().pipe(
+    Effect.flatMap(test),
+    Effect.scoped,
+    Effect.provide(Layer.mergeAll(TestHost.layer(), TestHtmlHost.layer(), ApiClientLayer)),
+    Effect.runPromise,
+  );
+};
+
+const mount = () => Play.make(GuestForm, {});
+
+const created = Effect.fnUntraced(function* (request: Request) {
+  const { name, photo } = yield* decodeBody(CreateGuestInput, request.clone());
+
+  return Response.json({ ...guestNamed(name), photo }, { status: 201 });
+});
+
+const failure = (status: number, body: object = {}) => () => Effect.sync(() => Response.json(body, { status }));
+
+const fill = Effect.fnUntraced(function* (page: Effect.Success<ReturnType<typeof mount>>) {
+  yield* page.fire(nameInput, "input", { value: "  Biscuit " });
+  yield* page.fire(photoInput, "change", { files: [file] });
+  yield* page.expect(Locator.text("Change photo")).toExist();
+});
+
+beforeEach(() => {
+  vi.stubEnv("VITE_API_URL_BASE", "https://api.example.com");
+  vi.stubEnv("VITE_API_URL_PORT", undefined);
+  drawImage = stubImages();
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+
+it("adds a dog with a small square photo from the middle of the one chosen", () => {
+  const respond = vi.fn(created);
+
+  return run(
+    respond,
+    Effect.fnUntraced(function* (page) {
+      yield* fill(page);
+      expect(drawImage.mock.calls[0]?.slice(1)).toEqual([50, 0, 300, 300, 0, 0, 216, 216]);
+
+      yield* page.fire(Locator.tag("form"), "submit");
+      yield* page.expect(Locator.text("Choose a photo")).toExist();
+
+      const sent = Array.map(respond.mock.calls, ([request]) => decodeBody(CreateGuestInput, request));
+      expect(yield* Effect.all(sent)).toEqual([
+        { name: "Biscuit", photo: `data:image/jpeg;base64,${btoa("small")}` },
+      ]);
+    }),
+  );
+});
+
+it("asks for a name and a photo before sending anything", () => {
+  const respond = vi.fn(created);
+
+  return run(
+    respond,
+    Effect.fnUntraced(function* (page) {
+      yield* page.fire(nameInput, "input", { value: "   " });
+      yield* page.fire(Locator.tag("form"), "submit");
+
+      yield* page.expect(Locator.text("Enter your dog’s name.")).toExist();
+      yield* page.expect(Locator.text("Add a photo.")).toExist();
+      expect(respond).not.toHaveBeenCalled();
+    }),
+  );
+});
+
+it("asks for another photo when the browser can't open one", () =>
+  run(
+    created,
+    Effect.fnUntraced(function* (page) {
+      yield* fill(page);
+      vi.stubGlobal("createImageBitmap", () => Promise.reject(new Error("unsupported")));
+      yield* page.fire(photoInput, "change", { files: [file] });
+
+      yield* page.expect(Locator.text("We couldn’t open that photo. Try a JPEG or PNG.")).toExist();
+      yield* page.expect(Locator.text("Choose a photo")).toExist();
+    }),
+  ));
+
+it.each([
+  [failure(401, { _tag: "Unauthorized" }), "Sign in again to add your dog."],
+  [failure(409, { _tag: "GuestLimitReached", limit: 10 }), "You already have 10 dogs, which is the limit."],
+  [failure(503), "We couldn’t add your dog. Please try again."],
+])("keeps the form and explains a failure", (respond, message) =>
+  run(
+    respond,
+    Effect.fnUntraced(function* (page) {
+      yield* fill(page);
+      yield* page.fire(Locator.tag("form"), "submit");
+
+      yield* page.expect(Locator.attr("role", "alert")).toHaveText(message);
+      yield* page.expect(Locator.text("Change photo")).toExist();
+    }),
+  ));

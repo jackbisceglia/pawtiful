@@ -49,18 +49,32 @@
 
 /* Sheet */
 .sheet-scrim {
-  position: absolute; inset: 0; z-index: var(--z-scrim); background: var(--color-overlay);
+  position: fixed; inset: 0; z-index: var(--z-scrim); background: var(--color-overlay);
   transition: opacity var(--dur-base) var(--ease-out);
 }
 .sheet-scrim[data-starting-style], .sheet-scrim[data-ending-style] { opacity: 0; }
 .sheet {
-  position: absolute; left: 0; right: 0; bottom: 0; z-index: var(--z-sheet);
-  padding: var(--space-5-5) var(--page-x) var(--space-5); border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  position: fixed; inset: auto 0 0; z-index: var(--z-sheet);
+  max-height: calc(100dvh - var(--space-8)); overflow: auto; overscroll-behavior: contain;
+  padding: var(--space-5-5) var(--page-x) calc(var(--space-5) + env(safe-area-inset-bottom)); border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   background: var(--color-surface); box-shadow: var(--el-sheet);
-  transition: transform var(--dur-sheet) var(--ease-out);
+  transition: transform var(--dur-sheet) var(--ease-out), opacity var(--dur-base) var(--ease-out);
 }
 .sheet[data-starting-style], .sheet[data-ending-style] { transform: translateY(100%); }
 .sheet:focus { outline: none; }
-.sheet__title { margin: 0; font-size: var(--text-xl); line-height: var(--leading-xl); font-weight: var(--weight-heavy); }
+.sheet__title { margin: 0; padding-right: var(--space-8); font-size: var(--text-xl); line-height: var(--leading-xl); font-weight: var(--weight-heavy); }
+.sheet__description { margin: var(--space-1) 0 0; color: var(--color-text-muted); font-size: var(--text-lg); line-height: var(--leading-lg); text-wrap: pretty; }
 .sheet__body { margin: var(--space-2-5) 0 var(--space-4-5); color: var(--color-text-muted); font-size: var(--text-lg); line-height: var(--leading-relaxed); }
+.sheet__close { position: absolute; top: var(--space-4); right: var(--space-3); }
 .sheet .highlights { margin-bottom: var(--space-5); }
+@media (width >= 40rem) {
+  .sheet {
+    inset: 0; margin: auto; width: 26rem; height: fit-content;
+    padding: var(--space-6); border-radius: var(--radius-xl); box-shadow: var(--el-dialog);
+  }
+  .sheet__close { top: calc(var(--space-6) + (var(--leading-xl) - var(--control-md)) / 2); }
+  .sheet[data-starting-style], .sheet[data-ending-style] { transform: scale(0.97); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet[data-starting-style], .sheet[data-ending-style] { transform: none; opacity: 0; }
+}
