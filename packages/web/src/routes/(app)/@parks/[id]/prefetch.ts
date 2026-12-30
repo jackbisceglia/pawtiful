@@ -11,5 +11,5 @@ const LocationRoute = Routes.subset(["Location"]);
 export const LocationPrefetchLayer = LocationByIdQuery.layer;
 
 export const prefetchLocation = Router.prefetch(LocationRoute, {
-  Location: ({ params }) => [Router.page(LocationPage, { id: params.id, session: Option.none() })],
+  Location: ({ params: { id }, search: { day } }) => [Router.page(LocationPage, { id, day, session: Option.none() })],
 });

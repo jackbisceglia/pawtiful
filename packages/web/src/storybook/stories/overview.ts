@@ -55,7 +55,7 @@ export const OverviewStory = (h: H, href: (story: string) => string) => [
       Note(h, "check", h.b.children("Depth"), ": hairline rings, tight drops, filled buttons lit from above, hover and press as overlays. See Tokens."),
       Note(h, "check", h.b.children("Shape"), ": minimal radii: 4–6px on controls and tiles, 10px on floating surfaces."),
       Note(h, "check", h.b.children("Type"), " pairs Bricolage Grotesque headings and wordmark with Geist for body text and controls."),
-      Note(h, "check", h.b.children("Schedule"), ": 30-minute slots labelled by their start, a flat list with dividers, only Join joins, tap the dogs for who’s going, a paw trail for open slots."),
+      Note(h, "check", h.b.children("Schedule"), ": 30-minute slots labelled by their start, a flat list with dividers, only Join joins, tap the dogs for who’s going."),
       Note(h, "info", h.b.children("Dark mode"), " exists here only; the app is light-only for now."),
     ),
   ),

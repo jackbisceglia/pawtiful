@@ -1,0 +1,35 @@
+/* The schedule scrolls below the header, so the park and the day stay in view. */
+.account:has(.park__schedule) {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 34rem;
+  padding-bottom: 0;
+}
+.account:has(.park__schedule) .account__content { flex: 1; min-height: 0; display: flex; }
+.park { flex: 1; }
+.park:has(.park__schedule) { display: flex; flex-direction: column; min-height: 0; }
+/* As wide as the page, so the day scrolls from anywhere beside it too. */
+.park__schedule {
+  --page-x: max(var(--space-4), (100cqw - 68rem) / 2);
+  --slot-inset: 0px;
+  --nav-space: calc(var(--space-6) + env(safe-area-inset-bottom));
+  container-type: inline-size;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin-inline: calc(50% - 50vw);
+}
+.park__schedule > .day-bar { padding-block: var(--space-2) var(--space-2-5); font-size: 1rem; box-shadow: none; }
+.park__schedule > .day-bar::after { content: ""; position: absolute; inset: auto var(--page-x) 0; height: 1px; background: var(--color-divider); }
+/* The rows set their own width, so the scrollbar doesn't push them out of line with the day bar. */
+.park__schedule .slot-list { padding: 0 0 var(--nav-space) var(--page-x); overscroll-behavior: auto; scrollbar-width: thin; scrollbar-color: var(--color-border-strong) transparent; }
+.park__schedule .slot-list > * { width: calc(100cqw - 2 * var(--page-x)); }
+.park__schedule .now-pill { bottom: var(--nav-space); }
+@media (width < 40rem) {
+  .account:has(.account__nav--bar) .park__schedule { --nav-space: calc(6rem + env(safe-area-inset-bottom)); }
+}
+@media (width >= 56rem) {
+  .park__schedule .slot { --tile: 40px; padding-block: 14px var(--space-4); }
+}

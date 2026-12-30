@@ -25,8 +25,7 @@ export const LocationHeader = Html.component({
   },
   view: (h) => {
     const { location } = h.props;
-    const { name: title, day, address } = toPreview(location);
-    const meta = `${day} · ${address}`;
+    const { name: title, address: meta } = toPreview(location);
     const saved = savedStatus(location, h.reads.viewer);
 
     return h.div.class("parks__header").children(
