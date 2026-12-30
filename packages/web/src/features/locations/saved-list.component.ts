@@ -26,7 +26,11 @@ export const SavedLocationList = <M>(h: Html.H<M>, saved: SavedLocationsResult) 
   const cards = AsyncResult.builder(saved)
     .onErrorTag("Unauthorized", () => null)
     .orElse(() => MatchQueryState(saved, {
-      onInitial: () => null,
+      onInitial: () =>
+        h.div.class("card row").attr("role", "status").children(
+          h.span.class("sr-only").children("Loading saved parks…"),
+          h.span.class("skeleton").style({ width: "40%", height: "2rem" }),
+        ),
       onFailure: () => null,
       onSuccess: (items) => Cards(h, items),
     }));

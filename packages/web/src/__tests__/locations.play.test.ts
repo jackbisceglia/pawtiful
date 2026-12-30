@@ -365,18 +365,20 @@ it.each([
   );
 });
 
-it("waits for the initial saved parks response before showing the dashboard", () => {
+it("shows the dashboard while saved parks load", () => {
   const response = Promise.withResolvers<Response>();
   vi.stubGlobal("fetch", () => response.promise);
 
   return Effect.gen(function* () {
     const page = yield* Play.make(App, Router.props(Routes));
-    yield* page.expect(Locator.text("Loading dashboard…")).toExist();
-    yield* page.expect(Locator.text("Hey, Robin")).toHaveCount(0);
+    yield* page.expect(Locator.text("Loading saved parks…")).toExist();
+    yield* page.expect(Locator.text("Hey, Robin")).toExist();
+    yield* page.expect(Locator.text("Upcoming")).toExist();
+    yield* page.expect(Locator.text("My Parks")).toExist();
 
     response.resolve(Response.json([griggsPark]));
-    yield* page.expect(Locator.text("Hey, Robin")).toExist();
     yield* page.expect(Locator.attr("href", schedule)).toExist();
+    yield* page.expect(Locator.text("Loading saved parks…")).toHaveCount(0);
   }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(Routes.Dashboard.href()), signedIn]), Effect.runPromise);
 });
 
