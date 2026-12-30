@@ -1,5 +1,5 @@
 import { LocationId } from "@pawtiful/core/modules/locations/contract/schema";
-import { Option, Schema, Stream } from "effect";
+import { DateTime, Layer, Option, Schema, Stream } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Head, Router, Subscription, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -14,12 +14,12 @@ import { PageHead, PendingPageHead } from "../../../../lib/layout/page-head.comp
 import { LocationByIdQuery } from "../../../../lib/locations/by-id.query.js";
 import { currentMinute } from "../../../../lib/visits/clock.js";
 import { addDays, Day, dayLabel, dayOf } from "../../../../lib/visits/day.js";
+import { ScheduleQuery } from "../../../../lib/visits/schedule.query.js";
 import { Feedback } from "../../../../ui/Feedback.js";
 import { Loading } from "../../../../ui/Loading.js";
 import { MatchQueryState } from "../../../../ui/MatchQueryState.js";
 import { Routes } from "../../../index.js";
 import { NotFound } from "./not-found.component.js";
-import { SchedulePrefetch } from "./schedule.query.js";
 
 const Message = UiSchema.TaggedEnum({
   MinuteChanged: { now: Schema.DateTimeUtc },
@@ -27,6 +27,15 @@ const Message = UiSchema.TaggedEnum({
   SlotChosen: { startsAt: Schema.DateTimeUtc },
   VisitClosed: {},
 });
+
+const scheduleArgs = (id: LocationId, day?: Day) => ({
+  params: { locationId: id },
+  query: day === undefined ? {} : { day },
+});
+
+const RefreshToday = Command.make("visits/RefreshToday", { args: { id: LocationId } }, ({ id }) =>
+  ScheduleQuery.invalidate(scheduleArgs(id)),
+);
 
 export const LocationPage = Html.component({
   name: "LocationPage",
@@ -37,7 +46,12 @@ export const LocationPage = Html.component({
   }),
   queries: {
     location: { query: LocationByIdQuery, restore: false, args: ({ props: { id } }) => ({ params: { locationId: id } }) },
-    schedule: { query: SchedulePrefetch, restore: false, args: ({ props: { id, day } }) => ({ id, day }) },
+    schedule: {
+      query: ScheduleQuery,
+      dropPrevious: true,
+      restore: false,
+      args: ({ props: { id, day } }) => scheduleArgs(id, day),
+    },
   },
   model: Schema.Struct({
     now: Schema.Option(Schema.DateTimeUtc),
@@ -64,7 +78,17 @@ export const LocationPage = Html.component({
     Subscription.make("clock", currentMinute.pipe(Stream.map((now) => Message.MinuteChanged({ now })))),
   ],
   update: {
-    MinuteChanged: ($, { now }) => $.evolve({ now: () => Option.some(now) }),
+    MinuteChanged: ($, { now }) => {
+      const next = $.evolve({ now: () => Option.some(now) });
+      const { location, schedule } = $.queries;
+      if ($.props.day !== undefined || !AsyncResult.isSuccess(location) || !AsyncResult.isSuccess(schedule)) return next;
+
+      // The URL and query key stay the same when today rolls over at the park.
+      const { timezone } = location.value;
+      return dayOf(DateTime.makeUnsafe(schedule.timestamp), timezone) === dayOf(now, timezone) || schedule.waiting
+        ? next
+        : next.run(RefreshToday.make({ id: $.props.id }).pipe(Command.asNoop));
+    },
     SlotChosen: ($, { startsAt }) => {
       const chosen = $.evolve({ visit: () => ({ startsAt: Option.some(startsAt), open: true }) });
 
@@ -113,7 +137,7 @@ export const LocationPage = Html.component({
                     }),
                     Schedule(h, {
                       key: day,
-                      props: { location, day, now, session },
+                      props: { location, day, now, session, events: h.queries.schedule },
                       onEmit: {
                         TodayRequested: () => show(today),
                         SlotChosen: ({ startsAt }) => Message.SlotChosen({ startsAt }),
@@ -123,7 +147,7 @@ export const LocationPage = Html.component({
                       onNone: () => null,
                       onSome: (user) =>
                         VisitSheet(h, {
-                          props: { location, user, now, ...visit },
+                          props: { location, user, now, events: h.queries.schedule, ...visit },
                           slots: { guestForm: h.div.children(h.children.guestForm()) },
                           onEmit: { Closed: () => Message.VisitClosed() },
                         }),
@@ -135,4 +159,4 @@ export const LocationPage = Html.component({
         }),
       );
   },
-}).pipe(Component.provide(LocationByIdQuery.layer, { server: false }));
+}).pipe(Component.provide(Layer.merge(LocationByIdQuery.layer, ScheduleQuery.layer), { server: false }));

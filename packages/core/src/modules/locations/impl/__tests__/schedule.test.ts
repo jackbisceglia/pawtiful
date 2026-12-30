@@ -7,27 +7,25 @@ import {
   insertLocation,
   insertUsers,
   insertVisit,
+  setTime,
   testId,
   TestLayer,
   withDatabaseOperations,
 } from "../../../../__tests__/fixtures.js";
-import { HalfHourUtcFromString } from "../../../../lib/schema.js";
-import { EventId, EventTimeRange } from "../../../events/contract/schema.js";
+import { Day, HalfHourUtcFromString } from "../../../../lib/schema.js";
+import { EventId } from "../../../events/contract/schema.js";
 import { UserId } from "../../../users/contract/schema.js";
 import { LocationId } from "../../contract/schema.js";
 import { Locations } from "../../contract/service.js";
 
 const slot = Schema.decodeUnknownSync(HalfHourUtcFromString);
-const range = Schema.decodeSync(EventTimeRange)({
-  from: "2026-02-01T10:00:00.000Z",
-  to: "2026-02-01T11:00:00.000Z",
-});
+const day = Day.make("2026-02-01");
 
 const onFeb1 = (time: string) => slot(`2026-02-01T${time}:00.000Z`);
 
 describe("Locations", () => {
   layer(TestLayer, { timeout: "30 seconds" })("getWithSchedule", (it) => {
-    it.effect("lists Events in [from, to) with public Users and Guests", () =>
+    it.effect("lists Events on a local day with public Users and Guests", () =>
       Effect.gen(function* () {
         const locations = yield* Locations;
         const locationId = LocationId.make("list-park001");
@@ -60,10 +58,18 @@ describe("Locations", () => {
           },
         ]);
         yield* insertEvents([
-          { id: testId(0xe100), locationId, startsAt: onFeb1("09:30") },
-          { id: firstId, locationId, startsAt: onFeb1("10:00") },
-          { id: secondId, locationId, startsAt: onFeb1("10:30") },
-          { id: testId(0xe103), locationId, startsAt: onFeb1("11:00") },
+          { id: testId(0xe100), locationId, startsAt: onFeb1("04:30") },
+          { id: firstId, locationId, startsAt: onFeb1("05:00") },
+          {
+            id: secondId,
+            locationId,
+            startsAt: slot("2026-02-02T04:30:00.000Z"),
+          },
+          {
+            id: testId(0xe103),
+            locationId,
+            startsAt: slot("2026-02-02T05:00:00.000Z"),
+          },
         ]);
         yield* insertVisit({
           id: visitId,
@@ -72,10 +78,7 @@ describe("Locations", () => {
           guestIds: [rex, milo],
         });
 
-        const { schedule } = yield* locations.getWithSchedule(
-          locationId,
-          range,
-        );
+        const { schedule } = yield* locations.getWithSchedule(locationId, day);
 
         expect(schedule.map((event) => event.id)).toEqual([firstId, secondId]);
         expect(schedule[1]?.visits).toEqual([]);
@@ -96,6 +99,79 @@ describe("Locations", () => {
       }),
     );
 
+    it.effect(
+      "defaults to the Location’s 23-hour day while UTC is already tomorrow",
+      () =>
+        Effect.gen(function* () {
+          yield* setTime("2026-03-09T02:00:00Z");
+          const locations = yield* Locations;
+          const locationId = LocationId.make("spring-park1");
+          yield* insertLocation(locationId);
+          yield* insertEvents([
+            {
+              id: testId(0xe110),
+              locationId,
+              startsAt: slot("2026-03-08T04:30:00Z"),
+            },
+            {
+              id: testId(0xe111),
+              locationId,
+              startsAt: slot("2026-03-08T05:00:00Z"),
+            },
+            {
+              id: testId(0xe112),
+              locationId,
+              startsAt: slot("2026-03-09T03:30:00Z"),
+            },
+            {
+              id: testId(0xe113),
+              locationId,
+              startsAt: slot("2026-03-09T04:00:00Z"),
+            },
+          ]);
+
+          const { schedule } = yield* locations.getWithSchedule(locationId);
+          expect(schedule.map((event) => event.id)).toEqual([
+            testId(0xe111),
+            testId(0xe112),
+          ]);
+        }),
+    );
+
+    it.effect("includes the last half hour of a 25-hour day", () =>
+      Effect.gen(function* () {
+        const locations = yield* Locations;
+        const locationId = LocationId.make("autumn-park1");
+        yield* insertLocation(locationId);
+        yield* insertEvents([
+          {
+            id: testId(0xe120),
+            locationId,
+            startsAt: slot("2026-11-01T04:00:00Z"),
+          },
+          {
+            id: testId(0xe121),
+            locationId,
+            startsAt: slot("2026-11-02T04:30:00Z"),
+          },
+          {
+            id: testId(0xe122),
+            locationId,
+            startsAt: slot("2026-11-02T05:00:00Z"),
+          },
+        ]);
+
+        const { schedule } = yield* locations.getWithSchedule(
+          locationId,
+          Day.make("2026-11-01"),
+        );
+        expect(schedule.map((event) => event.id)).toEqual([
+          testId(0xe120),
+          testId(0xe121),
+        ]);
+      }),
+    );
+
     it.effect("reads the schedule in one statement", () =>
       Effect.gen(function* () {
         const locations = yield* Locations;
@@ -103,7 +179,7 @@ describe("Locations", () => {
         yield* insertLocation(locationId);
 
         const { result, operations } = yield* withDatabaseOperations(
-          locations.getWithSchedule(locationId, range),
+          locations.getWithSchedule(locationId, day),
         );
 
         expect(result).toMatchObject({
@@ -121,7 +197,7 @@ describe("Locations", () => {
         const locationId = LocationId.make("missing-lst0");
 
         const error = yield* locations
-          .getWithSchedule(locationId, range)
+          .getWithSchedule(locationId, day)
           .pipe(Effect.flip);
 
         expect(error).toMatchObject({ _tag: "LocationNotFound", locationId });

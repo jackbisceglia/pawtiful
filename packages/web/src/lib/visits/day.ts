@@ -1,14 +1,7 @@
-import { floorToHalfHour, HALF_HOUR_MILLIS } from "@pawtiful/core/lib/schema";
-import { Array, DateTime, Match, Schema } from "effect";
+import { Day, floorToHalfHour, HALF_HOUR_MILLIS } from "@pawtiful/core/lib/schema";
+import { Array, DateTime, Match } from "effect";
 
-const isCalendarDate = (value: string) =>
-  /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().startsWith(value);
-
-/** A calendar date at a Location, such as 2026-12-18. */
-export type Day = typeof Day.Type;
-export const Day = Schema.String.check(
-  Schema.makeFilter((value) => isCalendarDate(value) || "Day must be a calendar date such as 2026-12-18"),
-).pipe(Schema.brand("Day"));
+export { Day };
 
 export const dayOf = (instant: DateTime.DateTime, timeZone: DateTime.TimeZone): Day =>
   Day.make(DateTime.formatIsoDate(DateTime.setZone(instant, timeZone)));

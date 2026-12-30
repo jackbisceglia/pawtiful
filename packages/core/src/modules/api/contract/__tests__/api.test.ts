@@ -13,7 +13,6 @@ import {
 import { HttpApi, HttpApiBuilder, HttpApiTest } from "effect/http-api";
 
 import { EventNotFound } from "../../../events/contract/errors.js";
-import { EventTimeRange } from "../../../events/contract/schema.js";
 import { CreateGuestInput } from "../../../guests/contract/schema.js";
 import { PublicUser } from "../../../users/contract/schema.js";
 import { VisitGuestsInvalid } from "../../../visits/contract/errors.js";
@@ -164,29 +163,6 @@ describe("API contract DTO validation", () => {
     });
     expect(
       Schema.decodeUnknownOption(ListGuestsQuery)({ status: "deleted" }),
-    ).toSatisfy(Option.isNone);
-  });
-
-  it("enforces EventTimeRange ordering and 31-day cap", () => {
-    expect(
-      Schema.decodeOption(EventTimeRange)({
-        from: "2026-12-05T00:00:00.000Z",
-        to: "2026-12-06T00:00:00.000Z",
-      }),
-    ).toSatisfy(Option.isSome);
-
-    expect(
-      Schema.decodeOption(EventTimeRange)({
-        from: "2026-12-06T00:00:00.000Z",
-        to: "2026-12-05T00:00:00.000Z",
-      }),
-    ).toSatisfy(Option.isNone);
-
-    expect(
-      Schema.decodeOption(EventTimeRange)({
-        from: "2026-12-01T00:00:00.000Z",
-        to: "2027-01-15T00:00:00.000Z",
-      }),
     ).toSatisfy(Option.isNone);
   });
 

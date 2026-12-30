@@ -1,7 +1,7 @@
 import { Context, type Effect, type Option, type Schema } from "effect";
 
 import type { DatabaseError } from "../../../lib/database/errors.js";
-import type { EventTimeRange } from "../../events/contract/schema.js";
+import type { Day } from "../../../lib/schema.js";
 import type { UserId } from "../../users/contract/schema.js";
 import type { LocationNotFound } from "./errors.js";
 import type { LocationWithSchedule } from "./schedule.js";
@@ -22,10 +22,10 @@ export class Locations extends Context.Service<
       LocationWithViewer,
       LocationNotFound | DatabaseError | Schema.SchemaError
     >;
-    /** Returns the Location and its public schedule, ordered by Event start time in `[from, to)`. */
+    /** Returns the Location and its public schedule, ordered by Event start time for one local day (default today). */
     readonly getWithSchedule: (
       locationId: LocationId,
-      range: EventTimeRange,
+      day?: Day,
     ) => Effect.Effect<
       LocationWithSchedule,
       LocationNotFound | DatabaseError | Schema.SchemaError

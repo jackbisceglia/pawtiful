@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
-import { EventTimeRange } from "../../events/contract/schema.js";
+import { Day } from "../../../lib/schema.js";
 import { LocationNotFound } from "../../locations/contract/errors.js";
 import {
   Location,
@@ -39,7 +39,7 @@ export const LocationsGroup = HttpApiGroup.make("locations")
     }).middleware(NoStoreMiddleware),
     HttpApiEndpoint.get("listEvents", "/:locationId/events", {
       params: { locationId: LocationId },
-      query: EventTimeRange,
+      query: { day: Schema.optional(Day) },
       success: Schema.Array(EventWithVisits),
       error: LocationNotFound.pipe(HttpApiSchema.status(404)),
     }),

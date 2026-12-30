@@ -7,6 +7,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { App } from "../App.js";
 import { ApiClientLayer } from "../lib/api/layer.js";
+import { dayOf } from "../lib/visits/day.js";
 import { Routes } from "../routes/index.js";
 import { eventAt, griggsPark, locationResponse } from "./api.js";
 import { fakeAuth } from "./auth.js";
@@ -36,9 +37,9 @@ const run = (
     requests.push(url);
     if (events === "unavailable") return Promise.resolve(new Response(null, { status: 503 }));
 
-    const from = url.searchParams.get("from") ?? "";
-    const to = url.searchParams.get("to") ?? "";
-    return Promise.resolve(Response.json(Array.filter(events, ({ startsAt }) => startsAt >= from && startsAt < to)));
+    const zone = DateTime.zoneMakeNamedUnsafe(griggsPark.timezone);
+    const day = url.searchParams.get("day") ?? dayOf(DateTime.makeUnsafe(startsAt), zone);
+    return Promise.resolve(Response.json(Array.filter(events, (event) => dayOf(DateTime.makeUnsafe(event.startsAt), zone) === day)));
   });
 
   return Effect.gen(function* () {
@@ -85,8 +86,7 @@ it("shows anyone the day's slots in the park's time, with who's going and their 
       yield* page.expect(Locator.className("now-line")).toHaveAttribute("aria-label", "Now, 6:14 pm");
       yield* page.expect(Locator.className("slot--past")).toHaveCount(36);
 
-      expect(requests[0]?.searchParams.get("from")).toBe("2026-12-18T05:00:00.000Z");
-      expect(requests[0]?.searchParams.get("to")).toBe("2026-12-19T05:00:00.000Z");
+      expect(requests[0]?.search).toBe("");
 
       yield* page.expect(Locator.attr("alt", "Birdie")).toHaveAttribute("src", birdie.photo);
       yield* page.click(who("7:00 pm"));
@@ -99,7 +99,7 @@ it("moves between days in one history entry and returns to today", () =>
   run(
     park,
     [evening, eventAt("2026-12-19T15:00:00.000Z", [{ user: maya, guests: [mochi] }])],
-    Effect.fnUntraced(function* (page, _, history) {
+    Effect.fnUntraced(function* (page, requests, history) {
       const tomorrow = Routes.Location.href({ params: { id: griggsPark.id } }) + "?day=2026-12-19";
 
       yield* page.expect(who("7:00 pm")).toExist();
@@ -110,6 +110,7 @@ it("moves between days in one history entry and returns to today", () =>
       yield* page.expect(Locator.className("now-line")).toHaveCount(0);
       yield* page.expect(Locator.className("slot--past")).toHaveCount(0);
       expect(history.entries()).toEqual([tomorrow]);
+      expect(requests.at(-1)?.search).toBe("?day=2026-12-19");
 
       yield* page.click(Locator.className("now-pill"));
       yield* page.expect(day).toHaveText("Today Friday, Dec 18");
@@ -143,6 +144,23 @@ it("moves on to the next slot and the next day as time passes", () =>
     }),
     // Close to midnight, because simulating a whole evening takes seconds.
     "2026-12-18T23:28:00-05:00",
+  ));
+
+it("refreshes today at local midnight even while the previous response is fresh", () =>
+  run(
+    park,
+    [],
+    Effect.fnUntraced(function* (page, requests) {
+      yield* page.expect(day).toHaveText("Today Friday, Dec 18");
+      yield* page.expect(slots).toHaveCount(48);
+      expect(requests).toHaveLength(1);
+
+      yield* TestClock.adjust(Duration.seconds(5));
+      yield* page.expect(day).toHaveText("Today Saturday, Dec 19");
+      yield* TestHost.settle;
+      expect(requests.map((request) => request.search)).toEqual(["", ""]);
+    }),
+    "2026-12-18T23:59:57-05:00",
   ));
 
 it("shows a new Visit without a reload", () => {
