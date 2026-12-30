@@ -58,16 +58,28 @@ export const LocationsLayer = Layer.effect(
 
     const getWithSchedule: Service["getWithSchedule"] = Effect.fn(
       "Locations.getWithSchedule",
-    )(function* (locationId, range) {
+    )(function* (locationId, day) {
+      const date = yield* Option.match(Option.fromUndefinedOr(day), {
+        onNone: () =>
+          Effect.map(
+            DateTime.now,
+            (now) =>
+              sql`(${DateTime.formatIso(now)}::timestamptz at time zone "timezone")::date`,
+          ),
+        onSome: (day) => Effect.succeed(sql`${day}::date`),
+      });
+      const from = sql`${date}::timestamp at time zone "timezone"`;
+      const to = sql`(${date} + 1)::timestamp at time zone "timezone"`;
+
       const row = yield* database.query.locationsTable.findFirst({
         where: { id: locationId },
         with: {
           events: {
             where: {
-              startsAt: {
-                gte: DateTime.toDateUtc(range.from),
-                lt: DateTime.toDateUtc(range.to),
-              },
+              AND: [
+                { RAW: (event, { gte }) => gte(event.startsAt, from) },
+                { RAW: (event, { lt }) => lt(event.startsAt, to) },
+              ],
             },
             orderBy: { startsAt: "asc", id: "asc" },
             with: {

@@ -49,7 +49,7 @@ export const LocationsGroupLayer = HttpApiBuilder.group(
         Effect.fn("LocationsHttpApi.listEvents")(function* (ctx) {
           const location = yield* locations.getWithSchedule(
             ctx.params.locationId,
-            ctx.query,
+            ctx.query.day,
           );
 
           return location.schedule;

@@ -1,4 +1,4 @@
-import { DateTime, Schema } from "effect";
+import { DateTime, Option, Schema } from "effect";
 
 const HTTPS_URL_PATTERN = /^https:\/\/\S+$/i;
 const BASE64_IMAGE_DATA_URI_PATTERN =
@@ -17,6 +17,21 @@ export const PhotoUrl = Schema.String.check(
   ),
 ).pipe(Schema.brand("PhotoUrl"));
 
+/** A calendar date at a Location, such as 2026-12-18. */
+export type Day = typeof Day.Type;
+export const Day = Schema.String.check(
+  Schema.isPattern(/^(?!0000)\d{4}-\d{2}-\d{2}$/, {
+    message: "Day must use YYYY-MM-DD with a year from 0001 to 9999",
+  }),
+  Schema.makeFilter(
+    (value) =>
+      Option.exists(
+        DateTime.make(value),
+        (date) => DateTime.formatIsoDateUtc(date) === value,
+      ) || "Day must be a valid calendar date",
+  ),
+).pipe(Schema.brand("Day"));
+
 export const HALF_HOUR_MILLIS = 30 * 60 * 1000;
 
 export const isHalfHourBoundary = Schema.makeFilter(
@@ -26,9 +41,8 @@ export const isHalfHourBoundary = Schema.makeFilter(
 );
 
 export type HalfHourUtc = typeof HalfHourUtcFromString.Type;
-export const HalfHourUtcFromString = Schema.DateTimeUtcFromString.check(
-  isHalfHourBoundary,
-);
+export const HalfHourUtcFromString =
+  Schema.DateTimeUtcFromString.check(isHalfHourBoundary);
 
 export const floorToHalfHour = (now: DateTime.DateTime): DateTime.Utc =>
   DateTime.makeUnsafe(

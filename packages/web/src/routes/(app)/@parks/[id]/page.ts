@@ -1,3 +1,4 @@
+import { Day } from "@pawtiful/core/lib/schema";
 import { LocationId } from "@pawtiful/core/modules/locations/contract/schema";
 import { Option, Schema, Stream } from "effect";
 import { AsyncResult } from "effect/reactivity";
@@ -13,7 +14,7 @@ import { User } from "../../../../lib/auth/schema.js";
 import { PageHead, PendingPageHead } from "../../../../lib/layout/page-head.component.js";
 import { LocationByIdQuery } from "../../../../lib/locations/by-id.query.js";
 import { currentMinute } from "../../../../lib/visits/clock.js";
-import { addDays, Day, dayLabel, dayOf } from "../../../../lib/visits/day.js";
+import { addDays, dayLabel, dayOf } from "../../../../lib/visits/day.js";
 import { Feedback } from "../../../../ui/Feedback.js";
 import { Loading } from "../../../../ui/Loading.js";
 import { MatchQueryState } from "../../../../ui/MatchQueryState.js";

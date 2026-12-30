@@ -10,7 +10,7 @@ import { Html } from "effect/ui/html";
 import { ApiClient } from "../../lib/api/service.js";
 import { User } from "../../lib/auth/schema.js";
 import { ActiveGuestsQuery } from "../../lib/guests/active.query.js";
-import { dayLabel, dayOf, dayRange, minuteOfDay } from "../../lib/visits/day.js";
+import { dayLabel, dayOf, minuteOfDay } from "../../lib/visits/day.js";
 import { ScheduleQuery, visitBy } from "../../lib/visits/schedule.query.js";
 import { Chip } from "../../ui/Badge.js";
 import { Button } from "../../ui/Button.js";
@@ -92,7 +92,7 @@ const Definition = Html.component({
       args: ({ props: { location: { id, timezone }, startsAt } }) =>
         Option.map(startsAt, (startsAt) => ({
           params: { locationId: id },
-          query: dayRange(dayOf(startsAt, timezone), timezone),
+          query: { day: dayOf(startsAt, timezone) },
         })).pipe(Option.getOrUndefined),
     },
   },

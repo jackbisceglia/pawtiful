@@ -1,8 +1,7 @@
 import { describe, expect, layer } from "@effect/vitest";
 import { Effect, Option, Schema } from "effect";
 
-import { HalfHourUtcFromString } from "../lib/schema.js";
-import { EventTimeRange } from "../modules/events/contract/schema.js";
+import { Day, HalfHourUtcFromString } from "../lib/schema.js";
 import { Events } from "../modules/events/contract/service.js";
 import { CreateGuestInput } from "../modules/guests/contract/schema.js";
 import { Guests } from "../modules/guests/contract/service.js";
@@ -22,10 +21,7 @@ import {
 const decodeGuest = Schema.decodeEffect(CreateGuestInput);
 const decodeSlot = Schema.decodeSync(HalfHourUtcFromString);
 const fivePm = decodeSlot("2026-12-05T22:00:00.000Z");
-const range = Schema.decodeSync(EventTimeRange)({
-  from: "2026-12-05T05:00:00.000Z",
-  to: "2026-12-06T05:00:00.000Z",
-});
+const day = Day.make("2026-12-05");
 const photo = "https://example.com/dog.png";
 
 describe("schedule", () => {
@@ -76,10 +72,7 @@ describe("schedule", () => {
           address: "1 Park Road",
         });
 
-        const { schedule } = yield* locations.getWithSchedule(
-          locationId,
-          range,
-        );
+        const { schedule } = yield* locations.getWithSchedule(locationId, day);
         expect(schedule).toMatchObject([
           {
             id: yourVisit.eventId,
@@ -98,7 +91,7 @@ describe("schedule", () => {
         yield* guests.archive(neighbor.id, birdie.id);
         const afterGuestArchive = yield* locations.getWithSchedule(
           locationId,
-          range,
+          day,
         );
         expect(afterGuestArchive.schedule).toMatchObject([
           { visits: [{ visitId: yourVisit.id }] },
@@ -106,7 +99,7 @@ describe("schedule", () => {
 
         yield* users.remove(you.id);
         expect(
-          (yield* locations.getWithSchedule(locationId, range)).schedule,
+          (yield* locations.getWithSchedule(locationId, day)).schedule,
         ).toEqual([]);
         expect(
           yield* events.get(yourVisit.eventId).pipe(Effect.flip),
