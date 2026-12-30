@@ -1,8 +1,9 @@
 import { Api } from "@pawtiful/core/modules/api/contract";
+import { EventId } from "@pawtiful/core/modules/events/contract/schema";
 import { type Guest, GuestId } from "@pawtiful/core/modules/guests/contract/schema";
-import { Location } from "@pawtiful/core/modules/locations/contract/schema";
-import { VisitAttendee, VisitId } from "@pawtiful/core/modules/visits/contract/schema";
-import { Array, DateTime, Equal, Layer, Match, Option, Schema } from "effect";
+import { Location, LocationId } from "@pawtiful/core/modules/locations/contract/schema";
+import { VisitAttendee, VisitGuestIds, VisitId, type VisitWithEvent } from "@pawtiful/core/modules/visits/contract/schema";
+import { Array, DateTime, Equal, Layer, Match, Option, Order, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -26,22 +27,47 @@ const Visits = {
   api: Api,
   client: ApiClient,
   group: "visits",
+  invalidates: () => [ScheduleQuery, UpcomingVisitsQuery],
 } as const;
+
+// A cancellation can arrive before the dashboard replaces the temporary IDs.
+const withoutSlot = (visits: readonly VisitWithEvent[], locationId: LocationId, startsAt: DateTime.Utc) =>
+  Array.filter(visits, ({ event }) => event.locationId !== locationId || !Equal.equals(event.startsAt, startsAt));
 
 class CreateVisit extends UiHttpApi.CommandService<CreateVisit>()("visits/Create", {
   ...Visits,
   endpoint: "create",
-  invalidates: () => [ScheduleQuery, UpcomingVisitsQuery],
+  args: { userId: User.fields.id, location: Location, startsAt: Schema.DateTimeUtc, guestIds: VisitGuestIds, now: Schema.DateTimeUtc },
+  request: ({ location, startsAt, guestIds }) => ({ payload: { locationId: location.id, startsAt, guestIds } }),
+  optimistic: ({ userId, location, startsAt, guestIds, now }) => {
+    const eventId = EventId.make(crypto.randomUUID());
+    const timestamps = { createdAt: now, updatedAt: now };
+    const visit: VisitWithEvent = {
+      id: VisitId.make(crypto.randomUUID()), userId, eventId, guestIds, ...timestamps,
+      event: {
+        id: eventId, locationId: location.id, location, startsAt, ...timestamps,
+        _tag: "implicit", details: { _tag: "implicit" },
+      },
+    };
+
+    return [
+      UpcomingVisitsQuery.patch({ userId }, (visits) =>
+        Array.sort(
+          Array.append(withoutSlot(visits, location.id, startsAt), visit),
+          Order.Struct({ event: Order.Struct({ startsAt: DateTime.Order }) }),
+        ),
+      ),
+    ];
+  },
 }) {}
 
 class CancelVisit extends UiHttpApi.CommandService<CancelVisit>()("visits/Cancel", {
   ...Visits,
   endpoint: "cancel",
-  args: { userId: User.fields.id, visitId: VisitId },
+  args: { userId: User.fields.id, visitId: VisitId, locationId: LocationId, startsAt: Schema.DateTimeUtc },
   request: ({ visitId }) => ({ params: { visitId } }),
-  invalidates: () => [ScheduleQuery],
-  optimistic: ({ userId, visitId }) => [
-    UpcomingVisitsQuery.patch({ userId }, (visits) => Array.filter(visits, (visit) => visit.id !== visitId)),
+  optimistic: ({ userId, locationId, startsAt }) => [
+    UpcomingVisitsQuery.patch({ userId }, (visits) => withoutSlot(visits, locationId, startsAt)),
   ],
 }) {}
 
@@ -144,7 +170,13 @@ export const VisitSheet = Definition.make({
       $.model.change.waiting
         ? $.model
         : $.evolve({ change: () => AsyncResult.initial(true), cancelling: () => Option.none() }).run(
-            CreateVisit.make({ payload: { locationId: $.props.location.id, startsAt, guestIds } }).pipe(
+            CreateVisit.make({
+              userId: $.props.user.id,
+              location: $.props.location,
+              startsAt,
+              guestIds,
+              now: $.props.now,
+            }).pipe(
               settle(startsAt),
               Command.afterRefetch("10 seconds"),
             ),
@@ -153,7 +185,12 @@ export const VisitSheet = Definition.make({
       $.model.change.waiting
         ? $.model
         : $.evolve({ change: () => AsyncResult.initial(true), cancelling: () => Option.some(visit) }).run(
-            CancelVisit.make({ userId: $.props.user.id, visitId: visit.visitId }).pipe(
+            CancelVisit.make({
+              userId: $.props.user.id,
+              visitId: visit.visitId,
+              locationId: $.props.location.id,
+              startsAt,
+            }).pipe(
               settle(startsAt),
               Command.afterRefetch("10 seconds"),
             ),

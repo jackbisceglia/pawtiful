@@ -37,7 +37,7 @@ type ParkFixture = {
 
 /** The parts of the API the park page uses. Saving a Visit turns `events` into `after`. */
 const parkApi = ({ guests, events = [], after = [] }: ParkFixture) => {
-  const api = { guests, events, upcoming: Effect.sync(() => Response.json([])), writes: Array.empty<string>(), refusal: Option.none<Refusal>(), saved: Effect.void };
+  const api = { guests, events, after, upcoming: Effect.sync(() => Response.json([])), writes: Array.empty<string>(), refusal: Option.none<Refusal>(), saved: Effect.void };
 
   const write = Effect.fnUntraced(function* (request: Request, path: string) {
     const body = yield* Effect.promise(() => request.clone().text());
@@ -53,7 +53,7 @@ const parkApi = ({ guests, events = [], after = [] }: ParkFixture) => {
       return Response.json(guest, { status: 201 });
     }
 
-    api.events = after;
+    api.events = api.after;
     if (request.method === "DELETE") return new Response(null, { status: 204 });
 
     const { guestIds } = yield* decodeBody(ScheduleVisitInput, request);
@@ -303,12 +303,7 @@ it("offers Join only for slots that haven't passed", () => {
   );
 });
 
-it.each([
-  { outcome: "success", refusal: Option.none<Refusal>(), settled: join, expected: "No visits coming up" },
-  { outcome: "failure", refusal: Option.some({ status: 500 }), settled: alert, expected: "Wren is going" },
-])("shows cached Visits after cancellation $outcome while Home refreshes", ({ refusal, settled, expected }) => {
-  const event = eventAt(sevenPm, [{ user: you, guests: [wren] }]);
-  const api = parkApi({ guests: [wren], events: [event] });
+const upcomingAt = (event: ReturnType<typeof eventAt>) => {
   const visit = {
     id: Option.getOrThrow(Array.head(event.visits)).visitId,
     eventId: event.id,
@@ -318,7 +313,16 @@ it.each([
     updatedAt: event.updatedAt,
     event: { ...event, location: griggsPark },
   };
-  api.upcoming = Effect.sync(() => Response.json([visit]));
+  return Effect.sync(() => Response.json([visit]));
+};
+
+it.each([
+  { outcome: "success", refusal: Option.none<Refusal>(), settled: join, expected: "No visits coming up" },
+  { outcome: "failure", refusal: Option.some({ status: 500 }), settled: alert, expected: "Wren is going" },
+])("shows cached Visits after cancellation $outcome while Home refreshes", ({ refusal, settled, expected }) => {
+  const event = eventAt(sevenPm, [{ user: you, guests: [wren] }]);
+  const api = parkApi({ guests: [wren], events: [event] });
+  api.upcoming = upcomingAt(event);
   api.refusal = refusal;
 
   return run(
@@ -337,6 +341,71 @@ it.each([
 
       yield* router.push(Routes.Dashboard());
       yield* page.expect(Locator.text(expected)).toExist();
+    }),
+  );
+});
+
+it.each([
+  { outcome: "success", refusal: Option.none<Refusal>(), settled: going, count: 1, expected: /7:00 pm.*Wren is going.*8:00 pm/ },
+  { outcome: "failure", refusal: Option.some({ status: 500 }), settled: alert, count: 0, expected: /8:00 pm/ },
+])("shows cached Visits in order after scheduling $outcome while Home refreshes", ({ refusal, settled, count, expected }) => {
+  const event = eventAt(sevenPm, [{ user: you, guests: [wren] }]);
+  const api = parkApi({ guests: [wren], after: [event] });
+  api.upcoming = upcomingAt(eventAt("2026-12-19T01:00:00.000Z", [{ user: you, guests: [wren] }]));
+  api.refusal = refusal;
+
+  return run(
+    Option.some(robin),
+    Effect.fnUntraced(function* (page) {
+      const router = yield* Router.Router;
+      yield* router.push(Routes.Dashboard());
+      yield* page.expect(Locator.text("8:00 pm")).toExist();
+      const refresh = Deferred.makeUnsafe<Response>();
+      api.upcoming = Deferred.await(refresh);
+
+      yield* router.push(Routes.Location({ params: { id: griggsPark.id } }));
+      yield* page.click(join);
+      yield* page.click("I’m going");
+      yield* page.expect(settled).toExist();
+
+      yield* router.push(Routes.Dashboard());
+      yield* page.expect(Locator.attr("aria-labelledby", "home-upcoming")).toHaveText(expected);
+      yield* page.expect(Locator.text("7:00 pm")).toHaveCount(count);
+
+      const response = yield* Option.match(refusal, {
+        onNone: () => upcomingAt(event),
+        onSome: () => Effect.succeed(Response.json([])),
+      });
+      yield* Deferred.succeed(refresh, response);
+      yield* page.expect(Locator.text("8:00 pm")).toHaveCount(0);
+      yield* page.expect(Locator.text("7:00 pm")).toHaveCount(count);
+    }),
+  );
+});
+
+it("removes a newly scheduled Visit cancelled before Home has refreshed", () => {
+  const api = parkApi({ guests: [wren], after: [eventAt(sevenPm, [{ user: you, guests: [wren] }])] });
+
+  return run(
+    Option.some(robin),
+    Effect.fnUntraced(function* (page) {
+      const router = yield* Router.Router;
+      const empty = Locator.text("No visits coming up");
+      yield* router.push(Routes.Dashboard());
+      yield* page.expect(empty).toExist();
+      api.upcoming = Effect.never;
+
+      yield* router.push(Routes.Location({ params: { id: griggsPark.id } }));
+      yield* page.click(join);
+      yield* page.click("I’m going");
+      yield* page.expect(going).toExist();
+
+      api.after = [];
+      yield* page.click(going);
+      yield* page.click("Cancel visit");
+      yield* page.expect(join).toExist();
+      yield* router.push(Routes.Dashboard());
+      yield* page.expect(empty).toExist();
     }),
   );
 });
