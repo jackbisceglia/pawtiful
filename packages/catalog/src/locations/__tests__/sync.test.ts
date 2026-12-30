@@ -14,7 +14,13 @@ it.effect(
   () =>
     Effect.gen(function* () {
       const database = yield* Database;
-      const griggs = Option.getOrThrow(Array.head(Locations));
+      const griggsLocationId = "71P7DywiePQt";
+      const griggs = Option.getOrThrow(
+        Array.findFirst(
+          Locations,
+          (location) => location.id === griggsLocationId,
+        ),
+      );
 
       yield* syncLocations([
         { ...griggs, address: "Old address" },

@@ -7,7 +7,10 @@ import { Array, Option } from "effect";
 export const robinId = UserId.make("00000000-0000-4000-8000-000000000001");
 export const samId = UserId.make("00000000-0000-4000-8000-000000000002");
 
-const griggs = Option.getOrThrow(Array.head(Locations));
+const griggsLocationId = "71P7DywiePQt";
+const griggs = Option.getOrThrow(
+  Array.findFirst(Locations, (location) => location.id === griggsLocationId),
+);
 
 export const griggsPark = {
   ...griggs,
