@@ -1,6 +1,6 @@
 import { CreateGuestInput } from "@pawtiful/core/modules/guests/contract/schema";
 import { ScheduleVisitInput } from "@pawtiful/core/modules/visits/contract/schema";
-import { Array, DateTime, Deferred, Effect, Layer, Option, Predicate } from "effect";
+import { Array, DateTime, Deferred, Effect, Layer, Option } from "effect";
 import { TestClock } from "effect/testing";
 import { Router } from "effect/ui";
 import { TestHtmlHost } from "effect/ui/html/testing";
@@ -29,61 +29,36 @@ const birdie = guestNamed("Birdie");
 
 type Refusal = { readonly status: number; readonly body?: object };
 
-/** The parts of the API the park page uses, keeping what it is sent. */
-const parkApi = (guests: readonly (typeof wren)[], events: readonly ReturnType<typeof eventAt>[] = []) => {
-  const api = {
-    guests,
-    events,
-    writes: Array.empty<string>(),
-    refusal: Option.none<Refusal>(),
-    saved: Effect.void,
-  };
+type ParkFixture = {
+  readonly guests: readonly (typeof wren)[];
+  readonly events?: readonly ReturnType<typeof eventAt>[];
+  readonly after?: readonly ReturnType<typeof eventAt>[];
+};
 
-  const createGuest = Effect.fnUntraced(function* (request: Request) {
-    const { name } = yield* decodeBody(CreateGuestInput, request);
-    const guest = guestNamed(name);
-    api.guests = Array.append(api.guests, guest);
-
-    return Response.json(guest, { status: 201 });
-  });
-
-  const createVisit = Effect.fnUntraced(function* (request: Request) {
-    const { startsAt: time, guestIds } = yield* decodeBody(ScheduleVisitInput, request);
-    const startsAt = DateTime.formatIso(time);
-    const isThen = (event: { readonly startsAt: string }) => event.startsAt === startsAt;
-    const joined = Option.match(Array.findFirst(api.events, isThen), { onNone: () => [], onSome: ({ visits }) => visits });
-    const visit = { user: you, guests: Array.filter(api.guests, ({ id }) => Array.contains(guestIds, id)) };
-    const event = eventAt(startsAt, Array.append(joined, visit));
-    api.events = Array.append(Array.filter(api.events, Predicate.not(isThen)), event);
-
-    return Response.json(
-      { id: event.visits.at(-1)?.visitId, userId: robin.id, eventId: event.id, guestIds, createdAt: now, updatedAt: now },
-      { status: 201 },
-    );
-  });
-
-  const cancelVisit = (path: string) =>
-    Effect.sync(() => {
-      api.events = Array.map(api.events, (event) => ({
-        ...event,
-        visits: Array.filter(event.visits, ({ visitId }) => !path.endsWith(visitId)),
-      }));
-
-      return new Response(null, { status: 204 });
-    });
+/** The parts of the API the park page uses. Saving a Visit turns `events` into `after`. */
+const parkApi = ({ guests, events = [], after = [] }: ParkFixture) => {
+  const api = { guests, events, writes: Array.empty<string>(), refusal: Option.none<Refusal>(), saved: Effect.void };
 
   const write = Effect.fnUntraced(function* (request: Request, path: string) {
     const body = yield* Effect.promise(() => request.clone().text());
     api.writes.push(`${request.method} ${path} ${body}`.trim());
     yield* api.saved;
 
-    return yield* Option.match(api.refusal, {
-      onSome: ({ status, body = {} }) => Effect.sync(() => Response.json(body, { status })),
-      onNone: () => {
-        if (request.method === "DELETE") return cancelVisit(path);
-        return path === "/api/guests" ? createGuest(request) : createVisit(request);
-      },
-    });
+    if (Option.isSome(api.refusal)) {
+      return Response.json(api.refusal.value.body ?? {}, { status: api.refusal.value.status });
+    }
+    if (path === "/api/guests") {
+      const guest = guestNamed((yield* decodeBody(CreateGuestInput, request)).name);
+      api.guests = Array.append(api.guests, guest);
+      return Response.json(guest, { status: 201 });
+    }
+
+    api.events = after;
+    if (request.method === "DELETE") return new Response(null, { status: 204 });
+
+    const { guestIds } = yield* decodeBody(ScheduleVisitInput, request);
+    const ids = { id: crypto.randomUUID(), eventId: crypto.randomUUID(), userId: robin.id };
+    return Response.json({ ...ids, guestIds, createdAt: now, updatedAt: now }, { status: 201 });
   });
 
   stubFetch((request) => {
@@ -151,7 +126,7 @@ const chips = Locator.className("chip");
 const alert = Locator.attr("role", "alert");
 
 it("schedules a Visit with every dog, and shows them on the schedule", () => {
-  const api = parkApi([wren, otis]);
+  const api = parkApi({ guests: [wren, otis], after: [eventAt(sevenPm, [{ user: you, guests: [wren, otis] }])] });
 
   return run(
     Option.some(robin),
@@ -174,7 +149,12 @@ it("schedules a Visit with every dog, and shows them on the schedule", () => {
 });
 
 it("joins other dogs with only the ones chosen, and lists your own first", () => {
-  const api = parkApi([wren, otis], [eventAt(sevenPm, [{ user: maya, guests: [birdie] }])]);
+  const others = { user: maya, guests: [birdie] };
+  const api = parkApi({
+    guests: [wren, otis],
+    events: [eventAt(sevenPm, [others])],
+    after: [eventAt(sevenPm, [others, { user: you, guests: [otis] }])],
+  });
 
   return run(
     Option.some(robin),
@@ -197,9 +177,9 @@ it("joins other dogs with only the ones chosen, and lists your own first", () =>
 });
 
 it("cancels your Visit and leaves everyone else's", () => {
-  const mine = { user: you, guests: [wren] };
-  const event = eventAt(sevenPm, [{ user: maya, guests: [birdie] }, mine]);
-  const api = parkApi([wren], [event]);
+  const others = { user: maya, guests: [birdie] };
+  const event = eventAt(sevenPm, [others, { user: you, guests: [wren] }]);
+  const api = parkApi({ guests: [wren], events: [event], after: [eventAt(sevenPm, [others])] });
 
   return run(
     Option.some(robin),
@@ -218,7 +198,7 @@ it("cancels your Visit and leaves everyone else's", () => {
 });
 
 it("asks for a first dog, then returns to the same time", () => {
-  parkApi([]);
+  parkApi({ guests: [], after: [eventAt(sevenPm, [{ user: you, guests: [guestNamed("Biscuit")] }])] });
   stubImages();
 
   return run(
@@ -240,7 +220,7 @@ it("asks for a first dog, then returns to the same time", () => {
 });
 
 it("signs a visitor in, then opens the time they chose", () => {
-  parkApi([wren]);
+  parkApi({ guests: [wren] });
 
   return run(
     Option.none(),
@@ -267,7 +247,7 @@ it.each<[Refusal, string]>([
     "This time has passed. Please choose a later one.",
   ],
 ])("keeps your choices and explains a refused Visit", (refusal, message) => {
-  const api = parkApi([wren, otis]);
+  const api = parkApi({ guests: [wren, otis], after: [eventAt(sevenPm, [{ user: you, guests: [wren] }])] });
   api.refusal = Option.some(refusal);
 
   return run(
@@ -289,7 +269,7 @@ it.each<[Refusal, string]>([
 });
 
 it("keeps a Visit that finishes saving after its sheet is closed", () => {
-  const api = parkApi([wren]);
+  const api = parkApi({ guests: [wren], after: [eventAt(sevenPm, [{ user: you, guests: [wren] }])] });
   const saved = Deferred.makeUnsafe();
   api.saved = Deferred.await(saved);
 
@@ -309,7 +289,7 @@ it("keeps a Visit that finishes saving after its sheet is closed", () => {
 });
 
 it("offers Join only for slots that haven't passed", () => {
-  parkApi([wren]);
+  parkApi({ guests: [wren] });
 
   return run(
     Option.none(),

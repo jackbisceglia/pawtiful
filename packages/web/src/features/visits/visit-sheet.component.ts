@@ -64,8 +64,6 @@ const Message = UiSchema.TaggedEnum({
 
 const VisitSheetEvents = UiSchema.TaggedEnum({ Closed: {} });
 
-const Screen = UiSchema.TaggedEnum({ Joining: {}, Going: { visit: VisitAttendee } });
-
 const settle = (startsAt: DateTime.Utc) =>
   Command.match({
     onSuccess: () => Message.ChangeSucceeded({ startsAt }),
@@ -101,8 +99,8 @@ const Definition = Html.component({
   model: Schema.Struct({
     leftOut: Schema.Array(GuestId),
     change: AsyncResult.Schema({ error: VisitError }),
-    // Keeps the screen a change was sent from until the sheet closes, so the refetch doesn't flip it.
-    sentFrom: Schema.Option(Screen),
+    // Drawn while a change is saving, so the refetch doesn't flip the sheet before it closes.
+    cancelling: Schema.Option(VisitAttendee),
   }),
   message: Message,
   events: VisitSheetEvents,
@@ -123,17 +121,17 @@ const GuestPicker = Definition.fragment(
     ),
 );
 
-const idle = { leftOut: [], change: AsyncResult.initial(), sentFrom: Option.none() };
+const idle = { leftOut: [], change: AsyncResult.initial(), cancelling: Option.none() };
 
 /** Joins the Event at one time, or cancels the User's Visit to it. */
 export const VisitSheet = Definition.make({
   init: () => idle,
   onPropsChange: (props, previous) =>
-    props.open !== previous.open || !Equal.equals(props.startsAt, previous.startsAt)
+    props.open && (!previous.open || !Equal.equals(props.startsAt, previous.startsAt))
       ? Message.SlotChanged()
       : undefined,
   update: {
-    SlotChanged: ($) => ($.props.open ? idle : $.model),
+    SlotChanged: () => idle,
     GuestToggled: ($, { id }) =>
       $.model.change.waiting
         ? $.model
@@ -145,7 +143,7 @@ export const VisitSheet = Definition.make({
     JoinSubmitted: ($, { startsAt, guestIds }) =>
       $.model.change.waiting
         ? $.model
-        : $.evolve({ change: () => AsyncResult.initial(true), sentFrom: () => Option.some(Screen.Joining()) }).run(
+        : $.evolve({ change: () => AsyncResult.initial(true), cancelling: () => Option.none() }).run(
             CreateVisit.make({ payload: { locationId: $.props.location.id, startsAt, guestIds } }).pipe(
               settle(startsAt),
               Command.afterRefetch("10 seconds"),
@@ -154,7 +152,7 @@ export const VisitSheet = Definition.make({
     CancelPressed: ($, { startsAt, visit }) =>
       $.model.change.waiting
         ? $.model
-        : $.evolve({ change: () => AsyncResult.initial(true), sentFrom: () => Option.some(Screen.Going({ visit })) }).run(
+        : $.evolve({ change: () => AsyncResult.initial(true), cancelling: () => Option.some(visit) }).run(
             CancelVisit.make({ params: { visitId: visit.visitId } }).pipe(
               settle(startsAt),
               Command.afterRefetch("10 seconds"),
@@ -165,11 +163,11 @@ export const VisitSheet = Definition.make({
       isOpenAt($.props, startsAt) ? $.emit(VisitSheetEvents.Closed()) : $.model,
     ChangeFailed: ($, { startsAt, error }) =>
       isOpenAt($.props, startsAt)
-        ? $.evolve({ change: () => AsyncResult.fail(error), sentFrom: () => Option.none() })
+        ? $.evolve({ change: () => AsyncResult.fail(error) })
         : $.model,
     SheetClosed: ($) => $.emit(VisitSheetEvents.Closed()),
   },
-  view: (h, { leftOut, change, sentFrom }) => {
+  view: (h, { leftOut, change, cancelling }) => {
     const { location: { title: park, timezone }, user, now, startsAt, open } = h.props;
 
     const ChangeError = AsyncResult.builder(change)
@@ -194,15 +192,12 @@ export const VisitSheet = Definition.make({
           }),
         });
 
-      const screen = Option.getOrElse(sentFrom, () =>
-        AsyncResult.value(h.queries.schedule).pipe(
-          Option.flatMap((events) => visitBy(user.id, startsAt, events)),
-          Option.match({ onNone: () => Screen.Joining(), onSome: (visit) => Screen.Going({ visit }) }),
-        ),
-      );
+      const visit = change.waiting
+        ? cancelling
+        : Option.flatMap(AsyncResult.value(h.queries.schedule), (events) => visitBy(user.id, startsAt, events));
 
-      const { title, description, content } = Screen.match(screen, {
-        Joining: () =>
+      const { title, description, content } = Option.match(visit, {
+        onNone: () =>
           MatchQueryState(h.queries.guests, {
             onInitial: () => ({
               ...joining,
@@ -231,7 +226,7 @@ export const VisitSheet = Definition.make({
               }),
             }),
           }),
-        Going: ({ visit }) => ({
+        onSome: (visit) => ({
           title: `You’re going at ${time}`,
           description: joining.description,
           content: [
