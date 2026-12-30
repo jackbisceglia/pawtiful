@@ -59,10 +59,15 @@ export const LocationsLayer = Layer.effect(
     const getWithSchedule: Service["getWithSchedule"] = Effect.fn(
       "Locations.getWithSchedule",
     )(function* (locationId, day) {
-      const date =
-        day === undefined
-          ? sql`(${DateTime.formatIso(yield* DateTime.now)}::timestamptz at time zone "timezone")::date`
-          : sql`${day}::date`;
+      const date = yield* Option.match(Option.fromUndefinedOr(day), {
+        onNone: () =>
+          Effect.map(
+            DateTime.now,
+            (now) =>
+              sql`(${DateTime.formatIso(now)}::timestamptz at time zone "timezone")::date`,
+          ),
+        onSome: (day) => Effect.succeed(sql`${day}::date`),
+      });
       const from = sql`${date}::timestamp at time zone "timezone"`;
       const to = sql`(${date} + 1)::timestamp at time zone "timezone"`;
 
