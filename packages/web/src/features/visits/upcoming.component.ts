@@ -3,9 +3,9 @@ import type { Html } from "effect/ui/html";
 
 import type { EventPreview, LocationPreview } from "../../lib/locations/preview.js";
 import { Routes } from "../../routes/index.js";
-import { buttonClass } from "../../ui/Button.js";
 import { GuestAvatar, type RowGuest } from "../../ui/GuestAvatar.js";
 import { Row } from "../../ui/Row.js";
+import runningDog from "./running-dog.png";
 
 const attendance = (yours: RowGuest, others: readonly RowGuest[]) =>
   Array.match(others, {
@@ -27,9 +27,16 @@ const VisitRow = <M>(h: Html.H<M>, location: LocationPreview, { time, otherGuest
   );
 
 const NoVisits = <M>(h: Html.H<M>) =>
-  h.div.class("card empty").children(
-    h.p.class("p muted").children("You have no visits planned."),
-    h.a.class(buttonClass({ size: "sm" })).attr("href", Routes.Locations.href()).children("Find a park"),
+  h.div.class("card empty no-visits").children(
+    h.div.class("no-visits__scene").children(
+      h.div.class("no-visits__track").attr("aria-hidden", "true").children(
+        h.div.class("no-visits__dog").children(h.img.class("no-visits__stride").attrs({ src: runningDog, alt: "" })),
+      ),
+      h.div.class("no-visits__text row__body").children(
+        h.p.class("row__title").children("No visits coming up"),
+        h.p.class("no-visits__detail row__meta").children("When you plan one, you’ll find its park, day and time here."),
+      ),
+    ),
   );
 
 export const UpcomingVisits = <M>(h: Html.H<M>, locations: readonly LocationPreview[]) => {
