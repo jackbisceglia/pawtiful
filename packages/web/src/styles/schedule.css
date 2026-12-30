@@ -71,6 +71,7 @@
     inset: 0; margin: auto; width: 26rem; height: fit-content;
     padding: var(--space-6); border-radius: var(--radius-xl); box-shadow: var(--el-dialog);
   }
+  .sheet__close { top: calc(var(--space-6) + (var(--leading-xl) - var(--control-md)) / 2); }
   .sheet[data-starting-style], .sheet[data-ending-style] { transform: scale(0.97); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
