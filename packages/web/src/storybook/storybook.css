@@ -133,9 +133,17 @@ code { font-family: var(--font-mono); font-size: 0.88em; padding: 1px 5px; borde
   box-shadow: var(--el-frame);
 }
 
+/* The device is a phone, whatever the window's width. */
+.device :is(.sheet, .sheet-scrim) { position: absolute; }
+.device .sheet {
+  inset: auto 0 0; margin: 0; width: auto; max-height: 100%;
+  padding: var(--space-5-5) var(--page-x) var(--space-5); border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+.device .sheet:is([data-starting-style], [data-ending-style]) { transform: translateY(100%); opacity: 1; }
+
 .sb-in-place > .now-pill,
 .sb-in-place > .sheet { position: relative; left: auto; bottom: auto; transform: none; }
-.sb-in-place > .sheet { border-radius: var(--radius-lg); }
+.sb-in-place > .sheet { width: auto; border-radius: var(--radius-lg); }
 
 /* park page story */
 .stage { display: grid; place-items: center; padding: var(--space-8) var(--space-4); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--el-card); }

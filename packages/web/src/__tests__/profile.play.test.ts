@@ -1,5 +1,5 @@
 import type { Guest } from "@pawtiful/core/modules/guests/contract/schema";
-import { Effect, Layer } from "effect";
+import { Array, Effect, Layer } from "effect";
 import { TestClock } from "effect/testing";
 import { Router } from "effect/ui";
 import { TestHtmlHost } from "effect/ui/html/testing";
@@ -11,6 +11,7 @@ import { ApiClientLayer } from "../lib/api/layer.js";
 import { Routes } from "../routes/index.js";
 import { guestNamed, robinId } from "./api.js";
 import { fakeAuth } from "./auth.js";
+import { stubImages } from "./photo.js";
 
 const run = (
   respond: (request: Request) => Promise<Response>,
@@ -46,6 +47,8 @@ afterEach(() => {
 
 const dogs = Locator.className("list");
 const main = Locator.tag("main");
+const addDog = Locator.attr("data-final-focus", "add-dog");
+const sheet = Locator.className("sheet");
 
 it("shows the User's name, email and active dogs", () => {
   const wren = guestNamed("Wren");
@@ -93,5 +96,76 @@ it("keeps the name and says when the dogs can't load", () =>
         "We couldn’t load your dogs. Please refresh the page.",
       );
       yield* page.expect(Locator.tag("h1")).toHaveText("Robin");
+    }),
+  ));
+
+/** Lists what it saves, once `saved` resolves. */
+const saving = (saved: Promise<unknown> = Promise.resolve()) => {
+  let guests: readonly (typeof Guest.Encoded)[] = [];
+
+  return async (request: Request) => {
+    if (request.method === "GET") return Response.json(guests);
+
+    const { name } = (await request.json()) as { readonly name: string };
+    const guest = guestNamed(name);
+    await saved;
+    guests = [...guests, guest];
+
+    return Response.json(guest, { status: 201 });
+  };
+};
+
+const submitDog = Effect.fnUntraced(function* (page: Effect.Success<ReturnType<typeof mount>>, name: string) {
+  yield* page.fire(Locator.attr("name", "guest-name"), "input", { value: name });
+  yield* page.fire(Locator.attr("name", "photo"), "change", { files: [new File(["photo"], "dog.jpg")] });
+  yield* page.expect(Locator.text("Change photo")).toExist();
+  yield* page.fire(Locator.className("guest-form"), "submit");
+});
+
+it("adds a first dog from the empty state, and another from the list, each in an empty form", () => {
+  stubImages();
+
+  return run(
+    saving(),
+    Effect.fnUntraced(function* (page) {
+      yield* page.click(addDog);
+      yield* page.expect(sheet).toHaveAttribute("role", "dialog");
+      yield* submitDog(page, "Wren");
+      yield* page.expect(sheet).toHaveCount(0);
+      yield* page.expect(dogs).toHaveText("Wren");
+
+      yield* page.click(addDog);
+      yield* page.expect(Locator.text("Choose a photo")).toExist();
+      yield* submitDog(page, "Otis");
+      yield* page.expect(sheet).toHaveCount(0);
+      yield* page.expect(dogs).toHaveText(/Wren.*Otis/);
+    }),
+  );
+});
+
+it("still lists a dog whose form was closed while it was saving", () => {
+  stubImages();
+  const saved = Promise.withResolvers<undefined>();
+
+  return run(
+    saving(saved.promise),
+    Effect.fnUntraced(function* (page) {
+      yield* page.click(addDog);
+      yield* submitDog(page, "Wren");
+      yield* page.click(Locator.attr("aria-label", "Close"));
+      yield* page.expect(sheet).toHaveCount(0);
+
+      saved.resolve(undefined);
+      yield* page.expect(dogs).toHaveText("Wren");
+    }),
+  );
+});
+
+it("offers no more dogs at the limit", () =>
+  run(
+    listing(Array.makeBy(10, (i) => guestNamed(`Dog${i.toString()}`))),
+    Effect.fnUntraced(function* (page) {
+      yield* page.expect(dogs).toExist();
+      yield* page.expect(addDog).toHaveCount(0);
     }),
   ));

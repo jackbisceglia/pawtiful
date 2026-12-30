@@ -10,5 +10,6 @@
 @import "../lib/layout/index.css";
 @import "../features/locations/index.css";
 @import "../features/flyer/index.css";
+@import "../features/guests/index.css";
 @import "../features/visits/index.css";
 @import "../routes/(app)/@parks/[id]/index.css";
