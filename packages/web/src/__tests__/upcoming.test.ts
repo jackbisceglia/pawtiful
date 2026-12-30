@@ -13,7 +13,7 @@ it("explains an empty Upcoming section without linking elsewhere", async () => {
   }).make({
     init: () => ({}),
     update: ($) => $.model,
-    view: (h) => h.div.children(UpcomingVisits(h, AsyncResult.success([]))),
+    view: (h) => h.div.children(UpcomingVisits(h, AsyncResult.success([]), AsyncResult.initial())),
   });
 
   const { html } = await Effect.runPromise(HtmlServer.renderToHtml(Example, {}));

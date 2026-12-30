@@ -970,12 +970,14 @@ it.each(["Home", "SignIn", "SignUp", "Dashboard", "Profile", "Locations", "Locat
 it("links an upcoming Visit to the park’s local day and describes attendance", () => {
   const sam = Effect.succeedSome({ id: samId, name: "Sam", email: "sam@example.com" });
   let response = Promise.withResolvers<Response>();
-  vi.stubGlobal("fetch", (url: URL) =>
-    url.pathname === "/api/visits" ? response.promise.then((answer) => answer.clone()) : Promise.resolve(locationResponse(url, locations, [])),
-  );
+  const guests = [guestNamed("Wren"), guestNamed("Otis")];
+  vi.stubGlobal("fetch", (url: URL) => {
+    if (url.pathname === "/api/guests") return Promise.resolve(Response.json(guests));
+    if (url.pathname === "/api/visits") return response.promise.then((answer) => answer.clone());
+    return Promise.resolve(locationResponse(url, locations, []));
+  });
   return run("Dashboard", [signedIn, sam], Effect.fnUntraced(function* (page) {
     yield* page.expect(Locator.text("Loading upcoming visits…")).toExist();
-    const guests = [guestNamed("Wren"), guestNamed("Otis")];
     const event = eventAt("2026-12-19T00:00:00.000Z", []);
     response.resolve(Response.json([{
       ...event,
@@ -983,14 +985,12 @@ it("links an upcoming Visit to the park’s local day and describes attendance",
       userId: robinId,
       eventId: event.id,
       guestIds: Array.map(guests, ({ id }) => id),
-      guests,
-      otherGuests: [guestNamed("Birdie")],
       event: { ...event, location: griggsPark },
     }]));
     yield* page.expect(Locator.attr("href", `/parks/${griggsPark.id}?day=2026-12-18`)).toExist();
     yield* page.expect(Locator.text("Friday, Dec 18")).toExist();
     yield* page.expect(Locator.text("7:00 pm")).toExist();
-    const attendance = Locator.text("Wren and Otis are going with Birdie");
+    const attendance = Locator.text("Wren and Otis are going");
     yield* page.expect(attendance).toExist();
 
     response = Promise.withResolvers<Response>();

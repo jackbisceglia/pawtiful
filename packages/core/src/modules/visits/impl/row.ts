@@ -3,7 +3,7 @@ import { Effect, Schema } from "effect";
 import type { EventRow } from "../../events/contract/sql.js";
 import type { LocationRow } from "../../locations/contract/sql.js";
 import { Visit, VisitWithEvent } from "../contract/schema.js";
-import type { VisitAttendeeRow, VisitRow, VisitWithGuestsRow } from "../contract/sql.js";
+import type { VisitRow, VisitWithGuestsRow } from "../contract/sql.js";
 
 const toEncoded = (row: VisitRow, guestIds: readonly string[]) => ({
   id: row.id,
@@ -23,26 +23,20 @@ export const fromRowWithGuests = (row: VisitWithGuestsRow) =>
     row.guests.map((guest) => guest.id),
   );
 
-type VisitWithEventRow = VisitRow & {
-  readonly guests: VisitAttendeeRow["guests"];
-  readonly event: EventRow & {
-    readonly location: LocationRow;
-    readonly visits: readonly Pick<VisitAttendeeRow, "guests">[];
-  };
+type VisitWithEventRow = VisitWithGuestsRow & {
+  readonly event: EventRow & { readonly location: LocationRow };
 };
 
 const fromRowWithEvent = (row: VisitWithEventRow) => {
   const { event } = row;
-  const { location, visits, ...fields } = event;
-  return Schema.decodeUnknownEffect(VisitWithEvent)({
+  const { location } = event;
+  return Schema.decodeEffect(VisitWithEvent)({
     ...toEncoded(
       row,
       row.guests.map((guest) => guest.id),
     ),
-    guests: row.guests,
-    otherGuests: visits.flatMap((visit) => visit.guests),
     event: {
-      ...fields,
+      ...event,
       startsAt: event.startsAt.toISOString(),
       createdAt: event.createdAt.toISOString(),
       updatedAt: event.updatedAt.toISOString(),
