@@ -10,8 +10,8 @@
 .park { flex: 1; }
 .park:has(.park__schedule) { display: flex; flex-direction: column; min-height: 0; }
 .park__schedule {
-  --page-x: var(--space-4);
-  --slot-list-end: 0px;
+  --page-x: var(--space-3);
+  --slot-inset: 0px;
   --schedule-ground: var(--color-surface);
   flex: 1;
   display: flex;
@@ -19,10 +19,25 @@
   min-height: 0;
   margin-bottom: calc(var(--space-6) + env(safe-area-inset-bottom));
   padding: 0;
+  border-radius: var(--radius-xl);
   overflow: hidden;
 }
-.park__schedule > .day-bar { padding-top: var(--space-2-5); }
-.park__schedule .slot:last-child { border-bottom: 0; }
+.park__schedule > .day-bar { padding: var(--page-x); border-bottom: 1px solid var(--color-divider); box-shadow: none; }
+.park__schedule .schedule { container-type: inline-size; }
+.park__schedule .slot-list {
+  /* Takes a scrollbar's width off the rows' own margin, so they line up with the day bar with or without one. */
+  --slot-end: max(var(--space-0-5), var(--page-x) - (100cqw - 100%));
+  padding: 0;
+}
+.park__schedule :is(.slot, .now-line, .day-end) { margin-inline: var(--page-x) var(--slot-end); }
+.park__schedule .day-end { width: calc(100% - var(--page-x) - var(--slot-end)); }
+.park__schedule .slot-list::-webkit-scrollbar { width: 10px; }
+/* The track stops short of the card's rounded corners. */
+.park__schedule .slot-list::-webkit-scrollbar-track { margin-block: var(--space-1) var(--radius-xl); }
+.park__schedule .slot-list::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 5px; background: var(--color-border-strong) content-box; }
+@supports not selector(::-webkit-scrollbar) {
+  .park__schedule .slot-list { scrollbar-width: thin; scrollbar-color: var(--color-border-strong) transparent; }
+}
 @media (width < 40rem) {
   .park__schedule { margin-bottom: calc(var(--space-4) + env(safe-area-inset-bottom)); }
   .account:has(.account__nav--bar) .park__schedule { margin-bottom: calc(6rem + env(safe-area-inset-bottom)); }

@@ -30,7 +30,7 @@
     --tile: 40px;
     --paw-trail-w: 121px;
     --paw-trail-h: 36px;
-    display: grid; grid-template-columns: 5.5rem 5.5rem minmax(0, 1fr) auto; align-items: center; padding-block: var(--space-4-5);
+    display: grid; grid-template-columns: 5.5rem 5.5rem minmax(0, 1fr) auto; align-items: center; padding-block: var(--space-3-5);
   }
   .schedule .slot__top { display: contents; }
   .schedule .slot__count::before { content: none; }
@@ -40,17 +40,17 @@
 
 /* Day end */
 .day-end {
-  display: flex; align-items: center; gap: var(--space-1-5); width: 100%; min-height: 3.25rem;
-  padding: 0 calc(var(--page-x) + var(--slot-inset)); border: 0; border-top: 1px solid var(--color-divider);
+  view-timeline: --day-end;
+  display: flex; align-items: center; gap: var(--space-1-5); width: 100%; min-height: var(--tap-min);
+  margin-bottom: var(--page-x); padding: 0 var(--space-3); border: 0; border-radius: var(--radius-control);
   background: var(--color-surface-sunken); color: var(--color-text); font-size: var(--text-lg); text-align: left; cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.day-end:focus-visible { outline-offset: calc(-1 * var(--focus-width)); }
-.day-end__day { flex: none; font-weight: var(--weight-strong); }
-.day-end__date { overflow: hidden; color: var(--color-text-subtle); font-weight: var(--weight-medium); text-overflow: ellipsis; white-space: nowrap; }
-/* Centred under the Join buttons. */
+.slot:has(+ .day-end) { border-bottom-color: transparent; }
+.day-end__day { font-weight: var(--weight-strong); }
+.day-end__date { color: var(--color-text-subtle); font-weight: var(--weight-medium); }
 .day-end [data-icon] {
-  width: var(--icon-lg); height: var(--icon-lg); flex: none; margin: 0 var(--space-4-5) 0 auto; color: var(--color-text-muted);
+  width: var(--icon-lg); height: var(--icon-lg); flex: none; margin: 0 0 0 auto; color: var(--color-text-muted);
   transition: translate var(--dur-move) var(--ease-out), color var(--dur-hover) var(--ease-hover);
 }
 @media (hover: hover) and (pointer: fine) {
@@ -70,11 +70,9 @@
 }
 
 /* Now pill */
-/* Hidden over the last slot, where it would cover the dogs with nowhere left to scroll. */
-@supports (animation-timeline: --last-slot) and (timeline-scope: --last-slot) {
-  .schedule { timeline-scope: --last-slot; }
-  .schedule .slot:last-child { view-timeline: --last-slot; }
-  .now-pill { animation: now-pill-yield linear both; animation-timeline: --last-slot; animation-range: entry 0% entry 50%; }
+@supports (animation-timeline: --day-end) and (timeline-scope: --day-end) {
+  .schedule { timeline-scope: --day-end; }
+  .now-pill { animation: now-pill-yield linear both; animation-timeline: --day-end; animation-range: entry 0% entry 50%; }
   @keyframes now-pill-yield { to { opacity: 0; visibility: hidden; } }
 }
 .now-pill {

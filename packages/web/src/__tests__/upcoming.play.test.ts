@@ -103,7 +103,7 @@ it("lists your Visits in the park's time, each linking to its day", () =>
       yield* page
         .expect(Locator.attr("href", `${park}?day=2026-12-19`))
         .toHaveText(/Griggs Park.*Tomorrow.*10:30 am.*with Otis/);
-      yield* page.expect(Locator.attr("href", `${park}?day=2026-12-25`)).toHaveText(/Friday, December 25/);
+      yield* page.expect(Locator.attr("href", `${park}?day=2026-12-25`)).toHaveText(/Friday, Dec 25/);
     }),
   ));
 

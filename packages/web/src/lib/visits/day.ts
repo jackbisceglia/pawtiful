@@ -44,9 +44,9 @@ export const minuteOfDay = (instant: DateTime.DateTime, timeZone: DateTime.TimeZ
 const format = (day: Day, options: Intl.DateTimeFormatOptions) =>
   DateTime.formatUtc(DateTime.makeUnsafe(day), { ...options, locale: "en-US" });
 
-/** A day as its name and date: “Today” and “Friday, December 18”, or “Sunday” and “December 20”. */
+/** A day as its name and date: “Today” and “Fri, Dec 18”, or “Sunday” and “Dec 20”. */
 export const dayLabel = (day: Day, today: Day) => {
-  const near = (label: string) => ({ label, date: format(day, { weekday: "long", month: "long", day: "numeric" }) });
+  const near = (label: string) => ({ label, date: format(day, { weekday: "short", month: "short", day: "numeric" }) });
 
   return Match.value(day).pipe(
     Match.when(today, () => near("Today")),
@@ -54,7 +54,7 @@ export const dayLabel = (day: Day, today: Day) => {
     Match.when(addDays(today, -1), () => near("Yesterday")),
     Match.orElse(() => ({
       label: format(day, { weekday: "long" }),
-      date: format(day, { month: "long", day: "numeric" }),
+      date: format(day, { month: "short", day: "numeric" }),
     })),
   );
 };

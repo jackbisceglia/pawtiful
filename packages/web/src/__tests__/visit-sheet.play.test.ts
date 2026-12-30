@@ -163,7 +163,7 @@ it("schedules a Visit with every dog, and shows them on the schedule", () => {
     Option.some(robin),
     Effect.fnUntraced(function* (page) {
       yield* page.click(join);
-      yield* page.expect(sheet).toHaveText(/Visit at 7:00 pm.*Today, Friday, December 18 at Griggs Park/);
+      yield* page.expect(sheet).toHaveText(/Visit at 7:00 pm.*Today, Fri, Dec 18 at Griggs Park/);
       yield* page.expect(chips).toHaveCount(2);
       yield* page.click("I’m going");
 
@@ -260,11 +260,11 @@ it("moves your Visit to another day and time, and follows it there", () => {
     Effect.fnUntraced(function* (page, history) {
       yield* page.click(going);
       yield* page.click("Change time");
-      yield* page.expect(day).toHaveText("Today Friday, December 18");
+      yield* page.expect(day).toHaveText("Today Fri, Dec 18");
       yield* page.expect(time).toHaveText(/^6:00 pm6:30 pm7:00 pm/);
 
       yield* page.click(Locator.inside(Locator.className("time-form"), Locator.attr("aria-label", "Next day")));
-      yield* page.expect(day).toHaveText("Tomorrow Saturday, December 19");
+      yield* page.expect(day).toHaveText("Tomorrow Sat, Dec 19");
       yield* page.fire(time, "change", { value: "2026-12-19T15:30:00.000Z" });
       yield* page.fire(Locator.className("time-form"), "submit");
 
