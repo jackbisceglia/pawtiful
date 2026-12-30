@@ -568,7 +568,7 @@ it("rolls back a save that never reached the API", () => {
   }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(schedule), signedIn]), Effect.runPromise);
 });
 
-it("keeps the star usable when both the save and the saved list fail", () => {
+it("keeps the star usable when both the save and the refetch fail", () => {
   const api = savedApi();
 
   return Effect.gen(function* () {
