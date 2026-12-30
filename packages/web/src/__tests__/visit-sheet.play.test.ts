@@ -360,7 +360,8 @@ it.each([
       const router = yield* Router.Router;
       yield* router.push(Routes.Dashboard());
       yield* page.expect(Locator.text("8:00 pm")).toExist();
-      api.upcoming = Effect.never;
+      const refresh = Deferred.makeUnsafe<Response>();
+      api.upcoming = Deferred.await(refresh);
 
       yield* router.push(Routes.Location({ params: { id: griggsPark.id } }));
       yield* page.click(join);
@@ -369,6 +370,14 @@ it.each([
 
       yield* router.push(Routes.Dashboard());
       yield* page.expect(Locator.attr("aria-labelledby", "home-upcoming")).toHaveText(expected);
+      yield* page.expect(Locator.text("7:00 pm")).toHaveCount(count);
+
+      const response = yield* Option.match(refusal, {
+        onNone: () => upcomingAt(event),
+        onSome: () => Effect.succeed(Response.json([])),
+      });
+      yield* Deferred.succeed(refresh, response);
+      yield* page.expect(Locator.text("8:00 pm")).toHaveCount(0);
       yield* page.expect(Locator.text("7:00 pm")).toHaveCount(count);
     }),
   );

@@ -1,7 +1,8 @@
 import { Api } from "@pawtiful/core/modules/api/contract";
+import { EventId } from "@pawtiful/core/modules/events/contract/schema";
 import { type Guest, GuestId } from "@pawtiful/core/modules/guests/contract/schema";
-import { Location } from "@pawtiful/core/modules/locations/contract/schema";
-import { VisitAttendee, VisitId } from "@pawtiful/core/modules/visits/contract/schema";
+import { Location, LocationId } from "@pawtiful/core/modules/locations/contract/schema";
+import { VisitAttendee, VisitGuestIds, VisitId, type VisitWithEvent } from "@pawtiful/core/modules/visits/contract/schema";
 import { Array, DateTime, Equal, Layer, Match, Option, Order, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
@@ -12,7 +13,7 @@ import { User } from "../../lib/auth/schema.js";
 import { ActiveGuestsQuery } from "../../lib/guests/active.query.js";
 import { dayLabel, dayOf, minuteOfDay } from "../../lib/visits/day.js";
 import { ScheduleQuery, visitBy } from "../../lib/visits/schedule.query.js";
-import { slotKey, UpcomingVisit, UpcomingVisitsQuery } from "../../lib/visits/upcoming.query.js";
+import { UpcomingVisitsQuery } from "../../lib/visits/upcoming.query.js";
 import { Chip } from "../../ui/Badge.js";
 import { Button } from "../../ui/Button.js";
 import { Feedback } from "../../ui/Feedback.js";
@@ -29,26 +30,44 @@ const Visits = {
   invalidates: () => [ScheduleQuery],
 } as const;
 
+// A cancellation can arrive before the dashboard replaces the temporary IDs.
+const withoutSlot = (visits: readonly VisitWithEvent[], locationId: LocationId, startsAt: DateTime.Utc) =>
+  Array.filter(visits, ({ event }) => event.locationId !== locationId || !Equal.equals(event.startsAt, startsAt));
+
 class CreateVisit extends UiHttpApi.CommandService<CreateVisit>()("visits/Create", {
   ...Visits,
   endpoint: "create",
-  args: { userId: User.fields.id, visit: UpcomingVisit },
-  request: ({ visit: { location, startsAt, guestIds } }) => ({ payload: { locationId: location.id, startsAt, guestIds } }),
-  optimistic: ({ userId, visit }) => [
-    UpcomingVisitsQuery.patch({ userId }, (visits) => {
-      const others = Array.filter(visits, (item) => slotKey(item) !== slotKey(visit));
-      return Array.sort(Array.append(others, visit), Order.Struct({ startsAt: DateTime.Order }));
-    }),
-  ],
+  args: { userId: User.fields.id, location: Location, startsAt: Schema.DateTimeUtc, guestIds: VisitGuestIds, now: Schema.DateTimeUtc },
+  request: ({ location, startsAt, guestIds }) => ({ payload: { locationId: location.id, startsAt, guestIds } }),
+  optimistic: ({ userId, location, startsAt, guestIds, now }) => {
+    const eventId = EventId.make(crypto.randomUUID());
+    const timestamps = { createdAt: now, updatedAt: now };
+    const visit: VisitWithEvent = {
+      id: VisitId.make(crypto.randomUUID()), userId, eventId, guestIds, ...timestamps,
+      event: {
+        id: eventId, locationId: location.id, location, startsAt, ...timestamps,
+        _tag: "implicit", details: { _tag: "implicit" },
+      },
+    };
+
+    return [
+      UpcomingVisitsQuery.patch({ userId }, (visits) =>
+        Array.sort(
+          Array.append(withoutSlot(visits, location.id, startsAt), visit),
+          Order.Struct({ event: Order.Struct({ startsAt: DateTime.Order }) }),
+        ),
+      ),
+    ];
+  },
 }) {}
 
 class CancelVisit extends UiHttpApi.CommandService<CancelVisit>()("visits/Cancel", {
   ...Visits,
   endpoint: "cancel",
-  args: { userId: User.fields.id, visitId: VisitId, slot: Schema.String },
+  args: { userId: User.fields.id, visitId: VisitId, locationId: LocationId, startsAt: Schema.DateTimeUtc },
   request: ({ visitId }) => ({ params: { visitId } }),
-  optimistic: ({ userId, slot }) => [
-    UpcomingVisitsQuery.patch({ userId }, (visits) => Array.filter(visits, (visit) => slotKey(visit) !== slot)),
+  optimistic: ({ userId, locationId, startsAt }) => [
+    UpcomingVisitsQuery.patch({ userId }, (visits) => withoutSlot(visits, locationId, startsAt)),
   ],
 }) {}
 
@@ -151,7 +170,13 @@ export const VisitSheet = Definition.make({
       $.model.change.waiting
         ? $.model
         : $.evolve({ change: () => AsyncResult.initial(true), cancelling: () => Option.none() }).run(
-            CreateVisit.make({ userId: $.props.user.id, visit: { location: $.props.location, startsAt, guestIds } }).pipe(
+            CreateVisit.make({
+              userId: $.props.user.id,
+              location: $.props.location,
+              startsAt,
+              guestIds,
+              now: $.props.now,
+            }).pipe(
               settle(startsAt),
               Command.afterRefetch("10 seconds"),
             ),
@@ -163,7 +188,8 @@ export const VisitSheet = Definition.make({
             CancelVisit.make({
               userId: $.props.user.id,
               visitId: visit.visitId,
-              slot: slotKey({ location: $.props.location, startsAt }),
+              locationId: $.props.location.id,
+              startsAt,
             }).pipe(
               settle(startsAt),
               Command.afterRefetch("10 seconds"),

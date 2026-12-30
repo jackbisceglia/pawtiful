@@ -1,10 +1,11 @@
+import type { VisitWithEvent } from "@pawtiful/core/modules/visits/contract/schema";
 import { Array, DateTime, Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import type { Html } from "effect/ui/html";
 
 import type { ActiveGuestsResult } from "../../lib/guests/active.query.js";
 import { dayOf, minuteOfDay } from "../../lib/visits/day.js";
-import { slotKey, type UpcomingVisit, type UpcomingVisitsResult } from "../../lib/visits/upcoming.query.js";
+import type { UpcomingVisitsResult } from "../../lib/visits/upcoming.query.js";
 import { Routes } from "../../routes/index.js";
 import { Avatar } from "../../ui/Avatar.js";
 import { Feedback } from "../../ui/Feedback.js";
@@ -17,15 +18,14 @@ import runningDog from "./running-dog.png";
 
 const names = new Intl.ListFormat("en-US");
 
-const VisitRow = <M>(h: Html.H<M>, visit: UpcomingVisit, active: ActiveGuestsResult) => {
-  const { guestIds, location, startsAt } = visit;
+const VisitRow = <M>(h: Html.H<M>, { id, guestIds, event: { location, startsAt } }: VisitWithEvent, active: ActiveGuestsResult) => {
   const { timezone } = location;
   const day = dayOf(startsAt, timezone);
 
   const guests = Array.filter(Option.getOrElse(AsyncResult.value(active), () => []), (guest) => Array.contains(guestIds, guest.id));
   const going = `${names.format(Array.map(guests, (guest) => guest.name))} ${guests.length === 1 ? "is" : "are"} going`;
 
-  return h.li.key(slotKey(visit)).children(
+  return h.li.key(id).children(
     Row(h, {
       href: Routes.Location.href({ params: { id: location.id }, search: { day } }),
       tile: Array.match(guests, {
