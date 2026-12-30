@@ -23,7 +23,7 @@ Implementation plan for `@pawtiful/core`. Start with the shared module patterns,
   - Service error channels use `DatabaseError` (`EffectDrizzleQueryError | SqlError`, `lib/database/errors.ts`) instead of `DatabaseReadError` / `DatabaseWriteError` / `DatabaseTransactionError`; constraint names are matched with `isConstraintViolation`.
   - Error classes carry the `{ readonly brand: unique symbol }` type argument, matching existing `Schema.TaggedError` usage.
   - Better Auth owns registration. Users manages profile updates and account deletion. The Better Auth profile update endpoint is disabled.
-  - `Locations.list` is an `Effect` value rather than a zero-argument function.
+  - Location reads return viewer-specific saved state: `Locations.get(locationId, viewerId)` and `Locations.list(viewerId)` accept `Option<UserId>` and return `LocationWithViewer` (`Location` plus `viewer: Option<{ userId, saved }>`), while `listSaved`, `save`, and `unsave` manage per-User saved Locations in `saved_locations`. The original `Locations.list` was an `Effect` value rather than a function; it now takes the optional viewer.
   - `Visits` inputs are named schemas in `visits/contract/schema.ts` (`ScheduleVisitInput`, `JoinEventInput`, `RescheduleVisitInput`).
   - `events_starts_at_half_hour_chk` is `EXTRACT(EPOCH FROM starts_at) % 1800 = 0`, which also rejects sub-second values.
 
@@ -98,7 +98,7 @@ We decouple domain Effect schemas (`contract/schema.ts`) from Drizzle tables (`c
 | `DisplayId` (`lib/display-id/service.ts`) | NanoID (12 chars, `[A-Za-z0-9_-]{12}`) | `Schema.isPattern(/^[A-Za-z0-9_-]{12}$/)` | `LocationId` (public park URLs & QR codes) |
 
 - All PK/FK columns use `text()` in PostgreSQL.
-- Seeded `Location`s (starting with Griggs Park) use committed, deterministic 12-char `DisplayId` constants with `onConflictDoNothing()`. Runtime inserts retry up to 3× on PK `UniqueViolation`.
+- Seeded `Location`s (starting with Griggs Park) use committed, deterministic 12-char `DisplayId` constants synced from `@pawtiful/catalog` via `Locations.upsert` (`onConflictDoUpdate` on `locationsTable.id`). The earlier `onConflictDoNothing` plan was superseded so catalog edits can refresh existing rows; future runtime inserts retry up to 3× on PK `UniqueViolation`.
 - *(Implementation note: update `DISPLAY_ID_LENGTH` from `21` → `12` and `DISPLAY_ID_PATTERN` in `packages/core/src/lib/display-id/service.ts` + `packages/core/src/lib/__tests__/id.test.ts`.)*
 
 ---
@@ -710,12 +710,13 @@ Implementation spec for `packages/core/src/modules/locations/`. Read [patterns.m
 
 ### Locked-In Decisions
 
-1. **ID format:** `LocationId` uses **12-char `DisplayId`** (NanoID `[A-Za-z0-9_-]{12}`, 72 bits entropy — compact for park QR codes & URLs). Seeded parks (starting with **Griggs Park**) use committed hardcoded 12-char constants (`upsert` / `onConflictDoUpdate`). Any future runtime creation retries up to 3× on PK `UniqueViolation`.
+1. **ID format:** `LocationId` uses **12-char `DisplayId`** (NanoID `[A-Za-z0-9_-]{12}`, 72 bits entropy — compact for park QR codes & URLs). Seeded parks (starting with **Griggs Park**) come from committed `@pawtiful/catalog` entries with hardcoded 12-char constants; `syncLocations` calls `Locations.upsert` (`onConflictDoUpdate` on `locationsTable.id`) in a transaction so catalog edits refresh existing rows while preserving `createdAt`. Any future runtime creation retries up to 3× on PK `UniqueViolation`.
    - *(Requires updating `DISPLAY_ID_LENGTH` from `21` → `12` in `packages/core/src/lib/display-id/service.ts` and `packages/core/src/lib/__tests__/id.test.ts`.)*
 2. **Flat address columns:** `address` (nullable street/display address for parks without a street number), `city`, `region` (e.g. `"MA"`), `zip` (e.g. `"02446"`, string to preserve leading zeros), and `country` (ISO 3166-1 alpha-2, e.g. `"US"`). Flat columns avoid an extra table or JSONB column while supporting direct indexing on `zip` and `(city, region)`.
 3. **Coordinates & timezone:** `latitude` / `longitude` stored as `doublePrecision` with DB range `CHECK` constraints (`[-90, 90]` / `[-180, 180]`), plus IANA `timezone` (e.g. `"America/New_York"`) so park-local day queries and displayed times always reflect the park's local time regardless of viewer timezone.
-4. **Service methods:** `get`, `list`, and `upsert` (used by seed scripts and future admin tooling).
-5. **Deferred post-MVP:** `characteristics` and admin timed notes stay out of MVP per `docs/plan.md` §7.
+4. **Viewer projection & saved Locations:** `LocationWithViewer` extends `Location` with `viewer: Option<{ userId, saved }>`; signed-out reads decode `viewer` as `Option.none()` (serialized as `null`), while signed-in reads return the session User's `userId` and whether that Location is saved. `saved_locations` has composite primary key `(userId, locationId)`, cascades when either the User or Location is deleted, and backs `listSaved(userId)`, `save(userId, locationId)`, and `unsave(userId, locationId)`. `save` is idempotent via `onConflictDoNothing` (a missing Location FK maps to `LocationNotFound`); `unsave` is idempotent. `getWithSchedule` remains public and returns plain `LocationWithSchedule` without viewer data.
+5. **Service methods:** `get(locationId, viewerId)`, `getWithSchedule(locationId, day)`, `list(viewerId)`, `listSaved(userId)`, `save(userId, locationId)`, `unsave(userId, locationId)`, and `upsert` (used by catalog sync and future admin tooling).
+6. **Deferred post-MVP:** `characteristics` and admin timed notes stay out of MVP per `docs/plan.md` §7.
 
 ---
 
@@ -727,6 +728,7 @@ Implementation spec for `packages/core/src/modules/locations/`. Read [patterns.m
 import { Schema } from "effect";
 
 import { DisplayId } from "../../../lib/display-id/service.js";
+import { UserId } from "../../users/contract/schema.js";
 
 export type LocationId = typeof LocationId.Type;
 export const LocationId = DisplayId.SchemaBranded("LocationId");
@@ -738,12 +740,24 @@ export const LocationTitle = Schema.String.check(
   Schema.isMaxLength(120),
 ).pipe(Schema.brand("LocationTitle"));
 
+const boundedText = (maxLength: number) =>
+  Schema.String.check(
+    Schema.isTrimmed(),
+    Schema.isMinLength(1),
+    Schema.isMaxLength(maxLength),
+  );
+
+export type LocationAddress = typeof LocationAddress.Type;
+export const LocationAddress = boundedText(160);
+
+export type LocationCity = typeof LocationCity.Type;
+export const LocationCity = boundedText(100);
+
+export type LocationRegion = typeof LocationRegion.Type;
+export const LocationRegion = boundedText(100);
+
 export type ZipCode = typeof ZipCode.Type;
-export const ZipCode = Schema.String.check(
-  Schema.isTrimmed(),
-  Schema.isMinLength(1),
-  Schema.isMaxLength(20),
-).pipe(Schema.brand("ZipCode"));
+export const ZipCode = boundedText(20).pipe(Schema.brand("ZipCode"));
 
 export type CountryCode = typeof CountryCode.Type;
 export const CountryCode = Schema.String.check(
@@ -763,63 +777,39 @@ export const Longitude = Schema.Finite.check(
   Schema.isBetween({ minimum: -180, maximum: 180 }),
 ).pipe(Schema.brand("Longitude"));
 
-export type Location = typeof Location.Type;
-export const Location = Schema.Struct({
+const locationFields = {
   id: LocationId,
   title: LocationTitle,
-  address: Schema.NullOr(
-    Schema.String.check(
-      Schema.isTrimmed(),
-      Schema.isMinLength(1),
-      Schema.isMaxLength(160),
-    ),
-  ),
-  city: Schema.String.check(
-    Schema.isTrimmed(),
-    Schema.isMinLength(1),
-    Schema.isMaxLength(100),
-  ),
-  region: Schema.String.check(
-    Schema.isTrimmed(),
-    Schema.isMinLength(1),
-    Schema.isMaxLength(100),
-  ),
+  address: Schema.NullOr(LocationAddress),
+  city: LocationCity,
+  region: LocationRegion,
   zip: ZipCode,
   country: CountryCode,
   latitude: Latitude,
   longitude: Longitude,
   timezone: Schema.TimeZoneNamedFromString,
+};
+
+export type Location = typeof Location.Type;
+export const Location = Schema.Struct({
+  ...locationFields,
   createdAt: Schema.DateTimeUtcFromString,
   updatedAt: Schema.DateTimeUtcFromString,
 });
 
-export type LocationInsert = typeof LocationInsert.Type;
-export const LocationInsert = Schema.Struct({
-  id: LocationId,
-  title: LocationTitle,
-  address: Schema.NullOr(
-    Schema.String.check(
-      Schema.isTrimmed(),
-      Schema.isMinLength(1),
-      Schema.isMaxLength(160),
-    ),
-  ),
-  city: Schema.String.check(
-    Schema.isTrimmed(),
-    Schema.isMinLength(1),
-    Schema.isMaxLength(100),
-  ),
-  region: Schema.String.check(
-    Schema.isTrimmed(),
-    Schema.isMinLength(1),
-    Schema.isMaxLength(100),
-  ),
-  zip: ZipCode,
-  country: CountryCode,
-  latitude: Latitude,
-  longitude: Longitude,
-  timezone: Schema.TimeZoneNamedFromString,
+const LocationViewer = Schema.Struct({
+  userId: UserId,
+  saved: Schema.Boolean,
 });
+
+export type LocationWithViewer = typeof LocationWithViewer.Type;
+export const LocationWithViewer = Schema.Struct({
+  ...Location.fields,
+  viewer: Schema.OptionFromNullOr(LocationViewer),
+});
+
+export type LocationInsert = typeof LocationInsert.Type;
+export const LocationInsert = Schema.Struct(locationFields);
 ```
 
 #### `packages/core/src/modules/locations/contract/errors.ts`
@@ -838,40 +828,58 @@ export class LocationNotFound extends Schema.TaggedError<LocationNotFound>()(
 #### `packages/core/src/modules/locations/contract/service.ts`
 
 ```ts
-import { Context, type Effect, type Schema } from "effect";
+import { Context, type Effect, type Option, type Schema } from "effect";
 
-import type {
-  DatabaseReadError,
-  DatabaseWriteError,
-} from "../../../lib/database/errors.js";
-import type { EventTimeRange } from "../../events/contract/schema.js";
+import type { DatabaseError } from "../../../lib/database/errors.js";
+import type { Day } from "../../../lib/schema.js";
+import type { UserId } from "../../users/contract/schema.js";
 import type { LocationNotFound } from "./errors.js";
 import type { LocationWithSchedule } from "./schedule.js";
-import type { Location, LocationId, LocationInsert } from "./schema.js";
+import type {
+  Location,
+  LocationId,
+  LocationInsert,
+  LocationWithViewer,
+} from "./schema.js";
 
 export class Locations extends Context.Service<
   Locations,
   {
     readonly get: (
       locationId: LocationId,
+      viewerId: Option.Option<UserId>,
     ) => Effect.Effect<
-      Location,
-      LocationNotFound | DatabaseReadError | Schema.SchemaError
+      LocationWithViewer,
+      LocationNotFound | DatabaseError | Schema.SchemaError
     >;
+    /** Returns the Location and its public schedule, ordered by Event start time for one local day (default today). */
     readonly getWithSchedule: (
       locationId: LocationId,
-      range: EventTimeRange,
+      day?: Day,
     ) => Effect.Effect<
       LocationWithSchedule,
-      LocationNotFound | DatabaseReadError | Schema.SchemaError
+      LocationNotFound | DatabaseError | Schema.SchemaError
     >;
-    readonly list: () => Effect.Effect<
-      readonly Location[],
-      DatabaseReadError | Schema.SchemaError
+    readonly list: (
+      viewerId: Option.Option<UserId>,
+    ) => Effect.Effect<
+      readonly LocationWithViewer[],
+      DatabaseError | Schema.SchemaError
     >;
+    readonly listSaved: (
+      userId: UserId,
+    ) => Effect.Effect<readonly Location[], DatabaseError | Schema.SchemaError>;
+    readonly save: (
+      userId: UserId,
+      locationId: LocationId,
+    ) => Effect.Effect<void, LocationNotFound | DatabaseError>;
+    readonly unsave: (
+      userId: UserId,
+      locationId: LocationId,
+    ) => Effect.Effect<void, DatabaseError>;
     readonly upsert: (
       input: LocationInsert,
-    ) => Effect.Effect<Location, DatabaseWriteError | Schema.SchemaError>;
+    ) => Effect.Effect<Location, DatabaseError | Schema.SchemaError>;
   }
 >()("@pawtiful/core/Locations") {}
 ```
@@ -880,33 +888,62 @@ export class Locations extends Context.Service<
 
 ```ts
 import { sql } from "drizzle-orm";
-import { check, doublePrecision, index, text } from "drizzle-orm/pg-core";
+import {
+  check,
+  doublePrecision,
+  index,
+  primaryKey,
+  text,
+} from "drizzle-orm/pg-core";
 
 import {
   postgresTable,
   timestamps,
 } from "../../../lib/database/drizzle/index.js";
+import { usersTable } from "../../users/contract/sql.js";
 
 export const locationsTable = postgresTable(
   "locations",
   {
-    id: text().primaryKey(), // 12-char DisplayId (NanoID)
+    id: text().primaryKey(),
     title: text().notNull(),
-    address: text(), // nullable for parks without a street number
+    address: text(),
     city: text().notNull(),
     region: text().notNull(),
     zip: text().notNull(),
     country: text().notNull(),
     latitude: doublePrecision().notNull(),
     longitude: doublePrecision().notNull(),
-    timezone: text().notNull(), // IANA zone, e.g. "America/New_York"
+    timezone: text().notNull(),
     ...timestamps,
   },
   (table) => [
     index("locations_zip_idx").on(table.zip),
     index("locations_city_region_idx").on(table.city, table.region),
-    check("locations_latitude_chk", sql`${table.latitude} >= -90 AND ${table.latitude} <= 90`),
-    check("locations_longitude_chk", sql`${table.longitude} >= -180 AND ${table.longitude} <= 180`),
+    check(
+      "locations_latitude_chk",
+      sql`${table.latitude} >= -90 AND ${table.latitude} <= 90`,
+    ),
+    check(
+      "locations_longitude_chk",
+      sql`${table.longitude} >= -180 AND ${table.longitude} <= 180`,
+    ),
+  ],
+);
+
+export const savedLocationsTable = postgresTable(
+  "saved_locations",
+  {
+    userId: text()
+      .notNull()
+      .references(() => usersTable.id, { onDelete: "cascade" }),
+    locationId: text()
+      .notNull()
+      .references(() => locationsTable.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.locationId] }),
+    index("saved_locations_location_id_idx").on(table.locationId),
   ],
 );
 ```
@@ -915,17 +952,32 @@ export const locationsTable = postgresTable(
 
 ### Implementation Notes (`impl/`)
 
-- **`impl/row.ts`**: `fromRow(row)` decodes via `Schema.decodeEffect(Location)`; `toInsert(input)` encodes via `Schema.encodeEffect(LocationInsert)`.
-- **`impl/layer.ts`**: Implements `LocationsLayer` (`get` returning `LocationNotFound` if missing, `list` ordered by `title asc`, `upsert` using `onConflictDoUpdate` on `locationsTable.id` for idempotent park seeding).
-- `getWithSchedule` returns the Location with a `schedule` of public Events and their Visits in start-time order for `[from, to)`. A missing Location fails with `LocationNotFound`.
+- **`impl/row.ts`**: `fromRow(row)` decodes via `Schema.decodeEffect(Location)`, `fromRows(rows)` decodes a list, `fromRowWithViewer(row, viewerId)` adds `viewer: null` or `{ userId, saved }` before decoding `LocationWithViewer`, `fromRowWithSchedule(row)` decodes `LocationWithSchedule` from the relational query, and `toInsert(input)` encodes via `Schema.encodeEffect(LocationInsert)`.
+- **`impl/layer.ts`**: Implements `LocationsLayer`:
+  - `get(locationId, viewerId)` runs a single `findFirst` with a `saved` exists subquery over `saved_locations` for the viewer (`false` SQL when signed out) and returns `LocationNotFound` if missing.
+  - `list(viewerId)` runs `findMany` ordered by `title asc, id asc` with the same viewer `saved` extra and decodes each row as `LocationWithViewer`.
+  - `listSaved(userId)` returns the User’s saved `Location`s ordered by `title asc, id asc`.
+  - `save(userId, locationId)` inserts into `saved_locations` with `onConflictDoNothing`; only the Location FK violation maps to `LocationNotFound` (a missing User remains a database error). `unsave(userId, locationId)` deletes the matching pair and is idempotent.
+  - `getWithSchedule(locationId, day)` returns the Location with a `schedule` of public Events and their Visits in start-time order for the requested day in the Location’s timezone, defaulting to today. A missing Location fails with `LocationNotFound`.
+  - `upsert(input)` uses `onConflictDoUpdate` targeting `locationsTable.id` and sets all non-id fields, preserving `createdAt` and bumping `updatedAt` for idempotent catalog sync and future admin tooling.
 
 ---
 
 ### Drizzle Relations Contribution (`lib/database/definitions/relations.ts`)
 
 ```ts
+usersTable: {
+  savedLocations: r.many.locationsTable({
+    from: r.usersTable.id.through(r.savedLocationsTable.userId),
+    to: r.locationsTable.id.through(r.savedLocationsTable.locationId),
+  }),
+},
 locationsTable: {
-  events: d.many.eventsTable({ from: d.locationsTable.id, to: d.eventsTable.locationId }),
+  savedBy: r.many.usersTable({
+    from: r.locationsTable.id.through(r.savedLocationsTable.locationId),
+    to: r.usersTable.id.through(r.savedLocationsTable.userId),
+  }),
+  events: r.many.eventsTable({ from: r.locationsTable.id, to: r.eventsTable.locationId }),
 },
 ```
 
@@ -969,7 +1021,7 @@ export const ImplicitEventDetails = Schema.TaggedStruct("implicit", {});
 #### `packages/core/src/modules/events/contract/schema.ts`
 
 ```ts
-import { DateTime, Schema } from "effect";
+import { Schema } from "effect";
 
 import {
   hasMatchingDetailsTag,
@@ -980,8 +1032,6 @@ import { HalfHourUtcFromString } from "../../../lib/schema.js";
 import { LocationId } from "../../locations/contract/schema.js";
 import { ImplicitEventDetails } from "./variants/implicit.js";
 
-export const MAX_EVENT_WINDOW_DAYS = 31;
-
 export type EventId = typeof EventId.Type;
 export const EventId = Id.SchemaBranded("EventId");
 
@@ -991,39 +1041,24 @@ export const EventDetails = TaggedUnion([ImplicitEventDetails]);
 export type EventTag = typeof EventTag.Type;
 export const EventTag = Schema.Literals(EventDetails.tags);
 
-export type Event = typeof Event.Type;
-export const Event = Schema.Struct({
+const eventFields = {
   id: EventId,
   _tag: EventTag,
   locationId: LocationId,
   startsAt: HalfHourUtcFromString,
   details: EventDetails,
+};
+
+export type Event = typeof Event.Type;
+export const Event = Schema.Struct({
+  ...eventFields,
   createdAt: Schema.DateTimeUtcFromString,
   updatedAt: Schema.DateTimeUtcFromString,
 }).check(hasMatchingDetailsTag);
 
 export type EventInsert = typeof EventInsert.Type;
-export const EventInsert = Schema.Struct({
-  id: EventId,
-  _tag: EventTag,
-  locationId: LocationId,
-  startsAt: HalfHourUtcFromString,
-  details: EventDetails,
-}).check(hasMatchingDetailsTag);
-
-export type EventTimeRange = typeof EventTimeRange.Type;
-export const EventTimeRange = Schema.Struct({
-  from: Schema.DateTimeUtcFromString,
-  to: Schema.DateTimeUtcFromString,
-}).check(
-  Schema.makeFilter(({ from, to }) => {
-    const diffMs = DateTime.toEpochMillis(to) - DateTime.toEpochMillis(from);
-    if (diffMs <= 0) return "`from` must be earlier than `to`";
-    if (diffMs > MAX_EVENT_WINDOW_DAYS * 24 * 60 * 60 * 1000) {
-      return `Time range cannot exceed ${MAX_EVENT_WINDOW_DAYS} days`;
-    }
-    return true;
-  }),
+export const EventInsert = Schema.Struct(eventFields).check(
+  hasMatchingDetailsTag,
 );
 ```
 
@@ -1115,7 +1150,7 @@ export const eventsTable = postgresTable(
     ...timestamps,
   },
   (table) => [
-    // Hot path: GET /locations/:id/events?from=...&to=...
+    // Hot path: GET /locations/:id/events?day=...
     index("events_location_id_starts_at_idx").on(
       table.locationId,
       table.startsAt,

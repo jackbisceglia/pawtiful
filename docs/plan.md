@@ -119,7 +119,7 @@ Tracked here so nothing from [braindump.md](./braindump.md) is lost as we build 
    - 3-stage rollout: (a) hardcoded on seeded parks → (b) selectable when adding new parks → (c) user-submitted park reviews that suggest characteristics from the master list.
 2. **Admin Timed Notes on `Location`:** Time-bounded notices (e.g., construction, renovations) authored by app admins.
 3. **Explicit Hosted `Event`s:** Named, hosted gatherings (e.g., birthday parties, breed meetups) via a new `Event` discriminated-union variant and `POST /events`.
-4. **More Locations & Map View:** Expand across Brookline, MA and beyond; browse `Location`s on a map using stored `postalCode` / `latitude` / `longitude`.
+4. **More Locations & Map View:** Expand across Brookline, MA and beyond; browse `Location`s on a map using stored `zip` / `latitude` / `longitude`.
 5. **Groups, Group Chat & Notifications:** Join groups and receive notifications whenever a group member schedules a `Visit`.
 6. **Friends & Additive Privacy Controls:** Friends lists and profile visibility tiers (anyone vs. logged-in users vs. friends; optional anonymization of dogs/photos for logged-out viewers—layered on UI first, then enforced in backend).
 7. **Discovery & Social:** Dog/owner search, favorites, and following specific `Guest`s (e.g., alerts when Birdie is going to Griggs Park).
