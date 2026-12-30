@@ -145,7 +145,6 @@ export const TokensStory = (h: H) => [
       "--color-focus",
       "--color-now",
       "--color-now-text",
-      "--color-trail",
       "--color-warning",
       "--color-danger",
     ]),

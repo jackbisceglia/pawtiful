@@ -196,9 +196,6 @@
   --color-now-text: var(--coral-700);
   --color-now-soft: var(--coral-100);
 
-  --color-trail: var(--gray-500);
-  --color-trail-past: var(--gray-400);
-
   --color-warning: var(--amber-700);
   --color-warning-soft: var(--amber-100);
   --color-danger: var(--red-700);
@@ -262,8 +259,6 @@
   --color-now: var(--coral-400);
   --color-now-text: var(--coral-400);
   --color-now-soft: rgb(240 126 111 / 0.16);
-  --color-trail: var(--gray-400);
-  --color-trail-past: var(--gray-600);
   --color-warning: #FBBF24;
   --color-warning-soft: rgb(251 191 36 / 0.14);
   --color-danger: #F87171;

@@ -3,7 +3,7 @@ import { Array, Boolean } from "effect";
 import { DayBar } from "../../features/visits/day-bar.component.js";
 import { NowLine, NowPill } from "../../features/visits/now.component.js";
 import { WhoList } from "../../features/visits/who-list.component.js";
-import { GuestRow, type MinuteOfDay, PawTrail, Slot, timeLabel } from "../../ui/Slot.js";
+import { GuestRow, type MinuteOfDay, Slot, timeLabel } from "../../ui/Slot.js";
 import { Hero, Note, pinOf, Section, Specimen, StateMatrix } from "../docs.js";
 import { goingAt, NOW, Location } from "../fixtures.js";
 import { type H, Message, type Model } from "../model.js";
@@ -21,7 +21,7 @@ export const ScheduleStory = (h: H, model: Model) => [
   Hero(h, {
     eyebrow: "Component",
     title: "Schedule",
-    lead: "The park page’s pieces: header, day bar, 30-minute slot rows, the paw trail for open slots, the now line and pill, who’s going, and the About sheet. The Park page story puts them together.",
+    lead: "The park page’s pieces: header, day bar, 30-minute slot rows, the now line and pill, who’s going, and the About sheet. The Park page story puts them together.",
   }),
   Section(
     h,
@@ -43,7 +43,7 @@ export const ScheduleStory = (h: H, model: Model) => [
     h,
     {
       title: "Slot",
-      description: "A title line (time · count · Join), then the dogs at full width. Your dog leads, then friends’, then everyone else’s. Empty slots show a paw trail and no count; past slots have no Join and their tiles lie flat and grey. Click Join.",
+      description: "A title line (time · count · Join), then the dogs at full width. Your dog leads, then friends’, then everyone else’s. Empty slots are blank and as tall as the rest; past slots have no Join and their tiles lie flat and grey. Click Join.",
     },
     Specimen(
       h,
@@ -87,22 +87,6 @@ export const ScheduleStory = (h: H, model: Model) => [
               pinOf(state),
             ),
         },
-      ]),
-    ),
-  ),
-  Section(
-    h,
-    {
-      title: "Paw trail",
-      description: "An open slot: five faint prints fading in left to right, drifting a little per slot so no two rows look stamped.",
-    },
-    Specimen(
-      h,
-      { tint: true },
-      StateMatrix(h, ["default"], [
-        { label: "Open", cell: () => PawTrail(h, { seed: 0 }) },
-        { label: "Other seeds", cell: () => h.div.class("row").children(PawTrail(h, { seed: 1 }), PawTrail(h, { seed: 2 })) },
-        { label: "Past", sub: "No one came", cell: () => PawTrail(h, { seed: 0, past: true }) },
       ]),
     ),
   ),

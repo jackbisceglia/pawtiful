@@ -45,39 +45,6 @@ export const GuestRow = <M>(h: Html.H<M>, options: GuestRowOptions<M>) => {
   });
 };
 
-const Paw = <M>(h: Html.H<M>, x: number, y: number, r: number) =>
-  h.g.attr("transform", `translate(${String(x)} ${String(y)}) rotate(${String(r)}) scale(1.45)`).children(
-    h.ellipse.attrs({ cx: "0", cy: "2.2", rx: "3.1", ry: "2.6" }),
-    h.circle.attrs({ cx: "-3.4", cy: "-1.6", r: "1.25" }),
-    h.circle.attrs({ cx: "-1.2", cy: "-3.6", r: "1.25" }),
-    h.circle.attrs({ cx: "1.2", cy: "-3.6", r: "1.25" }),
-    h.circle.attrs({ cx: "3.4", cy: "-1.6", r: "1.25" }),
-  );
-
-export type PawTrailOptions = {
-  readonly seed?: number | undefined;
-  readonly past?: boolean | undefined;
-};
-
-const Drifts = [-1, 0, 1, 0.5, -0.5];
-
-export const PawTrail = <M>(h: Html.H<M>, options: PawTrailOptions = {}) => {
-  const drift = Option.getOrElse(Array.get(Drifts, (options.seed ?? 0) % Drifts.length), () => 0);
-  return h.svg
-    .class("paw-trail", options.past === true && "paw-trail--past")
-    .attrs({ viewBox: "0 0 128 38", width: "128", height: "38", "aria-hidden": "true" })
-    .children(
-      Array.makeBy(5, (i) => {
-        const side = Boolean.match(i % 2 === 1, { onTrue: () => -1, onFalse: () => 1 });
-        return h.g
-          .class("paw-trail__step")
-          .key(String(i))
-          .attr("style", `--i:${String(i)};--o:${(0.3 + i * 0.17).toFixed(2)}`)
-          .children(Paw(h, 12 + i * 26, 19 + side * 6 + drift * (i - 2), 90 + side * 10));
-      }),
-    );
-};
-
 export type JoinButtonOptions<M> = Pick<ButtonOptions<M>, "size" | "disabled" | "loading" | "onPress"> & {
   readonly going: boolean;
   readonly time: string;
@@ -133,7 +100,7 @@ export const Slot = <M>(h: Html.H<M>, options: SlotOptions<M>) => {
       ),
       h.div.class("slot__line").children(
         Array.match(options.guests, {
-          onEmpty: () => PawTrail(h, { seed: options.start / 30, past }),
+          onEmpty: () => undefined,
           onNonEmpty: (guests) =>
             options.guestRow ??
             GuestRow(h, {

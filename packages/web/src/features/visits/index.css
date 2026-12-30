@@ -25,10 +25,8 @@
 /* Now line */
 .now-line { position: relative; height: 0; }
 .now-line::before {
-  content: ""; position: absolute; left: 0; right: 0; top: -1px; height: 20px; pointer-events: none;
-  background: linear-gradient(var(--color-now) 2px, color-mix(in srgb, var(--color-now) 18%, transparent) 2px, transparent);
-  /* Fades the glow at both ends, but not the line. */
-  mask: linear-gradient(#000 2px, transparent 2px), linear-gradient(90deg, transparent, #000 3rem calc(100% - 5rem), transparent);
+  content: ""; position: absolute; left: 0; right: 0; top: -1px; height: 2px; background: var(--color-now);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--color-now) 35%, transparent);
 }
 .now-line::after {
   content: ""; position: absolute; left: calc(var(--now-dot) / -2); top: calc(var(--now-dot) / -2); width: var(--now-dot); height: var(--now-dot); border-radius: var(--radius-round); background: var(--color-now);

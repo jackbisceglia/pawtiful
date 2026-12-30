@@ -4,8 +4,6 @@
   --slot-y: var(--space-4);
   --slot-line-gap: 7px;
   --slot-row-pad: var(--space-1);
-  --paw-trail-w: 101px;
-  --paw-trail-h: 30px;
   --now-dot: 8px;
   --who-pop-w: 250px;
   --who-list-max-h: 265px;
@@ -48,12 +46,6 @@
 .dog-row--past > .avatar { box-shadow: none; }
 .dog-row--past > .avatar::after { box-shadow: none; }
 .dog-row--past > * { filter: grayscale(0.9); opacity: 0.5; }
-
-/* Paw trail */
-.paw-trail { display: block; flex: none; width: var(--paw-trail-w); height: var(--paw-trail-h); fill: var(--color-trail); }
-.paw-trail__step { opacity: calc(var(--o) * 0.3); }
-.paw-trail--past { fill: var(--color-trail-past); }
-.paw-trail--past .paw-trail__step { opacity: calc(var(--o) * 0.12); }
 
 /* Sheet */
 .sheet-scrim {
