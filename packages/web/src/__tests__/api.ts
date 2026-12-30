@@ -1,4 +1,5 @@
 import { Locations } from "@pawtiful/catalog/locations";
+import type { Guest } from "@pawtiful/core/modules/guests/contract/schema";
 import { LocationId } from "@pawtiful/core/modules/locations/contract/schema";
 import { UserId } from "@pawtiful/core/modules/users/contract/schema";
 import { Array, Option } from "effect";
@@ -38,6 +39,15 @@ export const locationResponse = (url: string | URL, locations: LocationsFixture,
     onSome: (location) => Response.json(withViewer(location)),
   });
 };
+
+export const guestNamed = (name: string): typeof Guest.Encoded => ({
+  id: crypto.randomUUID(),
+  userId: robinId,
+  name,
+  photo: `https://example.com/${name}.jpg`,
+  archivedAt: null,
+  ...visitedAt,
+});
 
 type VisitFixture = {
   readonly user: { readonly id: string; readonly displayName: string; readonly photo: string | null };
