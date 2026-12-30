@@ -59,8 +59,8 @@
   .parks__wash { height: 120px; }
 }
 @media (width >= 40rem) {
-  .parks__bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }
-  .parks__search { width: 20rem; }
+  .parks__search { grid-area: 1 / 1; width: 20rem; }
+  .parks__count { grid-area: 1 / 1; place-self: center end; }
   .parks__search .input { height: 2.5rem; font-size: var(--text-lg); }
 }
 @media (width >= 56rem) {

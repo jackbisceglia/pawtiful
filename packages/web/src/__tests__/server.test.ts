@@ -75,6 +75,16 @@ it.each([
   expect(page.html).not.toContain(">Park</h1>");
 });
 
+it("renders park search before the browser loads the parks", async () => {
+  const page = await render("/parks");
+
+  expect(fetch).not.toHaveBeenCalled();
+  expect(page.html).toContain('id="parks-search"');
+  expect(page.html).toContain('aria-label="Search parks"');
+  expect(page.html).not.toContain('class="parks__count"');
+  expect(page.html).not.toContain("There are no parks yet.");
+});
+
 it.each(["/auth/sign-in", "/auth/sign-up"])("renders the form over the landing page on %s", async (url) => {
   const page = await render(url);
 
