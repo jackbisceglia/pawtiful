@@ -972,7 +972,7 @@ it("links an upcoming Visit to the park’s local day and describes attendance",
   let response = Promise.withResolvers<Response>();
   const guests = [guestNamed("Wren"), guestNamed("Otis")];
   vi.stubGlobal("fetch", (url: URL) => {
-    if (url.pathname === "/api/guests") return Promise.resolve(Response.json(guests));
+    if (url.pathname === "/api/guests") return Promise.resolve(Response.json([...guests, guestNamed("Pip")]));
     if (url.pathname === "/api/visits") return response.promise.then((answer) => answer.clone());
     return Promise.resolve(locationResponse(url, locations, []));
   });
@@ -987,11 +987,15 @@ it("links an upcoming Visit to the park’s local day and describes attendance",
       guestIds: Array.map(guests, ({ id }) => id),
       event: { ...event, location: griggsPark },
     }]));
-    yield* page.expect(Locator.attr("href", `/parks/${griggsPark.id}?day=2026-12-18`)).toExist();
+    yield* page.expect(Locator.attr("href", `/parks/${griggsPark.id}?day=2026-12-18`)).toHaveCount(1);
+    yield* page.expect(Locator.attr("alt", "Wren")).toHaveCount(1);
+    yield* page.expect(Locator.attr("alt", "Otis")).toHaveCount(1);
+    yield* page.expect(Locator.attr("alt", "Pip")).toHaveCount(0);
     yield* page.expect(Locator.text("Friday, Dec 18")).toExist();
     yield* page.expect(Locator.text("7:00 pm")).toExist();
     const attendance = Locator.text("Wren and Otis are going");
     yield* page.expect(attendance).toExist();
+    yield* page.expect(Locator.className("upcoming-detail")).toHaveText("Friday, Dec 18 · Wren and Otis are going");
 
     response = Promise.withResolvers<Response>();
     yield* returnToTab;

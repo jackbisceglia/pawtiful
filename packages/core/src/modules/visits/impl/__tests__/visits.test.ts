@@ -562,11 +562,11 @@ describe("Visits", () => {
           const upcoming = yield* visits.schedule(USER_A, {
             locationId: LOCATION,
             startsAt: at("2026-12-06T12:30:00.000Z"),
-            guestIds: [GUEST_A2],
+            guestIds: [GUEST_A1, GUEST_A2],
           });
           yield* visits.schedule(USER_B, {
             locationId: LOCATION,
-            startsAt: at("2026-12-06T13:00:00.000Z"),
+            startsAt: at("2026-12-06T12:30:00.000Z"),
             guestIds: [GUEST_B1],
           });
 
@@ -592,7 +592,7 @@ describe("Visits", () => {
           ]);
           expect(list.map((visit) => visit.guestIds)).toEqual([
             [GUEST_A1],
-            [GUEST_A2],
+            [GUEST_A1, GUEST_A2],
           ]);
         }),
     );

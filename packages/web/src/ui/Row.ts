@@ -5,7 +5,7 @@ export type RowOptions<M> = {
   readonly href: string;
   readonly tile: View.Content<M>;
   readonly title: string;
-  readonly meta: string;
+  readonly meta: string | View.Content<M>;
   readonly trailing?: string | undefined;
   readonly description?: string | undefined;
 };

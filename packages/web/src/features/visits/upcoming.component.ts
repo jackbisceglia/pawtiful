@@ -9,7 +9,7 @@ import type { UpcomingVisitsResult } from "../../lib/visits/upcoming.query.js";
 import { Routes } from "../../routes/index.js";
 import { Avatar } from "../../ui/Avatar.js";
 import { Feedback } from "../../ui/Feedback.js";
-import { GuestAvatar } from "../../ui/GuestAvatar.js";
+import { AvatarTiles, GuestAvatar } from "../../ui/GuestAvatar.js";
 import { Icon } from "../../ui/Icon.js";
 import { Row } from "../../ui/Row.js";
 import { Skeleton } from "../../ui/Skeleton.js";
@@ -23,19 +23,26 @@ const VisitRow = <M>(h: Html.H<M>, { id, guestIds, event: { location, startsAt }
   const day = dayOf(startsAt, timezone);
 
   const guests = Array.filter(Option.getOrElse(AsyncResult.value(active), () => []), (guest) => Array.contains(guestIds, guest.id));
-  const going = `${names.format(Array.map(guests, (guest) => guest.name))} ${guests.length === 1 ? "is" : "are"} going`;
+  const date = DateTime.formatUtc(DateTime.makeUnsafe(day), { locale: "en-US", weekday: "long", month: "short", day: "numeric" });
+  const going = guests.length === guestIds.length
+    ? `${names.format(Array.map(guests, (guest) => guest.name))} ${guests.length === 1 ? "is" : "are"} going`
+    : `${String(guestIds.length)} dogs are going`;
 
   return h.li.key(id).children(
     Row(h, {
       href: Routes.Location.href({ params: { id: location.id }, search: { day } }),
       tile: Array.match(guests, {
         onEmpty: () => Avatar(h, { child: Icon(h, "paw") }),
-        onNonEmpty: ([first]) => GuestAvatar(h, first),
+        onNonEmpty: (attending) => attending.length === 1
+          ? GuestAvatar(h, attending[0])
+          : h.span.class("upcoming-guests").children(...AvatarTiles(h, { guests: attending, size: "sm", max: 3 })),
       }),
       title: location.title,
-      meta: DateTime.formatUtc(DateTime.makeUnsafe(day), { locale: "en-US", weekday: "long", month: "short", day: "numeric" }),
+      meta: guestIds.length > 1
+        ? h.span.class("upcoming-detail").children(h.span.children(date), " · ", h.span.children(going))
+        : date,
       trailing: timeLabel(minuteOfDay(startsAt, timezone)),
-      description: guests.length === guestIds.length ? going : undefined,
+      description: guests.length === 1 && guestIds.length === 1 ? going : undefined,
     }),
   );
 };

@@ -1,3 +1,11 @@
+/* Upcoming */
+.upcoming-guests { display: grid; grid-template-columns: repeat(2, auto); gap: var(--space-1); }
+.upcoming-guests .avatar { --_size: var(--avatar-sm); }
+.upcoming-detail { overflow-wrap: anywhere; }
+@media (width >= 56rem) {
+  .upcoming-guests .avatar { --_size: var(--avatar-md); }
+}
+
 /* Day bar */
 .day-bar {
   position: relative; z-index: var(--z-header);
