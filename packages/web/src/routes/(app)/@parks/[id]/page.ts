@@ -7,6 +7,7 @@ import { Html } from "effect/ui/html";
 import { GuestForm } from "../../../../features/guests/form.component.js";
 import { LocationHeader } from "../../../../features/locations/header.component.js";
 import { DayBar } from "../../../../features/visits/day-bar.component.js";
+import { DayEnd } from "../../../../features/visits/day-end.component.js";
 import { Schedule } from "../../../../features/visits/schedule.component.js";
 import { VisitSheet } from "../../../../features/visits/visit-sheet.component.js";
 import { User } from "../../../../lib/auth/schema.js";
@@ -106,13 +107,14 @@ export const LocationPage = Html.component({
                 onSome: (now) => {
                   const today = dayOf(now, location.timezone);
                   const day = h.props.day ?? today;
+                  const nextDay = addDays(day, 1);
                   const show = (day: Day) => Message.DayChanged({ day: day === today ? undefined : day });
 
-                  return h.section.class("park__schedule").attr("aria-label", "Schedule").children(
+                  return h.section.class("card park__schedule").attr("aria-label", "Schedule").children(
                     DayBar(h, {
                       ...dayLabel(day, today),
                       onPrevious: show(addDays(day, -1)),
-                      onNext: show(addDays(day, 1)),
+                      onNext: show(nextDay),
                     }),
                     Schedule(h, {
                       key: day,
@@ -122,6 +124,7 @@ export const LocationPage = Html.component({
                         SlotChosen: ({ startsAt }) => Message.SlotChosen({ startsAt }),
                       },
                     }),
+                    DayEnd(h, { ...dayLabel(nextDay, today), onNext: show(nextDay) }),
                     Option.isSome(session) &&
                       VisitSheet(h, {
                         props: { location, session, now, ...visit },

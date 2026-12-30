@@ -9,7 +9,7 @@ export type DayEndOptions<M> = {
   readonly onNext: M;
 };
 
-/** The row after a day’s last slot, which opens the next day. */
+/** The foot of a day’s schedule, which opens the next day. */
 export const DayEnd = <M>(h: Html.H<M>, { label, date, onNext }: DayEndOptions<M>) =>
   KitButton(h, { onPress: onNext })
     .class("day-end")

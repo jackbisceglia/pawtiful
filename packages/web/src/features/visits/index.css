@@ -2,7 +2,7 @@
 .day-bar {
   position: relative; z-index: var(--z-header);
   display: flex; align-items: center; gap: var(--space-1-5);
-  padding: 0 var(--page-x) var(--space-2-5); background: var(--color-bg);
+  padding: 0 var(--page-x) var(--space-2-5); background: var(--schedule-ground, var(--color-bg));
   font-size: var(--text-lg); box-shadow: var(--el-header);
 }
 .day-bar__label { margin: 0 auto 0 0; font-weight: var(--weight-bold); }
@@ -14,12 +14,8 @@
 .slot-list {
   --_end: var(--slot-list-end, var(--space-10));
   --slot-join: var(--control-sm);
-  container-type: size;
   position: relative; flex: 1; overflow: auto; padding: 0 var(--page-x) var(--_end); overscroll-behavior: contain;
 }
-/* Late in the day the slots left can't fill the list, and without this it couldn't scroll far enough to open here. */
-.slot--opening { position: relative; }
-.slot--opening::after { content: ""; position: absolute; top: 0; left: 0; width: 1px; height: calc(100cqh + var(--_end)); pointer-events: none; }
 
 /* The landing page's picture of a slot keeps the smaller sizes. */
 .slot-list .slot__top { min-height: var(--slot-join); }
@@ -44,35 +40,23 @@
 
 /* Day end */
 .day-end {
-  view-timeline: --day-end;
-  display: flex; align-items: center; gap: var(--space-2-5); width: 100%; min-height: 4.75rem;
-  /* Room for the now pill, where the browser can't fade it out. */
-  margin: 0 0 var(--space-12); padding: 0 var(--slot-inset); border: 0; border-radius: var(--radius-md);
-  background: none; color: var(--color-text); font-size: var(--text-lg); text-align: left; cursor: pointer;
+  display: flex; align-items: center; gap: var(--space-1-5); width: 100%; min-height: 3.25rem;
+  padding: 0 calc(var(--page-x) + var(--slot-inset)); border: 0; border-top: 1px solid var(--color-divider);
+  background: var(--color-surface-sunken); color: var(--color-text); font-size: var(--text-lg); text-align: left; cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
 .day-end:focus-visible { outline-offset: calc(-1 * var(--focus-width)); }
-.day-end__day { font-weight: var(--weight-strong); }
-.day-end__date { color: var(--color-text-subtle); font-weight: var(--weight-medium); }
+.day-end__day { flex: none; font-weight: var(--weight-strong); }
+.day-end__date { overflow: hidden; color: var(--color-text-subtle); font-weight: var(--weight-medium); text-overflow: ellipsis; white-space: nowrap; }
 /* Centred under the Join buttons. */
 .day-end [data-icon] {
-  width: var(--icon-lg); height: var(--icon-lg); margin: 0 var(--space-4-5) 0 auto; color: var(--color-text-muted);
+  width: var(--icon-lg); height: var(--icon-lg); flex: none; margin: 0 var(--space-4-5) 0 auto; color: var(--color-text-muted);
   transition: translate var(--dur-move) var(--ease-out), color var(--dur-hover) var(--ease-hover);
 }
 @media (hover: hover) and (pointer: fine) {
   .day-end:hover [data-icon] { color: var(--color-text); translate: 4px 0; }
 }
 @media (prefers-reduced-motion: reduce) { .day-end:hover [data-icon] { translate: none; } }
-@media (width >= 56rem) {
-  .day-end { display: grid; grid-template-columns: 5.5rem 5.5rem minmax(0, 1fr) auto; gap: 0; }
-  .day-end__date { grid-column: 3; }
-}
-@supports (animation-timeline: --day-end) and (timeline-scope: --day-end) {
-  .schedule { timeline-scope: --day-end; }
-  .day-end { margin-bottom: 0; }
-  .now-pill { animation: now-pill-yield linear both; animation-timeline: --day-end; animation-range: entry 0% entry 50%; }
-  @keyframes now-pill-yield { to { opacity: 0; visibility: hidden; } }
-}
 
 /* Now line */
 .now-line { position: relative; height: 0; }
@@ -82,10 +66,17 @@
 }
 .now-line::after {
   content: ""; position: absolute; left: calc(var(--now-dot) / -2); top: calc(var(--now-dot) / -2); width: var(--now-dot); height: var(--now-dot); border-radius: var(--radius-round); background: var(--color-now);
-  box-shadow: 0 0 0 2px var(--color-bg), 0 1px 3px color-mix(in srgb, var(--color-now) 45%, transparent);
+  box-shadow: 0 0 0 2px var(--schedule-ground, var(--color-bg)), 0 1px 3px color-mix(in srgb, var(--color-now) 45%, transparent);
 }
 
 /* Now pill */
+/* Hidden over the last slot, where it would cover the dogs with nowhere left to scroll. */
+@supports (animation-timeline: --last-slot) and (timeline-scope: --last-slot) {
+  .schedule { timeline-scope: --last-slot; }
+  .schedule .slot:last-child { view-timeline: --last-slot; }
+  .now-pill { animation: now-pill-yield linear both; animation-timeline: --last-slot; animation-range: entry 0% entry 50%; }
+  @keyframes now-pill-yield { to { opacity: 0; visibility: hidden; } }
+}
 .now-pill {
   position: absolute; left: 50%; bottom: var(--space-4-5); z-index: var(--z-pill);
   --_h: auto; --_px: 0; --_fs: var(--text-md); --_fw: var(--weight-strong);

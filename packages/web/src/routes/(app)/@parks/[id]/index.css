@@ -11,15 +11,19 @@
 .park:has(.park__schedule) { display: flex; flex-direction: column; min-height: 0; }
 .park__schedule {
   --page-x: var(--space-4);
-  --nav-space: calc(var(--space-6) + env(safe-area-inset-bottom));
-  --slot-list-end: var(--nav-space);
+  --slot-list-end: 0px;
+  --schedule-ground: var(--color-surface);
   flex: 1;
   display: flex;
   flex-direction: column;
   min-height: 0;
-  margin-inline: calc(-1 * var(--page-x));
+  margin-bottom: calc(var(--space-6) + env(safe-area-inset-bottom));
+  padding: 0;
+  overflow: hidden;
 }
-.park__schedule .now-pill { bottom: var(--nav-space); }
+.park__schedule > .day-bar { padding-top: var(--space-2-5); }
+.park__schedule .slot:last-child { border-bottom: 0; }
 @media (width < 40rem) {
-  .account:has(.account__nav--bar) .park__schedule { --nav-space: calc(6rem + env(safe-area-inset-bottom)); }
+  .park__schedule { margin-bottom: calc(var(--space-4) + env(safe-area-inset-bottom)); }
+  .account:has(.account__nav--bar) .park__schedule { margin-bottom: calc(6rem + env(safe-area-inset-bottom)); }
 }
