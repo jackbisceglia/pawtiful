@@ -2,7 +2,7 @@ import { Api } from "@pawtiful/core/modules/api/contract";
 import { type Guest, GuestId } from "@pawtiful/core/modules/guests/contract/schema";
 import { Location } from "@pawtiful/core/modules/locations/contract/schema";
 import { VisitAttendee, VisitId } from "@pawtiful/core/modules/visits/contract/schema";
-import { Array, DateTime, Equal, Layer, Match, Option, Schema } from "effect";
+import { Array, DateTime, Equal, Layer, Match, Option, Order, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -12,7 +12,7 @@ import { User } from "../../lib/auth/schema.js";
 import { ActiveGuestsQuery } from "../../lib/guests/active.query.js";
 import { dayLabel, dayOf, minuteOfDay } from "../../lib/visits/day.js";
 import { ScheduleQuery, visitBy } from "../../lib/visits/schedule.query.js";
-import { UpcomingVisitsQuery } from "../../lib/visits/upcoming.query.js";
+import { slotKey, UpcomingVisit, UpcomingVisitsQuery } from "../../lib/visits/upcoming.query.js";
 import { Chip } from "../../ui/Badge.js";
 import { Button } from "../../ui/Button.js";
 import { Feedback } from "../../ui/Feedback.js";
@@ -26,22 +26,29 @@ const Visits = {
   api: Api,
   client: ApiClient,
   group: "visits",
+  invalidates: () => [ScheduleQuery],
 } as const;
 
 class CreateVisit extends UiHttpApi.CommandService<CreateVisit>()("visits/Create", {
   ...Visits,
   endpoint: "create",
-  invalidates: () => [ScheduleQuery, UpcomingVisitsQuery],
+  args: { userId: User.fields.id, visit: UpcomingVisit },
+  request: ({ visit: { location, startsAt, guestIds } }) => ({ payload: { locationId: location.id, startsAt, guestIds } }),
+  optimistic: ({ userId, visit }) => [
+    UpcomingVisitsQuery.patch({ userId }, (visits) => {
+      const others = Array.filter(visits, (item) => slotKey(item) !== slotKey(visit));
+      return Array.sort(Array.append(others, visit), Order.Struct({ startsAt: DateTime.Order }));
+    }),
+  ],
 }) {}
 
 class CancelVisit extends UiHttpApi.CommandService<CancelVisit>()("visits/Cancel", {
   ...Visits,
   endpoint: "cancel",
-  args: { userId: User.fields.id, visitId: VisitId },
+  args: { userId: User.fields.id, visitId: VisitId, slot: Schema.String },
   request: ({ visitId }) => ({ params: { visitId } }),
-  invalidates: () => [ScheduleQuery],
-  optimistic: ({ userId, visitId }) => [
-    UpcomingVisitsQuery.patch({ userId }, (visits) => Array.filter(visits, (visit) => visit.id !== visitId)),
+  optimistic: ({ userId, slot }) => [
+    UpcomingVisitsQuery.patch({ userId }, (visits) => Array.filter(visits, (visit) => slotKey(visit) !== slot)),
   ],
 }) {}
 
@@ -144,7 +151,7 @@ export const VisitSheet = Definition.make({
       $.model.change.waiting
         ? $.model
         : $.evolve({ change: () => AsyncResult.initial(true), cancelling: () => Option.none() }).run(
-            CreateVisit.make({ payload: { locationId: $.props.location.id, startsAt, guestIds } }).pipe(
+            CreateVisit.make({ userId: $.props.user.id, visit: { location: $.props.location, startsAt, guestIds } }).pipe(
               settle(startsAt),
               Command.afterRefetch("10 seconds"),
             ),
@@ -153,7 +160,11 @@ export const VisitSheet = Definition.make({
       $.model.change.waiting
         ? $.model
         : $.evolve({ change: () => AsyncResult.initial(true), cancelling: () => Option.some(visit) }).run(
-            CancelVisit.make({ userId: $.props.user.id, visitId: visit.visitId }).pipe(
+            CancelVisit.make({
+              userId: $.props.user.id,
+              visitId: visit.visitId,
+              slot: slotKey({ location: $.props.location, startsAt }),
+            }).pipe(
               settle(startsAt),
               Command.afterRefetch("10 seconds"),
             ),
