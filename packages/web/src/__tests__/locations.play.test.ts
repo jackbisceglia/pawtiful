@@ -143,12 +143,13 @@ it("keeps park search focused and filters the first response using text entered 
     yield* page.focus(search);
     yield* page.type(search, "Corey");
     yield* page.expect(loader).toExist();
-    yield* page.expect(count).toHaveText("");
+    yield* page.expect(count).toHaveCount(0);
     yield* page.expect(Locator.text("Clear search")).toHaveCount(0);
 
     const coreyHill = { ...griggsPark, id: LocationId.make("corey-hill01"), title: "Corey Hill", address: "Summit Avenue" };
     response.resolve(locationResponse("https://api.example.com/api/locations", [griggsPark, coreyHill]));
     yield* page.expect(count).toHaveText("1 park");
+    yield* page.expect(count).toHaveAttribute("role", "status");
     yield* page.expect(Locator.className("parks__name")).toHaveText("Corey Hill");
     yield* page.expect(search).toHaveValue("Corey");
     yield* page.expect(search).toBeFocused();
@@ -169,7 +170,7 @@ it.each([
     const page = yield* HtmlPlay.make(App, Router.props(Routes));
 
     yield* page.type(Locator.attr("id", "parks-search"), "Corey");
-    yield* page.expect(Locator.className("parks__count")).toHaveText("");
+    yield* page.expect(Locator.className("parks__count")).toHaveCount(0);
     yield* page.expect(Locator.text(message)).toExist();
   }).pipe(
     Effect.scoped,

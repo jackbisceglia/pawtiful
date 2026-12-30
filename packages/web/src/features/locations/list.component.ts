@@ -64,30 +64,21 @@ export const LocationList = Html.component({
       }),
     );
 
-    const { count, content } = MatchQueryState(h.props.locations, {
-      onInitial: () => ({ count: null, content: Loading(h, "Loading parks…") }),
-      onFailure: () => ({
-        count: null,
-        content: Feedback(h, "We couldn’t load the parks. Please refresh the page."),
-      }),
+    const list = MatchQueryState(h.props.locations, {
+      onInitial: () => Loading(h, "Loading parks…"),
+      onFailure: () => Feedback(h, "We couldn’t load the parks. Please refresh the page."),
       onSuccess: (locations) =>
         Array.match(filterLocations(locations, query), {
-          onEmpty: () => ({ count: null, content: Empty(h, locations, query) }),
-          onNonEmpty: (shown) => ({
-            count: countLabel(shown.length),
-            content: h.ul.class("list").children(
+          onEmpty: () => Empty(h, locations, query),
+          onNonEmpty: (shown) => [
+            h.p.class("parks__count").attr("role", "status").children(countLabel(shown.length)),
+            h.ul.class("list").children(
               Array.map(shown, (location) => LocationCard(h, location, "h2", savedStatus(location, h.reads.viewer))),
             ),
-          }),
+          ],
         }),
     });
 
-    return h.div.class("section").children(
-      h.div.class("parks__bar").children(
-        search,
-        h.p.class("parks__count").attr("role", "status").children(count),
-      ),
-      content,
-    );
+    return h.div.class("section").children(search, list);
   },
 });

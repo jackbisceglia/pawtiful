@@ -81,7 +81,7 @@ it("renders park search before the browser loads the parks", async () => {
   expect(fetch).not.toHaveBeenCalled();
   expect(page.html).toContain('id="parks-search"');
   expect(page.html).toContain('aria-label="Search parks"');
-  expect(page.html).toContain('class="parks__count"');
+  expect(page.html).not.toContain('class="parks__count"');
   expect(page.html).not.toContain("There are no parks yet.");
 });
 
