@@ -114,9 +114,10 @@ export const Schedule = Html.component({
     const today = dayOf(now, timezone);
     const isToday = day === today;
 
-    const List = (events: readonly EventWithVisits[]) => {
+    const List = (events: readonly EventWithVisits[] | undefined) => {
+      const pending = events === undefined;
       const slots = Array.map(slotsOf(day, timezone), (startsAt) => {
-        const visits = Option.match(eventAt(startsAt, events), { onNone: () => [], onSome: ({ visits }) => visits });
+        const visits = Option.match(eventAt(startsAt, events ?? []), { onNone: () => [], onSome: ({ visits }) => visits });
 
         return {
           startsAt,
@@ -149,6 +150,7 @@ export const Schedule = Html.component({
             Slot(h, {
               start,
               past,
+              pending,
               guests: Array.map(entries, ({ guest }) => guest),
               going,
               onJoin: Message.JoinPressed({ startsAt }),
@@ -175,6 +177,7 @@ export const Schedule = Html.component({
           const [before, after] = Array.span(slots, ({ past }) => past);
 
           return h.div.style({ display: "contents" }).children(
+            pending && h.span.class("sr-only").attrs({ role: "status", "aria-label": "Loading visits…" }).children("Loading visits…"),
             // Scrolling closes who's going, because it would ride over the day bar with its row.
             (who.open ? list.on("scroll", Message.WhoClosed()) : list).children(
               ...Array.map(before, SlotRow),
@@ -215,7 +218,7 @@ export const Schedule = Html.component({
 
     return h.div.class("schedule").children(
       MatchQueryState(h.props.events, {
-        onInitial: () => LoadingSlots(h).attrs({ role: "status", "aria-label": "Loading visits…" }),
+        onInitial: () => List(undefined),
         onFailure: () => Feedback(h, "We couldn’t load the visits for this day. Please refresh the page."),
         onSuccess: List,
       }),

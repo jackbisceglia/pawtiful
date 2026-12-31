@@ -19,7 +19,7 @@
   justify-content: center;
   gap: calc(var(--paw-pixel) * 3);
   min-height: 12rem;
-  animation: paw-fade-in var(--dur-base) linear var(--loading-delay) backwards;
+  animation: paw-fade-in var(--dur-base) linear var(--splash-delay) backwards;
 }
 .session-loading__paw {
   rotate: 90deg;

@@ -31,6 +31,12 @@
 .slot--past .slot__time { color: var(--color-text-soft); font-weight: var(--weight-semibold); }
 .slot--past .slot__count { color: var(--color-text-soft); }
 
+/* Clip one continuous shimmer to the same two tile positions as a Guest row. */
+.slot__pending { display: flex; gap: var(--space-1); }
+.slot__tile { width: var(--tile); height: var(--tile); border-radius: var(--radius-sm); overflow: hidden; }
+.slot__tile .skeleton { width: calc(200% + var(--space-1)); height: 100%; }
+.slot__tile + .slot__tile .skeleton { margin-left: calc(-1 * (var(--tile) + var(--space-1))); }
+
 /* Negative margin cancels the hit pad, so the tiles stay aligned with the row. */
 .dog-row {
   --_overlay: transparent;
