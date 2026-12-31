@@ -3,7 +3,7 @@ import * as AlchemyPlanetscale from "@alchemy.run/planetscale";
 import ApiWorkerLayer from "@pawtiful/api/worker";
 import { Locations } from "@pawtiful/catalog/locations";
 import { Api } from "@pawtiful/infra/api";
-import { bindWorkers } from "@pawtiful/infra/bindings";
+import { defineApiBindings, defineWebBindings } from "@pawtiful/infra/bindings";
 import { DatabaseHyperdrive, Planetscale } from "@pawtiful/infra/database";
 import { syncLocationCatalog } from "@pawtiful/infra/catalog";
 import { Photos } from "@pawtiful/infra/storage";
@@ -34,7 +34,8 @@ export default Alchemy.Stack(
     const api = yield* Api;
     const web = yield* Web;
 
-    yield* bindWorkers(api, web);
+    yield* defineApiBindings({ api, web });
+    yield* defineWebBindings({ api, web });
 
     return {
       databaseId: planetscale.database.id,

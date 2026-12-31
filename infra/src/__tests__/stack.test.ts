@@ -7,7 +7,7 @@ import { inMemoryState } from "alchemy/State";
 import { Array, Effect, Layer, String } from "effect";
 
 import { Api } from "../api.js";
-import { bindWorkers } from "../bindings.js";
+import { defineApiBindings, defineWebBindings } from "../bindings.js";
 import { Web } from "../web.js";
 
 const workerAttributes = (id: string): Cloudflare.Worker["Attributes"] => {
@@ -69,7 +69,8 @@ describe("infra contract stack", () => {
           const api = yield* Api;
           const web = yield* Web.make(".");
 
-          yield* bindWorkers(api, web);
+          yield* defineApiBindings({ api, web });
+          yield* defineWebBindings({ api, web });
 
           return {
             apiWorkerUrl: api.url,
