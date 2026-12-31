@@ -328,11 +328,11 @@ it.each<[Refusal, string]>([
   [{ status: 401, body: { _tag: "Unauthorized" } }, "Sign in again to save your changes."],
   [
     { status: 404, body: { _tag: "GuestNotFound", guestId: wren.id } },
-    "This dog is no longer on your profile. Please refresh the page.",
+    "This dog was removed. Please refresh the page.",
   ],
   [
     { status: 409, body: { _tag: "GuestArchived", guestId: wren.id } },
-    "This dog is no longer on your profile. Please refresh the page.",
+    "This dog was removed. Please refresh the page.",
   ],
 ])("keeps the draft and explains a refused save", (refusal, message) => {
   const api = guestsApi();

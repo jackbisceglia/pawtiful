@@ -57,7 +57,7 @@ const changesTo = (guest: Guest, draft: typeof Fields.State.Type["values"]) =>
 
 const errorMessage = Match.type<typeof UpdateGuest.error.Type>().pipe(
   Match.tag("Unauthorized", () => "Sign in again to save your changes."),
-  Match.tag("GuestNotFound", "GuestArchived", () => "This dog is no longer on your profile. Please refresh the page."),
+  Match.tag("GuestNotFound", "GuestArchived", () => "This dog was removed. Please refresh the page."),
   Match.tag("HttpApiClientError", () => "We couldn’t save your changes. Please try again."),
   Match.exhaustive,
 );

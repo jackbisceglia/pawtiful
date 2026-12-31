@@ -4,27 +4,45 @@
   .guest-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-.guest-form { display: grid; gap: var(--space-4-5); margin-top: var(--space-4-5); }
+.guest-form {
+  --message-lines: 2;
+  --message: calc(var(--message-lines) * var(--leading-sm));
+  display: grid; row-gap: var(--space-1-5); margin-top: var(--space-4-5);
+}
+/* Name errors and failed saves never show together, so they share the space held below the input. */
+.guest-form > .field:not(.guest-form__photo) { grid-area: 2 / 1; grid-template-rows: auto auto minmax(var(--message), auto); }
+.guest-form > .feedback {
+  grid-area: 2 / 1; align-self: end; height: var(--message);
+  font-size: var(--text-sm); line-height: var(--leading-sm); font-weight: var(--weight-medium);
+}
+.guest-form__photo { position: relative; margin-bottom: var(--space-3); }
 .guest-form__photo > label { display: flex; align-items: center; gap: var(--space-3-5); width: fit-content; cursor: pointer; }
+.guest-form__photo > .field__error {
+  position: absolute; right: 0;
+  top: calc((var(--avatar-xl) + var(--control-sm)) / 2 + var(--space-1));
+  left: calc(var(--avatar-xl) + var(--space-3-5));
+}
 .guest-form__photo > input:focus-visible + label > .btn {
   outline: var(--focus-width) solid var(--color-focus);
   outline-offset: var(--focus-offset);
 }
 .guest-form__photo > input:disabled + label { cursor: default; }
+/* Each message fits on one line here. */
+@media (22.5rem <= width < 40rem) { .guest-form { --message-lines: 1; } }
 @media (width >= 40rem) {
   .sheet:has(.guest-form) { width: 30rem; }
   .guest-form {
-    --photo: 9.25rem;
+    --photo: 10.25rem;
     grid-template: auto 1fr / var(--photo) minmax(0, 1fr);
     gap: 0 var(--space-6);
     margin-top: var(--space-5);
   }
   .guest-form > [type="submit"] { align-self: end; }
-  .guest-form > .feedback { grid-column: 1 / -1; margin-top: var(--space-4); }
+  .guest-form > :is(.field, .feedback):not(.guest-form__photo) { grid-area: 1 / 2; }
   /* Lifts the label by the space above its letters, to line them up with the top of the photo. */
   .guest-form > .field:not(.guest-form__photo) { margin-top: calc(-1 * var(--space-1)); }
 
-  .guest-form__photo { position: relative; grid-row: 1 / 3; }
+  .guest-form__photo { grid-row: 1 / 3; margin-bottom: 0; }
   .guest-form__photo > label { position: relative; display: block; }
   .guest-form__photo .avatar { --_size: var(--photo); }
   .guest-form__photo .btn { position: absolute; inset: auto 0 var(--space-2); width: fit-content; margin-inline: auto; }
@@ -41,13 +59,20 @@
   }
   .guest-form__photo > input:focus-visible + label > .avatar--empty + .btn { outline: none; }
 
-  .guest-form__photo > [aria-invalid="true"] + label > .avatar { border: 2px solid var(--color-danger); }
+  .guest-form__photo > .field__error {
+    inset: 0 var(--space-2) auto; height: calc(var(--photo) - var(--control-sm) - var(--space-2));
+    align-items: center; justify-content: center; text-align: center; text-wrap: balance; pointer-events: none;
+  }
+  .guest-form__photo > .field__error > [data-icon] { display: none; }
+  .guest-form__photo > [aria-invalid="true"] + label > .avatar::after {
+    background: color-mix(in srgb, var(--color-surface) 88%, transparent);
+    box-shadow: inset 0 0 0 2px var(--color-danger);
+  }
+  .guest-form__photo > [aria-invalid="true"] + label > .avatar--empty { border: 2px solid var(--color-danger); }
   .guest-form__photo > [aria-invalid="true"] + label > .avatar--empty + .btn { opacity: 0; }
   .guest-form__photo > label:has(> .avatar--empty) ~ .field__error {
-    position: absolute; inset: calc(50% + var(--space-1-5)) var(--space-2) auto;
-    justify-content: center; text-align: center; text-wrap: balance; pointer-events: none;
+    top: calc(50% + var(--space-1-5)); height: auto;
   }
-  .guest-form__photo > label:has(> .avatar--empty) ~ .field__error > [data-icon] { display: none; }
 }
 @media (width >= 40rem) and (hover: hover) and (pointer: fine) {
   .guest-form__photo > input:enabled + label:hover > .btn { --_overlay: var(--overlay-hover); }
