@@ -1,3 +1,5 @@
+import { Day } from "@pawtiful/core/lib/schema";
+import { LocationId } from "@pawtiful/core/modules/locations/contract/schema";
 import { Record, Schema } from "effect";
 import { Route } from "effect/ui";
 
@@ -15,10 +17,11 @@ const appRoutes = {
   Dashboard: Route.make("/dashboard"),
   Profile: Route.make("/profile"),
   Locations: Route.make("/parks"),
-  Location: Route.make("/parks/:id", { params: { id: Schema.String } }),
+  Location: Route.make("/parks/:id", { params: { id: LocationId }, search: { day: Schema.optional(Day) } }),
 };
 
 const publicRoutes = {
+  Flyer: Route.make("/parks/:id/flyer", { params: { id: LocationId } }),
   Home: Route.make("/"),
   SignIn: Route.make("/auth/sign-in"),
   SignUp: Route.make("/auth/sign-up"),

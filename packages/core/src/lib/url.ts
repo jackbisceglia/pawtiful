@@ -5,20 +5,17 @@ export const ServiceOrigin = Schema.String.check(
   Schema.isPattern(/^https?:\/\/[^\s\\/@?#]+\/?$/i, {
     message: "Expected an HTTP or HTTPS origin",
   }),
-  Schema.makeFilter(
-    (value: string) => URL.canParse(value) || "Invalid service URL",
-  ),
-);
+).pipe(Schema.decodeTo(Schema.URLFromString));
 
-const withPort = (value: string, port: number) => {
+const withPort = (value: URL, port: number) => {
   const url = new URL(value);
 
   url.port = port.toString();
   return url;
 };
 
-export const buildServiceUrl = (baseUrl: string, port: Option.Option<number>) =>
+export const buildServiceUrl = (baseUrl: URL, port: Option.Option<number>) =>
   Option.match(port, {
-    onNone: () => new URL(baseUrl).origin,
+    onNone: () => baseUrl.origin,
     onSome: (value) => withPort(baseUrl, value).origin,
   });

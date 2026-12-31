@@ -116,3 +116,7 @@ export function isRestrictedContractFile(filename: string): boolean {
     /(?:^|\/)modules\/api\/contract\//.test(path)
   );
 }
+
+export function isProjectionContract(rest: string): boolean {
+  return /^contract\/(?:schedule|[^/]+\.projection)\.ts$/.test(rest);
+}

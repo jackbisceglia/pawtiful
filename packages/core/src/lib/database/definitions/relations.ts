@@ -12,6 +12,10 @@ export const relations = defineRelations(schema, (r) => ({
       from: r.usersTable.id,
       to: r.authAccountsTable.userId,
     }),
+    savedLocations: r.many.locationsTable({
+      from: r.usersTable.id.through(r.savedLocationsTable.userId),
+      to: r.locationsTable.id.through(r.savedLocationsTable.locationId),
+    }),
     guests: r.many.guestsTable({
       from: r.usersTable.id,
       to: r.guestsTable.userId,
@@ -47,6 +51,10 @@ export const relations = defineRelations(schema, (r) => ({
     }),
   },
   locationsTable: {
+    savedBy: r.many.usersTable({
+      from: r.locationsTable.id.through(r.savedLocationsTable.locationId),
+      to: r.usersTable.id.through(r.savedLocationsTable.userId),
+    }),
     events: r.many.eventsTable({
       from: r.locationsTable.id,
       to: r.eventsTable.locationId,

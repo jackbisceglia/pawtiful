@@ -1,0 +1,41 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "adfece03-8d3c-4bf9-beee-f72ff3be44ca",
+  "prevIds": [
+    "fdacf55e-b17f-4279-a7e2-10138c9055cf",
+    "f0341dc7-4ee0-4eea-9205-2fbae76830a1"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "events"
+      ],
+      "writes": [
+        "s|ck|public.events.events_tag_matches_details_chk"
+      ],
+      "reads": [
+        "n|tbl|public.events",
+        "n|sch|public",
+        "n|col|public.events._tag",
+        "n|col|public.events.details",
+        "e|col|public.events._tag",
+        "e|col|public.events.details"
+      ],
+      "sqlHash": "db94305180b0eedd"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"events\",\"events_tag_matches_details_chk\"]",
+      "set": {
+        "value": "\"_tag\" IS NOT DISTINCT FROM \"details\"->>'_tag'"
+      }
+    }
+  ]
+}

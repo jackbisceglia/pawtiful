@@ -12,7 +12,7 @@ export const stagedDomain = Effect.fnUntraced(function* (base: Domain) {
 
   return Match.value(stage).pipe(
     Match.when(isDevStage, () => Option.none<string>()),
-    Match.when("production", () => Option.some(base.name)),
+    Match.when(isProductionStage, () => Option.some(base.name)),
     Match.orElse((stage) => Option.some(base.subdomain(stage).name)),
   );
 });

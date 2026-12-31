@@ -5,18 +5,23 @@ import { Html } from "effect/ui/html";
 
 import { AuthDialog, AuthRoute } from "./features/auth/dialog.component.js";
 import { SessionError, SessionSplash } from "./features/auth/session-status.component.js";
+import { SavedLocationUpdates, SavedLocationUpdatesLayer } from "./features/locations/saved-updates.component.js";
 import { RequestError } from "./lib/auth/errors.js";
+import type { User } from "./lib/auth/schema.js";
 import { Auth } from "./lib/auth/service.js";
-import { Session } from "./lib/auth/session.query.js";
+import { Session, ViewerData } from "./lib/auth/session.query.js";
 import { DashboardPage } from "./routes/(app)/@dashboard/page.js";
 import { Layout } from "./routes/(app)/layout.js";
 import { LocationPage } from "./routes/(app)/@parks/[id]/page.js";
+import { LocationPrefetchLayer, prefetchLocation } from "./routes/(app)/@parks/[id]/prefetch.js";
 import { LocationsPage } from "./routes/(app)/@parks/page.js";
 import { ProfilePage } from "./routes/(app)/@profile/page.js";
 import type { DevRoute } from "./routes/(dev)/page.js";
+import { FlyerPage } from "./routes/(print)/@parks/[id]/@flyer/page.js";
 import { LandingPage } from "./routes/(marketing)/landing/page.js";
 import { AppRouteKeys, PublicRouteKeys, Routes } from "./routes/index.js";
 import { NotFoundPage } from "./routes/not-found.js";
+import { Feedback } from "./ui/Feedback.js";
 
 const LazyDevPage = import.meta.env.DEV
   ? Option.some(Component.lazy("DevPage", () => import("./routes/(dev)/page.js").then((module) => module.DevPage)))
@@ -24,7 +29,7 @@ const LazyDevPage = import.meta.env.DEV
 
 const DevPage = <M>(h: Html.H<M>, route: DevRoute) =>
   Option.match(LazyDevPage, {
-    onNone: () => NotFoundPage(h),
+    onNone: () => NotFoundPage(h, {}),
     onSome: (DevPage) => DevPage(h, { key: "dev", props: { route }, fallback: () => h.p.children("Loading…") }),
   });
 
@@ -67,7 +72,7 @@ const back = Router.Back.make({}).pipe(Command.asNoop);
 class SignOut extends Command.Service<SignOut>()("auth/SignOut", {
   success: Schema.Void,
   error: RequestError,
-  invalidates: () => [Session],
+  invalidates: () => [Session, ViewerData],
   writes: () => [Session.set({}, Option.none())],
 }) {
   static readonly layer = this.toLayer(
@@ -165,32 +170,49 @@ const Shell = Html.component({
   head: () => [Head.title("Pawtiful"), Head.titleTemplate((title) => `${title}, Pawtiful`)],
   subscriptions: ({ model }) => [
     Router.subscription(Routes, model.route, (route) => Message.RouteChanged({ route })),
+    prefetchLocation,
   ],
   view: (h, { route, opener, signOut }) => {
-    const { session } = h.queries;
+    const { session: result } = h.queries;
+
+    const checkingSession = AsyncResult.isInitial(result);
+    const appPage = (route: typeof AppRoute.Type, session: Option.Option<User>) =>
+      SavedLocationUpdates(h, {
+        props: { session, route, checkingSession },
+        view: ({ notice }) =>
+          Layout(h, {
+            route,
+            session: result,
+            signOut,
+            onSignOut: Message.SignOutClicked(),
+            onRetry: Message.RetryClicked(),
+          }).children(
+            AppRoute.match(route, {
+              Dashboard: () => DashboardPage(h, { props: { session } }),
+              Profile: () => ProfilePage(h, { props: { session } }),
+              Locations: () => LocationsPage(h, { props: { session } }),
+              Location: ({ params: { id }, search: { day } }) =>
+                LocationPage(h, { key: id, props: { id, day, session } }),
+            }),
+            Option.isSome(notice) && Feedback(h, notice.value),
+          ),
+      });
 
     const page = Match.value(Option.getOrElse(opener, () => route)).pipe(
-      Match.when(Schema.is(AppRoute), (route) =>
-        AsyncResult.builder(session)
-          .onSuccess((session) =>
-            Layout(h, { route, session, signOut, onSignOut: Message.SignOutClicked() }).children(
-              AppRoute.match(route, {
-                Dashboard: () => DashboardPage(h, { props: { session } }),
-                Profile: () => ProfilePage(h, { props: { session } }),
-                Locations: () => LocationsPage(h, {}),
-                Location: ({ params }) => LocationPage(h, { key: params.id, props: { id: params.id, session } }),
-              }),
-            ),
-          )
+      Match.when(Schema.is(PrivateRoute), (route) =>
+        AsyncResult.builder(result)
+          .onSuccess((session) => appPage(route, session))
           .onError((error, { waiting }) => SessionError(h, { error, retrying: waiting, onRetry: Message.RetryClicked() }))
           .orElse(() => SessionSplash(h)),
       ),
+      Match.tag("Locations", "Location", (route) => appPage(route, Option.flatten(AsyncResult.value(result)))),
       Match.when(Schema.is(PublicRoute), (route) =>
         PublicRoute.match(route, {
+          Flyer: ({ params }) => FlyerPage(h, { key: params.id, props: { id: params.id } }),
           Home: () => LandingPage(h, {}),
           SignIn: () => LandingPage(h, {}),
           SignUp: () => LandingPage(h, {}),
-          NotFound: () => NotFoundPage(h),
+          NotFound: () => NotFoundPage(h, {}),
         }),
       ),
       Match.orElse((route) => DevPage(h, route)),
@@ -203,4 +225,8 @@ const Shell = Html.component({
   },
 });
 
-export const App = Shell.pipe(Component.provide(Layer.provideMerge(Layer.merge(CheckSession.layer, SignOut.layer), Session.layer)));
+const SessionLayer = Layer.provideMerge(Layer.merge(CheckSession.layer, SignOut.layer), Session.layer);
+
+export const App = Shell.pipe(
+  Component.provide(Layer.mergeAll(SessionLayer, SavedLocationUpdatesLayer, LocationPrefetchLayer)),
+);

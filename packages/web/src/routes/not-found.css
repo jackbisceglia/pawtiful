@@ -1,0 +1,27 @@
+.not-found {
+  --edge: var(--space-4);
+  --header: var(--tap-min);
+  display: grid;
+  grid-template-rows: var(--header) 1fr;
+  min-height: 100dvh;
+  padding: var(--edge) max(var(--space-4), (100% - 68rem) / 2);
+}
+.not-found :is(h1, .lockup__word) { font-optical-sizing: none; font-variation-settings: "opsz" 20; }
+.not-found__header { display: flex; }
+.not-found__home { display: flex; align-items: center; border-radius: var(--radius-xs); text-decoration: none; }
+.not-found__main {
+  --paw-pixel: 4px;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  /* Balances the header, so the message is centered on the screen. */
+  padding-block: var(--space-6) calc(var(--space-6) + var(--header));
+  text-align: center;
+}
+.not-found__title { margin-top: 28px; font-size: 2rem; line-height: 1.1; font-weight: var(--weight-medium); letter-spacing: -0.03em; }
+.not-found__detail { margin: var(--space-3) 0 0; font-size: 1rem; line-height: 1.5rem; color: var(--color-text-muted); }
+.not-found__action { margin-top: 28px; }
+@media (width >= 40rem) {
+  .not-found { --edge: var(--space-5); }
+  .not-found__title { font-size: 2.5rem; }
+}

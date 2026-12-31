@@ -1,5 +1,5 @@
 import { describe, expect, layer } from "@effect/vitest";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { Effect, Option } from "effect";
 
 import { eventsTable } from "../../../modules/events/contract/sql.js";
@@ -107,6 +107,43 @@ describe("entity schema migration", () => {
           code: PostgresErrorCode.ForeignKeyViolation,
           constraint: "visit_guests_guest_owner_fk",
         });
+      }),
+    );
+
+    for (const [reason, details] of [
+      ["a missing tag", "{}"],
+      ["a null tag", '{"_tag":null}'],
+      ["non-object details", "[]"],
+      ["a mismatched tag", '{"_tag":"other"}'],
+    ] as const) {
+      it.effect(`rejects Event details with ${reason}`, () =>
+        Effect.gen(function* () {
+          const database = yield* Database;
+          const violation = yield* violationOf(
+            database
+              .update(eventsTable)
+              .set({ details: sql`${details}::jsonb` })
+              .where(eq(eventsTable.id, eventId)),
+          );
+
+          expect(violation).toEqual({
+            code: PostgresErrorCode.CheckViolation,
+            constraint: "events_tag_matches_details_chk",
+          });
+        }),
+      );
+    }
+
+    it.effect("accepts Event details with a matching tag", () =>
+      Effect.gen(function* () {
+        const database = yield* Database;
+        const rows = yield* database
+          .update(eventsTable)
+          .set({ details: { _tag: "implicit" } })
+          .where(eq(eventsTable.id, eventId))
+          .returning({ id: eventsTable.id });
+
+        expect(rows).toEqual([{ id: eventId }]);
       }),
     );
 

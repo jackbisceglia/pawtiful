@@ -1,11 +1,15 @@
 export {
   authAccountsTable,
+  authRateLimitsTable,
   authSessionsTable,
   authVerificationsTable,
 } from "../../../modules/auth/contract/sql.js";
 export { eventsTable } from "../../../modules/events/contract/sql.js";
 export { guestsTable } from "../../../modules/guests/contract/sql.js";
-export { locationsTable } from "../../../modules/locations/contract/sql.js";
+export {
+  locationsTable,
+  savedLocationsTable,
+} from "../../../modules/locations/contract/sql.js";
 export { usersTable } from "../../../modules/users/contract/sql.js";
 export {
   visitGuestsTable,

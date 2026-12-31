@@ -90,7 +90,7 @@ Exact routes, schemas, and Effect/Drizzle types will be finalized in the schema 
 - **Guests:** Create (requires `name` + `photo`), list active, update, archive (`User`'s own `Guest`s only).
 - **Locations:** List seeded `Location`s, get `Location` by `id`.
 - **Events (Read-only in MVP):**
-  - `GET /locations/:id/events?from=...&to=...` — Public read-only query returning `Event`s and their `Visit`s (with `Guest` photos/names and `User` display names) within the requested time window.
+  - `GET /locations/:id/events?day=YYYY-MM-DD` — Public read-only query returning `Event`s and their `Visit`s (with `Guest` photos/names and `User` display names) for one calendar day in the Location’s timezone. Omit `day` for today at the Location.
   - *(Future)* `POST /events` for explicit hosted `Event`s.
 - **Visits (Authenticated):**
   - `POST /visits` — Atomic creation accepting `{ locationId, startsAt, guestIds }` (or `{ eventId, guestIds }` for "+1" on an existing `Event`). Finds or creates the implicit `Event` for `(locationId, startsAt)` in a single transaction.
@@ -119,7 +119,7 @@ Tracked here so nothing from [braindump.md](./braindump.md) is lost as we build 
    - 3-stage rollout: (a) hardcoded on seeded parks → (b) selectable when adding new parks → (c) user-submitted park reviews that suggest characteristics from the master list.
 2. **Admin Timed Notes on `Location`:** Time-bounded notices (e.g., construction, renovations) authored by app admins.
 3. **Explicit Hosted `Event`s:** Named, hosted gatherings (e.g., birthday parties, breed meetups) via a new `Event` discriminated-union variant and `POST /events`.
-4. **More Locations & Map View:** Expand across Brookline, MA and beyond; browse `Location`s on a map using stored `postalCode` / `latitude` / `longitude`.
+4. **More Locations & Map View:** Expand across Brookline, MA and beyond; browse `Location`s on a map using stored `zip` / `latitude` / `longitude`.
 5. **Groups, Group Chat & Notifications:** Join groups and receive notifications whenever a group member schedules a `Visit`.
 6. **Friends & Additive Privacy Controls:** Friends lists and profile visibility tiers (anyone vs. logged-in users vs. friends; optional anonymization of dogs/photos for logged-out viewers—layered on UI first, then enforced in backend).
 7. **Discovery & Social:** Dog/owner search, favorites, and following specific `Guest`s (e.g., alerts when Birdie is going to Griggs Park).

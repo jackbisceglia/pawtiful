@@ -5,7 +5,10 @@ import { Locations } from "../index.js";
 import { LocationCatalog, Town } from "../schema.js";
 import { withState, withTown } from "../utils.js";
 
-const griggs = Option.getOrThrow(Array.head(Locations));
+const griggsLocationId = "71P7DywiePQt";
+const griggs = Option.getOrThrow(
+  Array.findFirst(Locations, (location) => location.id === griggsLocationId),
+);
 
 it.effect("validates the catalog and includes Griggs Park", () =>
   Effect.gen(function* () {
@@ -14,7 +17,7 @@ it.effect("validates the catalog and includes Griggs Park", () =>
     })(Locations);
     expect(entries).toContainEqual(
       expect.objectContaining({
-        id: griggs.id,
+        id: griggsLocationId,
         title: "Griggs Park",
       }),
     );

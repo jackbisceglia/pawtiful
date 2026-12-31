@@ -57,6 +57,12 @@ catalogs:
     drizzle-orm:
       specifier: 1.0.0-rc.5
       version: 1.0.0-rc.5
+    jsqr:
+      specifier: 1.4.0
+      version: 1.4.0
+    lean-qr:
+      specifier: 2.7.4
+      version: 2.7.4
     pg:
       specifier: 8.23.1
       version: 8.23.1
@@ -271,6 +277,9 @@ importers:
 
   packages/web:
     dependencies:
+      '@pawtiful/catalog':
+        specifier: workspace:*
+        version: link:../catalog
       '@pawtiful/core':
         specifier: workspace:*
         version: link:../core
@@ -283,6 +292,9 @@ importers:
       effect:
         specifier: 4.2.1
         version: 4.2.1
+      lean-qr:
+        specifier: 'catalog:'
+        version: 2.7.4
     devDependencies:
       '@alchemy.run/cloudflare-runtime':
         specifier: 'catalog:'
@@ -293,12 +305,12 @@ importers:
       '@napi-rs/canvas':
         specifier: ^1.2.1
         version: 1.2.1
-      '@pawtiful/catalog':
-        specifier: workspace:*
-        version: link:../catalog
       jiti:
         specifier: 2.7.0
         version: 2.7.0
+      jsqr:
+        specifier: 'catalog:'
+        version: 1.4.0
       typescript:
         specifier: 7.0.2
         version: 7.0.2
@@ -2598,9 +2610,16 @@ packages:
   jsbi@4.3.2:
     resolution: {integrity: sha512-9fqMSQbhJykSeii05nxKl4m6Eqn2P6rOlYiS+C5Dr/HPIU/7yZxu5qzbs40tgaFORiw2Amd0mirjxatXYMkIew==}
 
+  jsqr@1.4.0:
+    resolution: {integrity: sha512-dxLob7q65Xg2DvstYkRpkYtmKm2sPJ9oFhrhmudT1dZvNFFTlroai3AWSpLey/w5vMcLBXRgOJsbXpdN9HzU/A==}
+
   kysely@0.29.9:
     resolution: {integrity: sha512-K48ErswC3MlIcBqR0pYIIEl+n9rIgwxgzaM1FxKHMXn7egxr1NHj7bCeF98mXl9A3/QoL5I7mo5S/mLXgeDgGA==}
     engines: {node: '>=22.0.0'}
+
+  lean-qr@2.7.4:
+    resolution: {integrity: sha512-tlMPFfqhAAZN7+j/djRSvl/2+AYT2+7RRuyq8bvcbV8gMiENiscquQ9WTfCSyeEdxsVaEB+tU7e9nFZC63BFnQ==}
+    hasBin: true
 
   libsql@0.5.29:
     resolution: {integrity: sha512-8lMP8iMgiBzzoNbAPQ59qdVcj6UaE/Vnm+fiwX4doX4Narook0a4GPKWBEv+CR8a1OwbfkgL18uBfBjWdF0Fzg==}
@@ -4463,7 +4482,11 @@ snapshots:
 
   jsbi@4.3.2: {}
 
+  jsqr@1.4.0: {}
+
   kysely@0.29.9: {}
+
+  lean-qr@2.7.4: {}
 
   libsql@0.5.29:
     dependencies:

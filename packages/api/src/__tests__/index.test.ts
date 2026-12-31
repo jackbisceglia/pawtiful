@@ -1,5 +1,8 @@
 import { describe, expect, it } from "@effect/vitest";
-import { authSessionsTable } from "@pawtiful/core/lib/database/definitions/schema";
+import {
+  authRateLimitsTable,
+  authSessionsTable,
+} from "@pawtiful/core/lib/database/definitions/schema";
 import { Database } from "@pawtiful/core/lib/database/service";
 import {
   DatabaseTest,
@@ -46,6 +49,7 @@ import {
   Context,
   Effect,
   Layer,
+  Option,
   Redacted,
   Schema,
   String,
@@ -217,12 +221,22 @@ const makeFixture = (auth?: Auth["Service"]) => {
     ),
   };
 
+  const locationWithViewer = (viewerId: Option.Option<User["id"]>) => ({
+    ...sampleLocation,
+    viewer: Option.map(viewerId, (userId) => ({ userId, saved: true })),
+  });
+
   const locations = {
-    list: vi.fn<Locations["Service"]["list"]>(() =>
+    listSaved: vi.fn<Locations["Service"]["listSaved"]>(() =>
       Effect.succeed([sampleLocation]),
     ),
-    get: vi.fn<Locations["Service"]["get"]>(() =>
-      Effect.succeed(sampleLocation),
+    save: vi.fn<Locations["Service"]["save"]>(() => Effect.void),
+    unsave: vi.fn<Locations["Service"]["unsave"]>(() => Effect.void),
+    list: vi.fn<Locations["Service"]["list"]>((viewerId) =>
+      Effect.succeed([locationWithViewer(viewerId)]),
+    ),
+    get: vi.fn<Locations["Service"]["get"]>((_, viewerId) =>
+      Effect.succeed(locationWithViewer(viewerId)),
     ),
     getWithSchedule: vi.fn<Locations["Service"]["getWithSchedule"]>(() =>
       Effect.succeed(sampleLocationWithSchedule),
@@ -311,6 +325,18 @@ const makeFixture = (auth?: Auth["Service"]) => {
   };
 };
 
+const AuthTestLayer = Layer.mergeAll(
+  DatabaseTest(),
+  IdLayer.pipe(Layer.provide(SecureRandom.layerWebCrypto)),
+  ConfigProvider.layer(
+    ConfigProvider.fromUnknown({
+      AUTH_SECRET: "test-only-session-secret-for-local-pglite",
+      VITE_API_URL_BASE: "https://api.example.com",
+      VITE_WEB_URL_BASE: WEB_ORIGIN,
+    }),
+  ),
+);
+
 describe("health and auth routes", () => {
   it("serves GET /api/health with credentialed CORS and handles OPTIONS preflight", async () => {
     const fixture = makeFixture();
@@ -331,7 +357,7 @@ describe("health and auth routes", () => {
     });
     expect(preflight.status).toBe(204);
     const methods = preflight.headers.get("access-control-allow-methods") ?? "";
-    for (const method of ["GET", "POST", "PATCH", "DELETE", "OPTIONS"]) {
+    for (const method of ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]) {
       expect(methods).toContain(method);
     }
   });
@@ -363,6 +389,43 @@ describe("health and auth routes", () => {
     expect(failed.status).toBe(500);
     expect(await failed.text()).not.toContain("database unavailable");
   });
+
+  it.effect(
+    "shares HTTPS sign-in limits across auth instances per Cloudflare IP",
+    () =>
+      Effect.gen(function* () {
+        const url = Redacted.value(yield* DatabaseTestUrl);
+        const first = makeFixture(yield* makeAuthInstance(url));
+        const second = makeFixture(yield* makeAuthInstance(url));
+        const signIn = (fixture: typeof first, ip: string) =>
+          Effect.promise(() =>
+            fixture.request("/api/auth/sign-in/email", {
+              headers: { "cf-connecting-ip": ip },
+              body: { email: "robin@example.com", password: "wrong-password" },
+            }),
+          );
+
+        expect((yield* signIn(first, "192.0.2.1")).status).toBe(401);
+        expect((yield* signIn(first, "192.0.2.1")).status).toBe(401);
+        expect((yield* signIn(second, "192.0.2.1")).status).toBe(401);
+        expect((yield* signIn(second, "192.0.2.1")).status).toBe(429);
+        expect((yield* signIn(second, "192.0.2.2")).status).toBe(401);
+
+        // In-memory counters give the same statuses in one process, so verify persistence.
+        const database = yield* Database;
+        const counters = database.query.authRateLimitsTable.findMany({
+          columns: { count: true },
+          orderBy: { count: "asc" },
+        });
+        expect(yield* counters).toEqual([{ count: 1 }, { count: 3 }]);
+
+        // Reusing an expired counter resets it and prunes the other stale rows.
+        yield* database.update(authRateLimitsTable).set({ lastRequest: 0 });
+        expect((yield* signIn(first, "192.0.2.1")).status).toBe(401);
+        expect(yield* counters).toEqual([{ count: 1 }]);
+      }).pipe(Effect.provide(AuthTestLayer)),
+    30_000,
+  );
 });
 
 describe("user routes", () => {
@@ -434,39 +497,42 @@ describe("user routes", () => {
             expect.stringMatching(/session_data=;.*Max-Age=0/i),
           ]),
         );
-      }).pipe(
-        Effect.provide([
-          DatabaseTest(),
-          IdLayer.pipe(Layer.provide(SecureRandom.layerWebCrypto)),
-          ConfigProvider.layer(
-            ConfigProvider.fromUnknown({
-              AUTH_SECRET: "test-only-session-secret-for-local-pglite",
-              VITE_API_URL_BASE: "https://api.example.com",
-              VITE_WEB_URL_BASE: WEB_ORIGIN,
-            }),
-          ),
-        ]),
-      ),
+      }).pipe(Effect.provide(AuthTestLayer)),
     30_000,
   );
 
-  it("requires a session and applies cache-control: no-store", async () => {
+  it.each<[string, string, unknown?]>([
+    ["GET", "/api/user"],
+    ["PATCH", "/api/user", { displayName: "New Name" }],
+    ["DELETE", "/api/user"],
+    ["GET", "/api/guests"],
+    ["POST", "/api/guests", { name: "William", photo: SAMPLE_PHOTO }],
+    ["PATCH", `/api/guests/${GUEST_ID_1}`, { name: "Will" }],
+    ["DELETE", `/api/guests/${GUEST_ID_1}`],
+    ["GET", "/api/locations/saved"],
+    ["PUT", `/api/locations/${LOCATION_ID}/saved`],
+    ["DELETE", `/api/locations/${LOCATION_ID}/saved`],
+    ["GET", "/api/visits"],
+    ["GET", `/api/visits/${VISIT_ID}`],
+    ["POST", "/api/visits", { eventId: EVENT_ID, guestIds: [GUEST_ID_1] }],
+    ["PATCH", `/api/visits/${VISIT_ID}`, { guestIds: [GUEST_ID_1] }],
+    ["DELETE", `/api/visits/${VISIT_ID}`],
+  ])("requires a session for %s %s", async (method, path, body) => {
     const fixture = makeFixture();
+    const response = await fixture.request(path, { method, body });
 
-    for (const [method, body] of [
-      ["GET", undefined],
-      ["PATCH", { displayName: "New Name" }],
-      ["DELETE", undefined],
-    ] as const) {
-      const response = await fixture.request("/api/user", {
-        method,
-        ...exactOptional(body, (value) => ({ body: value })),
-      });
-      expect(response.status).toBe(401);
-      expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.status).toBe(401);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    for (const service of [
+      fixture.users,
+      fixture.guests,
+      fixture.locations,
+      fixture.visits,
+    ]) {
+      for (const operation of Object.values(service)) {
+        expect(operation).not.toHaveBeenCalled();
+      }
     }
-
-    expect(fixture.users.get).not.toHaveBeenCalled();
   });
 
   it("maps malformed session user IDs and AuthRequestError to 500 with no-store", async () => {
@@ -622,25 +688,164 @@ describe("guests routes", () => {
   });
 });
 
+describe("saved Locations", () => {
+  const path = "/api/locations/saved";
+  const location = `/api/locations/${LOCATION_ID}/saved`;
+
+  it("uses only the session User and keeps the list private", async () => {
+    const fixture = makeFixture();
+    const saved = await fixture.request(`${location}?userId=someone-else`, {
+      method: "PUT",
+      authenticated: true,
+    });
+    expect(saved.status).toBe(204);
+    expect(saved.headers.get("cache-control")).toBe("no-store");
+    expect(fixture.locations.save).toHaveBeenCalledExactlyOnceWith(
+      sampleUser.id,
+      sampleLocation.id,
+    );
+
+    const listed = await fixture.request(path, { authenticated: true });
+    expect(listed.status).toBe(200);
+    expect(listed.headers.get("cache-control")).toBe("no-store");
+    expect(await listed.json()).toEqual([
+      Schema.encodeSync(Location)(sampleLocation),
+    ]);
+    expect(fixture.locations.get).not.toHaveBeenCalled();
+    expect(fixture.locations.listSaved).toHaveBeenCalledExactlyOnceWith(
+      sampleUser.id,
+    );
+
+    const removed = await fixture.request(location, {
+      method: "DELETE",
+      authenticated: true,
+    });
+    expect(removed.status).toBe(204);
+    expect(removed.headers.get("cache-control")).toBe("no-store");
+    expect(fixture.locations.unsave).toHaveBeenCalledExactlyOnceWith(
+      sampleUser.id,
+      sampleLocation.id,
+    );
+  });
+
+  it("rejects malformed IDs and reports missing Locations", async () => {
+    const fixture = makeFixture();
+    const invalid = await fixture.request("/api/locations/bad/saved", {
+      method: "PUT",
+      authenticated: true,
+    });
+    expect(invalid.status).toBe(400);
+    expect(fixture.locations.save).not.toHaveBeenCalled();
+
+    fixture.locations.save.mockReturnValueOnce(
+      Effect.fail(new LocationNotFound({ locationId: sampleLocation.id })),
+    );
+    const missing = await fixture.request(location, {
+      method: "PUT",
+      authenticated: true,
+    });
+    expect(missing.status).toBe(404);
+    expect(missing.headers.get("cache-control")).toBe("no-store");
+    expect(await missing.json()).toEqual({
+      _tag: "LocationNotFound",
+      locationId: LOCATION_ID,
+    });
+  });
+});
+
 describe("public locations and schedule routes", () => {
+  it.each(["/api/locations", `/api/locations/${LOCATION_ID}`])(
+    "includes only the session User’s saved status on %s",
+    async (path) => {
+      const fixture = makeFixture();
+      const response = await fixture.request(`${path}?viewerId=someone-else`, {
+        authenticated: true,
+      });
+      expect(response.headers.get("cache-control")).toBe("no-store");
+      const expectedLocation = {
+        ...Schema.encodeSync(Location)(sampleLocation),
+        viewer: { userId: USER_ID, saved: true },
+      };
+      expect(await response.json()).toEqual(
+        path === "/api/locations" ? [expectedLocation] : expectedLocation,
+      );
+      expect(fixture.locations.listSaved).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["/api/locations", `/api/locations/${LOCATION_ID}`])(
+    "returns an anonymous viewer for a malformed session User ID on %s",
+    async (path) => {
+      const fixture = makeFixture();
+      fixture.getSession.mockReturnValueOnce(
+        Effect.succeed(mockSession("not-a-uuid")),
+      );
+      const response = await fixture.request(path, { authenticated: true });
+
+      expect(fixture.getSession).toHaveBeenCalledOnce();
+      expect(response.status).toBe(200);
+      expect(response.headers.get("cache-control")).toBe("no-store");
+      const anonymous = { viewer: null };
+      expect(await response.json()).toMatchObject(
+        path === "/api/locations" ? [anonymous] : anonymous,
+      );
+    },
+  );
+
+  it("treats an expired session as signed out on public Location routes", async () => {
+    const fixture = makeFixture();
+    fixture.getSession.mockReturnValueOnce(Effect.succeed(null));
+
+    const response = await fixture.request(`/api/locations/${LOCATION_ID}`, {
+      authenticated: true,
+    });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ viewer: null });
+    expect(fixture.locations.get).toHaveBeenCalledExactlyOnceWith(
+      sampleLocation.id,
+      Option.none(),
+    );
+  });
+
+  it("keeps Locations public when the session lookup fails", async () => {
+    const fixture = makeFixture();
+    fixture.getSession.mockReturnValueOnce(
+      Effect.fail(new AuthRequestError({ cause: new Error("auth down") })),
+    );
+    const result = await fixture.request(`/api/locations/${LOCATION_ID}`, {
+      authenticated: true,
+    });
+    expect(result.status).toBe(200);
+    expect(result.headers.get("cache-control")).toBe("no-store");
+    expect(await result.json()).toMatchObject({ viewer: null });
+  });
+
   it("serves Locations and public schedules without authentication", async () => {
     const fixture = makeFixture();
 
     const listed = await fixture.request("/api/locations");
     expect(listed.status).toBe(200);
     expect(await listed.json()).toEqual([
-      Schema.encodeSync(Location)(sampleLocation),
+      {
+        ...Schema.encodeSync(Location)(sampleLocation),
+        viewer: null,
+      },
     ]);
+    expect(listed.headers.get("cache-control")).toBe("no-store");
     expect(fixture.getSession).not.toHaveBeenCalled();
 
     const got = await fixture.request(`/api/locations/${LOCATION_ID}`);
     expect(got.status).toBe(200);
+    expect(got.headers.get("cache-control")).toBe("no-store");
     expect(fixture.locations.get).toHaveBeenCalledExactlyOnceWith(
       sampleLocation.id,
+      Option.none(),
     );
 
     const badId = await fixture.request("/api/locations/not-12-chars-at-all");
     expect(badId.status).toBe(400);
+    expect(badId.headers.get("cache-control")).toBe("no-store");
 
     fixture.locations.get.mockReturnValueOnce(
       Effect.fail(new LocationNotFound({ locationId: sampleLocation.id })),
@@ -653,18 +858,30 @@ describe("public locations and schedule routes", () => {
     });
 
     const events = await fixture.request(
-      `/api/locations/${LOCATION_ID}/events?from=2026-12-05T00:00:00.000Z&to=2026-12-06T00:00:00.000Z`,
+      `/api/locations/${LOCATION_ID}/events?day=2026-12-05`,
     );
     expect(events.status).toBe(200);
+    expect(events.headers.get("cache-control")).toBeNull();
     expect(await events.json()).toEqual([
       Schema.encodeSync(EventWithVisits)(sampleEventWithVisits),
     ]);
-    expect(fixture.locations.getWithSchedule).toHaveBeenCalledOnce();
-
-    const badRange = await fixture.request(
-      `/api/locations/${LOCATION_ID}/events?from=2026-12-06T00:00:00.000Z&to=2026-12-05T00:00:00.000Z`,
+    expect(fixture.locations.getWithSchedule).toHaveBeenCalledWith(
+      LOCATION_ID,
+      "2026-12-05",
     );
-    expect(badRange.status).toBe(400);
+
+    const today = await fixture.request(`/api/locations/${LOCATION_ID}/events`);
+    expect(today.status).toBe(200);
+    expect(fixture.locations.getWithSchedule).toHaveBeenLastCalledWith(
+      LOCATION_ID,
+      undefined,
+    );
+    expect(fixture.getSession).not.toHaveBeenCalled();
+
+    const badDay = await fixture.request(
+      `/api/locations/${LOCATION_ID}/events?day=2026-02-30`,
+    );
+    expect(badDay.status).toBe(400);
 
     fixture.locations.list.mockReturnValueOnce(
       Effect.fail(

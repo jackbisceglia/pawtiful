@@ -6,8 +6,9 @@ import * as Provider from "alchemy/Provider";
 import { inMemoryState } from "alchemy/State";
 import { Array, Effect, Layer, String } from "effect";
 
-import { Api, bindApiService, bindApiUrl } from "../api.js";
-import { bindWebUrl, Web } from "../web.js";
+import { Api } from "../api.js";
+import { defineApiBindings, defineWebBindings } from "../bindings.js";
+import { Web } from "../web.js";
 
 const workerAttributes = (id: string): Cloudflare.Worker["Attributes"] => {
   const name = String.toLowerCase(id);
@@ -54,7 +55,7 @@ describe("infra contract stack", () => {
           }),
         );
 
-        const Providers = Layer.effect(
+        const ProvidersLayer = Layer.effect(
           Cloudflare.Providers,
           Provider.collection([Cloudflare.Worker]),
         ).pipe(Layer.provideMerge(WorkerProvider));
@@ -68,11 +69,8 @@ describe("infra contract stack", () => {
           const api = yield* Api;
           const web = yield* Web.make(".");
 
-          yield* bindApiUrl(api, api);
-          yield* bindWebUrl(api, web);
-
-          yield* bindApiUrl(web, api);
-          yield* bindApiService(web, api);
+          yield* defineApiBindings({ api, web });
+          yield* defineWebBindings({ api, web });
 
           return {
             apiWorkerUrl: api.url,
@@ -83,7 +81,7 @@ describe("infra contract stack", () => {
         const stack = Stack(
           "pawtiful",
           {
-            providers: Providers,
+            providers: ProvidersLayer,
             state: inMemoryState(),
           },
           stackEffect,
@@ -126,6 +124,7 @@ describe("infra contract stack", () => {
 
         expect(bindingsByWorker.get("Web")).toEqual(
           expect.arrayContaining([
+            { env: { VITE_WEB_URL_BASE: output.webWorkerUrl } },
             { env: { VITE_API_URL_BASE: output.apiWorkerUrl } },
             {
               bindings: [
