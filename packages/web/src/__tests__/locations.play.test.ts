@@ -139,21 +139,19 @@ it("browses the park's local days before the Location loads and keeps the select
   }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(url), TestClock.layer(), fakeAuth(() => Effect.succeedNone)]), Effect.runPromise);
 });
 
-it.each([
-  ["Loading parks…", "skeleton--card", Routes.Locations.href()],
-  ["Loading park…", "park__pending", Routes.Location.href({ params: { id: griggsPark.id } })],
-] as const)("says %s in a %s until the API responds", (label, className, url) => {
+it("announces the park list while the API responds", () => {
+  const url = Routes.Locations.href();
   const response = Promise.withResolvers<Response>();
   vi.stubGlobal("fetch", () => response.promise);
 
   return Effect.gen(function* () {
     const page = yield* Play.make(App, Router.props(Routes));
-    const loader = Locator.className(className);
+    const loader = Locator.className("skeleton--card");
 
     yield* page.expect(loader).toHaveAttribute("role", "status");
-    yield* page.expect(loader).toHaveText(label);
+    yield* page.expect(loader).toHaveText("Loading parks…");
 
-    response.resolve(locationResponse(`https://api.example.com/api${Str.replace(url, "parks", "locations")}`, [griggsPark]));
+    response.resolve(locationResponse("https://api.example.com/api/locations", [griggsPark]));
     yield* page.expect(loader).toHaveCount(0);
   }).pipe(
     Effect.scoped,
@@ -394,6 +392,9 @@ it.each([
 
     yield* router.push(park);
     yield* page.expect(Locator.text("Loading park…")).toExist();
+    yield* page.expect(Locator.className("slot__time")).toHaveCount(46);
+    yield* page.expect(Locator.attr("data-slot", "120")).toHaveCount(0);
+    yield* page.expect(Locator.attr("aria-label", "Join, 11:30 pm")).toHaveAttribute("disabled", "");
     response.resolve(locationResponse(new URL(detail, "https://api.example.com"), [griggsPark], [griggsPark]));
     yield* page.expect(Locator.tag("h1")).toHaveText("Griggs Park");
     yield* page.expect(star).toHaveAttribute("aria-pressed", "true");
@@ -409,8 +410,8 @@ it.each([
       visits.resolve(Response.json([]));
       yield* page.expect(Locator.attr("aria-label", "Loading visits…")).toHaveCount(0);
       yield* page.expect(Locator.className("slot__tile")).toHaveCount(0);
-      yield* page.expect(Locator.attr("aria-label", "Join, 11:30 pm")).toHaveAttribute("disabled", false);
     }
+    yield* page.expect(Locator.attr("aria-label", "Join, 11:30 pm")).toHaveAttribute("disabled", false);
     yield* page.expect(Locator.className("slot")).toHaveCount(46);
     expect(parkRequests()).toEqual([detail, events]);
   }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(url), TestClock.layer(), SignedInLayer]), Effect.runPromise);

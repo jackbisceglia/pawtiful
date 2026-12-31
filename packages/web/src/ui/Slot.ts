@@ -64,6 +64,7 @@ export const JoinButton = <M>(h: Html.H<M>, { size = "xs", going, time, ...optio
 export type SlotOptions<M> = {
   readonly start: MinuteOfDay;
   readonly pending?: boolean;
+  readonly joinDisabled?: boolean;
   readonly guests: readonly RowGuest[];
   readonly past?: boolean | undefined;
   readonly going?: boolean | undefined;
@@ -95,7 +96,7 @@ export const Slot = <M>(h: Html.H<M>, options: SlotOptions<M>) => {
           h.span.class("slot__join").key("join").children(
             Boolean.match(pending, {
               onTrue: () => JoinButton(h, { going: false, time, disabled: true }),
-              onFalse: () => options.join ?? JoinButton(h, { going, time, onPress: options.onJoin }),
+              onFalse: () => options.join ?? JoinButton(h, { going, time, disabled: options.joinDisabled, onPress: options.onJoin }),
             }),
           ),
       ),

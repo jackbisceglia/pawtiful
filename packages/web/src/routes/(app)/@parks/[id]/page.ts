@@ -8,7 +8,7 @@ import { Html } from "effect/ui/html";
 import { GuestForm } from "../../../../features/guests/form.component.js";
 import { LocationHeader } from "../../../../features/locations/header.component.js";
 import { DayBar } from "../../../../features/visits/day-bar.component.js";
-import { PendingSlots, Schedule } from "../../../../features/visits/schedule.component.js";
+import { Schedule } from "../../../../features/visits/schedule.component.js";
 import { VisitSheet } from "../../../../features/visits/visit-sheet.component.js";
 import { User } from "../../../../lib/auth/schema.js";
 import { PageHead, PendingPageHead } from "../../../../lib/layout/page-head.component.js";
@@ -109,10 +109,12 @@ export const LocationPage = Html.component({
     const { session } = h.props;
     const page = h.main.class("page park");
     const schedule = h.section.class("park__schedule").key("schedule").attr("aria-label", "Schedule");
-    const today = dayOf(now, Option.match(AsyncResult.value(h.queries.location), {
+    const location = AsyncResult.value(h.queries.location);
+    const timezone = Option.match(location, {
       onNone: () => Option.getOrElse(catalogTimezone(h.props.id), DateTime.zoneMakeLocal),
       onSome: (location) => location.timezone,
-    }));
+    });
+    const today = dayOf(now, timezone);
     const day = h.props.day ?? today;
     const show = (target: Day) => Message.DayChanged({ day: target === today ? undefined : target });
     const dayBar = DayBar(h, {
@@ -121,12 +123,26 @@ export const LocationPage = Html.component({
       onNext: show(addDays(day, 1)),
     });
 
+    const slots = Schedule(h, {
+      key: day,
+      props: { timezone, day, now, session, events: h.queries.schedule, canJoin: Option.isSome(location) },
+      onEmit: {
+        TodayRequested: () => show(today),
+        SlotChosen: ({ startsAt }) => Message.SlotChosen({ startsAt }),
+      },
+    });
+
     return AsyncResult.builder(h.queries.location)
       // Comes first, because MatchQueryState would keep showing a park that has since been removed.
       .onErrorTag("LocationNotFound", () => NotFound(h, {}))
       .orElse(() =>
         MatchQueryState(h.queries.location, {
-          onInitial: () => page.children(PendingPageHead(h), schedule.children(dayBar, PendingSlots(h))),
+          onInitial: () =>
+            page.children(
+              PendingPageHead(h),
+              h.span.class("sr-only").attr("role", "status").children("Loading park…"),
+              schedule.children(dayBar, slots),
+            ),
           onFailure: () =>
             page.children(
               PageHead(h, { title: "Park unavailable" }),
@@ -137,14 +153,7 @@ export const LocationPage = Html.component({
               LocationHeader(h, { props: { location } }),
               schedule.children(
                 dayBar,
-                Schedule(h, {
-                  key: day,
-                  props: { location, day, now, session, events: h.queries.schedule },
-                  onEmit: {
-                    TodayRequested: () => show(today),
-                    SlotChosen: ({ startsAt }) => Message.SlotChosen({ startsAt }),
-                  },
-                }),
+                slots,
                 Option.match(session, {
                   onNone: () => null,
                   onSome: (user) =>

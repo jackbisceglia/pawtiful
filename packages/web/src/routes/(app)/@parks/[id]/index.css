@@ -28,7 +28,7 @@
 .park__schedule .slot-list > * { width: calc(100cqw - 2 * var(--page-x)); }
 .park__schedule .now-pill { bottom: var(--nav-space); }
 @media (width < 40rem) {
-  .account:has(.account__nav--bar) .park__schedule { --nav-space: calc(6rem + env(safe-area-inset-bottom)); }
+  :is(.account:has(.account__nav--bar), [data-session-hint="signed-in"] .account--pending) .park__schedule { --nav-space: calc(6rem + env(safe-area-inset-bottom)); }
 }
 @media (width >= 56rem) {
   .park__schedule .slot { --tile: 40px; padding-block: 14px var(--space-4); }
