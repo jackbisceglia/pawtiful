@@ -6,7 +6,7 @@ import { animate } from "../art/animate.js";
 import { DuskSky } from "../art/dusk.js";
 
 // Reserve space for navigation that can arrive after the sky is drawn.
-const Labels = ".account__header:has(> nav:last-child), .account__home, .account__tab, .profile__trigger, .page__head > :not(.sky)";
+const Labels = ".account__header:has(> nav:last-child), .account__home, .account__tab, .profile__trigger, .page__head > :not(.sky, .page__title), .page__title > .h1, .page__action .btn";
 
 const DrawSky = Mount.make(
   "DrawSky",
