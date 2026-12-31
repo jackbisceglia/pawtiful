@@ -353,9 +353,13 @@ describe("health and auth routes", () => {
 
     const preflight = await fixture.request("/api/health", {
       method: "OPTIONS",
-      headers: { "access-control-request-method": "PATCH" },
+      headers: {
+        "access-control-request-method": "PATCH",
+        "access-control-request-headers": "x-pawtiful-user",
+      },
     });
     expect(preflight.status).toBe(204);
+    expect(preflight.headers.get("access-control-allow-headers")).toContain("x-pawtiful-user");
     const methods = preflight.headers.get("access-control-allow-methods") ?? "";
     for (const method of ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]) {
       expect(methods).toContain(method);
@@ -696,8 +700,8 @@ describe("saved Locations", () => {
     const fixture = makeFixture();
     for (const method of ["GET", "PUT", "DELETE"] as const) {
       const response = await fixture.request(
-        `${method === "GET" ? path : location}?expectedUserId=another`,
-        { method, authenticated: true },
+        method === "GET" ? path : location,
+        { method, authenticated: true, headers: { "x-pawtiful-user": "another" } },
       );
       expect(response.status).toBe(401);
     }

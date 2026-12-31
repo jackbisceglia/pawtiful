@@ -4,7 +4,7 @@ import { HttpApiClientError } from "effect/http-api";
 import { AsyncResult } from "effect/reactivity";
 import { Query, UiHttpApi } from "effect/ui";
 
-import { ApiClient } from "../api/service.js";
+import { ApiClient, RequestUser } from "../api/service.js";
 import { User } from "../auth/schema.js";
 import { Session, ViewerData } from "../auth/session.query.js";
 
@@ -15,7 +15,7 @@ export class SavedLocationsQuery extends Query.Service<SavedLocationsQuery>()("l
   error: listSaved.error,
   args: { userId: User.fields.id },
   tags: [ViewerData],
-  staleTime: "Infinity",
+  staleTime: "1 minute",
   idleTimeToLive: "1 minute",
   persist: false,
 }) {
@@ -27,7 +27,8 @@ export class SavedLocationsQuery extends Query.Service<SavedLocationsQuery>()("l
         const previous = yield* SavedLocationsQuery.peek({ userId });
         // A confirmed User can still get a 401. Don't loop when the dashboard remounts.
         const rechecked = AsyncResult.builder(previous).onErrorTag("Unauthorized", () => true).orElse(() => false);
-        return yield* HttpApiClientError.wrap(locations.listSaved({ query: { expectedUserId: userId } })).pipe(
+        return yield* HttpApiClientError.wrap(locations.listSaved({})).pipe(
+          Effect.provideService(RequestUser, Option.some(userId)),
           Effect.tapErrorTag("Unauthorized", () => rechecked ? Effect.void : Session.invalidate()),
         );
       });

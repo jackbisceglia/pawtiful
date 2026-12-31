@@ -976,7 +976,7 @@ it("rechecks the session on a save 401 and keeps the schedule open", () => {
   const auth = fakeAuth(() => signedOut ? Effect.succeedNone : Effect.succeedSome(robin));
   vi.stubGlobal("fetch", (url: URL, options: RequestInit) => {
     if (options.method === "GET") return Promise.resolve(locationResponse(url, [griggsPark], []));
-    expect(url.searchParams.get("expectedUserId")).toBe(robinId);
+    expect(new Headers(options.headers).get("x-pawtiful-user")).toBe(robinId);
     signedOut = true;
     return Promise.resolve(Response.json({ _tag: "Unauthorized" }, { status: 401 }));
   });
@@ -996,10 +996,10 @@ it("discards a pending saved list after a switch and waits for the new User befo
   const reads: string[] = [];
   let checking = false;
   const auth = fakeAuth(() => checking ? Deferred.await(session) : Effect.succeedSome(robin));
-  vi.stubGlobal("fetch", (url: URL) => {
+  vi.stubGlobal("fetch", (url: URL, options: RequestInit) => {
     if (url.pathname !== savedPath) return Promise.resolve(Response.json([]));
 
-    const userId = url.searchParams.get("expectedUserId");
+    const userId = new Headers(options.headers).get("x-pawtiful-user");
     reads.push(String(userId));
     return userId === robinId ? first.promise : Promise.resolve(Response.json([]));
   });

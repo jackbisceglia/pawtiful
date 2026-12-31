@@ -2,10 +2,9 @@ import { Api } from "@pawtiful/core/modules/api/contract";
 import { Location, LocationId } from "@pawtiful/core/modules/locations/contract/schema";
 import { Array, Effect, Equal, Match, Option, Order, Schema, Struct } from "effect";
 import { HttpApiClientError } from "effect/http-api";
-import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 
-import { ApiClient } from "../../lib/api/service.js";
+import { ApiClient, RequestUser } from "../../lib/api/service.js";
 import { User } from "../../lib/auth/schema.js";
 import { Session, ViewerData } from "../../lib/auth/session.query.js";
 import { LocationByIdQuery } from "../../lib/locations/by-id.query.js";
@@ -42,15 +41,10 @@ class ChangeSavedLocation extends Command.Service<ChangeSavedLocation>()("locati
       const { locations } = yield* ApiClient;
 
       return Effect.fn("ChangeSavedLocation")(function* (change) {
-        // A tap may have waited behind a request from a session that just ended.
-        const session = yield* Session.peek({});
-        if (session.waiting || !AsyncResult.isSuccess(session) || !Option.exists(session.value, (user) => user.id === change.userId)) {
-          return yield* Effect.interrupt;
-        }
-
-        const request = { query: { expectedUserId: change.userId }, params: { locationId: change.locationId } };
+        const request = { params: { locationId: change.locationId } };
 
         yield* HttpApiClientError.wrap(change.saved ? locations.save(request) : locations.unsave(request)).pipe(
+          Effect.provideService(RequestUser, Option.some(change.userId)),
           Effect.tapErrorTag("Unauthorized", () => Session.invalidate()),
         );
       });

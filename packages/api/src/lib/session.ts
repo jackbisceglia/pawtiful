@@ -1,3 +1,4 @@
+import { sessionUserHeader } from "@pawtiful/core/modules/api/contract/middleware/session";
 import { UserId } from "@pawtiful/core/modules/users/contract/schema";
 import { Effect, Option, Schema } from "effect";
 import type { HttpServerRequest } from "effect/http";
@@ -24,7 +25,8 @@ export const requireAuthenticatedSession = Effect.fn(
   "Session.requireAuthenticated",
 )(function* (auth: Auth["Service"], ctx: SessionContext) {
   const session = yield* authenticatedSession(auth, ctx).pipe(Effect.orDie);
-  if (Option.isNone(session)) {
+  const expected = ctx.request.headers[sessionUserHeader];
+  if (Option.isNone(session) || (expected !== undefined && expected !== session.value.userId)) {
     return yield* new HttpApiError.Unauthorized({});
   }
 

@@ -1,11 +1,34 @@
 import { ApiUrl } from "@pawtiful/core/lib/config/api";
 import { Api } from "@pawtiful/core/modules/api/contract";
-import { Effect, Layer } from "effect";
+import { SessionMiddleware, sessionUserHeader } from "@pawtiful/core/modules/api/contract/middleware/session";
+import { Effect, Layer, Option } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
-import { HttpApiClient } from "effect/http-api";
+import { HttpApiClient, HttpApiMiddleware } from "effect/http-api";
+import { AsyncResult } from "effect/reactivity";
+import { Query } from "effect/ui";
 
+import { Session } from "../auth/session.query.js";
 import { ViteConfigProviderLayer } from "../config/ViteProvider.js";
-import { ApiClient } from "./service.js";
+import { ApiClient, RequestUser } from "./service.js";
+
+const SessionClientLayer = HttpApiMiddleware.layerClient(
+  SessionMiddleware,
+  Effect.fnUntraced(function* ({ request, next }) {
+    const cache = yield* Effect.serviceOption(Query.Cache);
+    if (Option.isNone(cache)) return yield* Effect.interrupt;
+
+    const session = yield* Session.peek({}).pipe(Effect.provideService(Query.Cache, cache.value));
+    if (session.waiting || !AsyncResult.isSuccess(session) || Option.isNone(session.value)) {
+      return yield* Effect.interrupt;
+    }
+
+    const userId = session.value.value.id;
+    const origin = yield* RequestUser;
+    if (Option.isSome(origin) && origin.value !== userId) return yield* Effect.interrupt;
+
+    return yield* next(HttpClientRequest.setHeader(request, sessionUserHeader, userId));
+  }),
+);
 
 const BrowserHttpClientLayer = HttpClient.layerMergedContext(
   Effect.gen(function* () {
@@ -29,7 +52,7 @@ const DisabledHttpClientLayer = Layer.succeed(
 
 export const ApiClientLayer = Layer.provide(
   Layer.effect(ApiClient, HttpApiClient.make(Api)),
-  BrowserHttpClientLayer,
+  [BrowserHttpClientLayer, SessionClientLayer],
 );
 
 export const DisabledApiClientLayer = Layer.provide(

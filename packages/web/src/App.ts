@@ -1,6 +1,6 @@
-import { Clock, Context, Effect, Layer, Match, Option, Schema } from "effect";
+import { Effect, Layer, Match, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Command, Component, Head, Query, Router, Subscription, UiSchema } from "effect/ui";
+import { Command, Component, Head, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { AuthDialog, AuthRoute } from "./features/auth/dialog.component.js";
@@ -9,10 +9,7 @@ import { SavedLocationUpdates, SavedLocationUpdatesLayer } from "./features/loca
 import { RequestError } from "./lib/auth/errors.js";
 import type { User } from "./lib/auth/schema.js";
 import { Auth } from "./lib/auth/service.js";
-import { Session, sessionChangeKey, type SessionResult, ViewerData } from "./lib/auth/session.query.js";
-import { LocationByIdQuery } from "./lib/locations/by-id.query.js";
-import { LocationListQuery } from "./lib/locations/list.query.js";
-import { SavedLocationsQuery } from "./lib/locations/saved.query.js";
+import { confirmedSession, Session, sessionChanges, ViewerData } from "./lib/auth/session.query.js";
 import { DashboardPage } from "./routes/(app)/@dashboard/page.js";
 import { Layout } from "./routes/(app)/layout.js";
 import { LocationPage } from "./routes/(app)/@parks/[id]/page.js";
@@ -95,66 +92,36 @@ const signOut = SignOut.make().pipe(
   }),
 );
 
-const sessionChanges = Subscription.direct<undefined, ReturnType<typeof Message.SessionChanged>>(
-  "auth/SessionChanges",
-  undefined,
-  undefined,
-  (context, { emit }) => {
-    const changed = () => {
-      emit(Message.SessionChanged());
-    };
-    const unsubscribe = Context.get(context, Query.Visibility).subscribe((visible) => {
-      if (visible) changed();
-    });
-    const storage = (event: StorageEvent) => {
-      if (event.key === sessionChangeKey) changed();
-    };
-    if (typeof addEventListener === "function") addEventListener("storage", storage);
-    return () => {
-      unsubscribe();
-      if (typeof removeEventListener === "function") removeEventListener("storage", storage);
-    };
-  },
-);
-
-class CheckSession extends Command.Service<CheckSession>()("auth/CheckSession", {
-  args: { force: Schema.Boolean },
-  success: Schema.Void,
-  mode: "switch",
-}) {
+/** Asks the server again only when the last answer is old or failed. */
+class CheckSession extends Command.Service<CheckSession>()("auth/CheckSession", { success: Schema.Void }) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
       const context = yield* Effect.context<Session>();
 
-      return Effect.fn("CheckSession")(function* ({ force }: { readonly force: boolean }) {
-        const last = yield* Session.peek({});
-        if (!force) {
-          if (last.waiting) return;
-          if (AsyncResult.isSuccess(last) && (yield* Clock.currentTimeMillis) - last.timestamp < 60_000) return;
-        }
+      return () => Session.prefetch({}).pipe(Effect.provide(context));
+    }),
+  );
+}
 
+const checkSession = CheckSession.make().pipe(Command.asNoop);
+
+class RecheckSession extends Command.Service<RecheckSession>()("auth/RecheckSession", {
+  success: Schema.Void,
+  mode: "switch",
+  invalidates: () => [ViewerData],
+}) {
+  static readonly layer = this.toLayer(
+    Effect.gen(function* () {
+      const context = yield* Effect.context<Session>();
+      return Effect.fn("RecheckSession")(function* () {
         yield* Session.invalidate();
-        const session = yield* Session.get({}).pipe(Effect.provide(context), Effect.option);
-        if (Option.isNone(Option.flatten(session))) return;
-
-        yield* SavedLocationsQuery.invalidate();
-        yield* LocationByIdQuery.invalidate();
-        yield* LocationListQuery.invalidate();
+        yield* Session.get({}).pipe(Effect.provide(context), Effect.ignore);
       });
     }),
   );
 }
 
-const checkSession = CheckSession.make({ force: false }).pipe(Command.asNoop);
-const recheckSession = CheckSession.make({ force: true }).pipe(Command.asNoop);
-
-// A previous success belongs to an unconfirmed User during a recheck or after a failure.
-const confirmedSession = (session: SessionResult): SessionResult =>
-  AsyncResult.match(session, {
-    onInitial: (initial) => initial,
-    onSuccess: (success) => success.waiting ? AsyncResult.initial(true) : success,
-    onFailure: ({ cause, waiting }) => AsyncResult.failure(cause, { waiting }),
-  });
+const recheckSession = RecheckSession.make().pipe(Command.asNoop);
 
 const Shell = Html.component({
   name: "PawtifulApp",
@@ -224,7 +191,7 @@ const Shell = Html.component({
   subscriptions: ({ model }) => [
     Router.subscription(Routes, model.route, (route) => Message.RouteChanged({ route })),
     prefetchLocation,
-    sessionChanges,
+    sessionChanges(Message.SessionChanged()),
   ],
   view: (h, { route, opener, signOut }) => {
     const { session } = h.queries;
@@ -279,7 +246,7 @@ const Shell = Html.component({
   },
 });
 
-const SessionLayer = Layer.provideMerge(Layer.merge(CheckSession.layer, SignOut.layer), Session.layer);
+const SessionLayer = Layer.provideMerge(Layer.mergeAll(CheckSession.layer, RecheckSession.layer, SignOut.layer), Session.layer);
 
 export const App = Shell.pipe(
   Component.provide(Layer.mergeAll(SessionLayer, SavedLocationUpdatesLayer, LocationPrefetchLayer)),
