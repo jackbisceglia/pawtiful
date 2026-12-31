@@ -7,7 +7,7 @@ import type { ActiveGuestsResult } from "../../lib/guests/active.query.js";
 import { dayOf, minuteOfDay } from "../../lib/visits/day.js";
 import type { UpcomingVisitsResult } from "../../lib/visits/upcoming.query.js";
 import { Routes } from "../../routes/index.js";
-import { Avatar, avatarClass } from "../../ui/Avatar.js";
+import { Avatar } from "../../ui/Avatar.js";
 import { Feedback } from "../../ui/Feedback.js";
 import { GuestAvatar, type RowGuest } from "../../ui/GuestAvatar.js";
 import { Icon } from "../../ui/Icon.js";
@@ -23,50 +23,36 @@ const nameList = (guests: readonly RowGuest[], total: number) => {
   const more = total - guests.length;
 
   return Array.match(guests, {
-    onEmpty: () => `${String(total)} dogs`,
+    onEmpty: () => `${String(total)} ${total === 1 ? "dog" : "dogs"}`,
     onNonEmpty: (guests) => names.format([...Array.map(guests, ({ name }) => name), ...(more > 0 ? [`${String(more)} more`] : [])]),
   });
 };
 
-/** One avatar-sized tile split between up to four cells: the given Guests, then "+N" for the rest of the `total`. */
-const GuestsTile = <M>(h: Html.H<M>, guests: readonly RowGuest[], total: number) => {
-  const more = total - guests.length;
-
-  return h.span.class(avatarClass(), "upcoming__tile").children(
-    ...Array.map(guests, (guest) => GuestAvatar(h, { ...guest, flat: true }).key(guest.id)),
-    more > 0 && h.span.class(avatarClass(), "avatar--flat avatar--more").key("more").children(`+${String(more)}`),
+/** The first Guest's photo, with a "+N" badge for the rest of the `total`. */
+const GuestsTile = <M>(h: Html.H<M>, guests: readonly RowGuest[], total: number) =>
+  h.span.class("upcoming__guests").attr("title", nameList(guests, total)).children(
+    Array.match(guests, {
+      onEmpty: () => Avatar(h, { child: Icon(h, "paw") }),
+      onNonEmpty: ([first]) => GuestAvatar(h, first),
+    }),
+    total > 1 && h.span.class("upcoming__more").children(`+${String(total - 1)}`),
   );
-};
 
 const VisitRow = <M>(h: Html.H<M>, { id, guestIds, event: { location, startsAt } }: VisitWithEvent, active: ActiveGuestsResult) => {
   const { timezone } = location;
   const day = dayOf(startsAt, timezone);
-  const date = DateTime.formatUtc(DateTime.makeUnsafe(day), { locale: "en-US", weekday: "long", month: "short", day: "numeric" });
 
   const guests = Array.filter(Option.getOrElse(AsyncResult.value(active), () => []), (guest) => Array.contains(guestIds, guest.id));
   const total = guestIds.length;
-  const shown = Array.take(guests, total > 4 ? 3 : 4);
-  const everyone = nameList(guests, total);
 
   return h.li.key(id).children(
     Row(h, {
       href: Routes.Location.href({ params: { id: location.id }, search: { day } }),
-      tile: Array.match(guests, {
-        onEmpty: () => Avatar(h, { child: Icon(h, "paw") }),
-        onNonEmpty: ([first]) => (total === 1 ? GuestAvatar(h, first) : GuestsTile(h, shown, total)),
-      }),
+      tile: GuestsTile(h, guests, total),
       title: location.title,
-      meta: total === 1
-        ? date
-        : h.span.class("upcoming__meta").children(
-            h.span.children(date),
-            // The row's description gives screen readers every name.
-            h.span.class("upcoming__names").attrs({ "aria-hidden": "true", title: everyone }).children(nameList(shown, total)),
-          ),
+      meta: DateTime.formatUtc(DateTime.makeUnsafe(day), { locale: "en-US", weekday: "long", month: "short", day: "numeric" }),
       trailing: timeLabel(minuteOfDay(startsAt, timezone)),
-      description: total === 1
-        ? Option.getOrUndefined(Option.map(Array.head(guests), ({ name }) => `${name} is going`))
-        : `${everyone} are going`,
+      description: `${nameList(guests, total)} ${total === 1 ? "is" : "are"} going`,
     }),
   );
 };
