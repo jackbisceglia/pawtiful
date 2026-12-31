@@ -9,9 +9,6 @@ export type DayBarOptions<M> = {
   readonly onNext?: M | undefined;
 };
 
-export const PendingDayBar = <M>(h: Html.H<M>) =>
-  h.div.class("day-bar").children(h.span.class("skeleton").style({ width: "8rem", height: "var(--control-md)" }));
-
 export const DayBar = <M>(h: Html.H<M>, options: DayBarOptions<M>) =>
   h.div.class("day-bar").children(
     h.p.class("day-bar__label").attr("role", "status").children(options.label, " ", h.span.class("day-bar__date").children(options.date)),

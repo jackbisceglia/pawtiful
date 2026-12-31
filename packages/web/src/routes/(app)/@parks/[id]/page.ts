@@ -7,7 +7,7 @@ import { Html } from "effect/ui/html";
 
 import { GuestForm } from "../../../../features/guests/form.component.js";
 import { LocationHeader } from "../../../../features/locations/header.component.js";
-import { DayBar, PendingDayBar } from "../../../../features/visits/day-bar.component.js";
+import { DayBar } from "../../../../features/visits/day-bar.component.js";
 import { PendingSlots, Schedule } from "../../../../features/visits/schedule.component.js";
 import { VisitSheet } from "../../../../features/visits/visit-sheet.component.js";
 import { User } from "../../../../lib/auth/schema.js";
@@ -55,7 +55,7 @@ export const LocationPage = Html.component({
     },
   },
   model: Schema.Struct({
-    now: Schema.Option(Schema.DateTimeUtc),
+    now: Schema.DateTimeUtc,
     // The time outlasts the open sheet, so its words don't disappear while it closes.
     visit: Schema.Struct({ startsAt: Schema.Option(Schema.DateTimeUtc), open: Schema.Boolean }),
   }),
@@ -69,7 +69,7 @@ export const LocationPage = Html.component({
     }),
   }),
 }).make({
-  init: () => ({ now: Option.none(), visit: { startsAt: Option.none(), open: false } }),
+  init: () => ({ now: DateTime.startOf(DateTime.nowUnsafe(), "minute"), visit: { startsAt: Option.none(), open: false } }),
   head: ({ queries }) => [
     Head.title(
       Option.match(AsyncResult.value(queries.location), { onNone: () => "Park", onSome: ({ title }) => title }),
@@ -80,7 +80,7 @@ export const LocationPage = Html.component({
   ],
   update: {
     MinuteChanged: ($, { now }) => {
-      const next = $.evolve({ now: () => Option.some(now) });
+      const next = $.evolve({ now: () => now });
       const { location, schedule } = $.queries;
       if ($.props.day !== undefined || !AsyncResult.isSuccess(location) || !AsyncResult.isSuccess(schedule)) return next;
 
@@ -109,31 +109,24 @@ export const LocationPage = Html.component({
     const { session } = h.props;
     const page = h.main.class("page park");
     const schedule = h.section.class("park__schedule").key("schedule").attr("aria-label", "Schedule");
-    const dayBar = (today: Day) => {
-      const day = h.props.day ?? today;
-      const show = (target: Day) => Message.DayChanged({ day: target === today ? undefined : target });
-
-      return DayBar(h, {
-        ...dayLabel(day, today),
-        onPrevious: show(addDays(day, -1)),
-        onNext: show(addDays(day, 1)),
-      });
-    };
-    const pendingSchedule = () =>
-      schedule.children(
-        Option.match(Option.all([now, catalogTimezone(h.props.id)]), {
-          onNone: () => PendingDayBar(h),
-          onSome: ([instant, timezone]) => dayBar(dayOf(instant, timezone)),
-        }),
-        PendingSlots(h),
-      );
+    const today = dayOf(now, Option.match(AsyncResult.value(h.queries.location), {
+      onNone: () => Option.getOrElse(catalogTimezone(h.props.id), DateTime.zoneMakeLocal),
+      onSome: (location) => location.timezone,
+    }));
+    const day = h.props.day ?? today;
+    const show = (target: Day) => Message.DayChanged({ day: target === today ? undefined : target });
+    const dayBar = DayBar(h, {
+      ...dayLabel(day, today),
+      onPrevious: show(addDays(day, -1)),
+      onNext: show(addDays(day, 1)),
+    });
 
     return AsyncResult.builder(h.queries.location)
       // Comes first, because MatchQueryState would keep showing a park that has since been removed.
       .onErrorTag("LocationNotFound", () => NotFound(h, {}))
       .orElse(() =>
         MatchQueryState(h.queries.location, {
-          onInitial: () => page.children(PendingPageHead(h), pendingSchedule()),
+          onInitial: () => page.children(PendingPageHead(h), schedule.children(dayBar, PendingSlots(h))),
           onFailure: () =>
             page.children(
               PageHead(h, { title: "Park unavailable" }),
@@ -142,34 +135,26 @@ export const LocationPage = Html.component({
           onSuccess: (location) =>
             page.children(
               LocationHeader(h, { props: { location } }),
-              Option.match(now, {
-                onNone: pendingSchedule,
-                onSome: (now) => {
-                  const today = dayOf(now, location.timezone);
-                  const day = h.props.day ?? today;
-
-                  return schedule.children(
-                    dayBar(today),
-                    Schedule(h, {
-                      key: day,
-                      props: { location, day, now, session, events: h.queries.schedule },
-                      onEmit: {
-                        TodayRequested: () => Message.DayChanged({ day: undefined }),
-                        SlotChosen: ({ startsAt }) => Message.SlotChosen({ startsAt }),
-                      },
+              schedule.children(
+                dayBar,
+                Schedule(h, {
+                  key: day,
+                  props: { location, day, now, session, events: h.queries.schedule },
+                  onEmit: {
+                    TodayRequested: () => show(today),
+                    SlotChosen: ({ startsAt }) => Message.SlotChosen({ startsAt }),
+                  },
+                }),
+                Option.match(session, {
+                  onNone: () => null,
+                  onSome: (user) =>
+                    VisitSheet(h, {
+                      props: { location, user, now, events: h.queries.schedule, ...visit },
+                      slots: { guestForm: h.div.children(h.children.guestForm()) },
+                      onEmit: { Closed: () => Message.VisitClosed() },
                     }),
-                    Option.match(session, {
-                      onNone: () => null,
-                      onSome: (user) =>
-                        VisitSheet(h, {
-                          props: { location, user, now, events: h.queries.schedule, ...visit },
-                          slots: { guestForm: h.div.children(h.children.guestForm()) },
-                          onEmit: { Closed: () => Message.VisitClosed() },
-                        }),
-                    }),
-                  );
-                },
-              }),
+                }),
+              ),
             ),
         }),
       );
