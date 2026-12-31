@@ -1,15 +1,14 @@
-import { Redacted } from "effect";
+import { Array, pipe, Record, Redacted } from "effect";
 import { Validation } from "effect/ui";
 import { expect, it } from "vitest";
 
-import { EmailRules, RegistrationEmailRules } from "../lib/rules/email.js";
+import { EmailRules } from "../lib/rules/email.js";
 import { NameRules } from "../lib/rules/name.js";
 import { NewPasswordRules, PasswordRules } from "../lib/rules/password.js";
 
 const Fields = Validation.make({
   name: NameRules,
   email: EmailRules,
-  registrationEmail: RegistrationEmailRules,
   password: PasswordRules,
   newPassword: NewPasswordRules,
 });
@@ -17,7 +16,6 @@ const Fields = Validation.make({
 const valid = {
   name: "Robin",
   email: "robin@example.com",
-  registrationEmail: "robin@example.com",
   password: Redacted.make("test-password"),
   newPassword: Redacted.make("test-password"),
 };
@@ -25,7 +23,11 @@ const valid = {
 const errors = (values: Partial<typeof valid>) => {
   const { fields } = Fields.validate(Fields.submit(Fields.init({ ...valid, ...values })));
 
-  return Object.values(fields).flatMap((field) => (field._tag === "Invalid" ? field.errors : []));
+  return pipe(
+    Record.values(fields),
+    Array.filter((field) => field._tag === "Invalid"),
+    Array.flatMap((field) => field.errors),
+  );
 };
 
 it.each([
@@ -34,17 +36,13 @@ it.each([
   ["robin+dog@example.co.uk", []],
   ["robin..b@example.com", ["Email must be a valid address"]],
   ["robin@example.c", ["Email must be a valid address"]],
+  [`${"a".repeat(242)}@example.com`, []],
+  [`${"a".repeat(243)}@example.com`, ["Email must be at most 254 characters"]],
   ["robin@example", ["Email must be a valid address"]],
   ["robin example.com", ["Email must be a valid address"]],
   ["", ["Enter your email address."]],
 ])("checks the email %j", (email, expected) => {
   expect(errors({ email })).toEqual(expected);
-});
-
-it("limits email length only for registration", () => {
-  const email = `${"a".repeat(243)}@example.com`;
-  expect(errors({ email })).toEqual([]);
-  expect(errors({ registrationEmail: email })).toEqual(["Email must be at most 254 characters"]);
 });
 
 it.each([

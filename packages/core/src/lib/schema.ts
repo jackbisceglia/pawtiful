@@ -4,34 +4,22 @@ export const withoutNullBytes = Schema.isPattern(/^[^\0]*$/, {
   message: "Text cannot contain null bytes",
 });
 
-const PhotoString = Schema.String.check(Schema.isMaxLength(1_500_000));
-const HttpsPhoto = Schema.String.check(Schema.isPattern(/^https:\/\/\S+$/i));
-const ImageType = Schema.Literals(["png", "jpeg", "jpg", "webp", "avif"]);
-const imageData = (payload: Schema.Codec<string>) =>
-  Schema.TemplateLiteral(["data:image/", ImageType, ";base64,", payload]);
+const HttpsPhoto = Schema.String.check(
+  withoutNullBytes,
+  Schema.isPattern(/^https:\/\/\S+$/i),
+  Schema.makeFilter((value: string) => URL.canParse(value)),
+);
 
-// Existing photos may have incomplete base64 padding or an unparseable URL.
-const StoredPhoto = Schema.Union([
-  HttpsPhoto,
-  imageData(Schema.String.check(Schema.isPattern(/^[A-Za-z0-9+/]+={0,2}$/))),
-]);
-
-const NewPhoto = Schema.Union([
-  HttpsPhoto.check(
-    withoutNullBytes,
-    Schema.makeFilter((value: string) => URL.canParse(value)),
-  ),
-  imageData(Schema.NonEmptyString.check(Schema.isBase64())),
+const InlinePhoto = Schema.TemplateLiteral([
+  "data:image/",
+  Schema.Literals(["png", "jpeg", "jpg", "webp", "avif"]),
+  ";base64,",
+  Schema.NonEmptyString.check(Schema.isBase64()),
 ]);
 
 export type PhotoUrl = typeof PhotoUrl.Type;
-export const PhotoUrl = PhotoString.pipe(
-  Schema.decodeTo(StoredPhoto),
-  Schema.brand("PhotoUrl"),
-);
-
-export const PhotoInput = PhotoString.pipe(
-  Schema.decodeTo(NewPhoto),
+export const PhotoUrl = Schema.String.check(Schema.isMaxLength(1_500_000)).pipe(
+  Schema.decodeTo(Schema.Union([HttpsPhoto, InlinePhoto])),
   Schema.brand("PhotoUrl"),
 );
 

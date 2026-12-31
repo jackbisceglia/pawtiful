@@ -1,20 +1,19 @@
 import { expect, it } from "@effect/vitest";
 import { Option, Schema } from "effect";
 
-import { PhotoInput, PhotoUrl } from "../schema.js";
+import { PhotoUrl } from "../schema.js";
 
 it.each(["https://?", "data:image/png;base64,A"])(
-  "keeps %s readable without accepting new writes",
+  "rejects malformed photo %s",
   (photo) => {
-    expect(Schema.decodeSync(PhotoUrl)(photo)).toBe(photo);
-    expect(Schema.decodeOption(PhotoInput)(photo)).toSatisfy(Option.isNone);
+    expect(Schema.decodeOption(PhotoUrl)(photo)).toSatisfy(Option.isNone);
   },
 );
 
 it.each(["https://example.org/a%20b.jpg", "data:image/webp;base64,YQ=="])(
-  "preserves %s through a write and read",
+  "preserves %s through a round trip",
   (photo) => {
-    const input = Schema.decodeSync(PhotoInput)(photo);
+    const input = Schema.decodeSync(PhotoUrl)(photo);
     expect(Schema.encodeSync(PhotoUrl)(input)).toBe(photo);
   },
 );

@@ -9,11 +9,10 @@ import {
   usersTable,
 } from "@pawtiful/core/lib/database/definitions/schema";
 import { Id } from "@pawtiful/core/lib/id/service";
-import { PhotoInput } from "@pawtiful/core/lib/schema";
 import { constraints as passwordConstraints } from "@pawtiful/core/modules/auth/contract/password";
 import {
   DisplayNameFromString,
-  RegistrationEmail,
+  User,
 } from "@pawtiful/core/modules/users/contract/schema";
 import { makeExecutionMemo } from "alchemy/Runtime/ExecutionMemo";
 import type { RuntimeContext } from "alchemy/RuntimeContext";
@@ -34,9 +33,9 @@ import { Pool } from "pg";
 import { AuthConfig } from "./config.js";
 
 const CreateUser = Schema.Struct({
-  email: RegistrationEmail,
+  email: User.fields.email,
   name: DisplayNameFromString,
-  image: Schema.NullOr(PhotoInput),
+  image: User.fields.photo,
 });
 
 const decodeCreateUser = Schema.decodeUnknownOption(CreateUser);

@@ -1,7 +1,7 @@
 import { Schema, SchemaTransformation, Struct } from "effect";
 
 import { Id } from "../../../lib/id/service.js";
-import { PhotoInput, PhotoUrl, withoutNullBytes } from "../../../lib/schema.js";
+import { PhotoUrl, withoutNullBytes } from "../../../lib/schema.js";
 import { UserId } from "../../users/contract/schema.js";
 
 export const MAX_ACTIVE_GUESTS_PER_USER = 10;
@@ -49,11 +49,11 @@ export const GuestInsert = Schema.Struct({
 export type CreateGuestInput = typeof CreateGuestInput.Type;
 export const CreateGuestInput = Schema.Struct({
   name: GuestNameFromString,
-  photo: PhotoInput,
+  photo: PhotoUrl,
 });
 
 export type UpdateGuestInput = typeof UpdateGuestInput.Type;
 export const UpdateGuestInput = Schema.Struct({
   name: Schema.optional(GuestNameFromString),
-  photo: Schema.optional(PhotoInput),
+  photo: Schema.optional(PhotoUrl),
 });

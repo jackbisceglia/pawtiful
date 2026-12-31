@@ -42,6 +42,18 @@ describe("users row codec", () => {
     }),
   );
 
+  it.effect("rejects stored profiles that violate the email or photo rules", () =>
+    Effect.gen(function* () {
+      for (const fields of [
+        { email: `${"a".repeat(243)}@example.com` },
+        { image: "https://?" },
+        { image: "data:image/png;base64,A" },
+      ]) {
+        yield* Effect.flip(fromRow(row(fields)));
+      }
+    }),
+  );
+
   it.effect("rejects an invalid photo with a SchemaError", () =>
     Effect.gen(function* () {
       const error = yield* fromRow(
