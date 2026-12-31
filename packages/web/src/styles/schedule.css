@@ -60,9 +60,10 @@
 }
 .sheet-scrim[data-starting-style], .sheet-scrim[data-ending-style] { opacity: 0; }
 .sheet {
+  --sheet-x: var(--page-x);
   position: fixed; inset: auto 0 0; z-index: var(--z-sheet);
   max-height: calc(100dvh - var(--space-8)); overflow: auto; overscroll-behavior: contain;
-  padding: var(--space-5-5) var(--page-x) calc(var(--space-5) + env(safe-area-inset-bottom)); border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  padding: var(--space-5-5) var(--sheet-x) calc(var(--space-5) + env(safe-area-inset-bottom)); border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   background: var(--color-surface); box-shadow: var(--el-sheet);
   transition: transform var(--dur-sheet) var(--ease-out), opacity var(--dur-base) var(--ease-out);
 }
@@ -75,12 +76,30 @@
 .sheet .highlights { margin-bottom: var(--space-5); }
 @media (width >= 40rem) {
   .sheet {
+    --sheet-x: var(--space-6);
     inset: 0; margin: auto; width: 26rem; height: fit-content;
-    padding: var(--space-6); border-radius: var(--radius-xl); box-shadow: var(--el-dialog);
+    padding: var(--space-6) var(--sheet-x); border-radius: var(--radius-xl); box-shadow: var(--el-dialog);
   }
   .sheet__close { top: calc(var(--space-6) + (var(--leading-xl) - var(--control-md)) / 2); }
   .sheet[data-starting-style], .sheet[data-ending-style] { transform: scale(0.97); opacity: 0; }
 }
+
+.sheet:has(> .sheet__banner) { --banner-y: var(--space-5-5); padding-top: 0; }
+.sheet__banner {
+  position: relative; overflow: hidden; margin-inline: calc(-1 * var(--sheet-x)); padding: var(--banner-y) var(--sheet-x);
+  background: var(--cobalt-700); color: #fff;
+}
+.sheet__banner > :is(.sheet__title, .sheet__description) { position: relative; }
+.sheet__banner .sheet__title { font-size: var(--text-3xl); line-height: var(--leading-3xl); letter-spacing: var(--tracking-snug); overflow-wrap: anywhere; }
+.sheet__banner .sheet__description { margin-top: var(--space-0-5); color: rgb(255 255 255 / 0.8); }
+.sheet__banner ~ .sheet__close {
+  --color-focus: #fff;
+  --overlay-hover: rgb(255 255 255 / 0.12);
+  --overlay-press: rgb(255 255 255 / 0.2);
+  top: calc(var(--banner-y) + (var(--leading-3xl) - var(--control-md)) / 2);
+  color: #fff;
+}
+@media (width >= 40rem) { .sheet:has(> .sheet__banner) { --banner-y: var(--space-8); width: 30rem; } }
 @media (prefers-reduced-motion: reduce) {
   .sheet[data-starting-style], .sheet[data-ending-style] { transform: none; opacity: 0; }
 }

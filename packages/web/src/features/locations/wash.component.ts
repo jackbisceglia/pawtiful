@@ -3,6 +3,7 @@ import { Component, Mount } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import { noise, pack, smoothstep, threshold } from "../../lib/art/dither.js";
+import { paintStill } from "../../lib/art/still.js";
 
 const HEIGHT = 120;
 
@@ -20,24 +21,16 @@ const PaintWash = Mount.make(
   { args: { width: Schema.Finite, cover: Schema.Finite } },
   (canvas: HTMLCanvasElement, { width, cover }) =>
     Effect.sync(() => {
-      canvas.width = width;
-      canvas.height = HEIGHT;
-
-      const context = canvas.getContext("2d");
-      const image = context?.createImageData(width, HEIGHT);
-      if (context === null || image === undefined) return Component.noop;
-
-      new Uint32Array(image.data.buffer).set(
-        Uint32Array.from({ length: width * HEIGHT }, (_, i) => {
-          const x = i % width;
-          const y = Math.floor(i / width);
+      paintStill(canvas, {
+        width,
+        height: HEIGHT,
+        color: (x, y) => {
           const across = x / width;
           const tone = cover * smoothstep(0, 1.1, across + (noise(x * 0.04, y * 0.1) - 0.5) * 0.2 * (1 - across));
 
           return tone > threshold(x, y) ? Cobalt : 0;
-        }),
-      );
-      context.putImageData(image, 0, 0);
+        },
+      });
 
       return Component.noop;
     }),

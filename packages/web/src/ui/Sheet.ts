@@ -9,14 +9,16 @@ export type SheetOptions<M> = {
   readonly id: string;
   readonly open: boolean;
   readonly title: string;
-  readonly description: string;
+  readonly description?: string | undefined;
+  /** Dark decoration to draw behind the title, which turns white. */
+  readonly banner?: View.Content<M> | undefined;
   readonly onClose: M;
 };
 
 /** A dialog that rises from the bottom on phones and sits in the middle of wider screens. */
 export const Sheet = <M, R = never>(
   h: Html.H<M>,
-  { id, open, title, description, onClose }: SheetOptions<M>,
+  { id, open, title, description, banner, onClose }: SheetOptions<M>,
   ...children: readonly View.Input<M, R>[]
 ) =>
   Dialog(h, {
@@ -27,16 +29,21 @@ export const Sheet = <M, R = never>(
       RequestedClose: () => onClose,
       Settled: () => undefined,
     },
-    view: (dialog) =>
-      h.div.style({ display: "contents" }).children(
+    view: (dialog) => {
+      const heading = [
+        dialog.title(h.h2.class("sheet__title")).children(title),
+        description !== undefined && dialog.description(h.p.class("sheet__description")).children(description),
+      ];
+
+      return h.div.style({ display: "contents" }).children(
         dialog.portal(h.div)?.children(
           dialog.backdrop(h.div.class("sheet-scrim")),
           dialog.popup(h.div.class("sheet")).children(
-            dialog.title(h.h2.class("sheet__title")).children(title),
-            dialog.description(h.p.class("sheet__description")).children(description),
+            ...(banner === undefined ? heading : [h.div.class("sheet__banner").children(banner, ...heading)]),
             ...children,
             Button(h, { variant: "ghost", icon: "x", ariaLabel: "Close", onPress: onClose }).class("sheet__close"),
           ),
         ),
-      ),
+      );
+    },
   });

@@ -74,21 +74,22 @@
 
 .parks__marker { flex: none; width: var(--icon-sm); color: var(--color-brand-text); }
 .parks__marker [data-icon] { display: block; width: 100%; height: var(--icon-sm); }
-:is(.parks__marker, .parks__star) [data-icon] { translate: 0 1px; }
+:is(.parks__marker, .parks__control) [data-icon] { translate: 0 1px; }
 .parks__marker svg { fill: currentColor; }
 
 .parks__header { display: contents; }
-.parks__star {
+.parks__controls { display: flex; gap: var(--space-2); }
+.parks__control {
   --color-focus: #fff;
   --overlay-hover: rgb(255 255 255 / 0.12);
   --overlay-press: rgb(255 255 255 / 0.2);
   color: rgb(255 255 255 / 0.78);
 }
-.parks__star:is(:focus-visible, [aria-pressed="true"]) { color: #fff; }
+.parks__control:is(:focus-visible, [aria-pressed="true"]) { color: #fff; }
 @media (hover: hover) and (pointer: fine) {
-  .parks__star:hover:not(:disabled, [aria-disabled="true"]) { color: #fff; }
+  .parks__control:hover:not(:disabled, [aria-disabled="true"]) { color: #fff; }
 }
-.parks__star:is(:disabled, [aria-disabled="true"]) { color: rgb(255 255 255 / 0.38); cursor: not-allowed; }
+.parks__control:is(:disabled, [aria-disabled="true"]) { color: rgb(255 255 255 / 0.38); cursor: not-allowed; }
 .parks__star [data-icon] { transition: scale var(--dur-fast) var(--ease-out); }
 .parks__star:active:not(:disabled, [aria-disabled="true"]) [data-icon] { scale: 0.88; }
 .parks__star svg { fill: currentColor; fill-opacity: 0; transition: fill-opacity var(--dur-fast) var(--ease-out); }
@@ -96,3 +97,24 @@
 @media (prefers-reduced-motion: reduce) {
   .parks__star:active:not(:disabled, [aria-disabled="true"]) [data-icon] { scale: none; }
 }
+
+.location-details { margin: var(--space-1-5) calc(-1 * var(--sheet-x)) calc(-1 * var(--space-3)); padding: 0; list-style: none; }
+.location-details > li + li::before { content: ""; display: block; margin-inline: var(--sheet-x); border-top: 1px solid var(--color-divider); }
+.location-detail {
+  --_overlay: transparent;
+  display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2-5) var(--sheet-x);
+  background: var(--_overlay); color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--dur-hover) var(--ease-hover);
+}
+.location-detail > [data-icon] { flex: none; width: var(--icon-lg); height: var(--icon-lg); color: var(--color-brand); }
+.location-detail__words { flex: 1; display: grid; min-width: 0; overflow-wrap: anywhere; }
+.location-detail__title { font-size: var(--text-lg); line-height: 1.25rem; font-weight: var(--weight-semibold); }
+.location-detail__meta { color: var(--color-text-muted); font-size: var(--text-md); line-height: 1.25rem; }
+.location-detail__action { flex: none; color: var(--color-brand-text); font-size: var(--text-md); font-weight: var(--weight-semibold); }
+.location-detail:active { --_overlay: var(--overlay-press); }
+/* Keep the ring inside the sheet, which clips its overflow. */
+.location-detail:focus-visible { outline-offset: calc(-1 * var(--focus-width)); }
+@media (hover: hover) and (pointer: fine) { .location-detail:hover:not(:active) { --_overlay: var(--overlay-hover); } }
+
+.location-details__sunset { position: absolute; right: 0; bottom: 0; width: 640px; max-width: none; height: 160px; image-rendering: pixelated; }
+@media (forced-colors: active) { .location-details__sunset { display: none; } }
