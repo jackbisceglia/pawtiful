@@ -83,6 +83,21 @@
   .sheet__close { top: calc(var(--space-6) + (var(--leading-xl) - var(--control-md)) / 2); }
   .sheet[data-starting-style], .sheet[data-ending-style] { transform: scale(0.97); opacity: 0; }
 }
+
+.sheet:has(> .sheet__banner) { --banner-y: var(--space-5-5); padding-top: 0; }
+.sheet__banner {
+  position: relative; overflow: hidden; margin-inline: calc(-1 * var(--sheet-x)); padding: var(--banner-y) var(--sheet-x);
+  background: var(--cobalt-700); color: #fff;
+}
+.sheet__banner .sheet__title { position: relative; font-size: var(--text-3xl); line-height: var(--leading-3xl); letter-spacing: var(--tracking-snug); overflow-wrap: anywhere; }
+.sheet__banner ~ .sheet__close {
+  --color-focus: #fff;
+  --overlay-hover: rgb(255 255 255 / 0.12);
+  --overlay-press: rgb(255 255 255 / 0.2);
+  top: calc(var(--banner-y) + (var(--leading-3xl) - var(--control-md)) / 2);
+  color: #fff;
+}
+@media (width >= 40rem) { .sheet:has(> .sheet__banner) { --banner-y: var(--space-8); width: 30rem; } }
 @media (prefers-reduced-motion: reduce) {
   .sheet[data-starting-style], .sheet[data-ending-style] { transform: none; opacity: 0; }
 }
