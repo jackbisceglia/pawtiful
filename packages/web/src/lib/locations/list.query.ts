@@ -10,6 +10,7 @@ export class LocationListQuery extends UiHttpApi.QueryService<LocationListQuery>
   group: "locations",
   endpoint: "list",
   tags: [ViewerData],
+  clearOnInvalidate: true,
   persist: false,
   staleTime: "1 minute",
 }) {}

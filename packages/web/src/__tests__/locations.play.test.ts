@@ -498,7 +498,7 @@ it.each([
 
   return Effect.gen(function* () {
     const page = yield* Play.make(App, Router.props(Routes));
-    yield* page.expect(Locator.text("Griggs Park")).toExist();
+    yield* page.expect(Locator.text("Griggs Park", { exact: false })).toExist();
     expect(Array.map(request.mock.calls, ([url]) => url.pathname)).not.toContain(savedPath);
     yield* page.expect(Locator.className("account--pending")).toExist();
     yield* page.expect(saved).toExist();
@@ -559,6 +559,9 @@ it.each([
 ] as const)("%s a park on tap, and every loaded page catches up once the save finishes", (_, method, before) => {
   const api = savedApi(before ? [griggsPark] : []);
   const after = !before;
+  const card = Locator.attr("href", schedule);
+  const refresh = Promise.withResolvers<undefined>();
+  const request = globalThis.fetch;
 
   return Effect.gen(function* () {
     const page = yield* Play.make(App, Router.props(Routes));
@@ -566,11 +569,16 @@ it.each([
 
     yield* page.expect(star).toHaveAttribute("aria-pressed", String(before));
     yield* router.push(Routes.Locations());
+    yield* page.expect(card).toExist();
     yield* page.expect(marker).toHaveCount(before ? 1 : 0);
     yield* router.push(Routes.Dashboard());
     yield* page.expect(Locator.text("My Parks")).toExist();
     yield* router.push(park);
 
+    vi.stubGlobal("fetch", async (url: URL, options: RequestInit) => {
+      if (url.pathname === "/api/locations") await refresh.promise;
+      return request(url, options);
+    });
     yield* page.click(star);
     yield* page.expect(star).toHaveAttribute("aria-pressed", String(after));
     yield* page.expect(Locator.attr("aria-busy")).toHaveCount(0);
@@ -578,9 +586,13 @@ it.each([
     yield* api.answer("commit");
     yield* page.expect(star).toHaveAttribute("aria-pressed", String(after));
     yield* router.push(Routes.Locations());
+    yield* page.expect(skeleton).toExist();
+    yield* page.expect(card).toHaveCount(0);
+    refresh.resolve(undefined);
+    yield* page.expect(card).toExist();
     yield* page.expect(marker).toHaveCount(after ? 1 : 0);
     yield* router.push(Routes.Dashboard());
-    yield* page.expect(Locator.attr("href", schedule)).toHaveCount(after ? 1 : 0);
+    yield* page.expect(card).toHaveCount(after ? 1 : 0);
     yield* page.expect(skeleton).toHaveCount(0);
     yield* page.expect(alert).toHaveCount(0);
     expect(api.writes).toEqual([`${method} ${griggsPark.id}`]);

@@ -21,9 +21,8 @@ const preloads = Array.flatMap(layouts, ([min, width], index) => {
 
   const next = layouts[index + 1];
   const media = next ? `(${String(min)}px <= width < ${String(next[0])}px)` : `(min-width: ${String(min)}px)`;
-  const attributes = { rel: "preload", as: "image", href, media, fetchpriority: "high" };
 
-  return [HtmlHead.link(attributes)];
+  return [HtmlHead.link({ rel: "preload", as: "image", href, media, fetchpriority: "high" })];
 });
 
 /** Where the main button leads. Point it at the parks once the app has a page for them. */
