@@ -109,6 +109,36 @@ it.each([
   );
 });
 
+it("browses the park's local days before the Location loads and keeps the selected day", () => {
+  const response = Promise.withResolvers<Response>();
+  const path = `/api/locations/${griggsPark.id}`;
+  const url = Routes.Location.href({ params: { id: griggsPark.id } });
+  const label = Locator.className("day-bar__label");
+  vi.stubGlobal("fetch", (url: URL) =>
+    url.pathname === path ? response.promise : Promise.resolve(locationResponse(url, [griggsPark])),
+  );
+
+  return Effect.gen(function* () {
+    // Already January 1 in UTC, still December 31 at the park.
+    yield* TestClock.setTime(Date.parse("2027-01-01T02:00:00Z"));
+    const page = yield* Play.make(App, Router.props(Routes));
+    const router = yield* Router.Router;
+    yield* page.expect(label).toHaveText("Today Thursday, Dec 31");
+    yield* page.click(Locator.attr("aria-label", "Previous day"));
+    yield* page.expect(label).toHaveText("Yesterday Wednesday, Dec 30");
+    yield* page.click(Locator.attr("aria-label", "Next day"));
+    expect(router.location().url).toBe(url);
+    yield* page.click(Locator.attr("aria-label", "Next day"));
+    yield* page.expect(label).toHaveText("Tomorrow Friday, Jan 1");
+    expect(router.location().url).toBe(`${url}?day=2027-01-01`);
+    yield* page.expect(Locator.text("Loading park…")).toExist();
+
+    response.resolve(locationResponse(`https://api.example.com${path}`, [griggsPark]));
+    yield* page.expect(Locator.tag("h1")).toHaveText("Griggs Park");
+    yield* page.expect(label).toHaveText("Tomorrow Friday, Jan 1");
+  }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(url), TestClock.layer(), fakeAuth(() => Effect.succeedNone)]), Effect.runPromise);
+});
+
 it.each([
   ["Loading parks…", "skeleton--card", Routes.Locations.href()],
   ["Loading park…", "park__pending", Routes.Location.href({ params: { id: griggsPark.id } })],

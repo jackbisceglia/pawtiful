@@ -7,12 +7,13 @@ import { Html } from "effect/ui/html";
 
 import { GuestForm } from "../../../../features/guests/form.component.js";
 import { LocationHeader } from "../../../../features/locations/header.component.js";
-import { DayBar } from "../../../../features/visits/day-bar.component.js";
-import { PendingSchedule, Schedule } from "../../../../features/visits/schedule.component.js";
+import { DayBar, PendingDayBar } from "../../../../features/visits/day-bar.component.js";
+import { PendingSlots, Schedule } from "../../../../features/visits/schedule.component.js";
 import { VisitSheet } from "../../../../features/visits/visit-sheet.component.js";
 import { User } from "../../../../lib/auth/schema.js";
 import { PageHead, PendingPageHead } from "../../../../lib/layout/page-head.component.js";
 import { LocationByIdQuery } from "../../../../lib/locations/by-id.query.js";
+import { catalogTimezone } from "../../../../lib/locations/timezone.js";
 import { currentMinute } from "../../../../lib/visits/clock.js";
 import { addDays, dayLabel, dayOf } from "../../../../lib/visits/day.js";
 import { ScheduleQuery } from "../../../../lib/visits/schedule.query.js";
@@ -107,13 +108,32 @@ export const LocationPage = Html.component({
   view: (h, { now, visit }) => {
     const { session } = h.props;
     const page = h.main.class("page park");
+    const schedule = h.section.class("park__schedule").key("schedule").attr("aria-label", "Schedule");
+    const dayBar = (today: Day) => {
+      const day = h.props.day ?? today;
+      const show = (target: Day) => Message.DayChanged({ day: target === today ? undefined : target });
+
+      return DayBar(h, {
+        ...dayLabel(day, today),
+        onPrevious: show(addDays(day, -1)),
+        onNext: show(addDays(day, 1)),
+      });
+    };
+    const pendingSchedule = () =>
+      schedule.children(
+        Option.match(Option.all([now, catalogTimezone(h.props.id)]), {
+          onNone: () => PendingDayBar(h),
+          onSome: ([instant, timezone]) => dayBar(dayOf(instant, timezone)),
+        }),
+        PendingSlots(h),
+      );
 
     return AsyncResult.builder(h.queries.location)
       // Comes first, because MatchQueryState would keep showing a park that has since been removed.
       .onErrorTag("LocationNotFound", () => NotFound(h, {}))
       .orElse(() =>
         MatchQueryState(h.queries.location, {
-          onInitial: () => page.children(PendingPageHead(h), PendingSchedule(h)),
+          onInitial: () => page.children(PendingPageHead(h), pendingSchedule()),
           onFailure: () =>
             page.children(
               PageHead(h, { title: "Park unavailable" }),
@@ -123,23 +143,18 @@ export const LocationPage = Html.component({
             page.children(
               LocationHeader(h, { props: { location } }),
               Option.match(now, {
-                onNone: () => PendingSchedule(h),
+                onNone: pendingSchedule,
                 onSome: (now) => {
                   const today = dayOf(now, location.timezone);
                   const day = h.props.day ?? today;
-                  const show = (day: Day) => Message.DayChanged({ day: day === today ? undefined : day });
 
-                  return h.section.class("park__schedule").attr("aria-label", "Schedule").children(
-                    DayBar(h, {
-                      ...dayLabel(day, today),
-                      onPrevious: show(addDays(day, -1)),
-                      onNext: show(addDays(day, 1)),
-                    }),
+                  return schedule.children(
+                    dayBar(today),
                     Schedule(h, {
                       key: day,
                       props: { location, day, now, session, events: h.queries.schedule },
                       onEmit: {
-                        TodayRequested: () => show(today),
+                        TodayRequested: () => Message.DayChanged({ day: undefined }),
                         SlotChosen: ({ startsAt }) => Message.SlotChosen({ startsAt }),
                       },
                     }),
