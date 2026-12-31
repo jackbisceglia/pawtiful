@@ -4,6 +4,7 @@ import type { Html } from "effect/ui/html";
 
 import { timezoneAbbreviation } from "../../lib/locations/timezone.js";
 import { Routes } from "../../routes/index.js";
+import { Icon, type IconName } from "../../ui/Icon.js";
 import { Sheet } from "../../ui/Sheet.js";
 import { Sunset } from "./sunset.component.js";
 
@@ -11,12 +12,14 @@ const directions = ({ latitude, longitude }: Location) =>
   `https://www.google.com/maps/dir/?api=1&destination=${String(latitude)},${String(longitude)}`;
 
 type DetailOptions = {
+  readonly icon: IconName;
   readonly title: string;
   readonly meta?: string | undefined;
   readonly action: string;
 };
 
-const Detail = <M>(h: Html.H<M>, { title, meta, action }: DetailOptions) => [
+const Detail = <M>(h: Html.H<M>, { icon, title, meta, action }: DetailOptions) => [
+  Icon(h, icon),
   h.span.class("location-detail__words").children(
     h.span.class("location-detail__title").children(title),
     meta !== undefined && h.span.class("location-detail__meta").children(meta),
@@ -45,6 +48,7 @@ export const LocationDetails = <M>(h: Html.H<M>, { id, location, now, open, onCl
         // A new tab, so the schedule stays open behind the map.
         h.a.class("location-detail").attrs({ href: directions(location), target: "_blank", rel: "noopener" }).children(
           ...Detail(h, {
+            icon: "mapPin",
             ...(address === null ? { title: town } : { title: address, meta: town }),
             action: "Directions",
           }),
@@ -52,10 +56,10 @@ export const LocationDetails = <M>(h: Html.H<M>, { id, location, now, open, onCl
       ),
       h.li.children(
         h.a.class("location-detail").attr("href", Routes.Flyer.href({ params: { id: location.id } })).children(
-          ...Detail(h, { title: "Flyer", meta: "With a QR code for this schedule", action: "Print" }),
+          ...Detail(h, { icon: "printer", title: "Flyer", meta: "With a QR code for this schedule", action: "Print" }),
         ),
       ),
     ),
-    h.p.class("location-details__footer").children(timezoneAbbreviation(timezone, now)),
+    h.p.class("location-details__footer").children(Icon(h, "clock"), timezoneAbbreviation(timezone, now)),
   );
 };
