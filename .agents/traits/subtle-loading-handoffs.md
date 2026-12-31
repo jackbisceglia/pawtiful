@@ -1,8 +1,11 @@
 ---
 name: subtle-loading-handoffs
 subject: Interfaces that replace loading placeholders with ready content
-requirement: Use a short, subtle opacity transition on a stable region when
-  loading resolves. Keep content visible and immediately interactive, skip
-  replay on cached results and background refreshes, and honor reduced motion.
-purpose: Soften flashes from fast data arrival without making the interface feel slower.
+requirement: Reserve short, subtle opacity transitions for groups of elements
+  that arrive together. Keep individual buttons and small control updates
+  immediate. Transition a stable region, keep content visible and interactive,
+  skip replay on cached results and background refreshes, and honor reduced
+  motion.
+purpose: Soften flashes when several elements arrive at once without making
+  individual controls feel slow.
 ---

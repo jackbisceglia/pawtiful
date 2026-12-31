@@ -8,11 +8,8 @@
   color: var(--color-text);
   overflow-wrap: anywhere;
 }
+/* Only enter on mount after the splash. Public park pages already paint while pending. */
 @media (prefers-reduced-motion: no-preference) {
-  .account__header { transition: opacity var(--dur-fast) var(--ease-out); }
-  .account--pending .account__header { opacity: var(--opacity-loading-subtle); }
-
-  /* Only enter on mount after the splash. Public parks already paint while pending. */
   .account:not(.account--pending) { transition: opacity var(--dur-settle) var(--ease-out); }
   @starting-style {
     .account:not(.account--pending) { opacity: 0.72; }
