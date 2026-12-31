@@ -26,6 +26,10 @@ const firstError = Match.type<Validation.Field<unknown>>().pipe(
   Match.orElse(() => undefined),
 );
 
+/** What to pass to a field's `error` part. */
+export const FieldError = <M>(h: Html.H<M>, state: Validation.Field<unknown>) =>
+  h.span.class("small", "field__error").children(Icon(h, "alert"), firstError(state));
+
 export const InputField = <M>(h: Html.H<M>, { label, hint, state, readOnly, attrs, ...input }: InputFieldOptions<M>) =>
   Field(h, {
     key: attrs.name,
@@ -38,6 +42,6 @@ export const InputField = <M>(h: Html.H<M>, { label, hint, state, readOnly, attr
           readonly: readOnly === true ? "" : undefined,
         }),
         hint && field.description(h.span.class("small", "muted")).children(hint),
-        field.error(h.span.class("small", "field__error"))?.children(Icon(h, "alert"), firstError(state)),
+        field.error(FieldError(h, state)),
       ),
   });

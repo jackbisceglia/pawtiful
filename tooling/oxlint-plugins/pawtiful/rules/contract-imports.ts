@@ -3,6 +3,7 @@ import {
   hasTestSegment,
   implModuleOf,
   isDrizzleSpecifier,
+  isProjectionContract,
   isRestrictedContractFile,
   isSqlModuleSpecifier,
   modulePathOf,
@@ -42,11 +43,16 @@ export const contractImportsRule = {
     const { filename, report } = context as RuleContext;
     const restricted = isRestrictedContractFile(filename);
     const importer = modulePathOf(filename);
+    const projection = importer !== null && isProjectionContract(importer.rest);
 
-    const checkSpecifier = (node: Node, specifier: string): void => {
+    const checkSpecifier = (
+      node: Node,
+      specifier: string,
+      typeOnly = false,
+    ): void => {
       const resolved = resolveImport(filename, specifier);
 
-      if (restricted) {
+      if (restricted || (projection && !typeOnly)) {
         if (isDrizzleSpecifier(specifier)) {
           report({
             node,
@@ -84,16 +90,28 @@ export const contractImportsRule = {
     return {
       ImportDeclaration(node: Node) {
         const declaration = node as ImportDeclaration;
-        checkSpecifier(declaration, declaration.source.value);
+        checkSpecifier(
+          declaration,
+          declaration.source.value,
+          declaration.importKind === "type",
+        );
       },
       ExportNamedDeclaration(node: Node) {
         const declaration = node as ExportNamedDeclaration;
         if (declaration.source === null) return;
-        checkSpecifier(declaration, declaration.source.value);
+        checkSpecifier(
+          declaration,
+          declaration.source.value,
+          declaration.exportKind === "type",
+        );
       },
       ExportAllDeclaration(node: Node) {
         const declaration = node as ExportAllDeclaration;
-        checkSpecifier(declaration, declaration.source.value);
+        checkSpecifier(
+          declaration,
+          declaration.source.value,
+          declaration.exportKind === "type",
+        );
       },
       ImportExpression(node: Node) {
         const expression = node as ImportExpression;

@@ -7,7 +7,7 @@ import type { Plugin } from "vite";
 import type { Rasterizer } from "../src/routes/(marketing)/landing/art/dogs.js";
 import { layouts, scene } from "../src/routes/(marketing)/landing/art/scene.js";
 
-const rasterize: Rasterizer = (width, height) => {
+export const rasterize: Rasterizer = (width, height) => {
   const context = createCanvas(width, height).getContext("2d");
 
   return (path, scaleX, scaleY) => {

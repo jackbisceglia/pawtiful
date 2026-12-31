@@ -1,14 +1,98 @@
-.parks__visit-head { display: flex; flex-wrap: wrap; gap: var(--space-1); justify-content: space-between; align-items: center; }
-.parks__going { color: var(--color-brand-soft-text); font-size: var(--text-sm); font-weight: var(--weight-medium); }
-.parks__going [data-icon] { margin-right: var(--space-1); }
-.parks__guests { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: var(--space-2) 0 0; padding: 0; }
-.parks__guest { display: flex; gap: var(--space-2); align-items: center; font-size: var(--text-sm); }
-.parks__guest--yours { font-weight: var(--weight-semibold); }
+.parks__search { position: relative; }
+.parks__search .input { padding-left: 2.5rem; }
+.parks__search [data-icon] {
+  position: absolute;
+  z-index: 1;
+  left: var(--space-3);
+  top: calc(50% - 0.625em);
+  font-size: 0.875rem;
+  color: var(--color-text-subtle);
+  pointer-events: none;
+}
+.parks__count { margin: 0; color: var(--color-text-muted); font-size: var(--text-md); font-variant-numeric: tabular-nums; }
 
+.list .parks__location {
+  --overlay-hover: transparent;
+  --overlay-press: transparent;
+  gap: var(--space-4);
+  padding: var(--space-3-5) var(--space-4);
+  overflow: hidden;
+  transition-duration: var(--dur-move);
+}
+.parks__location > :not(.parks__wash) { position: relative; }
+.parks__location .row__body { gap: var(--space-0-5); text-wrap: pretty; }
+.parks__name { display: flex; align-items: center; gap: var(--space-1-5); margin: 0; font-size: 1.1875rem; line-height: 1.5rem; font-weight: var(--weight-medium); letter-spacing: var(--tracking-snug); }
+.parks__address { margin: 0; color: var(--color-text-muted); font-size: var(--text-md); line-height: var(--leading-md); }
+.parks__location > [data-icon] {
+  font-size: 0.875rem;
+  color: var(--gray-400);
+}
+.parks__location > :is(.row__body, [data-icon]) {
+  transition: color var(--dur-hover) var(--ease-hover), translate var(--dur-move) var(--ease-out);
+}
+.parks__wash {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 240px;
+  max-width: none;
+  image-rendering: pixelated;
+  opacity: 0;
+  transition: opacity var(--dur-hover) var(--ease-hover);
+}
+.parks__wash--press { transition-duration: var(--dur-move); }
+
+/* Entering a press is quicker than leaving it, so even a short tap shows. */
+.list .parks__location:active { background-color: var(--color-brand-soft); }
+.list .parks__location:active, .parks__location:active > * { transition-duration: var(--dur-fast); }
+.parks__location:active > [data-icon] { color: var(--color-brand); }
+.parks__location:active .parks__wash { opacity: 0.6; }
+@media (prefers-reduced-motion: no-preference) {
+  /* The card itself stays put: if it shrank, a click on its edge would miss. */
+  .parks__location:active > .row__body { translate: 0 1px; }
+  .parks__location:active > [data-icon] { translate: 2px 1px; }
+}
+@media (forced-colors: active) { .parks__wash { display: none; } }
+
+@media (width < 40rem) {
+  .parks__count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .parks__wash { height: 120px; }
+}
+@media (width >= 40rem) {
+  .parks__search { grid-area: 1 / 1; width: 20rem; }
+  .parks__count { grid-area: 1 / 1; place-self: center end; }
+  .parks__search .input { height: 2.5rem; font-size: var(--text-lg); }
+}
 @media (width >= 56rem) {
-  .list .parks__visit { display: grid; grid-template-columns: 6rem minmax(0, 1fr) auto; align-items: center; }
-  .parks__visit-head { display: contents; }
-  .parks__going { grid-area: 1 / 3; margin-left: var(--space-4); }
-  .parks__guests { grid-area: 1 / 2; margin: 0; }
-  .parks__guest { font-size: var(--text-md); }
+  .list .parks__location { padding-inline: var(--space-5); }
+  .parks__name { font-size: 1.25rem; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .parks__location:hover > [data-icon] { color: var(--color-brand); }
+  .parks__location:hover .parks__wash--hover { opacity: 0.6; }
+}
+
+.parks__marker { flex: none; width: var(--icon-sm); color: var(--color-brand-text); }
+.parks__marker [data-icon] { display: block; width: 100%; height: var(--icon-sm); }
+:is(.parks__marker, .parks__star) [data-icon] { translate: 0 1px; }
+.parks__marker svg { fill: currentColor; }
+
+.parks__header { display: contents; }
+.parks__star {
+  --color-focus: #fff;
+  --overlay-hover: rgb(255 255 255 / 0.12);
+  --overlay-press: rgb(255 255 255 / 0.2);
+  color: rgb(255 255 255 / 0.78);
+}
+.parks__star:is(:focus-visible, [aria-pressed="true"]) { color: #fff; }
+@media (hover: hover) and (pointer: fine) {
+  .parks__star:hover:not(:disabled, [aria-disabled="true"]) { color: #fff; }
+}
+.parks__star:is(:disabled, [aria-disabled="true"]) { color: rgb(255 255 255 / 0.38); cursor: not-allowed; }
+.parks__star [data-icon] { transition: scale var(--dur-fast) var(--ease-out); }
+.parks__star:active:not(:disabled, [aria-disabled="true"]) [data-icon] { scale: 0.88; }
+.parks__star svg { fill: currentColor; fill-opacity: 0; transition: fill-opacity var(--dur-fast) var(--ease-out); }
+.parks__star[aria-pressed="true"] svg { fill-opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .parks__star:active:not(:disabled, [aria-disabled="true"]) [data-icon] { scale: none; }
 }

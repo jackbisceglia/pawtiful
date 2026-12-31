@@ -7,7 +7,7 @@ import { FormFocusInvalid } from "effect/ui/kit";
 import { SignInError } from "../../lib/auth/errors.js";
 import { Password, SignInCredentials, User } from "../../lib/auth/schema.js";
 import { Auth } from "../../lib/auth/service.js";
-import { Session } from "../../lib/auth/session.query.js";
+import { Session, ViewerData } from "../../lib/auth/session.query.js";
 import { EmailRules } from "../../lib/rules/email.js";
 import { PasswordRules } from "../../lib/rules/password.js";
 import { Routes } from "../../routes/index.js";
@@ -31,7 +31,7 @@ class SignIn extends Command.Service<SignIn>()("auth/SignIn", {
   args: SignInCredentials,
   success: User,
   error: SignInError,
-  invalidates: () => [Session],
+  invalidates: () => [Session, ViewerData],
   writes: (user) => [Session.set({}, Option.some(user))],
 }) {
   static readonly layer = this.toLayer(

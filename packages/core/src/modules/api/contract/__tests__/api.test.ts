@@ -13,7 +13,6 @@ import {
 import { HttpApi, HttpApiBuilder, HttpApiTest } from "effect/http-api";
 
 import { EventNotFound } from "../../../events/contract/errors.js";
-import { EventTimeRange } from "../../../events/contract/schema.js";
 import { CreateGuestInput } from "../../../guests/contract/schema.js";
 import { PublicUser } from "../../../users/contract/schema.js";
 import { VisitGuestsInvalid } from "../../../visits/contract/errors.js";
@@ -24,6 +23,7 @@ import {
 } from "../../../visits/contract/schema.js";
 import { ListGuestsQuery, UpdateGuestRequest } from "../guests.js";
 import { Api } from "../index.js";
+import { NoStoreMiddleware } from "../middleware/no-store.js";
 import { SessionMiddleware } from "../middleware/session.js";
 import { UpdateUserRequest } from "../user.js";
 import { CreateVisitRequest, UpdateVisitRequest } from "../visits.js";
@@ -44,6 +44,7 @@ const unused = () => Effect.die("unused");
 describe("Pawtiful HTTP API route inventory", () => {
   it("declares the complete MVP endpoint table in Api", () => {
     const routes: string[] = [];
+    const privateEndpoints: string[] = [];
     const statuses = new Map<
       string,
       { readonly success: number[]; readonly error: number[] }
@@ -54,6 +55,9 @@ describe("Pawtiful HTTP API route inventory", () => {
       onEndpoint: ({ group, endpoint, successes, errors }) => {
         const key = `${group.identifier}:${endpoint.identifier} ${endpoint.method} ${endpoint.path}`;
         routes.push(key);
+        if (errors.has(401)) {
+          privateEndpoints.push(`${group.identifier}:${endpoint.identifier}`);
+        }
         statuses.set(key, {
           success: Array.sort(successes.keys(), Order.Number),
           error: Array.sort(errors.keys(), Order.Number),
@@ -72,6 +76,9 @@ describe("Pawtiful HTTP API route inventory", () => {
       "guests:create POST /api/guests",
       "guests:update PATCH /api/guests/:guestId",
       "guests:archive DELETE /api/guests/:guestId",
+      "locations:listSaved GET /api/locations/saved",
+      "locations:save PUT /api/locations/:locationId/saved",
+      "locations:unsave DELETE /api/locations/:locationId/saved",
       "locations:list GET /api/locations",
       "locations:get GET /api/locations/:locationId",
       "locations:listEvents GET /api/locations/:locationId/events",
@@ -80,6 +87,24 @@ describe("Pawtiful HTTP API route inventory", () => {
       "visits:create POST /api/visits",
       "visits:update PATCH /api/visits/:visitId",
       "visits:cancel DELETE /api/visits/:visitId",
+    ]);
+
+    expect(privateEndpoints).toEqual([
+      "user:get",
+      "user:update",
+      "user:remove",
+      "guests:list",
+      "guests:create",
+      "guests:update",
+      "guests:archive",
+      "locations:listSaved",
+      "locations:save",
+      "locations:unsave",
+      "visits:listUpcoming",
+      "visits:get",
+      "visits:create",
+      "visits:update",
+      "visits:cancel",
     ]);
 
     expect(statuses.get("health:get GET /api/health")).toEqual({
@@ -93,6 +118,16 @@ describe("Pawtiful HTTP API route inventory", () => {
     expect(statuses.get("guests:create POST /api/guests")).toEqual({
       success: [201],
       error: [401, 409],
+    });
+    expect(statuses.get("locations:list GET /api/locations")).toEqual({
+      success: [200],
+      error: [],
+    });
+    expect(
+      statuses.get("locations:listSaved GET /api/locations/saved"),
+    ).toEqual({
+      success: [200],
+      error: [401],
     });
     expect(statuses.get("visits:create POST /api/visits")).toEqual({
       success: [201],
@@ -176,29 +211,6 @@ describe("API contract DTO validation", () => {
     });
     expect(
       Schema.decodeUnknownOption(ListGuestsQuery)({ status: "deleted" }),
-    ).toSatisfy(Option.isNone);
-  });
-
-  it("enforces EventTimeRange ordering and 31-day cap", () => {
-    expect(
-      Schema.decodeOption(EventTimeRange)({
-        from: "2026-12-05T00:00:00.000Z",
-        to: "2026-12-06T00:00:00.000Z",
-      }),
-    ).toSatisfy(Option.isSome);
-
-    expect(
-      Schema.decodeOption(EventTimeRange)({
-        from: "2026-12-06T00:00:00.000Z",
-        to: "2026-12-05T00:00:00.000Z",
-      }),
-    ).toSatisfy(Option.isNone);
-
-    expect(
-      Schema.decodeOption(EventTimeRange)({
-        from: "2026-12-01T00:00:00.000Z",
-        to: "2027-01-15T00:00:00.000Z",
-      }),
     ).toSatisfy(Option.isNone);
   });
 
@@ -371,15 +383,15 @@ describe("Api contract HTTP encoding", () => {
           .handle("cancel", () => Effect.void),
       );
 
-      const SessionLayer = Layer.succeed(
-        SessionMiddleware,
-        (httpEffect) => httpEffect,
+      const MiddlewareLayer = Layer.merge(
+        Layer.succeed(SessionMiddleware, (httpEffect) => httpEffect),
+        Layer.succeed(NoStoreMiddleware, (httpEffect) => httpEffect),
       );
 
       const client = yield* HttpApiTest.groups(Api, ["visits"]).pipe(
         Effect.provide(
           Layer.merge(VisitsTestLayer, Platform).pipe(
-            Layer.provideMerge(SessionLayer),
+            Layer.provideMerge(MiddlewareLayer),
           ),
         ),
       );

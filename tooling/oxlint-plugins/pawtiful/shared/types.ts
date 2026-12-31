@@ -29,17 +29,20 @@ export interface TSTypeAliasDeclaration extends Node {
 }
 
 export interface ImportDeclaration extends Node {
+  readonly importKind: "type" | "value";
   readonly type: "ImportDeclaration";
   readonly source: StringLiteral;
 }
 
 export interface ExportNamedDeclaration extends Node {
+  readonly exportKind: "type" | "value";
   readonly type: "ExportNamedDeclaration";
   readonly declaration: Node | null;
   readonly source: StringLiteral | null;
 }
 
 export interface ExportAllDeclaration extends Node {
+  readonly exportKind: "type" | "value";
   readonly type: "ExportAllDeclaration";
   readonly source: StringLiteral;
 }

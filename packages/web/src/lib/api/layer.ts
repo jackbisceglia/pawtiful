@@ -4,7 +4,6 @@ import { Effect, Layer } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { HttpApiClient } from "effect/http-api";
 
-import { ViteConfigProviderLayer } from "../config/ViteProvider.js";
 import { ApiClient } from "./service.js";
 
 const BrowserHttpClientLayer = HttpClient.layerMergedContext(
@@ -17,7 +16,6 @@ const BrowserHttpClientLayer = HttpClient.layerMergedContext(
 ).pipe(
   Layer.provide([
     FetchHttpClient.layer,
-    ViteConfigProviderLayer,
     Layer.succeed(FetchHttpClient.RequestInit, { credentials: "include" }),
   ]),
 );

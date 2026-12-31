@@ -92,7 +92,7 @@ const Motion = [
   ["--dur-fast", "140ms", "Popover in and out"],
   ["--dur-base", "200ms", "The Now pill showing"],
   ["--dur-sheet", "280ms", "The About sheet rising"],
-  ["--dur-step", "2.2s", "One paw print pressing in (420ms apart)"],
+  ["--dur-step", "2.2s", "One paw print of the loader pressing in (420ms apart)"],
   ["--ease-out", "cubic-bezier(.2,.8,.2,1)", "Everything that enters, leaves or settles"],
 ] as const;
 
@@ -145,7 +145,6 @@ export const TokensStory = (h: H) => [
       "--color-focus",
       "--color-now",
       "--color-now-text",
-      "--color-trail",
       "--color-warning",
       "--color-danger",
     ]),
@@ -244,7 +243,7 @@ export const TokensStory = (h: H) => [
   ),
   Section(
     h,
-    { title: "Motion", description: "Short, ease-out, no bounce. With reduced motion, the paw trail stops walking and the sheet speeds up." },
+    { title: "Motion", description: "Short, ease-out, no bounce. With reduced motion, the paw loader stops walking and the sheet speeds up." },
     Specimen(
       h,
       {},

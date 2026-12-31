@@ -1,6 +1,5 @@
-import { Locations } from "@pawtiful/catalog/locations";
-import type { Location } from "@pawtiful/core/modules/locations/contract/schema";
-import { Array, Deferred, Duration, Effect, Layer, Match, Option } from "effect";
+import { type Location, LocationId } from "@pawtiful/core/modules/locations/contract/schema";
+import { Array, Deferred, Duration, Effect, Layer, Match, Number, Option } from "effect";
 import { TestClock } from "effect/testing";
 import { Router } from "effect/ui";
 import { TestHtmlHost } from "effect/ui/html/testing";
@@ -8,51 +7,44 @@ import { Locator, Play, TestHost } from "effect/ui/testing";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { App } from "../App.js";
-import { ApiClientLayer } from "../lib/api/layer.js";
 import { AuthUnavailable, EmailTaken, InvalidCredentials } from "../lib/auth/errors.js";
 import { Auth } from "../lib/auth/service.js";
 import { MockLocations } from "../lib/locations/preview.mock.js";
 import { Routes } from "../routes/index.js";
+import { eventAt, guestNamed, griggsPark, locationResponse, robinId, samId } from "./api.js";
 import { AuthAction, type AuthAnswer, fakeAuth } from "./auth.js";
+import { TestApiClientLayer } from "./config.js";
 
 vi.mock("../lib/locations/preview.js", async () => {
   const { MockLocations } = await import("../lib/locations/preview.mock.js");
   return {
-    Locations: MockLocations,
     toPreview: ({ id }: Location) => Option.getOrThrow(Array.findFirst(MockLocations, (location) => location.id === id)),
   };
 });
-
-const griggsPark = Option.getOrThrow(Array.head(Locations));
 
 const locations = Array.map(MockLocations, ({ id, name, address }) => ({
   ...griggsPark,
   id,
   title: name,
   address,
-  createdAt: "2026-01-01T00:00:00Z",
-  updatedAt: "2026-01-01T00:00:00Z",
 }));
 
 beforeEach(() => {
-  vi.stubEnv("VITE_API_URL_BASE", "https://api.example.com");
-  vi.stubEnv("VITE_API_URL_PORT", undefined);
-  vi.stubGlobal("fetch", () => Promise.resolve(Response.json(locations)));
+  vi.stubGlobal("fetch", (url: URL) => Promise.resolve(locationResponse(url, locations, locations)));
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  vi.unstubAllEnvs();
 });
 
 const email = "robin@example.com";
 const signedOut: AuthAnswer = Effect.succeedNone;
-const signedIn: AuthAnswer = Effect.succeedSome({ email, name: "Robin" });
+const signedIn: AuthAnswer = Effect.succeedSome({ id: robinId, email, name: "Robin" });
 const unavailable: AuthAnswer = Effect.fail(new AuthUnavailable({ cause: "offline" }));
 const unavailableMessage = "We couldn’t reach Pawtiful. Please try again.";
 
-type Screen = Exclude<Routes["_tag"], "Storybook" | "StorybookIndex" | "NotFound">;
-const griggs = { params: { id: "griggs-park1" } };
+type Screen = Exclude<Routes["_tag"], "Storybook" | "StorybookIndex" | "Flyer" | "NotFound">;
+const griggs = { params: { id: LocationId.make("griggs-park1") } };
 const href = (screen: Screen) => screen === "Location" ? Routes.Location.href(griggs) : Routes[screen].href();
 
 const run = (
@@ -76,7 +68,7 @@ const run = (
     Effect.scoped,
     Effect.provide([
       TestHost.layer(),
-      ApiClientLayer,
+      TestApiClientLayer,
       TestHtmlHost.layer(),
       TestClock.layer(),
       Router.memory({ routes: Routes, history }),
@@ -112,6 +104,7 @@ const submit = Effect.fnUntraced(function* (
 });
 
 const dashboard = Locator.className("dashboard");
+const schedule = Locator.className("slot-list");
 const greeting = Locator.text("Hey, Robin");
 const heading = Locator.attr("id", "auth-title");
 const dialog = Locator.attr("role", "dialog");
@@ -155,7 +148,7 @@ it("shows the Sign in form when opening the dialog from home after its check fin
     Effect.scoped,
     Effect.provide([
       TestHost.layer(),
-      ApiClientLayer,
+      TestApiClientLayer,
       Router.memory({ routes: Routes, history }),
       fakeAuth((action) => {
         actions.push(action);
@@ -204,7 +197,7 @@ it("replaces the dialog history entry and keeps signed-in users on the dashboard
     Effect.scoped,
     Effect.provide([
       TestHost.layer(),
-      ApiClientLayer,
+      TestApiClientLayer,
       Router.memory({ routes: Routes, history }),
       fakeAuth(() => session),
     ]),
@@ -234,10 +227,9 @@ it("submits an explicit signup and signs out", () =>
       yield* page.expect(Locator.attr("class", "account__header")).toExist();
       yield* page.expect(greeting).toExist();
       yield* page.expect(Locator.text("Upcoming")).toExist();
-      yield* page.expect(Locator.text("Your Parks")).toExist();
-      yield* page.expect(Locator.text("3 Griggs Rd")).toExist();
-      yield* page.expect(Locator.text("Summit Ave")).toExist();
-      yield* page.expect(Locator.attr("href", "/parks/griggs-park1")).toHaveCount(2);
+      yield* page.expect(Locator.text("My Parks")).toExist();
+      yield* page.expect(Locator.text("Brookline, MA")).toHaveCount(3);
+      yield* page.expect(Locator.attr("href", "/parks/griggs-park1")).toHaveCount(1);
       yield* page.expect(profile).toHaveAttribute("aria-expanded", "false");
 
       yield* page.fire(profile, "mousedown", { button: 0, pointerType: "mouse" });
@@ -279,50 +271,31 @@ it("filters parks by address and resets search when opening a schedule", () =>
 
       const search = Locator.attr("id", "parks-search");
       const rows = Locator.className("row");
+      const count = Locator.className("parks__count");
 
       yield* page.expect(rows).toHaveCount(3);
+      yield* page.expect(count).toHaveText("3 parks");
 
       yield* page.fire(search, "input", { value: "  sUMmit " });
       yield* page.expect(rows).toHaveCount(1);
+      yield* page.expect(count).toHaveText("1 park");
       yield* page.expect(rows).toHaveAttribute("href", "/parks/corey-hill01");
+
+      yield* page.fire(search, "input", { value: "Griggs Park, Brookline" });
+      yield* page.expect(rows).toHaveCount(1);
+      yield* page.expect(rows).toHaveAttribute("href", "/parks/griggs-park1");
 
       const router = yield* Router.Router;
 
       yield* router.push(Routes.Location(griggs));
-      yield* page.expect(Locator.className("parks__visit")).toHaveCount(4);
-    }),
-  ));
-
-it("keeps the whole event when searching by guest and clears an empty result", () =>
-  run(
-    "Location",
-    [signedIn],
-    Effect.fnUntraced(function* (page) {
-      yield* page.expect(greeting).toHaveCount(0);
-
-      const search = Locator.attr("id", "park-guests-search");
-      const visits = Locator.className("parks__visit");
-
-      yield* page.fire(search, "input", { value: "birdie" });
-      yield* page.expect(visits).toHaveCount(1);
-      yield* page.expect(Locator.text("William")).toExist();
-
-      yield* page.fire(search, "input", { value: "absent" });
-      yield* page.expect(visits).toHaveCount(0);
-
-      yield* page.click("Clear search");
-      yield* page.expect(visits).toHaveCount(4);
-
-      const { activeElement } = yield* TestHtmlHost.TestHtmlHost;
-
-      expect(activeElement()?.tag).toBe("input");
+      yield* page.expect(schedule).toExist();
     }),
   ));
 
 it("capitalizes the Home greeting while preserving the name's punctuation and internal capitals", () =>
   run(
     "Dashboard",
-    [Effect.succeedSome({ email, name: "jack O'Neil" })],
+    [Effect.succeedSome({ id: robinId, email, name: "jack O'Neil" })],
     Effect.fnUntraced(function* (page) {
       yield* page.expect(Locator.text("Hey, Jack O'Neil")).toExist();
     }),
@@ -468,7 +441,7 @@ it("keeps a signed-in profile deep link on the profile page", () =>
       yield* page.expect(Locator.className("account__header")).toExist();
       yield* page.expect(Locator.className("account__home")).toHaveAttribute("href", "/dashboard");
       yield* page.expect(Locator.tag("main")).toHaveAttribute("aria-label", "Profile");
-      yield* page.expect(Locator.tag("main")).toHaveText("Profile");
+      yield* page.expect(Locator.tag("h1")).toHaveText("Robin");
       yield* page.expect(dashboard).toHaveCount(0);
       expect(history.entries()).toEqual(["/profile"]);
     }),
@@ -492,7 +465,7 @@ it.each([
   ["Dashboard", "Dashboard, Pawtiful"],
   ["Profile", "Profile, Pawtiful"],
   ["Locations", "Parks, Pawtiful"],
-  ["Location", "Park schedule, Pawtiful"],
+  ["Location", "Griggs Park, Pawtiful"],
 ] as const)("titles the %s page", (screen, title) =>
   run(
     screen,
@@ -503,15 +476,12 @@ it.each([
     }),
   ));
 
-it("shows a park without the User's own Visits to a signed-out visitor", () =>
+it("shows a park to a signed-out visitor", () =>
   run(
     "Location",
     [signedOut],
     Effect.fnUntraced(function* (page, _, history) {
-      yield* page.expect(Locator.className("parks__visit")).toHaveCount(4);
-      yield* page.expect(Locator.text("William")).toExist();
-      yield* page.expect(Locator.className("parks__going")).toHaveCount(0);
-      yield* page.expect(Locator.className("parks__guest--yours")).toHaveCount(0);
+      yield* page.expect(schedule).toExist();
       yield* page.expect(profile).toHaveCount(0);
       yield* page.expect(Locator.className("account__home")).toHaveAttribute("href", "/");
       yield* page.expect(Locator.className("account__tab")).toHaveCount(1);
@@ -519,16 +489,39 @@ it("shows a park without the User's own Visits to a signed-out visitor", () =>
     }),
   ));
 
-it("holds a park until a failed session check succeeds", () =>
+it("shows the saved star immediately and enables it once the session resolves", () => {
+  const session = Deferred.makeUnsafe<Effect.Success<AuthAnswer>, Effect.Error<AuthAnswer>>();
+
+  return run(
+    "Location",
+    [Deferred.await(session)],
+    Effect.fnUntraced(function* (page) {
+      yield* page.expect(schedule).toExist();
+      yield* page.expect(Locator.attr("href", "/auth/sign-in")).toHaveCount(0);
+      yield* page.expect(profile).toHaveCount(0);
+      yield* page.expect(Locator.attr("aria-pressed", "true")).toExist();
+      yield* page.expect(Locator.className("parks__star")).toHaveAttribute("disabled", "");
+
+      yield* Deferred.complete(session, signedIn);
+      yield* page.expect(profile).toExist();
+      yield* page.expect(Locator.className("parks__star")).toHaveAttribute("disabled", false);
+      yield* page.expect(Locator.attr("aria-pressed", "true")).toExist();
+      yield* page.expect(Locator.attr("disabled")).toHaveCount(0);
+    }),
+  );
+});
+
+it("keeps the public schedule usable when the session check fails", () =>
   run(
     "Location",
     [unavailable, signedOut],
     Effect.fnUntraced(function* (page) {
       yield* page.expect(Locator.attr("role", "alert")).toHaveText(unavailableMessage);
-      yield* page.expect(Locator.className("parks__visit")).toHaveCount(0);
+      yield* page.expect(schedule).toExist();
+      yield* page.expect(Locator.attr("href", "/auth/sign-in")).toHaveCount(0);
 
-      yield* page.click("Try again");
-      yield* page.expect(Locator.className("parks__visit")).toHaveCount(4);
+      yield* page.click("Retry session");
+      yield* page.expect(schedule).toExist();
       yield* page.expect(Locator.attr("href", "/auth/sign-in")).toHaveText("Sign in");
     }),
   ));
@@ -542,19 +535,17 @@ it("signs in over a park, returns to it and stays there after signing out", () =
 
       yield* router.push(Routes.SignIn());
       yield* page.expect(dialog).toExist();
-      yield* page.expect(Locator.className("parks__visit")).toHaveCount(4);
+      yield* page.expect(schedule).toExist();
       yield* page.expect(Locator.attr("class", "landing")).toHaveCount(0);
 
       yield* submit(page);
       yield* page.expect(dialog).toHaveCount(0);
       yield* page.expect(profile).toExist();
-      yield* page.expect(Locator.className("parks__going")).toHaveText("You’re going");
       expect(history.current().url).toBe("/parks/griggs-park1");
 
       yield* page.fire(profile, "click", { pointerType: "touch" });
       yield* page.click(signOutItem);
       yield* page.expect(profile).toHaveCount(0);
-      yield* page.expect(Locator.className("parks__going")).toHaveCount(0);
       expect(history.current().url).toBe("/parks/griggs-park1");
     }),
   ));
@@ -588,8 +579,30 @@ it("closes the dialog onto the park that opened it", () =>
       yield* router.push(Routes.SignIn());
       yield* page.click(close);
       yield* page.expect(dialog).toHaveCount(0);
-      yield* page.expect(Locator.className("parks__visit")).toHaveCount(4);
+      yield* page.expect(schedule).toExist();
       expect(history.current().url).toBe("/parks/griggs-park1");
+    }),
+  ));
+
+it.each([
+  { visitor: "a signed-in User", link: "/nope", session: signedIn, end: "/dashboard" },
+  { visitor: "a signed-out visitor", link: "/nope", session: signedOut, end: "/" },
+  { visitor: "a signed-in User", link: "/parks/missing-park", session: signedIn, end: "/dashboard" },
+])("takes $visitor home from $link", ({ link, session, end }) =>
+  run(
+    "Locations",
+    [session],
+    Effect.fnUntraced(function* (page, _, history) {
+      const router = yield* Router.Router;
+      const lost = Locator.text("Page not found");
+
+      yield* page.expect(Locator.attr("href", "/parks/griggs-park1")).toExist();
+      yield* router.push(Option.getOrThrow(Routes.parse(link)));
+      yield* page.expect(lost).toExist();
+      yield* page.expect(Locator.text("Back to home")).toHaveAttribute("href", "/");
+      yield* router.push(Routes.Home());
+      yield* page.expect(lost).toHaveCount(0);
+      expect(history.current().url).toBe(end);
     }),
   ));
 
@@ -605,13 +618,13 @@ it("closes the dialog before the browser has gone back, so a second click can’
     yield* router.push(Routes.SignIn());
     yield* page.click(close);
     yield* page.expect(dialog).toHaveCount(0);
-    yield* page.expect(Locator.className("parks__visit")).toHaveCount(4);
+    yield* page.expect(schedule).toExist();
     expect(go.mock.calls).toEqual([[-1]]);
   }).pipe(
     Effect.scoped,
     Effect.provide([
       TestHost.layer(),
-      ApiClientLayer,
+      TestApiClientLayer,
       TestHtmlHost.layer(),
       Router.memory({ routes: Routes, history: { ...history, go } }),
       fakeAuth(() => signedOut),
@@ -869,7 +882,7 @@ it.each([
         Effect.scoped,
         Effect.provide([
           TestHost.layer(),
-          ApiClientLayer,
+          TestApiClientLayer,
           Router.memory({ routes: Routes, url: href(screen) }),
           Layer.mock(Auth, {
             getSession: () => signedOut,
@@ -917,21 +930,23 @@ const expectPending = Effect.fnUntraced(function* (screen: Screen) {
   const layout = Match.value(screen).pipe(
     Match.when("Home", () => "home" as const),
     Match.whenOr("SignIn", "SignUp", () => "dialog" as const),
-    Match.whenOr("Dashboard", "Profile", "Locations", "Location", () => "splash" as const),
+    Match.whenOr("Dashboard", "Profile", () => "splash" as const),
+    Match.whenOr("Locations", "Location", () => "parks" as const),
     Match.exhaustive,
   );
   const status = Locator.attr("role", "status");
 
-  yield* page.expect(Locator.attr("data-final-focus", "auth-dialog")).toHaveCount(layout === "splash" ? 0 : 1);
+  const landing = layout === "home" || layout === "dialog";
+  yield* page.expect(Locator.attr("data-final-focus", "auth-dialog")).toHaveCount(landing ? 1 : 0);
   yield* page.expect(Locator.attr("class", "session-splash")).toHaveCount(layout === "splash" ? 1 : 0);
-  yield* page.expect(Locator.attr("class", "account__header")).toHaveCount(0);
-  yield* page.expect(Locator.attr("aria-label", "Main")).toHaveCount(0);
+  yield* page.expect(Locator.attr("class", "account__header")).toHaveCount(layout === "parks" ? 1 : 0);
+  yield* page.expect(Locator.attr("aria-label", "Main")).toHaveCount(layout === "parks" ? 1 : 0);
   yield* page.expect(dialog).toHaveCount(layout === "dialog" ? 1 : 0);
   yield* page.expect(form).toHaveCount(layout === "dialog" ? 1 : 0);
   yield* page.expect(profile).toHaveCount(0);
   yield* page.expect(Locator.text("Sign out")).toHaveCount(0);
 
-  yield* page.expect(status).toHaveCount(layout === "splash" ? 1 : 0);
+  if (layout !== "parks") yield* page.expect(status).toHaveCount(layout === "splash" ? 1 : 0);
   if (layout === "splash") yield* page.expect(status).toHaveText("Checking your session…");
 });
 
@@ -942,10 +957,121 @@ it.each(["Home", "SignIn", "SignUp", "Dashboard", "Profile", "Locations", "Locat
       Effect.scoped,
       Effect.provide([
         TestHost.layer(),
-        ApiClientLayer,
+        TestApiClientLayer,
         Router.memory({ routes: Routes, url: href(screen) }),
         fakeAuth(() => Effect.never),
       ]),
       Effect.runPromise,
     ),
 );
+
+it("links an upcoming Visit to the park’s local day and describes attendance", () => {
+  const sam = Effect.succeedSome({ id: samId, name: "Sam", email: "sam@example.com" });
+  let response = Promise.withResolvers<Response>();
+  const guests = [guestNamed("Wren"), guestNamed("Otis")];
+  const activeGuests = Array.append(guests, guestNamed("Pip"));
+
+  vi.stubGlobal("fetch", (url: URL) => {
+    if (url.pathname === "/api/guests") return Promise.resolve(Response.json(activeGuests));
+    if (url.pathname === "/api/visits") return response.promise.then((answer) => answer.clone());
+    return Promise.resolve(locationResponse(url, locations, []));
+  });
+  return run("Dashboard", [signedIn, sam], Effect.fnUntraced(function* (page) {
+    yield* page.expect(Locator.text("Loading upcoming visits…")).toExist();
+    const event = eventAt("2026-12-19T00:00:00.000Z", []);
+    response.resolve(Response.json([{
+      ...event,
+      id: crypto.randomUUID(),
+      userId: robinId,
+      eventId: event.id,
+      guestIds: Array.map(guests, ({ id }) => id),
+      event: { ...event, location: griggsPark },
+    }]));
+    yield* page.expect(Locator.attr("href", `/parks/${griggsPark.id}?day=2026-12-18`)).toHaveCount(1);
+    yield* page.expect(Locator.attr("alt", "Wren")).toHaveCount(1);
+    yield* page.expect(Locator.attr("alt", "Otis")).toHaveCount(0);
+    yield* page.expect(Locator.attr("alt", "Pip")).toHaveCount(0);
+    yield* page.expect(Locator.text("Friday, Dec 18")).toExist();
+    yield* page.expect(Locator.text("7:00 pm")).toExist();
+    const attendance = Locator.text("Wren and Otis are going");
+    yield* page.expect(attendance).toExist();
+    yield* page.expect(Locator.className("upcoming__guests")).toHaveAttribute("title", "Wren and Otis");
+    yield* page.expect(Locator.className("upcoming__more")).toHaveText("+1");
+
+    response = Promise.withResolvers<Response>();
+    yield* returnToTab;
+    yield* page.expect(Locator.text("Hey, Sam")).toExist();
+    yield* page.expect(attendance).toHaveCount(0);
+    response.resolve(Response.json([]));
+    yield* page.expect(Locator.text("No visits coming up")).toExist();
+  }));
+});
+
+it.each([
+  { count: 1, loaded: 0, badgeText: undefined, description: "1 dog is going" },
+  { count: 1, loaded: 1, badgeText: undefined, description: "Ash is going" },
+  { count: 4, loaded: 0, badgeText: "+3", description: "4 dogs are going" },
+  { count: 4, loaded: 2, badgeText: "+3", description: "Ash, Bea, and 2 more are going" },
+  { count: 4, loaded: 4, badgeText: "+3", description: "Ash, Bea, Cleo, and Dot are going" },
+  { count: 10, loaded: 10, badgeText: "+9", description: "Ash, Bea, Cleo, Dot, Enzo, Fig, Gus, Hank, Iggy, and Juno are going" },
+])("shows $count Guests with $loaded profiles in one upcoming Visit row", ({ count, loaded, badgeText, description }) => {
+  const names = ["Ash", "Bea", "Cleo", "Dot", "Enzo", "Fig", "Gus", "Hank", "Iggy", "Juno"];
+  const guests = Array.map(Array.take(names, count), guestNamed);
+  const activeGuests = Array.take(guests, loaded);
+
+  const event = eventAt("2026-12-19T00:00:00.000Z", []);
+  const visit = {
+    ...event,
+    id: crypto.randomUUID(),
+    userId: robinId,
+    eventId: event.id,
+    guestIds: Array.map(guests, ({ id }) => id),
+    event: { ...event, location: griggsPark },
+  };
+
+  vi.stubGlobal("fetch", (url: URL) => {
+    if (url.pathname === "/api/guests") return Promise.resolve(Response.json(activeGuests));
+    if (url.pathname === "/api/visits") return Promise.resolve(Response.json([visit]));
+    return Promise.resolve(locationResponse(url, locations, []));
+  });
+
+  return run("Dashboard", [signedIn], Effect.fnUntraced(function* (page) {
+    const row = Locator.attr("href", `/parks/${griggsPark.id}?day=2026-12-18`);
+    const guestBadge = Locator.className("upcoming__more");
+
+    yield* page.expect(Locator.text(description)).toExist();
+    yield* page.expect(row).toHaveCount(1);
+    yield* page.expect(Locator.tag("img").pipe(Locator.inside(Locator.className("row__tile")))).toHaveCount(Number.min(loaded, 1));
+    yield* Option.match(Option.fromUndefinedOr(badgeText), {
+      onNone: () => page.expect(guestBadge).toHaveCount(0),
+      onSome: (text) => page.expect(guestBadge).toHaveText(text),
+    });
+  }));
+});
+
+it("distinguishes a failed Visit request from an empty schedule", () => {
+  vi.stubGlobal("fetch", (url: URL) =>
+    Promise.resolve(url.pathname === "/api/visits" ? Response.json({}, { status: 500 }) : locationResponse(url, locations, [])),
+  );
+  return run("Dashboard", [signedIn], Effect.fnUntraced(function* (page) {
+    yield* page.expect(Locator.text("We couldn’t load your visits. Please refresh the page.")).toExist();
+    yield* page.expect(Locator.text("No visits coming up")).toHaveCount(0);
+  }));
+});
+
+it("reuses upcoming Visits on a quick return to the dashboard", () => {
+  const upcoming = vi.fn(() => Response.json([]));
+  vi.stubGlobal("fetch", (url: URL) =>
+    Promise.resolve(url.pathname === "/api/visits" ? upcoming() : locationResponse(url, locations, [])),
+  );
+
+  return run("Dashboard", [signedIn], Effect.fnUntraced(function* (page) {
+    const router = yield* Router.Router;
+    yield* page.expect(Locator.text("No visits coming up")).toExist();
+    yield* router.push(Routes.Locations());
+    yield* page.expect(Locator.text("Upcoming")).toHaveCount(0);
+    yield* router.push(Routes.Dashboard());
+    yield* page.expect(Locator.text("No visits coming up")).toExist();
+    expect(upcoming).toHaveBeenCalledTimes(1);
+  }));
+});
