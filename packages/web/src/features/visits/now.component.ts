@@ -25,7 +25,8 @@ export const TrackNow = Mount.makeStream(
         const slotTop = (start: MinuteOfDay) =>
           Option.match(Option.fromNullOr(node.querySelector<HTMLElement>(`[data-slot="${String(start)}"]`)), {
             onNone: () => 0,
-            onSome: (row) => row.offsetTop,
+            // offsetTop rounds to CSS pixels and can move the initial CSS scroll target by a device pixel.
+            onSome: (row) => node.scrollTop + (row.getBoundingClientRect().top - node.getBoundingClientRect().top),
           });
         let next = nextAt;
         let last: PillTarget | undefined;
