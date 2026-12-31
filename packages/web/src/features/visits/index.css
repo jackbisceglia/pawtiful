@@ -29,11 +29,15 @@
   position: relative; flex: 1; overflow: auto; padding: 0 var(--page-x) var(--space-10); overscroll-behavior: contain;
 }
 
+/* Open at the same half hour before TrackNow mounts. */
+.slot-list .slot--initial { scroll-initial-target: nearest; }
+
 /* The landing page's picture of a slot keeps the smaller sizes. */
 .slot-list .slot__top { min-height: var(--slot-join); }
 .slot-list .slot__time { font-weight: var(--weight-semibold); }
 .slot-list .slot__count { font-size: var(--text-md); }
-.slot-list .slot__join > .btn { --_h: var(--slot-join); --_px: var(--control-px-md); --_fs: var(--text-md); }
+/* Keep Join and Going the same width while attendance resolves. */
+.slot-list .slot__join > .btn { min-width: 4.25rem; --_h: var(--slot-join); --_px: var(--control-px-md); --_fs: var(--text-md); }
 .slot-list .avatar--more { font-size: var(--text-md); font-weight: var(--weight-semibold); }
 
 /* Now line */
@@ -92,8 +96,11 @@
 .visit-sheet__cancel { --_fg: var(--color-danger); }
 .visit-sheet .guest-form { margin-top: 0; }
 
-/* No Visits */
-.no-visits { min-height: 6.5rem; align-content: center; overflow: clip; container-type: inline-size; }
+/* One Visit, or the title and two lines of empty copy. Longer lists grow normally. */
+.upcoming > :is(.skeleton--card, .no-visits, .feedback),
+.upcoming .list > :only-child .row { min-height: 5.5rem; }
+.upcoming > .feedback { display: grid; align-content: center; }
+.no-visits { padding-block: var(--space-3); align-content: center; overflow: clip; container-type: inline-size; }
 .no-visits__scene { position: relative; min-width: 0; }
 .no-visits__text { position: relative; background: var(--color-surface); box-shadow: 0 0 16px 4px var(--color-surface); }
 .no-visits__detail { margin: 0; text-wrap: balance; }

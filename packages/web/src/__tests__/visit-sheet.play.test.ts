@@ -316,6 +316,32 @@ const upcomingAt = (event: ReturnType<typeof eventAt>) => {
   return Effect.sync(() => Response.json([visit]));
 };
 
+it("keeps Upcoming on a failed refresh but clears it when the session expires", () => {
+  const event = eventAt(sevenPm, [{ user: you, guests: [wren] }]);
+  const api = parkApi({ guests: [wren], events: [event] });
+  api.upcoming = upcomingAt(event);
+
+  return run(
+    Option.some(robin),
+    Effect.fnUntraced(function* (page) {
+      const router = yield* Router.Router;
+      const attendance = Locator.text("Wren is going");
+      yield* router.push(Routes.Dashboard());
+      yield* page.expect(attendance).toExist();
+
+      api.upcoming = Effect.sync(() => new Response(null, { status: 503 }));
+      yield* TestClock.adjust("1 minute");
+      yield* page.expect(attendance).toExist();
+      yield* page.expect(Locator.text("Loading upcoming visits…")).toHaveCount(0);
+
+      api.upcoming = Effect.sync(() => Response.json({ _tag: "Unauthorized" }, { status: 401 }));
+      yield* TestClock.adjust("1 minute");
+      yield* page.expect(Locator.text("Sign in again to see your visits.")).toExist();
+      yield* page.expect(attendance).toHaveCount(0);
+    }),
+  );
+});
+
 it.each([
   { outcome: "success", refusal: Option.none<Refusal>(), settled: join, expected: "No visits coming up" },
   { outcome: "failure", refusal: Option.some({ status: 500 }), settled: alert, expected: "Wren is going" },

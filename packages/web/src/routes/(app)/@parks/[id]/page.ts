@@ -13,11 +13,11 @@ import { VisitSheet } from "../../../../features/visits/visit-sheet.component.js
 import { User } from "../../../../lib/auth/schema.js";
 import { PageHead, PendingPageHead } from "../../../../lib/layout/page-head.component.js";
 import { LocationByIdQuery } from "../../../../lib/locations/by-id.query.js";
+import { catalogTimezone } from "../../../../lib/locations/timezone.js";
 import { currentMinute } from "../../../../lib/visits/clock.js";
 import { addDays, dayLabel, dayOf } from "../../../../lib/visits/day.js";
 import { ScheduleQuery } from "../../../../lib/visits/schedule.query.js";
 import { Feedback } from "../../../../ui/Feedback.js";
-import { Loading } from "../../../../ui/Loading.js";
 import { MatchQueryState } from "../../../../ui/MatchQueryState.js";
 import { Routes } from "../../../index.js";
 import { NotFound } from "./not-found.component.js";
@@ -55,7 +55,7 @@ export const LocationPage = Html.component({
     },
   },
   model: Schema.Struct({
-    now: Schema.Option(Schema.DateTimeUtc),
+    now: Schema.DateTimeUtc,
     // The time outlasts the open sheet, so its words don't disappear while it closes.
     visit: Schema.Struct({ startsAt: Schema.Option(Schema.DateTimeUtc), open: Schema.Boolean }),
   }),
@@ -69,7 +69,7 @@ export const LocationPage = Html.component({
     }),
   }),
 }).make({
-  init: () => ({ now: Option.none(), visit: { startsAt: Option.none(), open: false } }),
+  init: () => ({ now: DateTime.startOf(DateTime.nowUnsafe(), "minute"), visit: { startsAt: Option.none(), open: false } }),
   head: ({ queries }) => [
     Head.title(
       Option.match(AsyncResult.value(queries.location), { onNone: () => "Park", onSome: ({ title }) => title }),
@@ -80,7 +80,7 @@ export const LocationPage = Html.component({
   ],
   update: {
     MinuteChanged: ($, { now }) => {
-      const next = $.evolve({ now: () => Option.some(now) });
+      const next = $.evolve({ now: () => now });
       const { location, schedule } = $.queries;
       if ($.props.day !== undefined || !AsyncResult.isSuccess(location) || !AsyncResult.isSuccess(schedule)) return next;
 
@@ -108,13 +108,41 @@ export const LocationPage = Html.component({
   view: (h, { now, visit }) => {
     const { session } = h.props;
     const page = h.main.class("page park");
+    const schedule = h.section.class("park__schedule").key("schedule").attr("aria-label", "Schedule");
+    const location = AsyncResult.value(h.queries.location);
+    const timezone = Option.match(location, {
+      onNone: () => Option.getOrElse(catalogTimezone(h.props.id), DateTime.zoneMakeLocal),
+      onSome: (location) => location.timezone,
+    });
+    const today = dayOf(now, timezone);
+    const day = h.props.day ?? today;
+    const show = (target: Day) => Message.DayChanged({ day: target === today ? undefined : target });
+    const dayBar = DayBar(h, {
+      ...dayLabel(day, today),
+      onPrevious: show(addDays(day, -1)),
+      onNext: show(addDays(day, 1)),
+    });
+
+    const slots = Schedule(h, {
+      key: day,
+      props: { timezone, day, now, session, events: h.queries.schedule, canJoin: Option.isSome(location) },
+      onEmit: {
+        TodayRequested: () => show(today),
+        SlotChosen: ({ startsAt }) => Message.SlotChosen({ startsAt }),
+      },
+    });
 
     return AsyncResult.builder(h.queries.location)
       // Comes first, because MatchQueryState would keep showing a park that has since been removed.
       .onErrorTag("LocationNotFound", () => NotFound(h, {}))
       .orElse(() =>
         MatchQueryState(h.queries.location, {
-          onInitial: () => page.children(PendingPageHead(h), Loading(h, "Loading park…")),
+          onInitial: () =>
+            page.children(
+              PendingPageHead(h),
+              h.span.class("sr-only").attr("role", "status").children("Loading park…"),
+              schedule.children(dayBar, slots),
+            ),
           onFailure: () =>
             page.children(
               PageHead(h, { title: "Park unavailable" }),
@@ -123,39 +151,19 @@ export const LocationPage = Html.component({
           onSuccess: (location) =>
             page.children(
               LocationHeader(h, { props: { location } }),
-              Option.match(now, {
-                onNone: () => null,
-                onSome: (now) => {
-                  const today = dayOf(now, location.timezone);
-                  const day = h.props.day ?? today;
-                  const show = (day: Day) => Message.DayChanged({ day: day === today ? undefined : day });
-
-                  return h.section.class("park__schedule").attr("aria-label", "Schedule").children(
-                    DayBar(h, {
-                      ...dayLabel(day, today),
-                      onPrevious: show(addDays(day, -1)),
-                      onNext: show(addDays(day, 1)),
+              schedule.children(
+                dayBar,
+                slots,
+                Option.match(session, {
+                  onNone: () => null,
+                  onSome: (user) =>
+                    VisitSheet(h, {
+                      props: { location, user, now, events: h.queries.schedule, ...visit },
+                      slots: { guestForm: h.div.children(h.children.guestForm()) },
+                      onEmit: { Closed: () => Message.VisitClosed() },
                     }),
-                    Schedule(h, {
-                      key: day,
-                      props: { location, day, now, session, events: h.queries.schedule },
-                      onEmit: {
-                        TodayRequested: () => show(today),
-                        SlotChosen: ({ startsAt }) => Message.SlotChosen({ startsAt }),
-                      },
-                    }),
-                    Option.match(session, {
-                      onNone: () => null,
-                      onSome: (user) =>
-                        VisitSheet(h, {
-                          props: { location, user, now, events: h.queries.schedule, ...visit },
-                          slots: { guestForm: h.div.children(h.children.guestForm()) },
-                          onEmit: { Closed: () => Message.VisitClosed() },
-                        }),
-                    }),
-                  );
-                },
-              }),
+                }),
+              ),
             ),
         }),
       );

@@ -29,15 +29,16 @@ export type GuestRowOptions<M> = {
 
 /** A Guest row that doubles as the trigger for the attendance popover. */
 export const GuestRow = <M>(h: Html.H<M>, options: GuestRowOptions<M>) => {
+  const { past = false, expanded = false } = options;
   const button = h.button
-    .class("dog-row", options.past === true && "dog-row--past")
+    .class("dog-row", past && "dog-row--past")
     .attrs({
       type: "button",
-      "aria-label": `See who ${Boolean.match(options.past === true, { onTrue: () => "went", onFalse: () => "is going" })} at ${options.time}`,
+      "aria-label": `See who ${Boolean.match(past, { onTrue: () => "went", onFalse: () => "is going" })} at ${options.time}`,
       "aria-haspopup": "dialog",
-      "aria-expanded": ariaBoolean(options.expanded === true),
+      "aria-expanded": ariaBoolean(expanded),
     })
-    .children(...AvatarTiles(h, { guests: options.guests, max: options.max, wideMax: options.wideMax, muted: options.past }));
+    .children(...AvatarTiles(h, { guests: options.guests, max: options.max, wideMax: options.wideMax, muted: past }));
 
   return Option.match(Option.fromUndefinedOr(options.onPress), {
     onNone: () => button,
@@ -62,6 +63,8 @@ export const JoinButton = <M>(h: Html.H<M>, { size = "xs", going, time, ...optio
 
 export type SlotOptions<M> = {
   readonly start: MinuteOfDay;
+  readonly pending?: boolean;
+  readonly joinDisabled?: boolean;
   readonly guests: readonly RowGuest[];
   readonly past?: boolean | undefined;
   readonly going?: boolean | undefined;
@@ -79,31 +82,42 @@ export const countLabel = (count: number) =>
   );
 
 export const Slot = <M>(h: Html.H<M>, options: SlotOptions<M>) => {
-  const past = options.past === true;
-  const time = timeLabel(options.start);
+  const { start, past = false, pending = false, going = false, guests } = options;
+  const time = timeLabel(start);
+
   return h.div
     .class("slot", past && "slot--past")
-    .attr("data-slot", String(options.start))
+    .attr("data-slot", String(start))
     .children(
       h.div.class("slot__top").children(
         h.span.class("slot__time").children(time),
-        options.guests.length > 0 && h.span.class("slot__count").children(countLabel(options.guests.length)),
+        Array.isReadonlyArrayNonEmpty(guests) && h.span.class("slot__count").children(countLabel(guests.length)),
         !past &&
-          h.span.class("slot__join").children(
-            options.join ?? JoinButton(h, { going: options.going === true, time, onPress: options.onJoin }),
+          h.span.class("slot__join").key("join").children(
+            Boolean.match(pending, {
+              onTrue: () => JoinButton(h, { going: false, time, disabled: true }),
+              onFalse: () => options.join ?? JoinButton(h, { going, time, disabled: options.joinDisabled, onPress: options.onJoin }),
+            }),
           ),
       ),
       h.div.class("slot__line").children(
-        Array.match(options.guests, {
-          onEmpty: () => undefined,
-          onNonEmpty: (guests) =>
-            options.guestRow ??
-            GuestRow(h, {
-              guests,
-              time,
-              past,
-              expanded: options.guestRowExpanded,
-              onPress: options.onGuestRow,
+        Boolean.match(pending, {
+          onTrue: () =>
+            h.span.class("slot__pending").attr("aria-hidden", "true").children(
+              Array.makeBy(2, () => h.span.class("slot__tile").children(h.span.class("skeleton"))),
+            ),
+          onFalse: () =>
+            Array.match(guests, {
+              onEmpty: () => undefined,
+              onNonEmpty: (guests) =>
+                options.guestRow ??
+                GuestRow(h, {
+                  guests,
+                  time,
+                  past,
+                  expanded: options.guestRowExpanded,
+                  onPress: options.onGuestRow,
+                }),
             }),
         }),
       ),

@@ -151,6 +151,9 @@
   --dur-hover: 140ms;
   --dur-fast: 140ms;
   --dur-base: 200ms;
+  --skeleton-delay: 120ms;
+  --shimmer-delay: 400ms;
+  --splash-delay: 350ms;
   --dur-settle: 180ms;
   --dur-move: 250ms;
   --dur-spin: 600ms;

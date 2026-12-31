@@ -1,5 +1,4 @@
 import { Day, floorToHalfHour } from "@pawtiful/core/lib/schema";
-import { Location } from "@pawtiful/core/modules/locations/contract/schema";
 import type { EventWithVisits, VisitAttendee } from "@pawtiful/core/modules/visits/contract/schema";
 import { Array, DateTime, Match, Option, Order, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
@@ -50,21 +49,12 @@ const triggerId = (startsAt: DateTime.Utc) => `slot-${String(DateTime.toEpochMil
 
 const slotBefore = (minutes: number) => Math.max(0, minutes - 30);
 
-const LoadingSlots = <M>(h: Html.H<M>) =>
-  h.div.class("slot-list").attrs({ role: "status", "aria-label": "Loading visits…" }).children(
-    Array.makeBy(8, () =>
-      h.div.class("slot").children(
-        h.div.class("slot__top").children(h.span.class("skeleton").style({ width: "4rem", height: "1rem" })),
-        h.div.class("slot__line"),
-      ),
-    ),
-  );
-
 /** One day at a park, half hour by half hour. Key it by day, so each day opens at its own time. */
 export const Schedule = Html.component({
   name: "Schedule",
   props: Schema.Struct({
-    location: Location,
+    timezone: Schema.TimeZoneNamedFromString,
+    canJoin: Schema.Boolean,
     day: Day,
     now: Schema.DateTimeUtc,
     session: Schema.Option(User),
@@ -103,13 +93,14 @@ export const Schedule = Html.component({
     JoinPressed: ($, { startsAt }) => $.emit(ScheduleEvents.SlotChosen({ startsAt })),
   },
   view: (h, { who, pill, scroll }) => {
-    const { location: { timezone }, day, now, session } = h.props;
+    const { timezone, canJoin, day, now, session } = h.props;
     const today = dayOf(now, timezone);
     const isToday = day === today;
 
-    const List = (events: readonly EventWithVisits[]) => {
+    const List = (events: readonly EventWithVisits[] | undefined) => {
+      const pending = events === undefined;
       const slots = Array.map(slotsOf(day, timezone), (startsAt) => {
-        const visits = Option.match(eventAt(startsAt, events), { onNone: () => [], onSome: ({ visits }) => visits });
+        const visits = Option.match(eventAt(startsAt, events ?? []), { onNone: () => [], onSome: ({ visits }) => visits });
 
         return {
           startsAt,
@@ -142,6 +133,8 @@ export const Schedule = Html.component({
             Slot(h, {
               start,
               past,
+              pending,
+              joinDisabled: !canJoin,
               guests: Array.map(entries, ({ guest }) => guest),
               going,
               onJoin: Message.JoinPressed({ startsAt }),
@@ -158,7 +151,7 @@ export const Schedule = Html.component({
                     }).attr("id", id),
                   }),
               }),
-            }).key(id);
+            }).class(start === openAt && "slot--initial").key(id);
 
           const list = h.div.class("slot-list").onMount(
             TrackNow({ openAt, nextAt: Option.getOrNull(Option.map(next, ({ start }) => start)), scroll }).pipe(
@@ -168,6 +161,7 @@ export const Schedule = Html.component({
           const [before, after] = Array.span(slots, ({ past }) => past);
 
           return h.div.style({ display: "contents" }).children(
+            pending && h.span.class("sr-only").attrs({ role: "status", "aria-label": "Loading visits…" }).children("Loading visits…"),
             // Scrolling closes who's going, because it would ride over the day bar with its row.
             (who.open ? list.on("scroll", Message.WhoClosed()) : list).children(
               ...Array.map(before, SlotRow),
@@ -208,7 +202,7 @@ export const Schedule = Html.component({
 
     return h.div.class("schedule").children(
       MatchQueryState(h.props.events, {
-        onInitial: () => LoadingSlots(h),
+        onInitial: () => List(undefined),
         onFailure: () => Feedback(h, "We couldn’t load the visits for this day. Please refresh the page."),
         onSuccess: List,
       }),

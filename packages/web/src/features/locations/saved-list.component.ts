@@ -12,8 +12,8 @@ import { LocationCard } from "./card.component.js";
 import { SavedLocationsError } from "./saved-error.component.js";
 
 const Empty = <M>(h: Html.H<M>) =>
-  h.div.class("card empty").children(
-    h.p.class("p muted").children("Open a park and select the star beside its name to save it here."),
+  h.div.class("card empty empty--action").children(
+    h.p.class("p muted").children("Star a park to save it here."),
     h.a.class(buttonClass({ size: "sm" })).attr("href", Routes.Locations.href()).children("Find a park"),
   );
 

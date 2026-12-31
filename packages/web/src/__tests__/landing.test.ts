@@ -1,4 +1,4 @@
-import { Array, Effect, Layer } from "effect";
+import { Array, Effect, Layer, Option, String as Str } from "effect";
 import { Router } from "effect/ui";
 import { HtmlServer } from "effect/ui/html";
 import { expect, it } from "vitest";
@@ -17,10 +17,12 @@ const renderLanding = () =>
     Effect.runPromise,
   );
 
-it("leads the main button to a section on the page", async () => {
+it("links the logo home and the main button to a section on the page", async () => {
   const { html } = await renderLanding();
-  const targets = Array.map([...html.matchAll(/href="\/#([^"]+)"/g)], ([, id]) => id);
+  const logo = Option.getOrUndefined(Option.flatMap(Str.match(html, /<a\b[^>]*aria-label="Pawtiful"[^>]*>/), Array.head));
+  const targets = Array.map(Array.fromIterable(Str.matchAll(html, /href="\/#([^"]+)"/g)), ([, id]) => id);
 
+  expect(logo).toContain(`href="${Routes.Home.href()}"`);
   expect(targets).toHaveLength(1);
   for (const id of targets) expect(html).toContain(`id="${String(id)}"`);
 });

@@ -109,21 +109,49 @@ it.each([
   );
 });
 
-it.each([
-  ["Loading parks…", "skeleton--card", Routes.Locations.href()],
-  ["Loading park…", "session-loading", Routes.Location.href({ params: { id: griggsPark.id } })],
-] as const)("says %s in a %s until the API responds", (label, className, url) => {
+it("browses the park's local days before the Location loads and keeps the selected day", () => {
+  const response = Promise.withResolvers<Response>();
+  const path = `/api/locations/${griggsPark.id}`;
+  const url = Routes.Location.href({ params: { id: griggsPark.id } });
+  const label = Locator.className("day-bar__label");
+  vi.stubGlobal("fetch", (url: URL) =>
+    url.pathname === path ? response.promise : Promise.resolve(locationResponse(url, [griggsPark])),
+  );
+
+  return Effect.gen(function* () {
+    // Already January 1 in UTC, still December 31 at the park.
+    yield* TestClock.setTime(Date.parse("2027-01-01T02:00:00Z"));
+    const page = yield* Play.make(App, Router.props(Routes));
+    const router = yield* Router.Router;
+    yield* page.expect(label).toHaveText("Today Thursday, Dec 31");
+    yield* page.click(Locator.attr("aria-label", "Previous day"));
+    yield* page.expect(label).toHaveText("Yesterday Wednesday, Dec 30");
+    yield* page.click(Locator.attr("aria-label", "Next day"));
+    expect(router.location().url).toBe(url);
+    yield* page.click(Locator.attr("aria-label", "Next day"));
+    yield* page.expect(label).toHaveText("Tomorrow Friday, Jan 1");
+    expect(router.location().url).toBe(`${url}?day=2027-01-01`);
+    yield* page.expect(Locator.text("Loading park…")).toExist();
+
+    response.resolve(locationResponse(`https://api.example.com${path}`, [griggsPark]));
+    yield* page.expect(Locator.tag("h1")).toHaveText("Griggs Park");
+    yield* page.expect(label).toHaveText("Tomorrow Friday, Jan 1");
+  }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(url), TestClock.layer(), fakeAuth(() => Effect.succeedNone)]), Effect.runPromise);
+});
+
+it("announces the park list while the API responds", () => {
+  const url = Routes.Locations.href();
   const response = Promise.withResolvers<Response>();
   vi.stubGlobal("fetch", () => response.promise);
 
   return Effect.gen(function* () {
     const page = yield* Play.make(App, Router.props(Routes));
-    const loader = Locator.className(className);
+    const loader = Locator.className("skeleton--card");
 
     yield* page.expect(loader).toHaveAttribute("role", "status");
-    yield* page.expect(loader).toHaveText(label);
+    yield* page.expect(loader).toHaveText("Loading parks…");
 
-    response.resolve(locationResponse(`https://api.example.com/api${Str.replace(url, "parks", "locations")}`, [griggsPark]));
+    response.resolve(locationResponse("https://api.example.com/api/locations", [griggsPark]));
     yield* page.expect(loader).toHaveCount(0);
   }).pipe(
     Effect.scoped,
@@ -364,13 +392,26 @@ it.each([
 
     yield* router.push(park);
     yield* page.expect(Locator.text("Loading park…")).toExist();
+    yield* page.expect(Locator.className("slot__time")).toHaveCount(46);
+    yield* page.expect(Locator.attr("data-slot", "120")).toHaveCount(0);
+    yield* page.expect(Locator.attr("aria-label", "Join, 11:30 pm")).toHaveAttribute("disabled", "");
     response.resolve(locationResponse(new URL(detail, "https://api.example.com"), [griggsPark], [griggsPark]));
     yield* page.expect(Locator.tag("h1")).toHaveText("Griggs Park");
     yield* page.expect(star).toHaveAttribute("aria-pressed", "true");
     if (pending) {
       yield* page.expect(Locator.attr("aria-label", "Loading visits…")).toExist();
+      yield* page.expect(Locator.className("slot__time")).toHaveCount(46);
+      yield* page.expect(Locator.attr("data-slot", "120")).toHaveCount(0);
+      yield* page.expect(Locator.className("now-line")).toExist();
+      yield* page.expect(Locator.className("slot__tile")).toHaveCount(92);
+      yield* page.expect(Locator.attr("aria-label", "Join, 11:30 pm")).toHaveAttribute("disabled", "");
+      yield* page.expect(Locator.attr("aria-label", "Join, 1:30 am")).toHaveCount(0);
+      yield* page.expect(Locator.className("slot__count")).toHaveCount(0);
       visits.resolve(Response.json([]));
+      yield* page.expect(Locator.attr("aria-label", "Loading visits…")).toHaveCount(0);
+      yield* page.expect(Locator.className("slot__tile")).toHaveCount(0);
     }
+    yield* page.expect(Locator.attr("aria-label", "Join, 11:30 pm")).toHaveAttribute("disabled", false);
     yield* page.expect(Locator.className("slot")).toHaveCount(46);
     expect(parkRequests()).toEqual([detail, events]);
   }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(url), TestClock.layer(), SignedInLayer]), Effect.runPromise);
@@ -559,7 +600,7 @@ it.each([
   const saving = verb === "save";
   const api = savedApi(saving ? [] : [griggsPark]);
   const card = Locator.attr("href", schedule);
-  const empty = Locator.text("Open a park and select the star beside its name to save it here.");
+  const empty = Locator.text("Star a park to save it here.");
   const refresh = Promise.withResolvers<Response>();
   const listSaved = vi.fn(() => refresh.promise);
   const request = globalThis.fetch;

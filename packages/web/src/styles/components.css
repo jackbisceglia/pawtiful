@@ -432,12 +432,14 @@ img, svg { display: block; max-width: 100%; }
   display: block; border-radius: var(--radius-xs);
   background: linear-gradient(90deg, var(--color-surface-sunken) 0%, var(--color-divider) 50%, var(--color-surface-sunken) 100%);
   background-size: 200% 100%;
-  /* The delay keeps fast responses from flashing the skeleton. */
-  animation: paw-shimmer 1.4s linear infinite, paw-fade-in var(--dur-base) var(--ease-out) var(--dur-base) backwards;
+  /* Show a still placeholder first. Only longer waits need motion. */
+  animation: paw-shimmer 1.4s linear var(--shimmer-delay) infinite, paw-fade-in var(--dur-fast) linear var(--skeleton-delay) backwards;
 }
-.skeleton--card { height: 4.75rem; border-radius: var(--radius-control-lg); }
+/* Keep the surface visible while the full-card shimmer waits to appear. */
+.skeleton--card { min-height: 4.75rem; border-radius: var(--radius-control-lg); }
+.skeleton--card .skeleton { position: absolute; inset: 0; border-radius: inherit; }
 @keyframes paw-shimmer { to { background-position: -200% 0; } }
-@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: paw-fade-in 0s var(--skeleton-delay) backwards; } }
 
 .feedback { color: var(--color-danger); }
 
@@ -476,6 +478,15 @@ img, svg { display: block; max-width: 100%; }
   .list .card { border: 1px solid; }
 }
 .empty { display: grid; justify-items: center; gap: var(--space-3); padding: var(--space-6); text-align: center; }
+
+.empty--action {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  justify-items: start;
+  text-align: start;
+  min-height: 4.75rem;
+  padding: var(--space-2) var(--space-4);
+}
 
 @media (width >= 56rem) {
   .section { gap: var(--space-4); }
