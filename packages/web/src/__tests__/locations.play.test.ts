@@ -5,27 +5,22 @@ import { Router } from "effect/ui";
 import type { HtmlHead } from "effect/ui/html";
 import { HtmlPlay, TestHtmlHost } from "effect/ui/html/testing";
 import { Locator, Play, TestHost } from "effect/ui/testing";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 
 import { App } from "../App.js";
-import { ApiClientLayer } from "../lib/api/layer.js";
 import type { User } from "../lib/auth/schema.js";
 import { Routes } from "../routes/index.js";
 import { griggsPark, locationResponse, robinId, samId } from "./api.js";
 import { fakeAuth } from "./auth.js";
+import { TestApiClientLayer } from "./config.js";
 
 const LocationsTestLayer = (url = Routes.Locations.href()) =>
   Layer.mergeAll(
     TestHost.layer(),
     TestHtmlHost.layer(),
     Router.memory({ routes: Routes, url }),
-    ApiClientLayer,
+    TestApiClientLayer,
   );
-
-beforeEach(() => {
-  vi.stubEnv("VITE_API_URL_BASE", "https://api.example.com");
-  vi.stubEnv("VITE_API_URL_PORT", undefined);
-});
 
 /** Returns Location request paths excluding the park page’s independent reads of a day’s Visits. */
 const parkLookups = (urls: readonly (string | URL)[]) =>
@@ -35,7 +30,6 @@ const parkLookups = (urls: readonly (string | URL)[]) =>
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  vi.unstubAllEnvs();
 });
 
 it("lists Griggs Park from the public API and opens its stable URL while signed out", () => {
