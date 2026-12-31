@@ -435,16 +435,9 @@ img, svg { display: block; max-width: 100%; }
   /* Show a still placeholder first. Only longer waits need motion. */
   animation: paw-shimmer 1.4s linear var(--shimmer-delay) infinite, paw-fade-in var(--dur-fast) linear var(--skeleton-delay) backwards;
 }
-/* Paint the card with its section. Only the two lines wait for the loading delay. */
-.skeleton--card {
-  display: grid;
-  align-content: center;
-  gap: var(--space-2);
-  min-height: 4.75rem;
-  border-radius: var(--radius-control-lg);
-}
-.skeleton--card .skeleton { width: min(60%, 10rem); height: 1rem; }
-.skeleton--card .skeleton:last-child { width: min(40%, 7rem); height: 0.75rem; }
+/* Keep the surface visible while the full-card shimmer waits to appear. */
+.skeleton--card { min-height: 4.75rem; border-radius: var(--radius-control-lg); }
+.skeleton--card .skeleton { position: absolute; inset: 0; border-radius: inherit; }
 @keyframes paw-shimmer { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: paw-fade-in 0s var(--skeleton-delay) backwards; } }
 
