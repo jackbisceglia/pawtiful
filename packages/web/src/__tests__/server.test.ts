@@ -81,8 +81,6 @@ it("renders the selected park day, arrows and half hours in the first HTML witho
   expect(page.failures).toHaveLength(0);
   expect(fetch).not.toHaveBeenCalled();
   expect(page.html).toContain("Jan 2");
-  expect(page.html).toContain('href="/parks/71P7DywiePQt?day=2027-01-01"');
-  expect(page.html).toContain('href="/parks/71P7DywiePQt?day=2027-01-03"');
   expect(page.html).toContain('aria-label="Previous day"');
   expect(page.html).toContain('aria-label="Next day"');
   expect(page.html).toContain('class="day-bar__label"');

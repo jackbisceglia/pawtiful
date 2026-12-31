@@ -125,25 +125,18 @@ export const LocationPage = Html.component({
     });
     const today = dayOf(now, timezone);
     const day = h.props.day ?? today;
-    // Native links work before hydration. Once mounted, replace the current history entry.
-    const dayLink = (target: Day) => {
-      const day = target === today ? undefined : target;
-      return {
-        href: Routes.Location.href({ params: { id: h.props.id }, search: { day } }),
-        message: Message.DayChanged({ day }),
-      };
-    };
+    const show = (target: Day) => Message.DayChanged({ day: target === today ? undefined : target });
     const dayBar = DayBar(h, {
       ...dayLabel(day, today),
-      previous: dayLink(addDays(day, -1)),
-      next: dayLink(addDays(day, 1)),
+      onPrevious: show(addDays(day, -1)),
+      onNext: show(addDays(day, 1)),
     });
 
     const slots = Schedule(h, {
       key: day,
       props: { timezone, day, now, session, events: h.queries.schedule, canJoin: Option.isSome(location) },
       onEmit: {
-        TodayRequested: () => Message.DayChanged({ day: undefined }),
+        TodayRequested: () => show(today),
         SlotChosen: ({ startsAt }) => Message.SlotChosen({ startsAt }),
       },
     });
