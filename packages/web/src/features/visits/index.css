@@ -1,16 +1,15 @@
 /* Upcoming */
 .upcoming__guests { position: relative; display: block; }
 .upcoming__more {
-  --_size: 18px;
   position: absolute; right: -5px; bottom: -5px;
   display: grid; place-items: center;
-  min-width: var(--_size); height: var(--_size); padding-inline: 3px; border-radius: var(--radius-xs);
-  background: var(--color-text); color: var(--color-surface);
+  height: 19px; padding-inline: var(--space-1); border-radius: var(--radius-xs);
+  background: color-mix(in srgb, var(--color-text) 85%, var(--color-surface)); color: var(--color-surface);
   /* Cuts the badge out of the photo, so it reads on any coat. */
   box-shadow: 0 0 0 2px var(--color-surface);
-  font-size: 0.6875rem; font-weight: var(--weight-semibold); line-height: 1; font-variant-numeric: tabular-nums;
+  font-size: 0.6875rem; font-weight: var(--weight-medium); line-height: 1; font-variant-numeric: tabular-nums;
 }
-@media (width >= 56rem) { .upcoming__more { --_size: 20px; font-size: var(--text-xs); } }
+@media (width >= 56rem) { .upcoming__more { height: 21px; padding-inline: 5px; font-size: var(--text-xs); } }
 
 /* Day bar */
 .day-bar {
