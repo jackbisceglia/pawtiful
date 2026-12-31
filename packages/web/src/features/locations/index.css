@@ -74,21 +74,23 @@
 
 .parks__marker { flex: none; width: var(--icon-sm); color: var(--color-brand-text); }
 .parks__marker [data-icon] { display: block; width: 100%; height: var(--icon-sm); }
-:is(.parks__marker, .parks__control) [data-icon] { translate: 0 1px; }
+.parks__marker [data-icon] { translate: 0 1px; }
 .parks__marker svg { fill: currentColor; }
 
 .parks__header { display: contents; }
-.parks__controls { display: flex; gap: var(--space-2); }
+/* Without a set height, phone buttons taller than the title's line would hang below it. */
+.parks__controls { display: flex; align-items: center; gap: var(--space-0-5); height: 1lh; }
 .parks__control {
   --color-focus: #fff;
   --overlay-hover: rgb(255 255 255 / 0.12);
   --overlay-press: rgb(255 255 255 / 0.2);
-  color: rgb(255 255 255 / 0.78);
+  --icon-lg: 22px;
+  color: #fff;
 }
-.parks__control:is(:focus-visible, [aria-pressed="true"]) { color: #fff; }
-@media (hover: hover) and (pointer: fine) {
-  .parks__control:hover:not(:disabled, [aria-disabled="true"]) { color: #fff; }
-}
+/* Shift the touch areas apart, or they would overlap between the buttons. */
+.parks__control:first-child::before { translate: -3px; }
+.parks__star::before { translate: 3px; }
+@media (width >= 56rem) { .parks__control { --icon-lg: 24px; } }
 .parks__control:is(:disabled, [aria-disabled="true"]) { color: rgb(255 255 255 / 0.38); cursor: not-allowed; }
 .parks__star [data-icon] { transition: scale var(--dur-fast) var(--ease-out); }
 .parks__star:active:not(:disabled, [aria-disabled="true"]) [data-icon] { scale: 0.88; }
