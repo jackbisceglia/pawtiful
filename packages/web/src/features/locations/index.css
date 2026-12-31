@@ -98,7 +98,7 @@
   .parks__star:active:not(:disabled, [aria-disabled="true"]) [data-icon] { scale: none; }
 }
 
-.location-details { margin: var(--space-1-5) calc(-1 * var(--sheet-x)) calc(-1 * var(--space-3)); padding: 0; list-style: none; }
+.location-details { margin: var(--space-1-5) calc(-1 * var(--sheet-x)) 0; padding: 0; list-style: none; }
 .location-details > li + li::before { content: ""; display: block; margin-inline: var(--sheet-x); border-top: 1px solid var(--color-divider); }
 .location-detail {
   --_overlay: transparent;
@@ -114,6 +114,7 @@
 /* Keep the ring inside the sheet, which clips its overflow. */
 .location-detail:focus-visible { outline-offset: calc(-1 * var(--focus-width)); }
 @media (hover: hover) and (pointer: fine) { .location-detail:hover:not(:active) { --_overlay: var(--overlay-hover); } }
+.location-details__footer { margin: 0 0 calc(-1 * var(--space-2)); padding-top: var(--space-2-5); border-top: 1px solid var(--color-divider); color: var(--color-text-muted); font-size: var(--text-sm); line-height: var(--leading-sm); }
 
 /* Hangs from the bottom right, so the light stays in that corner at every size. The band behind it continues its top row. */
 .location-details__sunset { position: absolute; right: 0; bottom: 0; width: 640px; max-width: none; height: 160px; image-rendering: pixelated; }

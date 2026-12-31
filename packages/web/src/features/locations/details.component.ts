@@ -1,6 +1,8 @@
 import type { Location } from "@pawtiful/core/modules/locations/contract/schema";
+import type { DateTime } from "effect";
 import type { Html } from "effect/ui/html";
 
+import { timezoneAbbreviation } from "../../lib/locations/timezone.js";
 import { Routes } from "../../routes/index.js";
 import { Sheet } from "../../ui/Sheet.js";
 import { Sunset } from "./sunset.component.js";
@@ -25,13 +27,14 @@ const Detail = <M>(h: Html.H<M>, { title, meta, action }: DetailOptions) => [
 type LocationDetailsOptions<M> = {
   readonly id: string;
   readonly location: Location;
+  readonly now: DateTime.Utc;
   readonly open: boolean;
   readonly onClose: M;
 };
 
 /** Where a Location is, with directions to it and its flyer. */
-export const LocationDetails = <M>(h: Html.H<M>, { id, location, open, onClose }: LocationDetailsOptions<M>) => {
-  const { title, address, city, region, zip } = location;
+export const LocationDetails = <M>(h: Html.H<M>, { id, location, now, open, onClose }: LocationDetailsOptions<M>) => {
+  const { title, address, city, region, zip, timezone } = location;
   const town = `${city}, ${region} ${zip}`;
 
   return Sheet(
@@ -53,5 +56,6 @@ export const LocationDetails = <M>(h: Html.H<M>, { id, location, open, onClose }
         ),
       ),
     ),
+    h.p.class("location-details__footer").children(timezoneAbbreviation(timezone, now)),
   );
 };
