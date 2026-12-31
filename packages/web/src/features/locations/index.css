@@ -91,6 +91,10 @@
 }
 @media (width >= 56rem) { .parks__control { --icon-lg: 24px; } }
 .parks__control:is(:disabled, [aria-disabled="true"]) { color: rgb(255 255 255 / 0.38); cursor: not-allowed; }
+@media not (forced-colors: active) {
+  .parks__control [data-icon="info"] circle { fill: currentColor; }
+  .parks__control [data-icon="info"] path { stroke: var(--cobalt-700); stroke-width: 2.25; }
+}
 .parks__star [data-icon] { transition: scale var(--dur-fast) var(--ease-out); }
 .parks__star:active:not(:disabled, [aria-disabled="true"]) [data-icon] { scale: 0.88; }
 .parks__star svg { fill: currentColor; fill-opacity: 0; transition: fill-opacity var(--dur-fast) var(--ease-out); }
