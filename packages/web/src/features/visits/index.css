@@ -29,6 +29,12 @@
   position: relative; flex: 1; overflow: auto; padding: 0 var(--page-x) var(--space-10); overscroll-behavior: contain;
 }
 
+/* Keep the times legible while attendance loads, then settle the list as one. */
+@media (prefers-reduced-motion: no-preference) {
+  .slot-list { transition: opacity var(--dur-fast) var(--ease-out); }
+  .slot-list:has(.slot__pending) { opacity: 0.9; }
+}
+
 /* Open at the same half hour before TrackNow mounts. */
 .slot-list .slot--initial { scroll-initial-target: nearest; }
 
