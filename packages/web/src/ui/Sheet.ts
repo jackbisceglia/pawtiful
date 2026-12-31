@@ -9,8 +9,8 @@ export type SheetOptions<M> = {
   readonly id: string;
   readonly open: boolean;
   readonly title: string;
-  readonly description?: string | undefined;
-  /** Decoration that fills a band behind the title. It has to be dark, because the title turns white. */
+  readonly description: string;
+  /** Decoration that fills a band behind the title and description. It has to be dark, because they turn white. */
   readonly banner?: View.Content<M> | undefined;
   readonly onClose: M;
 };
@@ -29,21 +29,21 @@ export const Sheet = <M, R = never>(
       RequestedClose: () => onClose,
       Settled: () => undefined,
     },
-    view: (dialog) =>
-      h.div.style({ display: "contents" }).children(
+    view: (dialog) => {
+      const heading = [
+        dialog.title(h.h2.class("sheet__title")).children(title),
+        dialog.description(h.p.class("sheet__description")).children(description),
+      ];
+
+      return h.div.style({ display: "contents" }).children(
         dialog.portal(h.div)?.children(
           dialog.backdrop(h.div.class("sheet-scrim")),
           dialog.popup(h.div.class("sheet")).children(
-            banner === undefined
-              ? dialog.title(h.h2.class("sheet__title")).children(title)
-              : h.div.class("sheet__banner").children(
-                  banner,
-                  dialog.title(h.h2.class("sheet__title")).children(title),
-                ),
-            description !== undefined && dialog.description(h.p.class("sheet__description")).children(description),
+            ...(banner === undefined ? heading : [h.div.class("sheet__banner").children(banner, ...heading)]),
             ...children,
             Button(h, { variant: "ghost", icon: "x", ariaLabel: "Close", onPress: onClose }).class("sheet__close"),
           ),
         ),
-      ),
+      );
+    },
   });

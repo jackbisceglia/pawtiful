@@ -14,7 +14,7 @@ const directions = ({ latitude, longitude }: Location) =>
 type DetailOptions = {
   readonly icon: IconName;
   readonly title: string;
-  readonly meta: string;
+  readonly meta?: string | undefined;
   readonly action: string;
 };
 
@@ -22,7 +22,7 @@ const Detail = <M>(h: Html.H<M>, { icon, title, meta, action }: DetailOptions) =
   Icon(h, icon),
   h.span.class("location-detail__words").children(
     h.span.class("location-detail__title").children(title),
-    h.span.class("location-detail__meta").children(meta),
+    meta !== undefined && h.span.class("location-detail__meta").children(meta),
   ),
   h.span.class("location-detail__action").children(action),
 ];
@@ -39,18 +39,17 @@ type LocationDetailsOptions<M> = {
 export const LocationDetails = <M>(h: Html.H<M>, { id, location, now, open, onClose }: LocationDetailsOptions<M>) => {
   const { title, address, city, region, zip, timezone } = location;
   const town = `${city}, ${region} ${zip}`;
-  const zone = timezoneAbbreviation(timezone, now);
 
   return Sheet(
     h,
-    { id, open, title, banner: Sunset(h), onClose },
+    { id, open, title, description: timezoneAbbreviation(timezone, now), banner: Sunset(h), onClose },
     h.ul.class("location-details").children(
       h.li.children(
         // A new tab, so the schedule stays open behind the map.
         h.a.class("location-detail").attrs({ href: directions(location), target: "_blank", rel: "noopener" }).children(
           ...Detail(h, {
             icon: "mapPin",
-            ...(address === null ? { title: town, meta: zone } : { title: address, meta: `${town} · ${zone}` }),
+            ...(address === null ? { title: town } : { title: address, meta: town }),
             action: "Directions",
           }),
         ),
