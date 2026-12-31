@@ -53,7 +53,4 @@ const DrawSky = Mount.make(
 );
 
 export const Sky = <M>(h: Html.H<M>) =>
-  h.div.class("sky").attr("aria-hidden", "true").children(
-    h.div.class("sky__edge"),
-    h.canvas.onMount(DrawSky()),
-  );
+  h.div.class("sky").attr("aria-hidden", "true").children(h.canvas.onMount(DrawSky()));
