@@ -1,5 +1,5 @@
 import { and, eq, inArray, notExists, or, sql } from "drizzle-orm";
-import { Array, Data, Effect, Layer, Option } from "effect";
+import { Array, Effect, Layer, Option, Schema } from "effect";
 
 import { isConstraintViolation } from "../../../lib/database/constraints.js";
 import { PostgresErrorCode } from "../../../lib/database/errors.js";
@@ -7,15 +7,13 @@ import { Database } from "../../../lib/database/service.js";
 import { Id } from "../../../lib/id/service.js";
 import { LocationNotFound } from "../../locations/contract/errors.js";
 import { visitsTable } from "../../visits/contract/sql.js";
-import { EventNotFound } from "../contract/errors.js";
+import { EventNotFound, ImplicitEventDisappeared } from "../contract/errors.js";
 import { type Event, EventId } from "../contract/schema.js";
 import { Events } from "../contract/service.js";
 import { eventsTable } from "../contract/sql.js";
 import { fromRow, toInsert } from "./row.js";
 
 type Service = Events["Service"];
-
-class SlotChanged extends Data.TaggedError("SlotChanged") {}
 
 export const EventsLayer = Layer.effect(
   Events,
@@ -92,10 +90,12 @@ export const EventsLayer = Layer.effect(
         const existing = Array.head(
           yield* database.select().from(eventsTable).where(slot).for("share"),
         );
-        if (Option.isNone(existing)) return yield* new SlotChanged();
+        if (Option.isNone(existing)) {
+          return yield* new ImplicitEventDisappeared();
+        }
         return yield* fromRow(existing.value);
       },
-      Effect.retry({ while: (error) => error._tag === "SlotChanged" }),
+      Effect.retry({ while: Schema.is(ImplicitEventDisappeared) }),
     );
 
     const getOrCreateMoveTarget: Service["getOrCreateMoveTarget"] = Effect.fn(
@@ -114,12 +114,14 @@ export const EventsLayer = Layer.effect(
           .for("update");
 
         const target = Array.findFirst(rows, (row) => row.target);
-        if (Option.isNone(target)) return yield* new SlotChanged();
+        if (Option.isNone(target)) {
+          return yield* new ImplicitEventDisappeared();
+        }
         return yield* fromRow(target.value.event);
       },
       // Release the source lock before retrying a slot lost to cleanup.
       (effect) => database.transaction(() => effect),
-      Effect.retry({ while: (error) => error._tag === "SlotChanged" }),
+      Effect.retry({ while: Schema.is(ImplicitEventDisappeared) }),
     );
 
     const cleanupEmptyImplicit: Service["cleanupEmptyImplicit"] = Effect.fn(
