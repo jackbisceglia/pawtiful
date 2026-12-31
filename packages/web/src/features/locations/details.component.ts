@@ -1,7 +1,6 @@
 import type { Location } from "@pawtiful/core/modules/locations/contract/schema";
 import type { Html } from "effect/ui/html";
 
-import { timezoneName } from "../../lib/locations/timezone.js";
 import { Routes } from "../../routes/index.js";
 import { Sheet } from "../../ui/Sheet.js";
 import { Sunset } from "./sunset.component.js";
@@ -12,7 +11,7 @@ const directions = ({ latitude, longitude }: Location) =>
 type DetailOptions = {
   readonly title: string;
   readonly meta?: string | undefined;
-  readonly action?: string | undefined;
+  readonly action: string;
 };
 
 const Detail = <M>(h: Html.H<M>, { title, meta, action }: DetailOptions) => [
@@ -20,7 +19,7 @@ const Detail = <M>(h: Html.H<M>, { title, meta, action }: DetailOptions) => [
     h.span.class("location-detail__title").children(title),
     meta !== undefined && h.span.class("location-detail__meta").children(meta),
   ),
-  action !== undefined && h.span.class("location-detail__action").children(action),
+  h.span.class("location-detail__action").children(action),
 ];
 
 type LocationDetailsOptions<M> = {
@@ -30,9 +29,9 @@ type LocationDetailsOptions<M> = {
   readonly onClose: M;
 };
 
-/** Everything a Location says about itself, with directions to it and its flyer. */
+/** Where a Location is, with directions to it and its flyer. */
 export const LocationDetails = <M>(h: Html.H<M>, { id, location, open, onClose }: LocationDetailsOptions<M>) => {
-  const { title, address, city, region, zip, timezone } = location;
+  const { title, address, city, region, zip } = location;
   const town = `${city}, ${region} ${zip}`;
 
   return Sheet(
@@ -51,11 +50,6 @@ export const LocationDetails = <M>(h: Html.H<M>, { id, location, open, onClose }
       h.li.children(
         h.a.class("location-detail").attr("href", Routes.Flyer.href({ params: { id: location.id } })).children(
           ...Detail(h, { title: "Flyer", meta: "With a QR code for this schedule", action: "Print" }),
-        ),
-      ),
-      h.li.children(
-        h.div.class("location-detail").children(
-          ...Detail(h, { title: timezoneName(timezone), meta: "All times on the schedule" }),
         ),
       ),
     ),
