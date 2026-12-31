@@ -501,23 +501,38 @@ describe("user routes", () => {
     30_000,
   );
 
-  it("requires a session and applies cache-control: no-store", async () => {
+  it.each<[string, string, unknown?]>([
+    ["GET", "/api/user"],
+    ["PATCH", "/api/user", { displayName: "New Name" }],
+    ["DELETE", "/api/user"],
+    ["GET", "/api/guests"],
+    ["POST", "/api/guests", { name: "William", photo: SAMPLE_PHOTO }],
+    ["PATCH", `/api/guests/${GUEST_ID_1}`, { name: "Will" }],
+    ["DELETE", `/api/guests/${GUEST_ID_1}`],
+    ["GET", "/api/locations/saved"],
+    ["PUT", `/api/locations/${LOCATION_ID}/saved`],
+    ["DELETE", `/api/locations/${LOCATION_ID}/saved`],
+    ["GET", "/api/visits"],
+    ["GET", `/api/visits/${VISIT_ID}`],
+    ["POST", "/api/visits", { eventId: EVENT_ID, guestIds: [GUEST_ID_1] }],
+    ["PATCH", `/api/visits/${VISIT_ID}`, { guestIds: [GUEST_ID_1] }],
+    ["DELETE", `/api/visits/${VISIT_ID}`],
+  ])("requires a session for %s %s", async (method, path, body) => {
     const fixture = makeFixture();
+    const response = await fixture.request(path, { method, body });
 
-    for (const [method, body] of [
-      ["GET", undefined],
-      ["PATCH", { displayName: "New Name" }],
-      ["DELETE", undefined],
-    ] as const) {
-      const response = await fixture.request("/api/user", {
-        method,
-        ...exactOptional(body, (value) => ({ body: value })),
-      });
-      expect(response.status).toBe(401);
-      expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.status).toBe(401);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    for (const service of [
+      fixture.users,
+      fixture.guests,
+      fixture.locations,
+      fixture.visits,
+    ]) {
+      for (const operation of Object.values(service)) {
+        expect(operation).not.toHaveBeenCalled();
+      }
     }
-
-    expect(fixture.users.get).not.toHaveBeenCalled();
   });
 
   it("maps malformed session user IDs and AuthRequestError to 500 with no-store", async () => {
@@ -677,21 +692,6 @@ describe("saved Locations", () => {
   const path = "/api/locations/saved";
   const location = `/api/locations/${LOCATION_ID}/saved`;
 
-  it.each([
-    ["GET", path],
-    ["PUT", location],
-    ["DELETE", location],
-  ])("requires a session for %s %s", async (method, url) => {
-    const fixture = makeFixture();
-    const response = await fixture.request(url, { method });
-
-    expect(response.status).toBe(401);
-    expect(response.headers.get("cache-control")).toBe("no-store");
-    expect(fixture.locations.listSaved).not.toHaveBeenCalled();
-    expect(fixture.locations.save).not.toHaveBeenCalled();
-    expect(fixture.locations.unsave).not.toHaveBeenCalled();
-  });
-
   it("uses only the session User and keeps the list private", async () => {
     const fixture = makeFixture();
     const saved = await fixture.request(`${location}?userId=someone-else`, {
@@ -770,6 +770,25 @@ describe("public locations and schedule routes", () => {
         path === "/api/locations" ? [expectedLocation] : expectedLocation,
       );
       expect(fixture.locations.listSaved).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["/api/locations", `/api/locations/${LOCATION_ID}`])(
+    "returns an anonymous viewer for a malformed session User ID on %s",
+    async (path) => {
+      const fixture = makeFixture();
+      fixture.getSession.mockReturnValueOnce(
+        Effect.succeed(mockSession("not-a-uuid")),
+      );
+      const response = await fixture.request(path, { authenticated: true });
+
+      expect(fixture.getSession).toHaveBeenCalledOnce();
+      expect(response.status).toBe(200);
+      expect(response.headers.get("cache-control")).toBe("no-store");
+      const anonymous = { viewer: null };
+      expect(await response.json()).toMatchObject(
+        path === "/api/locations" ? [anonymous] : anonymous,
+      );
     },
   );
 
