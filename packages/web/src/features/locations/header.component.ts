@@ -45,7 +45,6 @@ export const LocationHeader = Html.component({
         title,
         meta,
         action: h.div.class("parks__controls").children(
-          DetailsButton,
           Option.match(saved, {
             onNone: () => null,
             onSome: (saved) =>
@@ -56,6 +55,7 @@ export const LocationHeader = Html.component({
                 onChange: (saved) => Message.StarClicked({ saved }),
               }),
           }),
+          DetailsButton,
         ),
       }),
     );

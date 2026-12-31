@@ -73,23 +73,28 @@
 }
 
 .parks__marker { flex: none; width: var(--icon-sm); color: var(--color-brand-text); }
-.parks__marker [data-icon] { display: block; width: 100%; height: var(--icon-sm); }
-:is(.parks__marker, .parks__control) [data-icon] { translate: 0 1px; }
+.parks__marker [data-icon] { display: block; width: 100%; height: var(--icon-sm); translate: 0 1px; }
 .parks__marker svg { fill: currentColor; }
 
 .parks__header { display: contents; }
-.parks__controls { display: flex; gap: var(--space-2); }
+.parks__header .page__title { justify-self: stretch; }
+.parks__header .page__action { flex: 1 0 auto; justify-items: stretch; }
+/* Without a set height, phone buttons taller than the title's line would hang below it. */
+.parks__controls { display: flex; align-items: center; gap: var(--space-2); height: 1lh; margin-right: calc(-1 * var(--space-2)); }
+.parks__control:last-child { margin-left: auto; }
 .parks__control {
   --color-focus: #fff;
   --overlay-hover: rgb(255 255 255 / 0.12);
   --overlay-press: rgb(255 255 255 / 0.2);
-  color: rgb(255 255 255 / 0.78);
+  --icon-lg: 22px;
+  color: #fff;
 }
-.parks__control:is(:focus-visible, [aria-pressed="true"]) { color: #fff; }
-@media (hover: hover) and (pointer: fine) {
-  .parks__control:hover:not(:disabled, [aria-disabled="true"]) { color: #fff; }
-}
+@media (width >= 56rem) { .parks__control { --icon-lg: 24px; } }
 .parks__control:is(:disabled, [aria-disabled="true"]) { color: rgb(255 255 255 / 0.38); cursor: not-allowed; }
+@media not (forced-colors: active) {
+  .parks__control [data-icon="info"] circle { fill: currentColor; }
+  .parks__control [data-icon="info"] path { stroke: var(--cobalt-700); stroke-width: 2.25; }
+}
 .parks__star [data-icon] { transition: scale var(--dur-fast) var(--ease-out); }
 .parks__star:active:not(:disabled, [aria-disabled="true"]) [data-icon] { scale: 0.88; }
 .parks__star svg { fill: currentColor; fill-opacity: 0; transition: fill-opacity var(--dur-fast) var(--ease-out); }
