@@ -445,6 +445,12 @@ img, svg { display: block; max-width: 100%; }
 
 /* Lists */
 .section { display: grid; gap: var(--space-3); min-width: 0; }
+/* Transition the persistent section only when a placeholder was painted.
+   Cached results, filtering and refreshes with previous data stay at full opacity. */
+@media (prefers-reduced-motion: no-preference) {
+  .section { transition: opacity var(--dur-fast) var(--ease-out); }
+  .section:has(> .skeleton--card, > .guest-list[role="status"]) { opacity: 0.82; }
+}
 .section__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--control-sm); }
 .section__title {
   margin: 0;
