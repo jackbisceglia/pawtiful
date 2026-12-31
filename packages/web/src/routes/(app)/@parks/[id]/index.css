@@ -9,11 +9,17 @@
 .account:has(.park__schedule) .account__content { flex: 1; min-height: 0; display: flex; }
 .park { flex: 1; }
 .park:has(.park__schedule) { display: flex; flex-direction: column; min-height: 0; }
-/* Keep the sky and title together while the schedule loads independently. */
+/* Transition on the stable wrapper, but fade only the incoming words so the sky keeps its color. */
+@property --park-heading-opacity {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
 .park__heading { display: grid; }
 @media (prefers-reduced-motion: no-preference) {
-  .park__heading { transition: opacity var(--dur-fast) var(--ease-out); }
-  .park__heading:has(> [role="status"]) { opacity: var(--opacity-loading-subtle); }
+  .park__heading { transition: --park-heading-opacity var(--dur-fast) var(--ease-out); }
+  .park__heading:has(> [role="status"]) { --park-heading-opacity: var(--opacity-loading-subtle); }
+  .park__heading :is(.page__title, .page__meta) { opacity: var(--park-heading-opacity, 1); }
 }
 /* As wide as the page, so the day scrolls from anywhere beside it too. */
 .park__schedule {
