@@ -9,19 +9,13 @@ type Workers = {
   readonly web: Cloudflare.Worker;
 };
 
-export const defineApiBindings = Effect.fn("defineApiBindings")(function* ({
-  api,
-  web,
-}: Workers) {
-  yield* bindApiUrl(api, api);
-  yield* bindWebUrl(api, web);
+export const defineApiBindings = Effect.fn(function* (input: Workers) {
+  yield* bindApiUrl(input.api, input.api);
+  yield* bindWebUrl(input.api, input.web);
 });
 
-export const defineWebBindings = Effect.fn("defineWebBindings")(function* ({
-  api,
-  web,
-}: Workers) {
-  yield* bindWebUrl(web, web);
-  yield* bindApiUrl(web, api);
-  yield* bindApiService(web, api);
+export const defineWebBindings = Effect.fn(function* (input: Workers) {
+  yield* bindWebUrl(input.web, input.web);
+  yield* bindApiUrl(input.web, input.api);
+  yield* bindApiService(input.web, input.api);
 });
