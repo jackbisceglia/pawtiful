@@ -1,4 +1,4 @@
-import { Redacted } from "effect";
+import { Array, pipe, Record, Redacted } from "effect";
 import { Validation } from "effect/ui";
 import { expect, it } from "vitest";
 
@@ -23,7 +23,11 @@ const valid = {
 const errors = (values: Partial<typeof valid>) => {
   const { fields } = Fields.validate(Fields.submit(Fields.init({ ...valid, ...values })));
 
-  return Object.values(fields).flatMap((field) => (field._tag === "Invalid" ? field.errors : []));
+  return pipe(
+    Record.values(fields),
+    Array.filter((field) => field._tag === "Invalid"),
+    Array.flatMap((field) => field.errors),
+  );
 };
 
 it.each([
@@ -32,6 +36,8 @@ it.each([
   ["robin+dog@example.co.uk", []],
   ["robin..b@example.com", ["Email must be a valid address"]],
   ["robin@example.c", ["Email must be a valid address"]],
+  [`${"a".repeat(242)}@example.com`, []],
+  [`${"a".repeat(243)}@example.com`, ["Email must be at most 254 characters"]],
   ["robin@example", ["Email must be a valid address"]],
   ["robin example.com", ["Email must be a valid address"]],
   ["", ["Enter your email address."]],

@@ -1,21 +1,27 @@
 import { DateTime, Option, Schema } from "effect";
 
-const HTTPS_URL_PATTERN = /^https:\/\/\S+$/i;
-const BASE64_IMAGE_DATA_URI_PATTERN =
-  /^data:image\/(?:png|jpeg|jpg|webp|avif);base64,[A-Za-z0-9+/]+={0,2}$/;
-const MAX_PHOTO_LENGTH = 1_500_000;
+export const withoutNullBytes = Schema.isPattern(/^[^\0]*$/, {
+  message: "Text cannot contain null bytes",
+});
 
-/** A photo supplied as an HTTPS URL or a base64 image data URI, up to 1,500,000 characters. */
+const HttpsPhoto = Schema.String.check(
+  withoutNullBytes,
+  Schema.isPattern(/^https:\/\/\S+$/i),
+  Schema.makeFilter((value: string) => URL.canParse(value)),
+);
+
+const InlinePhoto = Schema.TemplateLiteral([
+  "data:image/",
+  Schema.Literals(["png", "jpeg", "jpg", "webp", "avif"]),
+  ";base64,",
+  Schema.NonEmptyString.check(Schema.isBase64()),
+]);
+
 export type PhotoUrl = typeof PhotoUrl.Type;
-export const PhotoUrl = Schema.String.check(
-  Schema.isMaxLength(MAX_PHOTO_LENGTH),
-  Schema.makeFilter(
-    (value: string) =>
-      HTTPS_URL_PATTERN.test(value) ||
-      BASE64_IMAGE_DATA_URI_PATTERN.test(value) ||
-      "Photo must be an https:// URL or base64 image data URI",
-  ),
-).pipe(Schema.brand("PhotoUrl"));
+export const PhotoUrl = Schema.String.check(Schema.isMaxLength(1_500_000)).pipe(
+  Schema.decodeTo(Schema.Union([HttpsPhoto, InlinePhoto])),
+  Schema.brand("PhotoUrl"),
+);
 
 /** A calendar date at a Location, such as 2026-12-18. */
 export type Day = typeof Day.Type;

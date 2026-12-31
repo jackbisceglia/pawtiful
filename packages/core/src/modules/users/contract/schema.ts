@@ -1,7 +1,7 @@
 import { Schema, SchemaTransformation, Struct } from "effect";
 
 import { Id } from "../../../lib/id/service.js";
-import { PhotoUrl } from "../../../lib/schema.js";
+import { PhotoUrl, withoutNullBytes } from "../../../lib/schema.js";
 
 export type UserId = typeof UserId.Type;
 export const UserId = Id.SchemaBranded("UserId");
@@ -12,6 +12,7 @@ const emailPattern =
 
 export type EmailAddress = typeof EmailAddress.Type;
 export const EmailAddress = Schema.String.check(
+  Schema.isMaxLength(254, { message: "Email must be at most 254 characters" }),
   Schema.isPattern(emailPattern, {
     identifier: "EmailAddress",
     description: "a lowercase email address",
@@ -27,6 +28,7 @@ export const EmailAddressFromString = Schema.String.pipe(
 export type DisplayName = typeof DisplayName.Type;
 export const DisplayName = Schema.String.check(
   Schema.isTrimmed(),
+  withoutNullBytes,
   Schema.isMinLength(1),
   Schema.isMaxLength(80, { message: "Name must be at most 80 characters" }),
 ).pipe(Schema.brand("DisplayName"));
@@ -55,5 +57,5 @@ export const PublicUser = User.mapFields(
 export type UpdateUserInput = typeof UpdateUserInput.Type;
 export const UpdateUserInput = Schema.Struct({
   displayName: Schema.optional(DisplayNameFromString),
-  photo: Schema.optional(Schema.NullOr(PhotoUrl)),
+  photo: Schema.optional(User.fields.photo),
 });

@@ -1,7 +1,7 @@
 import { Schema, SchemaTransformation, Struct } from "effect";
 
 import { Id } from "../../../lib/id/service.js";
-import { PhotoUrl } from "../../../lib/schema.js";
+import { PhotoUrl, withoutNullBytes } from "../../../lib/schema.js";
 import { UserId } from "../../users/contract/schema.js";
 
 export const MAX_ACTIVE_GUESTS_PER_USER = 10;
@@ -12,6 +12,7 @@ export const GuestId = Id.SchemaBranded("GuestId");
 export type GuestName = typeof GuestName.Type;
 export const GuestName = Schema.String.check(
   Schema.isTrimmed(),
+  withoutNullBytes,
   Schema.isMinLength(1),
   Schema.isMaxLength(80),
 ).pipe(Schema.brand("GuestName"));
