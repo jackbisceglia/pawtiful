@@ -1,5 +1,5 @@
 import { type Location, LocationId } from "@pawtiful/core/modules/locations/contract/schema";
-import { Array, Deferred, Duration, Effect, Layer, Match, Option } from "effect";
+import { Array, Deferred, Duration, Effect, Layer, Match, Number, Option } from "effect";
 import { TestClock } from "effect/testing";
 import { Router } from "effect/ui";
 import { TestHtmlHost } from "effect/ui/html/testing";
@@ -971,8 +971,10 @@ it("links an upcoming Visit to the park’s local day and describes attendance",
   const sam = Effect.succeedSome({ id: samId, name: "Sam", email: "sam@example.com" });
   let response = Promise.withResolvers<Response>();
   const guests = [guestNamed("Wren"), guestNamed("Otis")];
+  const activeGuests = Array.append(guests, guestNamed("Pip"));
+
   vi.stubGlobal("fetch", (url: URL) => {
-    if (url.pathname === "/api/guests") return Promise.resolve(Response.json(guests));
+    if (url.pathname === "/api/guests") return Promise.resolve(Response.json(activeGuests));
     if (url.pathname === "/api/visits") return response.promise.then((answer) => answer.clone());
     return Promise.resolve(locationResponse(url, locations, []));
   });
@@ -987,11 +989,16 @@ it("links an upcoming Visit to the park’s local day and describes attendance",
       guestIds: Array.map(guests, ({ id }) => id),
       event: { ...event, location: griggsPark },
     }]));
-    yield* page.expect(Locator.attr("href", `/parks/${griggsPark.id}?day=2026-12-18`)).toExist();
+    yield* page.expect(Locator.attr("href", `/parks/${griggsPark.id}?day=2026-12-18`)).toHaveCount(1);
+    yield* page.expect(Locator.attr("alt", "Wren")).toHaveCount(1);
+    yield* page.expect(Locator.attr("alt", "Otis")).toHaveCount(0);
+    yield* page.expect(Locator.attr("alt", "Pip")).toHaveCount(0);
     yield* page.expect(Locator.text("Friday, Dec 18")).toExist();
     yield* page.expect(Locator.text("7:00 pm")).toExist();
     const attendance = Locator.text("Wren and Otis are going");
     yield* page.expect(attendance).toExist();
+    yield* page.expect(Locator.className("upcoming__guests")).toHaveAttribute("title", "Wren and Otis");
+    yield* page.expect(Locator.className("upcoming__more")).toHaveText("+1");
 
     response = Promise.withResolvers<Response>();
     yield* returnToTab;
@@ -999,6 +1006,48 @@ it("links an upcoming Visit to the park’s local day and describes attendance",
     yield* page.expect(attendance).toHaveCount(0);
     response.resolve(Response.json([]));
     yield* page.expect(Locator.text("No visits coming up")).toExist();
+  }));
+});
+
+it.each([
+  { count: 1, loaded: 0, badgeText: undefined, description: "1 dog is going" },
+  { count: 1, loaded: 1, badgeText: undefined, description: "Ash is going" },
+  { count: 4, loaded: 0, badgeText: "+3", description: "4 dogs are going" },
+  { count: 4, loaded: 2, badgeText: "+3", description: "Ash, Bea, and 2 more are going" },
+  { count: 4, loaded: 4, badgeText: "+3", description: "Ash, Bea, Cleo, and Dot are going" },
+  { count: 10, loaded: 10, badgeText: "+9", description: "Ash, Bea, Cleo, Dot, Enzo, Fig, Gus, Hank, Iggy, and Juno are going" },
+])("shows $count Guests with $loaded profiles in one upcoming Visit row", ({ count, loaded, badgeText, description }) => {
+  const names = ["Ash", "Bea", "Cleo", "Dot", "Enzo", "Fig", "Gus", "Hank", "Iggy", "Juno"];
+  const guests = Array.map(Array.take(names, count), guestNamed);
+  const activeGuests = Array.take(guests, loaded);
+
+  const event = eventAt("2026-12-19T00:00:00.000Z", []);
+  const visit = {
+    ...event,
+    id: crypto.randomUUID(),
+    userId: robinId,
+    eventId: event.id,
+    guestIds: Array.map(guests, ({ id }) => id),
+    event: { ...event, location: griggsPark },
+  };
+
+  vi.stubGlobal("fetch", (url: URL) => {
+    if (url.pathname === "/api/guests") return Promise.resolve(Response.json(activeGuests));
+    if (url.pathname === "/api/visits") return Promise.resolve(Response.json([visit]));
+    return Promise.resolve(locationResponse(url, locations, []));
+  });
+
+  return run("Dashboard", [signedIn], Effect.fnUntraced(function* (page) {
+    const row = Locator.attr("href", `/parks/${griggsPark.id}?day=2026-12-18`);
+    const guestBadge = Locator.className("upcoming__more");
+
+    yield* page.expect(Locator.text(description)).toExist();
+    yield* page.expect(row).toHaveCount(1);
+    yield* page.expect(Locator.tag("img").pipe(Locator.inside(Locator.className("row__tile")))).toHaveCount(Number.min(loaded, 1));
+    yield* Option.match(Option.fromUndefinedOr(badgeText), {
+      onNone: () => page.expect(guestBadge).toHaveCount(0),
+      onSome: (text) => page.expect(guestBadge).toHaveText(text),
+    });
   }));
 });
 
