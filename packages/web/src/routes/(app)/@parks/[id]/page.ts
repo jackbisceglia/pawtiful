@@ -5,7 +5,9 @@ import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Head, Router, Subscription, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { FlyerPreview } from "../../../../features/flyer/preview.component.js";
 import { GuestForm } from "../../../../features/guests/form.component.js";
+import { LocationDetails } from "../../../../features/locations/details.component.js";
 import { LocationHeader } from "../../../../features/locations/header.component.js";
 import { DayBar } from "../../../../features/visits/day-bar.component.js";
 import { Schedule } from "../../../../features/visits/schedule.component.js";
@@ -22,11 +24,15 @@ import { MatchQueryState } from "../../../../ui/MatchQueryState.js";
 import { Routes } from "../../../index.js";
 import { NotFound } from "./not-found.component.js";
 
+const DETAILS_ID = "park-details";
+
 const Message = UiSchema.TaggedEnum({
   MinuteChanged: { now: Schema.DateTimeUtc },
   DayChanged: { day: Schema.UndefinedOr(Day) },
   SlotChosen: { startsAt: Schema.DateTimeUtc },
   VisitClosed: {},
+  DetailsRequested: {},
+  DetailsClosed: {},
 });
 
 const scheduleArgs = (id: LocationId, day?: Day) => ({
@@ -58,6 +64,7 @@ export const LocationPage = Html.component({
     now: Schema.DateTimeUtc,
     // The time outlasts the open sheet, so its words don't disappear while it closes.
     visit: Schema.Struct({ startsAt: Schema.Option(Schema.DateTimeUtc), open: Schema.Boolean }),
+    details: Schema.Boolean,
   }),
   message: Message,
   restore: false,
@@ -69,7 +76,7 @@ export const LocationPage = Html.component({
     }),
   }),
 }).make({
-  init: () => ({ now: DateTime.startOf(DateTime.nowUnsafe(), "minute"), visit: { startsAt: Option.none(), open: false } }),
+  init: () => ({ now: DateTime.startOf(DateTime.nowUnsafe(), "minute"), visit: { startsAt: Option.none(), open: false }, details: false }),
   head: ({ queries }) => [
     Head.title(
       Option.match(AsyncResult.value(queries.location), { onNone: () => "Park", onSome: ({ title }) => title }),
@@ -99,13 +106,15 @@ export const LocationPage = Html.component({
       });
     },
     VisitClosed: ($) => $.evolve({ visit: (visit) => ({ ...visit, open: false }) }),
+    DetailsRequested: ($) => $.evolve({ details: () => true }),
+    DetailsClosed: ($) => $.evolve({ details: () => false }),
     // Replaces the history entry, so Back leaves the park however many days were browsed.
     DayChanged: ($, { day }) =>
       $.run(
         Router.replace(Routes, Routes.Location({ params: { id: $.props.id }, search: { day } })).pipe(Command.asNoop),
       ),
   },
-  view: (h, { now, visit }) => {
+  view: (h, { now, visit, details }) => {
     const { session } = h.props;
     const page = h.main.class("page park");
     const schedule = h.section.class("park__schedule").key("schedule").attr("aria-label", "Schedule");
@@ -150,7 +159,10 @@ export const LocationPage = Html.component({
             ),
           onSuccess: (location) =>
             page.children(
-              LocationHeader(h, { props: { location } }),
+              LocationHeader(h, {
+                props: { location, detailsId: DETAILS_ID },
+                onEmit: { DetailsRequested: () => Message.DetailsRequested() },
+              }),
               schedule.children(
                 dayBar,
                 slots,
@@ -164,6 +176,13 @@ export const LocationPage = Html.component({
                     }),
                 }),
               ),
+              LocationDetails(h, {
+                id: DETAILS_ID,
+                location,
+                flyer: FlyerPreview(h, { props: { location } }),
+                open: details,
+                onClose: Message.DetailsClosed(),
+              }),
             ),
         }),
       );

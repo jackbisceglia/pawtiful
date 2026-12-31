@@ -186,3 +186,21 @@ it("says when the day's visits can't load, and keeps the park", () =>
       yield* page.expect(slots).toHaveCount(0);
     }),
   ));
+
+it("tells a signed-out visitor how to get to the park and where its flyer is", () =>
+  run(
+    park,
+    [evening],
+    Effect.fnUntraced(function* (page) {
+      const sheet = Locator.className("sheet");
+
+      yield* page.click(Locator.attr("aria-label", "About Griggs Park"));
+      yield* page.expect(sheet).toHaveText(/Griggs Park.*33 Griggs Road, Brookline, MA 02446.*Get directions.*Print a flyer/);
+      yield* page.expect(Locator.attr("href", "https://www.google.com/maps/dir/?api=1&destination=42.3389,-71.1266")).toExist();
+      yield* page.expect(Locator.attr("href", Routes.Flyer.href({ params: { id: griggsPark.id } }))).toExist();
+
+      yield* page.click(Locator.attr("aria-label", "Close"));
+      yield* page.expect(sheet).toHaveCount(0);
+      yield* page.expect(who("7:00 pm")).toExist();
+    }),
+  ));

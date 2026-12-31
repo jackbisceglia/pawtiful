@@ -18,4 +18,4 @@ export const SaveLocationButton = <M>(h: Html.H<M>, { title, saved, disabled, on
     variant: "ghost",
     ariaLabel: `${title} in My Parks`,
     onPress: onChange(!saved),
-  }).class("parks__star").attr("aria-pressed", ariaBoolean(saved));
+  }).class("parks__control parks__star").attr("aria-pressed", ariaBoolean(saved));
