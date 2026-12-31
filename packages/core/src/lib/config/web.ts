@@ -1,10 +1,10 @@
 import { Config, Effect } from "effect";
 
-import { buildServiceUrl } from "../url.js";
+import { buildServiceUrl, ServiceOrigin } from "../url.js";
 
 export type WebConfig = Config.Success<typeof WebConfig>;
 export const WebConfig = Config.all({
-  baseUrl: Config.String("VITE_WEB_URL_BASE"),
+  baseUrl: Config.schema(ServiceOrigin, "VITE_WEB_URL_BASE"),
   port: Config.Port("VITE_WEB_URL_PORT").pipe(Config.option),
 });
 

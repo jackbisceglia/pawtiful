@@ -1,10 +1,10 @@
 import { Config, Effect, Option } from "effect";
 
-import { buildServiceUrl } from "../url.js";
+import { buildServiceUrl, ServiceOrigin } from "../url.js";
 
 export type ApiConfig = Config.Success<typeof ApiConfig>;
 export const ApiConfig = Config.all({
-  baseUrl: Config.String("VITE_API_URL_BASE"),
+  baseUrl: Config.schema(ServiceOrigin, "VITE_API_URL_BASE"),
   port: Config.Port("VITE_API_URL_PORT").pipe(Config.option),
 });
 
