@@ -32,7 +32,7 @@
 /* Keep the times legible while attendance loads, then settle the list as one. */
 @media (prefers-reduced-motion: no-preference) {
   .slot-list { transition: opacity var(--dur-fast) var(--ease-out); }
-  .slot-list:has(.slot__pending) { opacity: 0.9; }
+  .slot-list:has(.slot__pending) { opacity: var(--opacity-loading-subtle); }
 }
 
 /* Open at the same half hour before TrackNow mounts. */
@@ -98,6 +98,10 @@
 .visit-sheet__guests { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .visit-sheet__guests > .chip { height: var(--tap-min); max-width: 100%; }
 .visit-sheet__pending { height: var(--tap-min); width: 8rem; border-radius: var(--radius-md); }
+@media (prefers-reduced-motion: no-preference) {
+  .visit-sheet { transition: opacity var(--dur-fast) var(--ease-out); }
+  .visit-sheet:has(> .visit-sheet__pending) { opacity: var(--opacity-loading); }
+}
 .visit-sheet__going { margin-inline: calc(-1 * var(--space-3)); }
 .visit-sheet__cancel { --_fg: var(--color-danger); }
 .visit-sheet .guest-form { margin-top: 0; }
