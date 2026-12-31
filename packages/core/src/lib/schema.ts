@@ -46,9 +46,18 @@ export const isHalfHourBoundary = Schema.makeFilter(
     "Timestamp must fall on a 30-minute boundary (:00, :30)",
 );
 
+const ZonedTime = Schema.String.check(
+  Schema.isPattern(
+    /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/,
+    { message: "Expected an ISO time with a timezone" },
+  ),
+);
+
 export type HalfHourUtc = typeof HalfHourUtcFromString.Type;
-export const HalfHourUtcFromString =
-  Schema.DateTimeUtcFromString.check(isHalfHourBoundary);
+export const HalfHourUtcFromString = Schema.String.pipe(
+  Schema.decodeTo(Schema.TemplateLiteral([Day, "T", ZonedTime])),
+  Schema.decodeTo(Schema.DateTimeUtcFromString),
+).check(isHalfHourBoundary);
 
 export const floorToHalfHour = (now: DateTime.DateTime): DateTime.Utc =>
   DateTime.makeUnsafe(
