@@ -4,6 +4,7 @@ Every module under `packages/core/src/modules/<module>/` may contain only two to
 
 - **`contract/`** holds strictly declarative public module contracts (zero executable business logic or row-mapping functions):
   - `schema.ts` — pure Effect domain schemas (browser-safe; never imports `sql.ts` or `drizzle-orm`).
+  - `schedule.ts` and new `<name>.projection.ts` files — browser-safe schemas that compose public contracts. Keep `LocationWithSchedule` separate from the base Location schema so Visit schemas can depend on Location without creating a cycle.
   - `errors.ts` — pure Effect `Schema.TaggedError` definitions (browser-safe).
   - `service.ts` — `Context.Service` interface tag (depends only on `schema.ts`, `errors.ts`, and lib error types).
   - `sql.ts` — pure Drizzle table DDL (`*Table` definitions only; zero Effect runtime decode/encode code).
@@ -25,5 +26,5 @@ Every module under `packages/core/src/modules/<module>/` may contain only two to
   1. Only `contract/` and (optionally) `impl/` at the top level of each module.
   2. `schema.ts`, `errors.ts`, `service.ts`, `sql.ts` only under `contract/`; `row.ts` and `layer.ts` only under `impl/`.
   3. No cross-module imports into another module's `impl/` (except top-level app/test layer composition).
-  4. `**/contract/schema.ts`, `**/contract/errors.ts`, and `**/modules/api/contract/**` cannot import `drizzle-orm*`, `*/sql*`, or `*/impl/*`.
+  4. `**/contract/schema.ts`, `**/contract/errors.ts`, `**/contract/variants/**`, and `**/modules/api/contract/**` cannot import `drizzle-orm*`, `*/sql*`, or `*/impl/*`. The same restrictions apply to runtime imports and re-exports in projections. Type-only declarations still respect module privacy.
 - `contract/` stays 100% declarative while `impl/` owns all runtime codecs and business logic.

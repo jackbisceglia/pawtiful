@@ -6,6 +6,7 @@ const tester = new RuleTester({
   languageOptions: { parserOptions: { lang: "ts" } },
 });
 
+const schedule = "packages/core/src/modules/locations/contract/schedule.ts";
 const usersSchema = "packages/core/src/modules/users/contract/schema.ts";
 const usersErrors = "packages/core/src/modules/users/contract/errors.ts";
 const eventsVariants =
@@ -14,6 +15,19 @@ const apiContract = "packages/core/src/modules/api/contract/index.ts";
 
 tester.run("pawtiful/contract-imports", contractImportsRule, {
   valid: [
+    {
+      filename: schedule,
+      code: 'import { Location } from "./schema.js";\nimport { EventWithVisits } from "../../visits/contract/schema.js";\n',
+    },
+    {
+      filename: schedule,
+      code: 'import type { SQL } from "drizzle-orm";\nexport type { locationsTable } from "./sql.js";\n',
+    },
+    {
+      filename:
+        "packages/core/src/modules/locations/contract/__tests__/schedule.ts",
+      code: 'import { fromRow } from "../../impl/row.js";\n',
+    },
     {
       filename: usersSchema,
       code: 'import { Schema } from "effect";\nimport { UserId } from "../../../lib/id/service.js";\n',
@@ -56,6 +70,32 @@ tester.run("pawtiful/contract-imports", contractImportsRule, {
     },
   ],
   invalid: [
+    {
+      filename: schedule,
+      code: 'import { sql } from "drizzle-orm";\n',
+      errors: [{ messageId: "drizzleImport" }],
+    },
+    {
+      filename: schedule,
+      code: 'export * from "./sql.js";\n',
+      errors: [{ messageId: "sqlImport" }],
+    },
+    {
+      filename: schedule,
+      code: 'import { fromRow } from "../impl/row.js";\n',
+      errors: [{ messageId: "implImport" }],
+    },
+    {
+      filename:
+        "packages/core/src/modules/guests/contract/profile.projection.ts",
+      code: 'import("./sql.js");\n',
+      errors: [{ messageId: "sqlImport" }],
+    },
+    {
+      filename: schedule,
+      code: 'import type { VisitRow } from "../../visits/impl/row.js";\n',
+      errors: [{ messageId: "crossModuleImpl" }],
+    },
     {
       filename: usersSchema,
       code: 'import { text } from "drizzle-orm/pg-core";\n',
