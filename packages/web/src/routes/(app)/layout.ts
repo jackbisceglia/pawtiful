@@ -27,6 +27,7 @@ export const Layout = <M>(h: Html.H<M>, { route, session, signOut, onSignOut, on
       h.div
         .class("account", AsyncResult.isInitial(session) && "account--pending")
         .children(
+          h.div.class("account__bottom").attr("aria-hidden", "true"),
           Navbar(h, { route, session, signingOut: signOut.waiting, onSignOut, onRetry }),
           signOutError,
           content,
