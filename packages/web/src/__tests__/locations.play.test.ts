@@ -10,6 +10,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { App } from "../App.js";
 import { ApiClientLayer } from "../lib/api/layer.js";
 import type { User } from "../lib/auth/schema.js";
+import { sessionChangeKey } from "../lib/auth/session.query.js";
 import { Routes } from "../routes/index.js";
 import { griggsPark, locationResponse, robinId, samId } from "./api.js";
 import { fakeAuth } from "./auth.js";
@@ -832,7 +833,7 @@ it("keeps My Parks on Home when a refresh fails, and hides it once the session h
 
     answer = () => Response.json({ _tag: "Unauthorized" }, { status: 401 });
     yield* refetchSaved;
-    yield* page.expect(alert).toHaveText("Sign in again to see My Parks.");
+    yield* page.expect(alert).toHaveText("We couldn’t confirm access to My Parks.");
     yield* page.expect(saved).toHaveCount(0);
   }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(Routes.Dashboard.href()), SignedInLayer]), Effect.runPromise);
 });
@@ -907,7 +908,7 @@ it("drops one User's unsent changes when another User takes over the session", (
     const page = yield* Play.make(App, Router.props(Routes));
     yield* page.expect(star).toHaveAttribute("aria-pressed", "false");
     yield* TestHost.setVisible(false);
-    yield* TestClock.adjust(Duration.minutes(2));
+    yield* TestClock.adjust(Duration.seconds(2));
     yield* page.click(star);
     yield* page.click(star);
     yield* page.expect(star).toHaveAttribute("aria-pressed", "false");
@@ -928,4 +929,126 @@ it("drops one User's unsent changes when another User takes over the session", (
     Effect.provide([LocationsTestLayer(schedule), TestClock.layer(), AuthLayer]),
     Effect.runPromise,
   );
+});
+
+it("hides the old star while reconfirming the User inside a minute", () => {
+  const api = savedApi([griggsPark]);
+  const session = Deferred.makeUnsafe<Option.Option<User>>();
+  let checking = false;
+  const auth = fakeAuth(() => checking ? Deferred.await(session) : Effect.succeedSome(robin));
+
+  return Effect.gen(function* () {
+    const page = yield* Play.make(App, Router.props(Routes));
+    yield* page.expect(star).toHaveAttribute("aria-pressed", "true");
+    yield* TestHost.setVisible(false);
+    yield* TestClock.adjust(Duration.seconds(5));
+    checking = true;
+    yield* TestHost.setVisible(true);
+    yield* page.expect(Locator.text("Griggs Park")).toExist();
+    yield* page.expect(star).toHaveCount(0);
+    yield* Deferred.succeed(session, Option.none());
+    yield* page.expect(Locator.attr("href", "/auth/sign-in")).toExist();
+    yield* page.expect(star).toHaveCount(0);
+    expect(api.writes).toEqual([]);
+  }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(schedule), TestClock.layer(), auth]), Effect.runPromise);
+});
+
+it("rechecks the session on a saved read 401 and leaves Home", () => {
+  let signedOut = false;
+  const auth = fakeAuth(() => signedOut ? Effect.succeedNone : Effect.succeedSome(robin));
+  vi.stubGlobal("fetch", (url: URL) => {
+    if (url.pathname !== savedPath) return Promise.resolve(Response.json([]));
+
+    signedOut = true;
+    return Promise.resolve(Response.json({ _tag: "Unauthorized" }, { status: 401 }));
+  });
+
+  return Effect.gen(function* () {
+    const page = yield* Play.make(App, Router.props(Routes));
+    yield* page.expect(Locator.attr("href", "/auth/sign-in")).toExist();
+    yield* page.expect(Locator.text("My Parks")).toHaveCount(0);
+    expect((yield* Router.Router).location().url).toBe("/");
+  }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(Routes.Dashboard.href()), auth]), Effect.runPromise);
+});
+
+it("rechecks the session on a save 401 and keeps the schedule open", () => {
+  let signedOut = false;
+  const auth = fakeAuth(() => signedOut ? Effect.succeedNone : Effect.succeedSome(robin));
+  vi.stubGlobal("fetch", (url: URL, options: RequestInit) => {
+    if (options.method === "GET") return Promise.resolve(locationResponse(url, [griggsPark], []));
+    expect(new Headers(options.headers).get("x-pawtiful-user")).toBe(robinId);
+    signedOut = true;
+    return Promise.resolve(Response.json({ _tag: "Unauthorized" }, { status: 401 }));
+  });
+
+  return Effect.gen(function* () {
+    const page = yield* Play.make(App, Router.props(Routes));
+    yield* page.click(star);
+    yield* page.expect(Locator.attr("href", "/auth/sign-in")).toExist();
+    yield* page.expect(star).toHaveCount(0);
+    yield* page.expect(Locator.text("Griggs Park")).toExist();
+  }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(schedule), auth]), Effect.runPromise);
+});
+
+it("discards a pending saved list after a switch and waits for the new User before reading", () => {
+  const first = Promise.withResolvers<Response>();
+  const session = Deferred.makeUnsafe<Option.Option<User>>();
+  const reads: string[] = [];
+  let checking = false;
+  const auth = fakeAuth(() => checking ? Deferred.await(session) : Effect.succeedSome(robin));
+  vi.stubGlobal("fetch", (url: URL, options: RequestInit) => {
+    if (url.pathname !== savedPath) return Promise.resolve(Response.json([]));
+
+    const userId = new Headers(options.headers).get("x-pawtiful-user");
+    reads.push(String(userId));
+    return userId === robinId ? first.promise : Promise.resolve(Response.json([]));
+  });
+
+  return Effect.gen(function* () {
+    const page = yield* Play.make(App, Router.props(Routes));
+    yield* page.expect(Locator.text("Loading saved parks…")).toExist();
+    checking = true;
+    yield* refetchSaved;
+    first.resolve(Response.json([griggsPark]));
+    yield* TestHost.settle;
+    yield* page.expect(Locator.attr("href", schedule)).toHaveCount(0);
+    expect(reads).toEqual([robinId]);
+
+    yield* Deferred.succeed(session, Option.some({ ...robin, id: samId, name: "Sam" }));
+    yield* page.expect(Locator.text("Hey, Sam")).toExist();
+    yield* page.expect(Locator.attr("href", schedule)).toHaveCount(0);
+    expect(reads).toEqual([robinId, samId]);
+  }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(Routes.Dashboard.href()), auth]), Effect.runPromise);
+});
+
+it("rechecks a visible tab on notification and ignores an older session response", () => {
+  const api = savedApi([griggsPark]);
+  const older = Deferred.makeUnsafe<Option.Option<User>>();
+  const events = new EventTarget();
+  vi.stubGlobal("addEventListener", events.addEventListener.bind(events));
+  vi.stubGlobal("removeEventListener", events.removeEventListener.bind(events));
+  const changed = () => {
+    events.dispatchEvent(Object.assign(new Event("storage"), { key: sessionChangeKey }));
+  };
+  let session: Effect.Effect<Option.Option<User>> = Effect.succeedSome(robin);
+  const auth = fakeAuth(() => session);
+
+  return Effect.gen(function* () {
+    const page = yield* Play.make(App, Router.props(Routes));
+    yield* page.expect(star).toHaveAttribute("aria-pressed", "true");
+    session = Deferred.await(older);
+    changed();
+    yield* TestHost.settle;
+    yield* page.expect(star).toHaveCount(0);
+
+    api.viewerId = samId;
+    api.saved = [];
+    session = Effect.succeedSome({ ...robin, id: samId, name: "Sam" });
+    changed();
+    yield* TestHost.settle;
+    yield* Deferred.succeed(older, Option.some(robin));
+    yield* TestHost.settle;
+    yield* page.expect(Locator.attr("aria-label", "Sam, profile menu")).toExist();
+    yield* page.expect(star).toHaveAttribute("aria-pressed", "false");
+  }).pipe(Effect.scoped, Effect.provide([LocationsTestLayer(schedule), auth]), Effect.runPromise);
 });

@@ -649,14 +649,15 @@ it("leaves the dashboard when a recheck finds the session expired", () =>
     }),
   ));
 
-it("keeps the User signed in when a recheck fails", () =>
+it("hides private content when a recheck fails", () =>
   run(
     "Dashboard",
     [signedIn, unavailable],
     Effect.fnUntraced(function* (page) {
       yield* returnToTab;
-      yield* page.expect(dashboard).toExist();
-      yield* page.expect(profile).toExist();
+      yield* page.expect(dashboard).toHaveCount(0);
+      yield* page.expect(profile).toHaveCount(0);
+      yield* page.expect(Locator.text("Try again")).toExist();
     }),
   ));
 
@@ -848,16 +849,18 @@ it("keeps a late sign-out error away from the next session", () => {
   );
 });
 
-it("signs in even if a session check that overlapped it fails", () => {
+it("waits for confirmation if a check overlapping sign-in fails", () => {
   const release = Deferred.makeUnsafe();
 
   return run(
     "SignIn",
-    [signedOut, Effect.never, signedIn, Effect.andThen(Deferred.await(release), unavailable)],
+    [signedOut, Effect.never, signedIn, Effect.andThen(Deferred.await(release), unavailable), signedIn],
     Effect.fnUntraced(function* (page) {
       yield* returnToTab;
       yield* submit(page);
       yield* Deferred.succeed(release, undefined);
+      yield* page.expect(dashboard).toHaveCount(0);
+      yield* returnToTab;
       yield* page.expect(dialog).toHaveCount(0);
       yield* page.expect(dashboard).toExist();
     }),

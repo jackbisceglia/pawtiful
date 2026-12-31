@@ -9,7 +9,7 @@ import { SavedLocationUpdates, SavedLocationUpdatesLayer } from "./features/loca
 import { RequestError } from "./lib/auth/errors.js";
 import type { User } from "./lib/auth/schema.js";
 import { Auth } from "./lib/auth/service.js";
-import { Session, ViewerData } from "./lib/auth/session.query.js";
+import { confirmedSession, Session, sessionChanges, ViewerData } from "./lib/auth/session.query.js";
 import { DashboardPage } from "./routes/(app)/@dashboard/page.js";
 import { Layout } from "./routes/(app)/layout.js";
 import { LocationPage } from "./routes/(app)/@parks/[id]/page.js";
@@ -50,6 +50,7 @@ const Message = UiSchema.TaggedEnum({
   RouteChanged: { route: Routes },
   UserSignedIn: {},
   UserSignedOut: {},
+  SessionChanged: {},
   RetryClicked: {},
   DialogClosed: {},
   SignOutClicked: {},
@@ -104,6 +105,24 @@ class CheckSession extends Command.Service<CheckSession>()("auth/CheckSession", 
 
 const checkSession = CheckSession.make().pipe(Command.asNoop);
 
+class RecheckSession extends Command.Service<RecheckSession>()("auth/RecheckSession", {
+  success: Schema.Void,
+  mode: "switch",
+  invalidates: () => [ViewerData],
+}) {
+  static readonly layer = this.toLayer(
+    Effect.gen(function* () {
+      const context = yield* Effect.context<Session>();
+      return Effect.fn("RecheckSession")(function* () {
+        yield* Session.invalidate();
+        yield* Session.get({}).pipe(Effect.provide(context), Effect.ignore);
+      });
+    }),
+  );
+}
+
+const recheckSession = RecheckSession.make().pipe(Command.asNoop);
+
 const Shell = Html.component({
   name: "PawtifulApp",
   props: Schema.Struct({ route: Routes }),
@@ -117,7 +136,7 @@ const Shell = Html.component({
       // Keeps the User's name and email out of the browser's history.
       restore: false,
       onChange: (result) =>
-        AsyncResult.isSuccess(result)
+        AsyncResult.isSuccess(result) && !result.waiting
           ? Option.match(result.value, {
               onNone: () => Message.UserSignedOut(),
               onSome: () => Message.UserSignedIn(),
@@ -132,7 +151,7 @@ const Shell = Html.component({
       const show = () => $.set(visit($.model, route)).run(checkSession);
       const redirect = (to: Routes) => $.set(visit($.model, to)).run(replace(to), checkSession);
 
-      return AsyncResult.builder($.queries.session)
+      return AsyncResult.builder(confirmedSession($.queries.session))
         .onSuccess(
           Option.match({
             onNone: () => (Schema.is(PrivateRoute)(route) ? redirect(Routes.Home()) : show()),
@@ -156,6 +175,7 @@ const Shell = Html.component({
         ? $.set(visit(model, Routes.Home())).run(replace(Routes.Home()))
         : model;
     },
+    SessionChanged: ($) => $.run(recheckSession),
     RetryClicked: ($) => $.run(checkSession),
     DialogClosed: ($) =>
       Option.match($.model.opener, {
@@ -171,11 +191,12 @@ const Shell = Html.component({
   subscriptions: ({ model }) => [
     Router.subscription(Routes, model.route, (route) => Message.RouteChanged({ route })),
     prefetchLocation,
+    sessionChanges(Message.SessionChanged()),
   ],
   view: (h, { route, opener, signOut }) => {
-    const { session: result } = h.queries;
-
-    const checkingSession = AsyncResult.isInitial(result);
+    const { session } = h.queries;
+    const result = confirmedSession(session);
+    const checkingSession = AsyncResult.isInitial(session);
     const appPage = (route: typeof AppRoute.Type, session: Option.Option<User>) =>
       SavedLocationUpdates(h, {
         props: { session, route, checkingSession },
@@ -225,7 +246,7 @@ const Shell = Html.component({
   },
 });
 
-const SessionLayer = Layer.provideMerge(Layer.merge(CheckSession.layer, SignOut.layer), Session.layer);
+const SessionLayer = Layer.provideMerge(Layer.mergeAll(CheckSession.layer, RecheckSession.layer, SignOut.layer), Session.layer);
 
 export const App = Shell.pipe(
   Component.provide(Layer.mergeAll(SessionLayer, SavedLocationUpdatesLayer, LocationPrefetchLayer)),

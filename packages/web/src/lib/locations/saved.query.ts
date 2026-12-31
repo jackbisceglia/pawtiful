@@ -1,24 +1,40 @@
 import { Api } from "@pawtiful/core/modules/api/contract";
-import { Option } from "effect";
-import { type Query, UiHttpApi } from "effect/ui";
+import { Effect, Option } from "effect";
+import { HttpApiClientError } from "effect/http-api";
+import { AsyncResult } from "effect/reactivity";
+import { Query, UiHttpApi } from "effect/ui";
 
-import { ApiClient } from "../api/service.js";
+import { ApiClient, RequestUser } from "../api/service.js";
 import { User } from "../auth/schema.js";
-import { ViewerData } from "../auth/session.query.js";
+import { Session, ViewerData } from "../auth/session.query.js";
 
-export class SavedLocationsQuery extends UiHttpApi.QueryService<SavedLocationsQuery>()("locations/Saved", {
-  api: Api,
-  client: ApiClient,
-  group: "locations",
-  endpoint: "listSaved",
-  // Partition the browser cache by User. Only the session cookie goes to the server.
+const listSaved = UiHttpApi.schemas({ api: Api, group: "locations", endpoint: "listSaved" });
+
+export class SavedLocationsQuery extends Query.Service<SavedLocationsQuery>()("locations/Saved", {
+  success: listSaved.success,
+  error: listSaved.error,
   args: { userId: User.fields.id },
-  request: () => ({}),
   tags: [ViewerData],
-  staleTime: 0,
+  staleTime: "1 minute",
   idleTimeToLive: "1 minute",
   persist: false,
-}) {}
+}) {
+  static readonly layer = this.toLayer(
+    Effect.gen(function* () {
+      const { locations } = yield* ApiClient;
+
+      return Effect.fn("SavedLocations.list")(function* ({ userId }: { readonly userId: User["id"] }) {
+        const previous = yield* SavedLocationsQuery.peek({ userId });
+        // A confirmed User can still get a 401. Don't loop when the dashboard remounts.
+        const rechecked = AsyncResult.builder(previous).onErrorTag("Unauthorized", () => true).orElse(() => false);
+        return yield* HttpApiClientError.wrap(locations.listSaved({})).pipe(
+          Effect.provideService(RequestUser, Option.some(userId)),
+          Effect.tapErrorTag("Unauthorized", () => rechecked ? Effect.void : Session.invalidate()),
+        );
+      });
+    }),
+  );
+}
 
 export const savedLocations = {
   query: SavedLocationsQuery,

@@ -4,9 +4,9 @@ import { Array, Effect, Equal, Match, Option, Order, Schema, Struct } from "effe
 import { HttpApiClientError } from "effect/http-api";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 
-import { ApiClient } from "../../lib/api/service.js";
+import { ApiClient, RequestUser } from "../../lib/api/service.js";
 import { User } from "../../lib/auth/schema.js";
-import { ViewerData } from "../../lib/auth/session.query.js";
+import { Session, ViewerData } from "../../lib/auth/session.query.js";
 import { LocationByIdQuery } from "../../lib/locations/by-id.query.js";
 import { SavedLocationsQuery } from "../../lib/locations/saved.query.js";
 import { Routes } from "../../routes/index.js";
@@ -43,7 +43,10 @@ class ChangeSavedLocation extends Command.Service<ChangeSavedLocation>()("locati
       return Effect.fn("ChangeSavedLocation")(function* (change) {
         const request = { params: { locationId: change.locationId } };
 
-        yield* HttpApiClientError.wrap(change.saved ? locations.save(request) : locations.unsave(request));
+        yield* HttpApiClientError.wrap(change.saved ? locations.save(request) : locations.unsave(request)).pipe(
+          Effect.provideService(RequestUser, Option.some(change.userId)),
+          Effect.tapErrorTag("Unauthorized", () => Session.invalidate()),
+        );
       });
     }),
   );
@@ -53,7 +56,7 @@ type Failure = typeof Failure.Type;
 const Failure = Schema.Struct({ location: Location, saved: Schema.Boolean, error: ChangeSavedLocation.error });
 
 const Message = UiSchema.TaggedEnum({
-  ChangeRequested: { location: Location, saved: Schema.Boolean },
+  ChangeRequested: { userId: User.fields.id, location: Location, saved: Schema.Boolean },
   ChangeFailed: { failure: Failure },
   SessionChanged: {},
   PageChanged: {},
@@ -92,10 +95,8 @@ export const SavedLocationUpdates = Component.define({
   update: {
     SessionChanged: ($) => $.set({ failure: Option.none() }).run(Command.interrupt(ChangeSavedLocation)),
     PageChanged: ($) => $.set({ failure: Option.none() }),
-    ChangeRequested: ($, { location, saved }) => {
-      if (Option.isNone($.props.session)) return $.model;
-      const userId = $.props.session.value.id;
-
+    ChangeRequested: ($, { location, saved, userId }) => {
+      if (!Option.exists($.props.session, (user) => user.id === userId)) return $.model;
       return $.set({ failure: Option.none() }).run(
         ChangeSavedLocation.make({ userId, locationId: location.id, location, saved }).pipe(
           Command.match({
@@ -105,7 +106,10 @@ export const SavedLocationUpdates = Component.define({
         ),
       );
     },
-    ChangeFailed: ($, { failure }) => $.set({ failure: Option.some(failure) }),
+    ChangeFailed: ($, { failure }) => Match.value(failure.error).pipe(
+      Match.tag("Unauthorized", () => $.run(Command.interrupt(ChangeSavedLocation))),
+      Match.orElse(() => $.set({ failure: Option.some(failure) })),
+    ),
   },
   parts: (_, { failure }) => ({ notice: Option.map(failure, failureMessage) }),
 });

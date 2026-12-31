@@ -1,12 +1,15 @@
 import { CreateGuestInput } from "@pawtiful/core/modules/guests/contract/schema";
-import { Array, Effect, Layer } from "effect";
+import { Array, Effect, Layer, Schema } from "effect";
+import { Component } from "effect/ui";
+import { Html } from "effect/ui/html";
 import { TestHtmlHost } from "effect/ui/html/testing";
 import { Locator, Play, TestHost } from "effect/ui/testing";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { GuestForm } from "../features/guests/form.component.js";
 import { ApiClientLayer } from "../lib/api/layer.js";
-import { guestNamed } from "./api.js";
+import { Session } from "../lib/auth/session.query.js";
+import { guestNamed, robinId } from "./api.js";
 import { decodeBody, type Respond, stubFetch } from "./fetch.js";
 import { stubImages } from "./photo.js";
 
@@ -30,7 +33,21 @@ const run = (
   );
 };
 
-const mount = () => Play.make(GuestForm, {});
+const SignedInForm = Html.component({
+  name: "SignedInForm",
+  queries: { session: { query: Session, args: () => ({}) } },
+  model: Schema.Struct({}),
+  message: Schema.Never,
+  children: () => ({ form: Component.child(GuestForm) }),
+}).make({
+  init: () => ({}),
+  update: ($) => $.model,
+  view: (h) => h.div.children(h.children.form()),
+}).pipe(Component.provide(Session.toLayer(() => Effect.succeedSome({
+  id: robinId, name: "Robin", email: "robin@example.com",
+}))));
+
+const mount = () => Play.make(SignedInForm, {});
 
 const created = Effect.fnUntraced(function* (request: Request) {
   const { name, photo } = yield* decodeBody(CreateGuestInput, request.clone());
@@ -69,6 +86,7 @@ it("adds a dog with a small square photo from the middle of the one chosen", () 
       yield* page.fire(Locator.tag("form"), "submit");
       yield* page.expect(Locator.text("Choose a photo")).toExist();
 
+      expect(respond.mock.calls[0]?.[0].headers.get("x-pawtiful-user")).toBe(robinId);
       const sent = Array.map(respond.mock.calls, ([request]) => decodeBody(CreateGuestInput, request));
       expect(yield* Effect.all(sent)).toEqual([
         { name: "Biscuit", photo: `data:image/jpeg;base64,${btoa("small")}` },
