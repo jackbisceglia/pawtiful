@@ -31,6 +31,7 @@ const guestsApi = () => {
     saves: Array.empty<{ readonly id: string | undefined; readonly changes: object }>(),
     refusal: Option.none<Refusal>(),
     saved: Effect.void,
+    deletes: Array.empty<string | undefined>(),
   };
 
   const save = Effect.fnUntraced(function* (request: Request, id: string | undefined) {
@@ -48,9 +49,23 @@ const guestsApi = () => {
     return Response.json(Option.getOrThrow(Array.findFirst(api.guests, (guest) => guest.id === id)));
   });
 
+  const remove = Effect.fnUntraced(function* (id: string | undefined) {
+    const { saved, refusal } = api;
+    api.deletes.push(id);
+    yield* saved;
+
+    if (Option.isSome(refusal)) return Response.json(refusal.value.body ?? {}, { status: refusal.value.status });
+
+    const removed = Option.getOrThrow(Array.findFirst(api.guests, (guest) => guest.id === id));
+    api.guests = Array.filter(api.guests, (guest) => guest !== removed);
+
+    return Response.json({ ...removed, archivedAt: sevenPm });
+  });
+
   stubFetch((request) => {
     const { pathname } = new URL(request.url);
     if (request.method === "PATCH") return save(request, pathname.split("/").at(-1));
+    if (request.method === "DELETE") return remove(pathname.split("/").at(-1));
 
     return Effect.sync(() => {
       const event = eventAt(sevenPm, [
@@ -109,6 +124,9 @@ const photo = Locator.tag("img").pipe(Locator.inside(sheet));
 const save = Locator.attr("type", "submit");
 const close = Locator.attr("aria-label", "Close");
 const alert = Locator.attr("role", "alert");
+const deleteDog = Locator.className("guest-delete");
+const confirm = Locator.attr("role", "alertdialog");
+const confirmDelete = Locator.className("btn--danger");
 const file = new File(["photo"], "dog.jpg", { type: "image/jpeg" });
 
 it("renames a dog without sending its photo, and returns to its card", () => {
@@ -390,6 +408,132 @@ it("shows a saved change on Upcoming and on a schedule it already loaded", () =>
       yield* router.push(park);
       yield* page.click(who);
       yield* page.expect(goers).toHaveText(/Birdie.*Otis/);
+    }),
+  );
+});
+
+it("asks before deleting a dog, and keeps the draft when the answer is no", () => {
+  const api = guestsApi();
+
+  return run(
+    Effect.fnUntraced(function* (page) {
+      yield* page.click(editing("Wren"));
+      yield* page.type(nameInput, "Wrenna");
+      yield* page.click(deleteDog);
+      yield* page.expect(confirm).toHaveText(/Delete Wren\?/);
+
+      yield* page.click(Locator.text("Cancel"));
+      yield* page.expect(confirm).toHaveCount(0);
+      yield* page.expect(nameInput).toHaveValue("Wrenna");
+      expect(api.deletes).toEqual([]);
+    }),
+  );
+});
+
+it("deletes a dog, and returns to the heading because its card is gone", () => {
+  const api = guestsApi();
+
+  return run(
+    Effect.fnUntraced(function* (page) {
+      yield* page.click(editing("Wren"));
+      yield* page.click(deleteDog);
+      yield* page.click(confirmDelete);
+
+      yield* page.expect(sheet).toHaveCount(0);
+      yield* page.expect(editing("Wren")).toHaveCount(0);
+      yield* page.expect(editing("Otis")).toExist();
+      yield* page.expect(returnTarget).toHaveText("My Dogs");
+      expect(api.deletes).toEqual([wren.id]);
+      expect(api.saves).toEqual([]);
+    }),
+  );
+});
+
+it.each<[Refusal, string]>([
+  [{ status: 503 }, "We couldn’t delete your dog. Please try again."],
+  [{ status: 401, body: { _tag: "Unauthorized" } }, "Sign in again to delete your dog."],
+  [
+    { status: 404, body: { _tag: "GuestNotFound", guestId: wren.id } },
+    "This dog was removed. Please refresh the page.",
+  ],
+])("explains a refused deletion, and lets the User try again", (refusal, message) => {
+  const api = guestsApi();
+  api.refusal = Option.some(refusal);
+
+  return run(
+    Effect.fnUntraced(function* (page) {
+      yield* page.click(editing("Wren"));
+      yield* page.click(deleteDog);
+      yield* page.click(confirmDelete);
+      yield* page.expect(alert).toHaveText(message);
+      yield* page.expect(editing("Wren")).toExist();
+
+      api.refusal = Option.none();
+      yield* page.click(confirmDelete);
+      yield* page.expect(sheet).toHaveCount(0);
+      yield* page.expect(editing("Wren")).toHaveCount(0);
+    }),
+  );
+});
+
+it.each<[string, Option.Option<Refusal>, number]>([
+  ["success", Option.none(), 0],
+  ["failure", Option.some({ status: 503 }), 1],
+])("leaves another dog's sheet alone when an earlier deletion ends in %s", (_, refusal, cards) => {
+  const api = guestsApi();
+  const deleted = Deferred.makeUnsafe();
+  api.saved = Deferred.await(deleted);
+  api.refusal = refusal;
+
+  return run(
+    Effect.fnUntraced(function* (page) {
+      yield* page.click(editing("Wren"));
+      yield* page.click(deleteDog);
+      yield* page.click(confirmDelete);
+      yield* page.click(close);
+      yield* page.expect(sheet).toHaveCount(0);
+
+      yield* page.click(editing("Otis"));
+      yield* page.type(nameInput, "Otto");
+      yield* page.click(deleteDog);
+      yield* Deferred.succeed(deleted, undefined);
+
+      yield* page.expect(editing("Wren")).toHaveCount(cards);
+      yield* page.expect(confirm).toHaveText(/Delete Otis\?/);
+      yield* page.expect(alert).toHaveCount(0);
+      yield* page.expect(nameInput).toHaveValue("Otto");
+    }),
+  );
+});
+
+it("takes a deleted dog off Upcoming and a schedule it already loaded", () => {
+  guestsApi();
+  const park = Routes.Location({ params: { id: griggsPark.id } });
+  const who = Locator.attr("aria-label", "See who is going at 7:00 pm");
+  const goers = Locator.className("who-list");
+
+  return run(
+    Effect.fnUntraced(function* (page) {
+      const router = yield* Router.Router;
+
+      yield* router.push(Routes.Dashboard());
+      yield* page.expect(Locator.text("Wren and Otis are going")).toExist();
+      yield* router.push(park);
+      yield* page.click(who);
+      yield* page.expect(goers).toHaveText(/Wren.*Otis/);
+
+      yield* router.push(Routes.Profile());
+      yield* page.click(editing("Wren"));
+      yield* page.click(deleteDog);
+      yield* page.click(confirmDelete);
+      yield* page.expect(editing("Wren")).toHaveCount(0);
+
+      yield* router.push(Routes.Dashboard());
+      yield* page.expect(Locator.text("Otis is going")).toExist();
+
+      yield* router.push(park);
+      yield* page.click(who);
+      yield* page.expect(goers).toHaveText(/^(?!.*Wren).*Otis/);
     }),
   );
 });

@@ -48,12 +48,20 @@ type GuestListOptions<M> = {
 
 export const GuestList = <M>(h: Html.H<M>, { guests, sheetId, onAdd, edit }: GuestListOptions<M>) => {
   const hasRoom = Option.exists(AsyncResult.value(guests), ({ length }) => length < MAX_ACTIVE_GUESTS_PER_USER);
+  // A deleted Guest has no card left to take the focus back.
+  const lastEditedIsGone = Option.exists(Option.all([edit.lastEdited, AsyncResult.value(guests)]), ([edited, guests]) =>
+    !Array.some(guests, ({ id }) => id === edited.id),
+  );
   const AddGuest = (disabled: boolean) =>
     Button(h, { size: "sm", icon: "plus", label: "Add a dog", disabled, onPress: onAdd }).attr("aria-haspopup", "dialog");
 
   return h.section.class("section").attr("aria-labelledby", "profile-dogs").children(
     h.div.class("section__head").children(
-      h.h2.class("section__title").attr("id", "profile-dogs").children("My Dogs"),
+      h.h2.class("section__title").attrs({
+        id: "profile-dogs",
+        tabindex: "-1",
+        "data-final-focus": lastEditedIsGone ? edit.sheetId : undefined,
+      }).children("My Dogs"),
       AddGuest(!hasRoom).attr("data-final-focus", sheetId),
     ),
     MatchQueryState(guests, {
@@ -62,7 +70,7 @@ export const GuestList = <M>(h: Html.H<M>, { guests, sheetId, onAdd, edit }: Gue
       onSuccess: Array.match({
         onEmpty: () =>
           h.div.class("card empty empty--action").children(
-            h.p.class("p muted").children("You haven’t added a dog yet."),
+            h.p.class("p muted").children("You don’t have a dog here yet."),
             AddGuest(false),
           ),
         onNonEmpty: (guests) => h.ul.class("list guest-list").children(Array.map(guests, (guest) => GuestRow(h, guest, edit))),

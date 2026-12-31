@@ -117,7 +117,7 @@ it("adds a first dog from the empty state, and another from the list, each in an
   return run(
     saving(),
     Effect.fnUntraced(function* (page) {
-      yield* page.expect(main).toHaveText(/You haven’t added a dog yet\./);
+      yield* page.expect(main).toHaveText(/You don’t have a dog here yet\./);
       yield* page.expect(addDog).toExist();
       yield* page.click(addFirstDog);
       yield* page.expect(sheet).toHaveAttribute("role", "dialog");
