@@ -9,7 +9,7 @@ export type SheetOptions<M> = {
   readonly id: string;
   readonly open: boolean;
   readonly title: string;
-  readonly description: string;
+  readonly description?: string | undefined;
   readonly onClose: M;
 };
 
@@ -33,7 +33,7 @@ export const Sheet = <M, R = never>(
           dialog.backdrop(h.div.class("sheet-scrim")),
           dialog.popup(h.div.class("sheet")).children(
             dialog.title(h.h2.class("sheet__title")).children(title),
-            dialog.description(h.p.class("sheet__description")).children(description),
+            description !== undefined && dialog.description(h.p.class("sheet__description")).children(description),
             ...children,
             Button(h, { variant: "ghost", icon: "x", ariaLabel: "Close", onPress: onClose }).class("sheet__close"),
           ),

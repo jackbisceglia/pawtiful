@@ -5,7 +5,6 @@ import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Head, Router, Subscription, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { FlyerPreview } from "../../../../features/flyer/preview.component.js";
 import { GuestForm } from "../../../../features/guests/form.component.js";
 import { LocationDetails } from "../../../../features/locations/details.component.js";
 import { LocationHeader } from "../../../../features/locations/header.component.js";
@@ -179,7 +178,6 @@ export const LocationPage = Html.component({
               LocationDetails(h, {
                 id: DETAILS_ID,
                 location,
-                flyer: FlyerPreview(h, { props: { location } }),
                 open: details,
                 onClose: Message.DetailsClosed(),
               }),
