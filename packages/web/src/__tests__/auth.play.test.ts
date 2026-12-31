@@ -1010,13 +1010,13 @@ it("links an upcoming Visit to the park’s local day and describes attendance",
 });
 
 it.each([
-  { count: 1, loaded: 0, more: undefined, description: "1 dog is going" },
-  { count: 1, loaded: 1, more: undefined, description: "Ash is going" },
-  { count: 4, loaded: 0, more: "+3", description: "4 dogs are going" },
-  { count: 4, loaded: 2, more: "+3", description: "Ash, Bea, and 2 more are going" },
-  { count: 4, loaded: 4, more: "+3", description: "Ash, Bea, Cleo, and Dot are going" },
-  { count: 10, loaded: 10, more: "+9", description: "Ash, Bea, Cleo, Dot, Enzo, Fig, Gus, Hank, Iggy, and Juno are going" },
-])("shows $count Guests with $loaded profiles in one upcoming Visit row", ({ count, loaded, more, description }) => {
+  { count: 1, loaded: 0, badgeText: undefined, description: "1 dog is going" },
+  { count: 1, loaded: 1, badgeText: undefined, description: "Ash is going" },
+  { count: 4, loaded: 0, badgeText: "+3", description: "4 dogs are going" },
+  { count: 4, loaded: 2, badgeText: "+3", description: "Ash, Bea, and 2 more are going" },
+  { count: 4, loaded: 4, badgeText: "+3", description: "Ash, Bea, Cleo, and Dot are going" },
+  { count: 10, loaded: 10, badgeText: "+9", description: "Ash, Bea, Cleo, Dot, Enzo, Fig, Gus, Hank, Iggy, and Juno are going" },
+])("shows $count Guests with $loaded profiles in one upcoming Visit row", ({ count, loaded, badgeText, description }) => {
   const names = ["Ash", "Bea", "Cleo", "Dot", "Enzo", "Fig", "Gus", "Hank", "Iggy", "Juno"];
   const guests = Array.map(Array.take(names, count), guestNamed);
   const activeGuests = Array.take(guests, loaded);
@@ -1039,14 +1039,14 @@ it.each([
 
   return run("Dashboard", [signedIn], Effect.fnUntraced(function* (page) {
     const row = Locator.attr("href", `/parks/${griggsPark.id}?day=2026-12-18`);
-    const overflow = Locator.className("upcoming__more");
+    const guestBadge = Locator.className("upcoming__more");
 
     yield* page.expect(Locator.text(description)).toExist();
     yield* page.expect(row).toHaveCount(1);
     yield* page.expect(Locator.tag("img").pipe(Locator.inside(Locator.className("row__tile")))).toHaveCount(Number.min(loaded, 1));
-    yield* Option.match(Option.fromUndefinedOr(more), {
-      onNone: () => page.expect(overflow).toHaveCount(0),
-      onSome: (badge) => page.expect(overflow).toHaveText(badge),
+    yield* Option.match(Option.fromUndefinedOr(badgeText), {
+      onNone: () => page.expect(guestBadge).toHaveCount(0),
+      onSome: (text) => page.expect(guestBadge).toHaveText(text),
     });
   }));
 });

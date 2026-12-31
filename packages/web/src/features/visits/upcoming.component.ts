@@ -16,61 +16,61 @@ import { Skeleton } from "../../ui/Skeleton.js";
 import { countLabel, timeLabel } from "../../ui/Slot.js";
 import runningDog from "./running-dog.png";
 
-const listFormat = new Intl.ListFormat("en-US");
+const nameFormatter = new Intl.ListFormat("en-US");
 
-const guestLabel = (names: readonly string[], total: number) =>
-  Match.value(Array.length(names)).pipe(
-    Match.when(0, () => countLabel(total)),
-    Match.when(total, () => listFormat.format(names)),
-    Match.orElse((known) => {
-      const missing = Number.subtract(total, known);
-      return listFormat.format(Array.append(names, `${String(missing)} more`));
+const formatGuestList = (knownNames: readonly string[], guestCount: number) =>
+  Match.value(Array.length(knownNames)).pipe(
+    Match.when(0, () => countLabel(guestCount)),
+    Match.when(guestCount, () => nameFormatter.format(knownNames)),
+    Match.orElse((knownNameCount) => {
+      const missingNameCount = Number.subtract(guestCount, knownNameCount);
+      return nameFormatter.format(Array.append(knownNames, `${String(missingNameCount)} more`));
     }),
   );
 
-const visitGuests = (guestIds: VisitWithEvent["guestIds"], active: ActiveGuestsResult) => {
-  const activeGuests = Option.getOrElse(AsyncResult.value(active), () => []);
-  const guests = Array.filter(activeGuests, ({ id }) => Array.contains(guestIds, id));
-  const total = Array.length(guestIds);
-  const label = guestLabel(Array.map(guests, ({ name }) => name), total);
+const summarizeVisitGuests = (guestIds: VisitWithEvent["guestIds"], activeGuestsResult: ActiveGuestsResult) => {
+  const activeGuests = Option.getOrElse(AsyncResult.value(activeGuestsResult), () => []);
+  const attendingGuests = Array.filter(activeGuests, ({ id }) => Array.contains(guestIds, id));
+  const guestCount = Array.length(guestIds);
+  const guestListText = formatGuestList(Array.map(attendingGuests, ({ name }) => name), guestCount);
 
   return {
-    first: Array.head(guests),
-    additional: Number.decrement(total),
-    label,
-    description: Boolean.match(total === 1, {
-      onTrue: () => `${label} is going`,
-      onFalse: () => `${label} are going`,
+    firstGuest: Array.head(attendingGuests),
+    additionalGuestCount: Number.decrement(guestCount),
+    guestListText,
+    description: Boolean.match(guestCount === 1, {
+      onTrue: () => `${guestListText} is going`,
+      onFalse: () => `${guestListText} are going`,
     }),
   };
 };
 
-const GuestsTile = <M>(h: Html.H<M>, { first, additional, label }: ReturnType<typeof visitGuests>) =>
-  h.span.class("upcoming__guests").attr("title", label).children(
-    Option.match(first, {
+const GuestTile = <M>(h: Html.H<M>, summary: ReturnType<typeof summarizeVisitGuests>) =>
+  h.span.class("upcoming__guests").attr("title", summary.guestListText).children(
+    Option.match(summary.firstGuest, {
       onNone: () => Avatar(h, { child: Icon(h, "paw") }),
       onSome: (guest) => GuestAvatar(h, guest),
     }),
-    Boolean.match(additional > 0, {
-      onTrue: () => h.span.class("upcoming__more").children(`+${String(additional)}`),
+    Boolean.match(summary.additionalGuestCount > 0, {
+      onTrue: () => h.span.class("upcoming__more").children(`+${String(summary.additionalGuestCount)}`),
       onFalse: () => undefined,
     }),
   );
 
-const VisitRow = <M>(h: Html.H<M>, { id, guestIds, event: { location, startsAt } }: VisitWithEvent, active: ActiveGuestsResult) => {
+const VisitRow = <M>(h: Html.H<M>, { id, guestIds, event: { location, startsAt } }: VisitWithEvent, activeGuestsResult: ActiveGuestsResult) => {
   const { timezone } = location;
   const day = dayOf(startsAt, timezone);
 
-  const guests = visitGuests(guestIds, active);
+  const summary = summarizeVisitGuests(guestIds, activeGuestsResult);
 
   return h.li.key(id).children(
     Row(h, {
       href: Routes.Location.href({ params: { id: location.id }, search: { day } }),
-      tile: GuestsTile(h, guests),
+      tile: GuestTile(h, summary),
       title: location.title,
       meta: DateTime.formatUtc(DateTime.makeUnsafe(day), { locale: "en-US", weekday: "long", month: "short", day: "numeric" }),
       trailing: timeLabel(minuteOfDay(startsAt, timezone)),
-      description: guests.description,
+      description: summary.description,
     }),
   );
 };
@@ -88,7 +88,7 @@ const NoVisits = <M>(h: Html.H<M>) =>
     ),
   );
 
-export const UpcomingVisits = <M>(h: Html.H<M>, result: UpcomingVisitsResult, active: ActiveGuestsResult) =>
+export const UpcomingVisits = <M>(h: Html.H<M>, result: UpcomingVisitsResult, activeGuestsResult: ActiveGuestsResult) =>
   h.section
     .class("section")
     .attr("aria-labelledby", "home-upcoming")
@@ -100,7 +100,7 @@ export const UpcomingVisits = <M>(h: Html.H<M>, result: UpcomingVisitsResult, ac
         onSuccess: ({ value }) =>
           Array.match(value, {
             onEmpty: () => NoVisits(h),
-            onNonEmpty: (visits) => h.ul.class("list").children(Array.map(visits, (visit) => VisitRow(h, visit, active))),
+            onNonEmpty: (visits) => h.ul.class("list").children(Array.map(visits, (visit) => VisitRow(h, visit, activeGuestsResult))),
           }),
       }),
     );
