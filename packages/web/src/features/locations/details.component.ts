@@ -32,7 +32,6 @@ type LocationDetailsOptions<M> = {
   readonly onClose: M;
 };
 
-/** Where a Location is, with directions to it and its flyer. */
 export const LocationDetails = <M>(h: Html.H<M>, { id, location, open, onClose }: LocationDetailsOptions<M>) => {
   const { title, address, city, region, zip } = location;
   const town = `${city}, ${region} ${zip}`;
@@ -42,7 +41,6 @@ export const LocationDetails = <M>(h: Html.H<M>, { id, location, open, onClose }
     { id, open, title, banner: Sunset(h), onClose },
     h.ul.class("location-details").children(
       h.li.children(
-        // A new tab, so the schedule stays open behind the map.
         h.a.class("location-detail").attrs({ href: directions(location), target: "_blank", rel: "noopener" }).children(
           ...Detail(h, {
             icon: "mapPin",

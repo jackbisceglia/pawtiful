@@ -8,7 +8,6 @@ import { paintStill } from "../../lib/art/still.js";
 const WIDTH = 320;
 const HEIGHT = 80;
 
-// Neighbors are close in color, so the dots between them stay quiet.
 const Dusk = ramp("#213B7C", "#28458F", "#2F50A4", "#4A5DAA", "#6A6CAC", "#8B7DAD", "#AC90AC", "#C8A2A8");
 
 const PaintSunset = Mount.make("PaintSunset", {}, (canvas: HTMLCanvasElement) =>
@@ -29,6 +28,5 @@ const PaintSunset = Mount.make("PaintSunset", {}, (canvas: HTMLCanvasElement) =>
   }),
 );
 
-/** The end of a sunset, for the band behind a Location's name. */
 export const Sunset = <M>(h: Html.H<M>) =>
   h.canvas.class("location-details__sunset").attr("aria-hidden", "true").onMount(PaintSunset());

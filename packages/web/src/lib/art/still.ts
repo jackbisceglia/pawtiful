@@ -1,11 +1,10 @@
 type StillOptions = {
   readonly width: number;
   readonly height: number;
-  /** The packed color of one pixel, or 0 to leave it clear. */
   readonly color: (x: number, y: number) => number;
 };
 
-/** Paints a canvas once, for art that doesn't move or change with its size. */
+/** Paints a canvas once, pixel by pixel. A color of 0 leaves the pixel clear. */
 export const paintStill = (canvas: HTMLCanvasElement, { width, height, color }: StillOptions) => {
   canvas.width = width;
   canvas.height = height;

@@ -116,6 +116,5 @@
 .location-detail:focus-visible { outline-offset: calc(-1 * var(--focus-width)); }
 @media (hover: hover) and (pointer: fine) { .location-detail:hover:not(:active) { --_overlay: var(--overlay-hover); } }
 
-/* Hangs from the bottom right, so the light stays in that corner at every size. The band behind it continues its top row. */
 .location-details__sunset { position: absolute; right: 0; bottom: 0; width: 640px; max-width: none; height: 160px; image-rendering: pixelated; }
 @media (forced-colors: active) { .location-details__sunset { display: none; } }

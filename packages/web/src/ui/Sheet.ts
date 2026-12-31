@@ -10,7 +10,7 @@ export type SheetOptions<M> = {
   readonly open: boolean;
   readonly title: string;
   readonly description?: string | undefined;
-  /** Decoration that fills a band behind the title and description. It has to be dark, because they turn white. */
+  /** Dark decoration to draw behind the title, which turns white. */
   readonly banner?: View.Content<M> | undefined;
   readonly onClose: M;
 };
