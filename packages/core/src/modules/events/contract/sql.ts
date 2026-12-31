@@ -43,7 +43,7 @@ export const eventsTable = postgresTable(
 
     const checkTagMatchesDetails = check(
       "events_tag_matches_details_chk",
-      sql`${table._tag} = ${table.details}->>'_tag'`,
+      sql`${table._tag} IS NOT DISTINCT FROM ${table.details}->>'_tag'`,
     );
 
     const checkHalfHourStart = check(

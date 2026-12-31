@@ -1,18 +1,13 @@
-import { DateTime, Schema } from "effect";
+import { Schema } from "effect";
 
 import {
   hasMatchingDetailsTag,
   TaggedUnion,
 } from "../../../lib/effect/index.js";
 import { Id } from "../../../lib/id/service.js";
-import {
-  HalfHourUtcFromString,
-  ScheduleTimestamp,
-} from "../../../lib/schema.js";
+import { HalfHourUtcFromString } from "../../../lib/schema.js";
 import { LocationId } from "../../locations/contract/schema.js";
 import { ImplicitEventDetails } from "./variants/implicit.js";
-
-export const MAX_EVENT_WINDOW_DAYS = 31;
 
 export type EventId = typeof EventId.Type;
 export const EventId = Id.SchemaBranded("EventId");
@@ -41,21 +36,4 @@ export const Event = Schema.Struct({
 export type EventInsert = typeof EventInsert.Type;
 export const EventInsert = Schema.Struct(eventFields).check(
   hasMatchingDetailsTag,
-);
-
-export type EventTimeRange = typeof EventTimeRange.Type;
-export const EventTimeRange = Schema.Struct({
-  from: ScheduleTimestamp,
-  to: ScheduleTimestamp,
-}).check(
-  Schema.makeFilter(
-    ({ from, to }: { from: DateTime.Utc; to: DateTime.Utc }) => {
-      const diffMs = DateTime.toEpochMillis(to) - DateTime.toEpochMillis(from);
-      if (diffMs <= 0) return "`from` must be earlier than `to`";
-      if (diffMs > MAX_EVENT_WINDOW_DAYS * 24 * 60 * 60 * 1000) {
-        return `Time range cannot exceed ${String(MAX_EVENT_WINDOW_DAYS)} days`;
-      }
-      return true;
-    },
-  ),
 );

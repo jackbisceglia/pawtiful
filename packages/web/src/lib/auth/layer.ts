@@ -3,7 +3,6 @@ import { createAuthClient } from "better-auth/client";
 import { Effect, Layer, Match, Option, Predicate, Redacted, Schema } from "effect";
 import { KeyValueStore } from "effect/persistence";
 
-import { ViteConfigProviderLayer } from "../config/ViteProvider.js";
 import {
   AuthRejected,
   AuthUnavailable,
@@ -142,4 +141,4 @@ export const AuthLayer = Layer.effect(
 
     return Auth.of({ getSession, signIn, signUp, signOut });
   }),
-).pipe(Layer.provide([ViteConfigProviderLayer, BrowserStorageLayer]));
+).pipe(Layer.provide(BrowserStorageLayer));

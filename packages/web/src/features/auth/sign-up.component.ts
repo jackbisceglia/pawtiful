@@ -8,7 +8,7 @@ import { FormFocusInvalid } from "effect/ui/kit";
 import { SignUpError } from "../../lib/auth/errors.js";
 import { Password, SignUpCredentials, User } from "../../lib/auth/schema.js";
 import { Auth } from "../../lib/auth/service.js";
-import { Session } from "../../lib/auth/session.query.js";
+import { Session, ViewerData } from "../../lib/auth/session.query.js";
 import { EmailRules } from "../../lib/rules/email.js";
 import { NameRules } from "../../lib/rules/name.js";
 import { NewPasswordRules } from "../../lib/rules/password.js";
@@ -35,7 +35,7 @@ class SignUp extends Command.Service<SignUp>()("auth/SignUp", {
   args: SignUpCredentials,
   success: User,
   error: SignUpError,
-  invalidates: () => [Session],
+  invalidates: () => [Session, ViewerData],
   writes: (user) => [Session.set({}, Option.some(user))],
 }) {
   static readonly layer = this.toLayer(

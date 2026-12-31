@@ -1,4 +1,4 @@
-import { DateTime, Schema } from "effect";
+import { DateTime, Option, Schema } from "effect";
 
 const HTTPS_URL_PATTERN = /^https:\/\/\S+$/i;
 const BASE64_IMAGE_DATA_URI_PATTERN =
@@ -17,23 +17,22 @@ export const PhotoUrl = Schema.String.check(
   ),
 ).pipe(Schema.brand("PhotoUrl"));
 
-export const HALF_HOUR_MILLIS = 30 * 60 * 1000;
-
-// Check the date before applying the offset so February 30 cannot roll into March.
-export const ScheduleTimestamp = Schema.String.check(
-  Schema.isPattern(
-    /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/,
-    { message: "Expected an ISO timestamp with a timezone" },
-  ),
-  Schema.makeFilter((value: string) => {
-    const date = value.slice(0, 10);
-    const parsed = new Date(date);
-    return (
-      (Number.isFinite(parsed.getTime()) && parsed.toISOString().startsWith(date)) ||
-      "Invalid calendar date"
-    );
+/** A calendar date at a Location, such as 2026-12-18. */
+export type Day = typeof Day.Type;
+export const Day = Schema.String.check(
+  Schema.isPattern(/^(?!0000)\d{4}-\d{2}-\d{2}$/, {
+    message: "Day must use YYYY-MM-DD with a year from 0001 to 9999",
   }),
-).pipe(Schema.decodeTo(Schema.DateTimeUtcFromString));
+  Schema.makeFilter(
+    (value) =>
+      Option.exists(
+        DateTime.make(value),
+        (date) => DateTime.formatIsoDateUtc(date) === value,
+      ) || "Day must be a valid calendar date",
+  ),
+).pipe(Schema.brand("Day"));
+
+export const HALF_HOUR_MILLIS = 30 * 60 * 1000;
 
 export const isHalfHourBoundary = Schema.makeFilter(
   (dt: DateTime.Utc) =>
@@ -41,10 +40,18 @@ export const isHalfHourBoundary = Schema.makeFilter(
     "Timestamp must fall on a 30-minute boundary (:00, :30)",
 );
 
-export type HalfHourUtc = typeof HalfHourUtcFromString.Type;
-export const HalfHourUtcFromString = ScheduleTimestamp.check(
-  isHalfHourBoundary,
+const ZonedTime = Schema.String.check(
+  Schema.isPattern(
+    /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/,
+    { message: "Expected an ISO time with a timezone" },
+  ),
 );
+
+export type HalfHourUtc = typeof HalfHourUtcFromString.Type;
+export const HalfHourUtcFromString = Schema.String.pipe(
+  Schema.decodeTo(Schema.TemplateLiteral([Day, "T", ZonedTime])),
+  Schema.decodeTo(Schema.DateTimeUtcFromString),
+).check(isHalfHourBoundary);
 
 export const floorToHalfHour = (now: DateTime.DateTime): DateTime.Utc =>
   DateTime.makeUnsafe(

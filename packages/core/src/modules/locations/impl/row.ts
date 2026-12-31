@@ -1,8 +1,13 @@
-import { Effect, Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
 
+import type { UserId } from "../../users/contract/schema.js";
 import type { EventWithVisitsRow } from "../../visits/contract/sql.js";
 import { LocationWithSchedule } from "../contract/schedule.js";
-import { Location, LocationInsert } from "../contract/schema.js";
+import {
+  Location,
+  LocationInsert,
+  LocationWithViewer,
+} from "../contract/schema.js";
 import type { LocationRow } from "../contract/sql.js";
 
 export const toInsert = Schema.encodeEffect(LocationInsert);
@@ -15,6 +20,18 @@ const toEncoded = (row: LocationRow) => ({
 
 export const fromRow = (row: LocationRow) =>
   Schema.decodeEffect(Location)(toEncoded(row));
+
+export const fromRowWithViewer = (
+  { saved, ...row }: LocationRow & { readonly saved: boolean },
+  viewerId: Option.Option<UserId>,
+) =>
+  Schema.decodeEffect(LocationWithViewer)({
+    ...toEncoded(row),
+    viewer: Option.match(viewerId, {
+      onNone: () => null,
+      onSome: (userId) => ({ userId, saved }),
+    }),
+  });
 
 export const fromRowWithSchedule = (
   row: LocationRow & { readonly events: readonly EventWithVisitsRow[] },

@@ -8,6 +8,13 @@
   color: var(--color-text);
   overflow-wrap: anywhere;
 }
+/* Only enter on mount after the splash. Public park pages already paint while pending. */
+@media (prefers-reduced-motion: no-preference) {
+  .account:not(.account--pending) { transition: opacity var(--dur-settle) var(--ease-out); }
+  @starting-style {
+    .account:not(.account--pending) { opacity: 0.72; }
+  }
+}
 .account :is(h1, h2, .lockup__word) { font-optical-sizing: none; font-variation-settings: "opsz" 20; }
 .account__header {
   display: flex;
@@ -17,6 +24,15 @@
   /* The same height before and after the session check, so the page doesn't move. */
   min-height: var(--tap-min);
   gap: var(--space-3);
+}
+/* Reserve the avatar while the session check runs. The hint never enables controls. */
+[data-session-hint="signed-in"] .account--pending .account__header::after {
+  content: "";
+  margin-left: auto;
+  width: var(--avatar-sm);
+  height: var(--avatar-sm);
+  border-radius: var(--radius-xs);
+  background: rgb(255 255 255 / 0.2);
 }
 .account__home { display: flex; flex: none; border-radius: var(--radius-xs); text-decoration: none; }
 .account__home :is(.lockup, .lockup__mark, .lockup__word) { color: #fff; }
@@ -28,10 +44,10 @@
   --overlay-hover: rgb(255 255 255 / 0.12);
   --overlay-press: rgb(255 255 255 / 0.2);
 }
-.account__content { margin-top: 2rem; }
+.account__content { margin-top: 1.25rem; }
 .account__content :focus-visible { scroll-margin-block: var(--space-4) calc(6rem + env(safe-area-inset-bottom)); }
 /* An error floats, so it can't push the title off its sky. */
-.account > .feedback {
+.account > .feedback, .account__content > .feedback {
   position: fixed;
   z-index: var(--z-header);
   left: 50%;
@@ -75,7 +91,8 @@
 .account__sign-in { --color-focus: #fff; margin-left: auto; }
 
 @media (width < 40rem) {
-  .account__nav--bar {
+  .account__nav [data-icon] { display: none; }
+  :is(.account__nav--bar, [data-session-hint="signed-in"] .account--pending .account__nav) {
     --color-focus: inherit;
     --overlay-hover: inherit;
     --overlay-press: inherit;
@@ -92,24 +109,44 @@
     background: var(--color-surface);
     border-radius: var(--radius-lg);
     box-shadow: var(--el-float);
+
+    & .account__tab {
+      height: auto;
+      min-height: var(--space-12);
+      padding-inline: 0;
+      flex-direction: column;
+      justify-content: center;
+      gap: var(--space-0-5);
+      font-size: var(--text-xs);
+      line-height: var(--leading-xs);
+    }
+    & [data-icon] { display: block; width: 20px; height: 20px; }
   }
-  .account__nav--bar .account__tab {
-    height: auto;
-    min-height: var(--space-12);
-    padding-inline: 0;
-    flex-direction: column;
-    justify-content: center;
-    gap: var(--space-0-5);
-    font-size: var(--text-xs);
-    line-height: var(--leading-xs);
-  }
-  .account__nav--bar [data-icon] { width: 20px; height: 20px; }
-  .account__nav:not(.account__nav--bar) [data-icon] { display: none; }
+  [data-session-hint="signed-in"] .account--pending .account__tab { grid-column: 2; }
+
+  /* Slim header */
+  .account { padding-top: var(--space-2); }
+  .account__content { margin-top: var(--space-2); }
+  .account__home, .account__tab { min-height: var(--tap-min); }
+  .account__home { align-items: center; }
+  .account__home .lockup { gap: var(--space-1-5); }
+  .account__home .lockup__mark { width: 1.5rem; height: 1.5rem; }
+  .account__home .lockup__word { font-size: 1.125rem; }
+  .account__header .profile { margin-right: calc((var(--avatar-sm) - var(--tap-min)) / 2); }
+  .account__sign-in { --_h: 2rem; --_px: var(--space-3); }
+  .account__sign-in::before { content: ""; position: absolute; inset: calc((100% - var(--tap-min)) / 2) 0; }
 }
 @media (width >= 40rem) {
+  /* Reserve the Home tab without enabling private navigation before verification. */
+  [data-session-hint="signed-in"] .account--pending .account__nav::before {
+    content: "Home";
+    visibility: hidden;
+    padding-inline: var(--space-3);
+    font-size: var(--text-md);
+    font-weight: var(--weight-medium);
+  }
   .account { padding-block: var(--space-5) var(--space-12); }
   .account__header { gap: var(--space-6); }
-  .account__content { margin-top: 2rem; }
   .account__content :focus-visible { scroll-margin-bottom: var(--space-4); }
   .account__tab [data-icon], .account__tab--phone { display: none; }
 }
@@ -118,8 +155,8 @@
 .dashboard { --page-gap: var(--space-8); }
 /* Every page reserves the same title and detail lines, so its sky and content never move. */
 .page__head {
-  --sky-top: 5.75rem;
-  --sky-tail: 5.5rem;
+  --sky-top: 5.25rem;
+  --sky-tail: 3.5rem;
   position: relative;
   display: grid;
   align-content: start;
@@ -129,7 +166,10 @@
   margin-bottom: calc(var(--sky-tail) - var(--page-gap));
   color: #fff;
 }
-.page__head .h1 { font-size: 2.125rem; line-height: 1.1; font-weight: var(--weight-medium); letter-spacing: -0.03em; color: inherit; }
+.page__head :is(.h1, .page__title) { font-size: 2.125rem; line-height: 1.1; font-weight: var(--weight-medium); letter-spacing: -0.03em; color: inherit; }
+.page__title { display: flex; gap: var(--space-2); min-width: 0; }
+.page__title .h1 { min-width: 0; }
+.page__action { display: grid; place-items: center; flex: none; min-width: var(--control-sm); height: 1lh; }
 .page__meta { margin: 0; line-height: 1.5rem; }
 .sky {
   position: absolute;
@@ -138,17 +178,18 @@
   pointer-events: none;
 }
 .sky canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
-/* Keep the title readable until the canvas draws. */
-.sky:has(canvas:not([width])) { background: linear-gradient(#233678 50%, transparent); }
-@media (width >= 40rem) {
-  .page__head { --sky-top: 6rem; }
+/* Keep the words readable until the canvas draws. */
+.sky:has(canvas:not([width])) { background: linear-gradient(#233678 calc(100% - var(--sky-tail)), transparent); }
+@media (width < 40rem) {
+  .page__head { --sky-top: 3.75rem; --sky-tail: 2.5rem; min-height: 3.375rem; gap: var(--space-0-5); }
+  .page__head :is(.h1, .page__title) { font-size: 1.75rem; line-height: 2rem; letter-spacing: -0.025em; }
+  .page__meta { line-height: 1.25rem; }
 }
-
 @media (width >= 56rem) {
   .page { --page-gap: var(--space-6); }
   .dashboard { --page-gap: var(--space-10); }
-  .page__head { min-height: 5.25rem; }
-  .page__head .h1 { font-size: 3.25rem; line-height: 1.06; }
+  .page__head { min-height: 4.5rem; }
+  .page__head :is(.h1, .page__title) { font-size: 2.5rem; line-height: 1.1; }
   .page__meta { font-size: 1rem; }
 }
 
@@ -188,6 +229,13 @@
   max-width: 14rem;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+@media (width < 40rem) {
+  /* The open menu shows the name, so the trigger is only the avatar. */
+  .profile__trigger { display: grid; place-items: center; width: var(--tap-min); padding: 0; }
+  .profile__trigger > * { grid-area: 1 / 1; }
+  .profile__trigger > :is(.profile__name, [data-icon]) { display: none; }
+  .profile__trigger[aria-busy="true"] .avatar { visibility: hidden; }
 }
 .profile__positioner {
   padding: 0;
@@ -276,7 +324,7 @@
 }
 /* Forced colours drop shadows and tints, so draw the edge and the highlighted item. */
 @media (forced-colors: active) {
-  :is(.profile__popup, .account__nav--bar, .account > .feedback) { border: 1px solid; }
+  :is(.profile__popup, .account__nav--bar, .account > .feedback, .account__content > .feedback) { border: 1px solid; }
   .profile__action[data-highlighted] { outline: var(--focus-width) solid Highlight; }
   .profile__action[data-highlighted]:not(:focus-visible) { outline-offset: calc(-1 * var(--focus-width)); }
 }

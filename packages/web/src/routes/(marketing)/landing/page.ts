@@ -26,15 +26,14 @@ const preloads = Array.flatMap(layouts, ([min, width], index) => {
   return [HtmlHead.link(attributes)];
 });
 
-/** Where the main button leads. Point it at the parks once the app has a page for them. */
 const ENTRY_ID = "how-it-works";
-const ENTRY_HREF = `/#${ENTRY_ID}`;
+const ENTRY_HREF = `${Routes.Home.href()}#${ENTRY_ID}`;
 const STEPS_TITLE_ID = `${ENTRY_ID}-title`;
 const Entry = Html.ref("Entry", "section");
 
 const LandingMessage = UiSchema.TaggedEnum({
-  FollowedEntryLink: {},
-  FocusedEntry: {},
+  EntryLinkFollowed: {},
+  EntryFocused: {},
 });
 type LandingMessage = typeof LandingMessage.Type;
 
@@ -62,14 +61,14 @@ export const LandingPage = Html.component({
   head: () => preloads,
   update: {
     // The router scrolls to an in-page link but leaves focus behind, so the next Tab would jump back up.
-    FollowedEntryLink: ($) =>
-      $.run(HtmlCommand.focus(Entry, () => LandingMessage.FocusedEntry(), { preventScroll: true })),
-    FocusedEntry: ($) => $.model,
+    EntryLinkFollowed: ($) =>
+      $.run(HtmlCommand.focus(Entry, () => LandingMessage.EntryFocused(), { preventScroll: true })),
+    EntryFocused: ($) => $.model,
   },
   view: (h) =>
     h.div.class("landing").children(
       h.header.class("masthead wrap").children(
-        h.a.attrs({ href: "/", "aria-label": "Pawtiful" }).class("masthead__home").children(Lockup(h)),
+        h.a.attrs({ href: Routes.Home.href(), "aria-label": "Pawtiful" }).class("masthead__home").children(Lockup(h)),
         h.a
           .class("masthead__sign-in btn--sky", buttonClass({ variant: "secondary" }))
           .attrs({
@@ -92,7 +91,7 @@ export const LandingPage = Html.component({
                 h.a
                   .class("btn--sky", buttonClass({ variant: "secondary", size: "lg" }))
                   .attr("href", ENTRY_HREF)
-                  .on("click", LandingMessage.FollowedEntryLink())
+                  .on("click", LandingMessage.EntryLinkFollowed())
                   .children(h.span.children("See how it works")),
               ),
               h.div.class("hero__dogs"),

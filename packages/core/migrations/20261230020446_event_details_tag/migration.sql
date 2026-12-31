@@ -1,0 +1,1 @@
+ALTER TABLE "events" DROP CONSTRAINT "events_tag_matches_details_chk", ADD CONSTRAINT "events_tag_matches_details_chk" CHECK ("_tag" IS NOT DISTINCT FROM "details"->>'_tag');

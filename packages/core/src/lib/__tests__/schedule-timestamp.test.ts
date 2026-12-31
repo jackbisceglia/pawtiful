@@ -1,7 +1,6 @@
 import { expect, it } from "@effect/vitest";
 import { Option, Schema } from "effect";
 
-import { EventTimeRange } from "../../modules/events/contract/schema.js";
 import { RescheduleVisitInput } from "../../modules/visits/contract/schema.js";
 import { HalfHourUtcFromString } from "../schema.js";
 
@@ -18,15 +17,6 @@ it.each([
     Schema.decodeOption(RescheduleVisitInput)({
       locationId: "griggs-park1",
       startsAt,
-    }),
-  ).toSatisfy(Option.isNone);
-});
-
-it("rejects a rolled-over calendar date in a schedule query", () => {
-  expect(
-    Schema.decodeOption(EventTimeRange)({
-      from: "2026-02-30T00:00:00Z",
-      to: "2026-03-03T00:00:00Z",
     }),
   ).toSatisfy(Option.isNone);
 });
