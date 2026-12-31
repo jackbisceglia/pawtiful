@@ -25,12 +25,12 @@ const DisabledHttpClientLayer = Layer.succeed(
   HttpClient.make(() => Effect.die("API requests must run in the browser")),
 );
 
-export const ApiClientLayer = Layer.provide(
+export const ApiClientLayer = Layer.provideMerge(
   Layer.effect(ApiClient, HttpApiClient.make(Api)),
   BrowserHttpClientLayer,
 );
 
-export const DisabledApiClientLayer = Layer.provide(
+export const DisabledApiClientLayer = Layer.provideMerge(
   Layer.effect(ApiClient, HttpApiClient.make(Api)),
   DisabledHttpClientLayer,
 );

@@ -10,8 +10,8 @@ import { afterEach, expect, it, vi } from "vitest";
 import { App } from "../App.js";
 import type { User } from "../lib/auth/schema.js";
 import { Routes } from "../routes/index.js";
-import { eventAt, griggsPark, guestNamed, locationResponse, robinId } from "./api.js";
-import { AuthAction, fakeAuth } from "./auth.js";
+import { eventAt, griggsPark, guestNamed, locationResponse, robinId, samId } from "./api.js";
+import { AuthAction, fakeAuth, fakeAuthChanges } from "./auth.js";
 import { TestApiClientLayer } from "./config.js";
 import { decodeBody, stubFetch } from "./fetch.js";
 import { stubImages } from "./photo.js";
@@ -427,5 +427,64 @@ it("removes a newly scheduled Visit cancelled before Home has refreshed", () => 
       yield* router.push(Routes.Dashboard());
       yield* page.expect(empty).toExist();
     }),
+  );
+});
+
+it("rechecks the session on a 401 when scheduling a Visit and keeps the public schedule open", () => {
+  const api = parkApi({ guests: [wren] });
+  let signedOut = false;
+
+  api.refusal = Option.some({ status: 401, body: { _tag: "Unauthorized" } });
+  api.saved = Effect.sync(() => {
+    signedOut = true;
+  });
+
+  return Effect.gen(function* () {
+    yield* TestClock.setTime(DateTime.toEpochMillis(DateTime.makeUnsafe(now)));
+    const page = yield* mount();
+    yield* page.click(join);
+    yield* page.click("I’m going");
+
+    yield* page.expect(Locator.attr("href", "/auth/sign-in")).toExist();
+    yield* page.expect(sheet).toHaveCount(0);
+    yield* page.expect(Locator.text("Griggs Park")).toExist();
+  }).pipe(
+    Effect.scoped,
+    Effect.provide([
+      Layer.mergeAll(TestHost.layer(), TestHtmlHost.layer(), TestClock.layer(), TestApiClientLayer),
+      Router.memory({ routes: Routes, history: Router.memoryHistory(park) }),
+      fakeAuth(() => Effect.sync(() => (signedOut ? Option.none() : Option.some(robin)))),
+    ]),
+    Effect.runPromise,
+  );
+});
+
+it("closes the previous User's VisitSheet and updates slot ownership on cross-tab switch", () => {
+  const sam: User = { id: samId, email: "sam@example.com", name: "Sam" };
+  const changes = fakeAuthChanges();
+  parkApi({ guests: [wren], events: [eventAt(sevenPm, [{ user: you, guests: [wren] }])] });
+  let current: Option.Option<User> = Option.some(robin);
+
+  return Effect.gen(function* () {
+    yield* TestClock.setTime(DateTime.toEpochMillis(DateTime.makeUnsafe(now)));
+    const page = yield* mount();
+    yield* page.expect(going).toExist();
+    yield* page.click(going);
+    yield* page.expect(sheet).toHaveText(/You’re going at 7:00 pm/);
+
+    current = Option.some(sam);
+    changes.notify();
+    yield* page.expect(Locator.attr("aria-label", "Sam, profile menu")).toExist();
+    yield* page.expect(sheet).toHaveCount(0);
+    yield* page.expect(going).toHaveCount(0);
+    yield* page.expect(join).toExist();
+  }).pipe(
+    Effect.scoped,
+    Effect.provide([
+      Layer.mergeAll(TestHost.layer(), TestHtmlHost.layer(), TestClock.layer(), TestApiClientLayer, changes.layer),
+      Router.memory({ routes: Routes, history: Router.memoryHistory(park) }),
+      fakeAuth(() => Effect.sync(() => current)),
+    ]),
+    Effect.runPromise,
   );
 });

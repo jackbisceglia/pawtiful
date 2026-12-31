@@ -1,5 +1,6 @@
+import { SessionUserHeader } from "@pawtiful/core/modules/api/contract/middleware/session";
 import { CreateGuestInput, type Guest } from "@pawtiful/core/modules/guests/contract/schema";
-import { Array, Deferred, Effect, Layer } from "effect";
+import { Array, Deferred, Effect, Layer, Option } from "effect";
 import { TestClock } from "effect/testing";
 import { Router } from "effect/ui";
 import { TestHtmlHost } from "effect/ui/html/testing";
@@ -7,9 +8,10 @@ import { Locator, Play, TestHost } from "effect/ui/testing";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { App } from "../App.js";
+import type { User } from "../lib/auth/schema.js";
 import { Routes } from "../routes/index.js";
-import { guestNamed, robinId } from "./api.js";
-import { fakeAuth } from "./auth.js";
+import { guestNamed, robinId, samId } from "./api.js";
+import { fakeAuth, fakeAuthChanges } from "./auth.js";
 import { TestApiClientLayer } from "./config.js";
 import { decodeBody, type Respond, stubFetch } from "./fetch.js";
 import { stubImages } from "./photo.js";
@@ -162,3 +164,82 @@ it("offers no more dogs at the limit", () =>
       yield* page.expect(addDog).toHaveAttribute("disabled", "");
     }),
   ));
+
+it("replaces active dogs on cross-tab switch and discards a pending dog creation from the previous User", () => {
+  stubImages();
+  const pendingCreate = Deferred.makeUnsafe<Response>();
+  const changes = fakeAuthChanges();
+  const robin: User = { id: robinId, email: "robin@example.com", name: "robin" };
+  const sam: User = { id: samId, email: "sam@example.com", name: "sam" };
+  let active: Option.Option<User> = Option.some(robin);
+
+  stubFetch((request) => {
+    const expected = request.headers.get(SessionUserHeader);
+    if (request.method === "POST") {
+      expect(expected).toBe(robinId);
+      return Deferred.await(pendingCreate);
+    }
+
+    const list = expected === samId ? [{ ...guestNamed("Mochi"), userId: samId }] : [guestNamed("Wren")];
+    return Effect.succeed(Response.json(list));
+  });
+
+  return mount().pipe(
+    Effect.flatMap(
+      Effect.fnUntraced(function* (page) {
+        yield* page.expect(dogs).toHaveText("Wren");
+        yield* page.click(addDog);
+        yield* submitDog(page, "Otis");
+
+        active = Option.some(sam);
+        changes.notify();
+        yield* page.expect(Locator.tag("h1")).toHaveText("Sam");
+        yield* page.expect(dogs).toHaveText("Mochi");
+        yield* page.expect(sheet).toHaveCount(0);
+
+        yield* Deferred.succeed(pendingCreate, Response.json(guestNamed("Otis"), { status: 201 }));
+        yield* TestHost.settle;
+        yield* page.expect(dogs).toHaveText("Mochi");
+      }),
+    ),
+    Effect.scoped,
+    Effect.provide([
+      Layer.mergeAll(TestHost.layer(), TestHtmlHost.layer(), TestClock.layer(), TestApiClientLayer, changes.layer),
+      Router.memory({ routes: Routes, history: Router.memoryHistory(Routes.Profile.href()) }),
+      fakeAuth(() => Effect.sync(() => active)),
+    ]),
+    Effect.runPromise,
+  );
+});
+
+it("rechecks the session on a 401 when adding a dog and leaves Profile when signed out", () => {
+  stubImages();
+  let signedOut = false;
+  stubFetch((request) => {
+    if (request.method === "GET") return Effect.succeed(Response.json([]));
+
+    signedOut = true;
+    return Effect.succeed(Response.json({ _tag: "Unauthorized" }, { status: 401 }));
+  });
+
+  return mount().pipe(
+    Effect.flatMap(
+      Effect.fnUntraced(function* (page) {
+        yield* page.click(addFirstDog);
+        yield* submitDog(page, "Wren");
+
+        yield* page.expect(Locator.attr("href", "/auth/sign-in")).toExist();
+        expect((yield* Router.Router).location().url).toBe("/");
+      }),
+    ),
+    Effect.scoped,
+    Effect.provide([
+      Layer.mergeAll(TestHost.layer(), TestHtmlHost.layer(), TestClock.layer(), TestApiClientLayer),
+      Router.memory({ routes: Routes, history: Router.memoryHistory(Routes.Profile.href()) }),
+      fakeAuth(() =>
+        Effect.sync(() => (signedOut ? Option.none() : Option.some({ id: robinId, email: "robin@example.com", name: "robin" }))),
+      ),
+    ]),
+    Effect.runPromise,
+  );
+});

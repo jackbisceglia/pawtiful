@@ -1,8 +1,8 @@
-import { Data, Effect, Layer, Option } from "effect";
+import { Data, Effect, Layer, Option, PubSub, Stream } from "effect";
 
 import type { RequestError } from "../lib/auth/errors.js";
 import type { SignInCredentials, SignUpCredentials, User } from "../lib/auth/schema.js";
-import { Auth } from "../lib/auth/service.js";
+import { Auth, AuthChanges } from "../lib/auth/service.js";
 
 export type AuthAction = Data.TaggedEnum<{
   GetSession: object;
@@ -13,6 +13,17 @@ export type AuthAction = Data.TaggedEnum<{
 export const AuthAction = Data.taggedEnum<AuthAction>();
 
 export type AuthAnswer = Effect.Effect<Option.Option<User>, RequestError>;
+
+export const fakeAuthChanges = () => {
+  const pubsub = Effect.runSync(PubSub.unbounded<undefined>());
+
+  return {
+    layer: Layer.succeed(AuthChanges, Stream.fromPubSub(pubsub)),
+    notify: () => {
+      PubSub.publishUnsafe(pubsub, undefined);
+    },
+  };
+};
 
 export const fakeAuth = (respond: (action: AuthAction) => AuthAnswer) => {
   const answer = (action: AuthAction) => Effect.suspend(() => respond(action));

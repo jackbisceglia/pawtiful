@@ -1,9 +1,9 @@
-import { Effect, Fiber, Layer, Option, Redacted } from "effect";
+import { Effect, Fiber, Layer, Option, Redacted, Stream } from "effect";
 import { TestClock } from "effect/testing";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { AuthLayer } from "../lib/auth/layer.js";
-import { Auth } from "../lib/auth/service.js";
+import { Auth, AuthChanges } from "../lib/auth/service.js";
 import { TestConfigLayer } from "./config.js";
 
 const user = { id: "00000000-0000-4000-8000-000000000001", name: "Robin", email: "robin@example.com" };
@@ -158,4 +158,61 @@ it("still signs in when the browser blocks site data", async () => {
   });
 
   expect(await run(signIn)).toEqual(user);
+});
+
+it("notifies other tabs on sign-in, sign-up and sign-out via BroadcastChannel", async () => {
+  respond({ signOut: () => Response.json({ success: true }) });
+  const received: unknown[] = [];
+
+  await Effect.gen(function* () {
+    const changes = yield* AuthChanges;
+    const listener = yield* changes.pipe(
+      Stream.runForEach(() => Effect.sync(() => received.push("changed"))),
+      Effect.forkScoped,
+    );
+
+    yield* Effect.yieldNow;
+    yield* signIn;
+    yield* signUp;
+    yield* signOut;
+    yield* Effect.sleep("10 millis");
+    yield* Fiber.interrupt(listener);
+  }).pipe(Effect.scoped, Effect.provide(Layer.provide(AuthLayer, TestConfigLayer)), Effect.runPromise);
+
+  expect(received).toHaveLength(3);
+});
+
+it("falls back to storage events when BroadcastChannel is unavailable", async () => {
+  respond({ signOut: () => Response.json({ success: true }) });
+  vi.stubGlobal("BroadcastChannel", undefined);
+
+  const events = new EventTarget();
+  vi.stubGlobal("addEventListener", events.addEventListener.bind(events));
+  vi.stubGlobal("removeEventListener", events.removeEventListener.bind(events));
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) => stored.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      stored.set(key, value);
+      events.dispatchEvent(Object.assign(new Event("storage"), { key }));
+    },
+    removeItem: (key: string) => stored.delete(key),
+  });
+
+  const received: unknown[] = [];
+
+  await Effect.gen(function* () {
+    const changes = yield* AuthChanges;
+    const listener = yield* changes.pipe(
+      Stream.runForEach(() => Effect.sync(() => received.push("changed"))),
+      Effect.forkScoped,
+    );
+
+    yield* Effect.yieldNow;
+    yield* signIn;
+    yield* signOut;
+    yield* Effect.sleep("10 millis");
+    yield* Fiber.interrupt(listener);
+  }).pipe(Effect.scoped, Effect.provide(Layer.provide(AuthLayer, TestConfigLayer)), Effect.runPromise);
+
+  expect(received).toHaveLength(2);
 });

@@ -10,6 +10,7 @@ import {
 } from "@pawtiful/core/lib/database/testing";
 import { IdLayer } from "@pawtiful/core/lib/id/service";
 import { exactOptional } from "@pawtiful/core/lib/utils";
+import { SessionUserHeader } from "@pawtiful/core/modules/api/contract/middleware/session";
 import { EventNotFound } from "@pawtiful/core/modules/events/contract/errors";
 import {
   GuestArchived,
@@ -64,6 +65,7 @@ import { HttpApiLayer } from "../index.js";
 const WEB_ORIGIN = "https://web.example.com";
 const SESSION_COOKIE = "better-auth.session_token=valid";
 const USER_ID = "00000000-0000-4000-8000-000000000001";
+const OTHER_USER_ID = "00000000-0000-4000-8000-000000000002";
 const GUEST_ID_1 = "00000000-0000-4000-8000-000000000011";
 const GUEST_ID_2 = "00000000-0000-4000-8000-000000000012";
 const EVENT_ID = "00000000-0000-4000-8000-000000000021";
@@ -353,9 +355,15 @@ describe("health and auth routes", () => {
 
     const preflight = await fixture.request("/api/health", {
       method: "OPTIONS",
-      headers: { "access-control-request-method": "PATCH" },
+      headers: {
+        "access-control-request-method": "PATCH",
+        "access-control-request-headers": SessionUserHeader,
+      },
     });
     expect(preflight.status).toBe(204);
+    expect(preflight.headers.get("access-control-allow-headers")).toContain(
+      SessionUserHeader,
+    );
     const methods = preflight.headers.get("access-control-allow-methods") ?? "";
     for (const method of ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]) {
       expect(methods).toContain(method);
@@ -533,6 +541,58 @@ describe("user routes", () => {
         expect(operation).not.toHaveBeenCalled();
       }
     }
+  });
+
+  it.each<[string, string, unknown?]>([
+    ["GET", "/api/user"],
+    ["PATCH", "/api/user", { displayName: "New Name" }],
+    ["DELETE", "/api/user"],
+    ["GET", "/api/guests"],
+    ["POST", "/api/guests", { name: "William", photo: SAMPLE_PHOTO }],
+    ["PATCH", `/api/guests/${GUEST_ID_1}`, { name: "Will" }],
+    ["DELETE", `/api/guests/${GUEST_ID_1}`],
+    ["GET", "/api/locations/saved"],
+    ["PUT", `/api/locations/${LOCATION_ID}/saved`],
+    ["DELETE", `/api/locations/${LOCATION_ID}/saved`],
+    ["GET", "/api/visits"],
+    ["GET", `/api/visits/${VISIT_ID}`],
+    ["POST", "/api/visits", { eventId: EVENT_ID, guestIds: [GUEST_ID_1] }],
+    ["PATCH", `/api/visits/${VISIT_ID}`, { guestIds: [GUEST_ID_1] }],
+    ["DELETE", `/api/visits/${VISIT_ID}`],
+  ])(
+    "rejects %s %s when the asserted session User disagrees with the cookie",
+    async (method, path, body) => {
+      const fixture = makeFixture();
+      const response = await fixture.request(path, {
+        method,
+        body,
+        authenticated: true,
+        headers: { [SessionUserHeader]: OTHER_USER_ID },
+      });
+
+      expect(response.status).toBe(401);
+      expect(response.headers.get("cache-control")).toBe("no-store");
+      for (const service of [
+        fixture.users,
+        fixture.guests,
+        fixture.locations,
+        fixture.visits,
+      ]) {
+        for (const operation of Object.values(service)) {
+          expect(operation).not.toHaveBeenCalled();
+        }
+      }
+    },
+  );
+
+  it("never grants access from the session-user header without a cookie", async () => {
+    const fixture = makeFixture();
+    const response = await fixture.request("/api/locations/saved", {
+      headers: { [SessionUserHeader]: USER_ID },
+    });
+
+    expect(response.status).toBe(401);
+    expect(fixture.locations.listSaved).not.toHaveBeenCalled();
   });
 
   it("maps malformed session user IDs and AuthRequestError to 500 with no-store", async () => {
