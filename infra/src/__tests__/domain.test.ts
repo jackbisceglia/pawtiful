@@ -9,7 +9,7 @@ import { domain } from "../domain.js";
 import { isDevStage, isProductionStage, stagedDomain } from "../stage.js";
 import { Zone } from "../zone.js";
 
-const EmptyProviders = Layer.effect(
+const EmptyProvidersLayer = Layer.effect(
   Cloudflare.Providers,
   Provider.collection([]),
 );
@@ -70,7 +70,7 @@ describe("staged domains", () => {
       expect(yield* Zone).toBeUndefined();
     }).pipe(
       Effect.provideService(Stage, "dev_jack"),
-      Effect.provide(EmptyProviders),
+      Effect.provide(EmptyProvidersLayer),
     ),
   );
 });

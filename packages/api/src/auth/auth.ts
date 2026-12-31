@@ -1,4 +1,4 @@
-import * as Cloudflare from "@alchemy.run/cloudflare";
+import type * as Cloudflare from "@alchemy.run/cloudflare";
 import { ApiUrl } from "@pawtiful/core/lib/config/api";
 import { WebUrl } from "@pawtiful/core/lib/config/web";
 import {

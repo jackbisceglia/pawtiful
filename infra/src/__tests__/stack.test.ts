@@ -55,7 +55,7 @@ describe("infra contract stack", () => {
           }),
         );
 
-        const Providers = Layer.effect(
+        const ProvidersLayer = Layer.effect(
           Cloudflare.Providers,
           Provider.collection([Cloudflare.Worker]),
         ).pipe(Layer.provideMerge(WorkerProvider));
@@ -81,7 +81,7 @@ describe("infra contract stack", () => {
         const stack = Stack(
           "pawtiful",
           {
-            providers: Providers,
+            providers: ProvidersLayer,
             state: inMemoryState(),
           },
           stackEffect,
