@@ -115,11 +115,8 @@
 /* Keep the ring inside the sheet, which clips its overflow. */
 .location-detail:focus-visible { outline-offset: calc(-1 * var(--focus-width)); }
 @media (hover: hover) and (pointer: fine) { .location-detail:hover:not(:active) { --_overlay: var(--overlay-hover); } }
-.sheet:has(> .location-details__footer) { padding-bottom: 0; }
 .location-details__footer {
-  display: flex; align-items: center; gap: var(--space-1-5);
-  margin: 0 calc(-1 * var(--sheet-x)); padding: var(--space-2-5) var(--sheet-x) calc(var(--space-2-5) + env(safe-area-inset-bottom));
-  border-top: 1px solid var(--color-divider); background: var(--color-bg);
+  display: flex; align-items: center; gap: var(--space-1-5); margin: 0;
   color: var(--color-text-subtle); font-size: var(--text-sm); line-height: var(--leading-sm);
 }
 .location-details__footer > [data-icon] { width: var(--icon-sm); height: var(--icon-sm); }
