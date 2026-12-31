@@ -10,11 +10,25 @@ import { Feedback } from "../../ui/Feedback.js";
 import { GuestAvatar } from "../../ui/GuestAvatar.js";
 import { MatchQueryState } from "../../ui/MatchQueryState.js";
 
-const GuestRow = <M>(h: Html.H<M>, { id, name, photo }: Guest) =>
-  h.li.class("card row").key(id).children(
+type EditOptions<M> = {
+  readonly sheetId: string;
+  readonly lastEdited: Option.Option<Guest>;
+  readonly onPress: (guest: Guest) => M;
+};
+
+const GuestRow = <M>(h: Html.H<M>, guest: Guest, edit: EditOptions<M>) => {
+  const { id, name, photo } = guest;
+  const returnsFocus = Option.exists(edit.lastEdited, (edited) => edited.id === id);
+
+  return h.li.class("card row").key(id).children(
     h.span.class("row__tile").attr("aria-hidden", "true").children(GuestAvatar(h, { name, photo })),
     h.span.class("row__body").children(h.span.class("row__title").children(name)),
+    Button(h, { size: "sm", label: "Edit", ariaLabel: `Edit ${name}`, onPress: edit.onPress(guest) }).attrs({
+      "aria-haspopup": "dialog",
+      "data-final-focus": returnsFocus ? edit.sheetId : undefined,
+    }),
   );
+};
 
 const LoadingGuests = <M>(h: Html.H<M>) =>
   h.div.class("list guest-list").attr("role", "status").children(
@@ -29,9 +43,10 @@ type GuestListOptions<M> = {
   readonly guests: ActiveGuestsResult;
   readonly sheetId: string;
   readonly onAdd: M;
+  readonly edit: EditOptions<M>;
 };
 
-export const GuestList = <M>(h: Html.H<M>, { guests, sheetId, onAdd }: GuestListOptions<M>) => {
+export const GuestList = <M>(h: Html.H<M>, { guests, sheetId, onAdd, edit }: GuestListOptions<M>) => {
   const hasRoom = Option.exists(AsyncResult.value(guests), ({ length }) => length < MAX_ACTIVE_GUESTS_PER_USER);
   const AddGuest = (disabled: boolean) =>
     Button(h, { size: "sm", icon: "plus", label: "Add a dog", disabled, onPress: onAdd }).attr("aria-haspopup", "dialog");
@@ -50,7 +65,7 @@ export const GuestList = <M>(h: Html.H<M>, { guests, sheetId, onAdd }: GuestList
             h.p.class("p muted").children("You haven’t added a dog yet."),
             AddGuest(false),
           ),
-        onNonEmpty: (guests) => h.ul.class("list guest-list").children(Array.map(guests, (guest) => GuestRow(h, guest))),
+        onNonEmpty: (guests) => h.ul.class("list guest-list").children(Array.map(guests, (guest) => GuestRow(h, guest, edit))),
       }),
     }),
   );

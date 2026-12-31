@@ -123,7 +123,7 @@ it("adds a first dog from the empty state, and another from the list, each in an
       yield* page.expect(sheet).toHaveAttribute("role", "dialog");
       yield* submitDog(page, "Wren");
       yield* page.expect(sheet).toHaveCount(0);
-      yield* page.expect(dogs).toHaveText("Wren");
+      yield* page.expect(dogs).toHaveText(/Wren/);
 
       yield* page.click(addDog);
       yield* page.expect(Locator.text("Choose a photo")).toExist();
@@ -149,7 +149,7 @@ it("still lists a dog whose form was closed and reopened while it was saving", (
 
       yield* Deferred.succeed(saved, undefined);
       yield* page.expect(sheet).toHaveCount(0);
-      yield* page.expect(dogs).toHaveText("Wren");
+      yield* page.expect(dogs).toHaveText(/Wren/);
     }),
   );
 });

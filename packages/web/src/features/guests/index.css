@@ -1,4 +1,5 @@
 .guest-list .row { min-height: 4.75rem; }
+.guest-list .row__title { overflow-wrap: anywhere; }
 @media (width >= 40rem) {
   .guest-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -42,11 +43,11 @@
 
   .guest-form__photo > [aria-invalid="true"] + label > .avatar { border: 2px solid var(--color-danger); }
   .guest-form__photo > [aria-invalid="true"] + label > .avatar--empty + .btn { opacity: 0; }
-  .guest-form > .guest-form__photo > .field__error {
+  .guest-form__photo > label:has(> .avatar--empty) ~ .field__error {
     position: absolute; inset: calc(50% + var(--space-1-5)) var(--space-2) auto;
     justify-content: center; text-align: center; text-wrap: balance; pointer-events: none;
   }
-  .guest-form__photo > .field__error > [data-icon] { display: none; }
+  .guest-form__photo > label:has(> .avatar--empty) ~ .field__error > [data-icon] { display: none; }
 }
 @media (width >= 40rem) and (hover: hover) and (pointer: fine) {
   .guest-form__photo > input:enabled + label:hover > .btn { --_overlay: var(--overlay-hover); }
