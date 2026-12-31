@@ -1,7 +1,7 @@
 import { Effect, Layer, Match, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Head, Router, UiSchema } from "effect/ui";
-import { Html, HtmlHead } from "effect/ui/html";
+import { Html } from "effect/ui/html";
 
 import { AuthDialog, AuthRoute } from "./features/auth/dialog.component.js";
 import { SessionError, SessionSplash } from "./features/auth/session-status.component.js";
@@ -167,13 +167,7 @@ const Shell = Html.component({
     SignOutFailed: ($, { error }) =>
       $.model.signOut.waiting ? $.evolve({ signOut: () => AsyncResult.fail(error) }) : $.model,
   },
-  head: ({ model }) => [
-    Head.title("Pawtiful"),
-    Head.titleTemplate((title) => `${title}, Pawtiful`),
-    ...(Schema.is(AppRoute)(Option.getOrElse(model.opener, () => model.route))
-      ? [HtmlHead.meta({ name: "theme-color", content: "#1b2a5e" })]
-      : []),
-  ],
+  head: () => [Head.title("Pawtiful"), Head.titleTemplate((title) => `${title}, Pawtiful`)],
   subscriptions: ({ model }) => [
     Router.subscription(Routes, model.route, (route) => Message.RouteChanged({ route })),
     prefetchLocation,

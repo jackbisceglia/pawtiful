@@ -236,11 +236,6 @@ it("shows a not-found page inside the app once the API says a park is missing", 
 
     yield* router.push(Routes.Locations());
     yield* page.expect(lost).toHaveCount(0);
-    expect(page.root.head<HtmlHead.HtmlHead>().meta).toEqual([
-      expect.objectContaining({ name: "theme-color", content: "#1b2a5e" }),
-    ]);
-    yield* router.push(Routes.Home());
-    yield* page.expect(Locator.className("landing")).toExist();
     expect(page.root.head<HtmlHead.HtmlHead>().meta).toHaveLength(0);
   }).pipe(
     Effect.scoped,
