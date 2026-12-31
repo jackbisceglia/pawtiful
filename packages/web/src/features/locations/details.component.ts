@@ -1,8 +1,6 @@
 import type { Location } from "@pawtiful/core/modules/locations/contract/schema";
-import type { DateTime } from "effect";
 import type { Html } from "effect/ui/html";
 
-import { timezoneAbbreviation } from "../../lib/locations/timezone.js";
 import { Routes } from "../../routes/index.js";
 import { Icon, type IconName } from "../../ui/Icon.js";
 import { Sheet } from "../../ui/Sheet.js";
@@ -30,19 +28,18 @@ const Detail = <M>(h: Html.H<M>, { icon, title, meta, action }: DetailOptions) =
 type LocationDetailsOptions<M> = {
   readonly id: string;
   readonly location: Location;
-  readonly now: DateTime.Utc;
   readonly open: boolean;
   readonly onClose: M;
 };
 
 /** Where a Location is, with directions to it and its flyer. */
-export const LocationDetails = <M>(h: Html.H<M>, { id, location, now, open, onClose }: LocationDetailsOptions<M>) => {
-  const { title, address, city, region, zip, timezone } = location;
+export const LocationDetails = <M>(h: Html.H<M>, { id, location, open, onClose }: LocationDetailsOptions<M>) => {
+  const { title, address, city, region, zip } = location;
   const town = `${city}, ${region} ${zip}`;
 
   return Sheet(
     h,
-    { id, open, title, description: timezoneAbbreviation(timezone, now), banner: Sunset(h), onClose },
+    { id, open, title, banner: Sunset(h), onClose },
     h.ul.class("location-details").children(
       h.li.children(
         // A new tab, so the schedule stays open behind the map.

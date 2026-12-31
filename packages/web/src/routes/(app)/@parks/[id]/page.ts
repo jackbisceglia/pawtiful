@@ -178,7 +178,6 @@ export const LocationPage = Html.component({
               LocationDetails(h, {
                 id: DETAILS_ID,
                 location,
-                now,
                 open: details,
                 onClose: Message.DetailsClosed(),
               }),

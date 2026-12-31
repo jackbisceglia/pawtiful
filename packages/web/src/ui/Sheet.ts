@@ -9,7 +9,7 @@ export type SheetOptions<M> = {
   readonly id: string;
   readonly open: boolean;
   readonly title: string;
-  readonly description: string;
+  readonly description?: string | undefined;
   /** Decoration that fills a band behind the title and description. It has to be dark, because they turn white. */
   readonly banner?: View.Content<M> | undefined;
   readonly onClose: M;
@@ -32,7 +32,7 @@ export const Sheet = <M, R = never>(
     view: (dialog) => {
       const heading = [
         dialog.title(h.h2.class("sheet__title")).children(title),
-        dialog.description(h.p.class("sheet__description")).children(description),
+        description !== undefined && dialog.description(h.p.class("sheet__description")).children(description),
       ];
 
       return h.div.style({ display: "contents" }).children(

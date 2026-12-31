@@ -99,7 +99,7 @@
   top: calc(var(--banner-y) + (var(--leading-3xl) - var(--control-md)) / 2);
   color: #fff;
 }
-@media (width >= 40rem) { .sheet:has(> .sheet__banner) { --banner-y: var(--space-6); width: 30rem; } }
+@media (width >= 40rem) { .sheet:has(> .sheet__banner) { --banner-y: var(--space-8); width: 30rem; } }
 @media (prefers-reduced-motion: reduce) {
   .sheet[data-starting-style], .sheet[data-ending-style] { transform: none; opacity: 0; }
 }
