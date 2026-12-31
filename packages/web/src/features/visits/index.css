@@ -20,7 +20,8 @@
 .slot-list .slot__top { min-height: var(--slot-join); }
 .slot-list .slot__time { font-weight: var(--weight-semibold); }
 .slot-list .slot__count { font-size: var(--text-md); }
-.slot-list .slot__join > .btn { --_h: var(--slot-join); --_px: var(--control-px-md); --_fs: var(--text-md); }
+/* Keep Join and Going the same width while attendance resolves. */
+.slot-list .slot__join > .btn { min-width: 4.25rem; --_h: var(--slot-join); --_px: var(--control-px-md); --_fs: var(--text-md); }
 .slot-list .avatar--more { font-size: var(--text-md); font-weight: var(--weight-semibold); }
 
 /* Now line */

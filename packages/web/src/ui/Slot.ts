@@ -81,6 +81,7 @@ export const countLabel = (count: number) =>
 
 export const Slot = <M>(h: Html.H<M>, options: SlotOptions<M>) => {
   const past = options.past === true;
+  const pending = options.pending === true;
   const time = timeLabel(options.start);
   return h.div
     .class("slot", past && "slot--past")
@@ -89,14 +90,18 @@ export const Slot = <M>(h: Html.H<M>, options: SlotOptions<M>) => {
       h.div.class("slot__top").children(
         h.span.class("slot__time").children(time),
         options.guests.length > 0 && h.span.class("slot__count").children(countLabel(options.guests.length)),
-        options.pending !== true && !past &&
-          h.span.class("slot__join").children(
-            options.join ?? JoinButton(h, { going: options.going === true, time, onPress: options.onJoin }),
+        !past &&
+          h.span.class("slot__join").key("join").children(
+            pending
+              ? JoinButton(h, { going: false, time, disabled: true })
+              : options.join ?? JoinButton(h, { going: options.going === true, time, onPress: options.onJoin }),
           ),
       ),
       h.div.class("slot__line").children(
-        options.pending === true
-          ? h.span.class("skeleton").style({ width: "5rem", height: "var(--tile)" })
+        pending
+          ? h.span.class("slot__pending").attr("aria-hidden", "true").children(
+              Array.makeBy(2, () => h.span.class("slot__tile").children(h.span.class("skeleton"))),
+            )
           : Array.match(options.guests, {
               onEmpty: () => undefined,
               onNonEmpty: (guests) =>
