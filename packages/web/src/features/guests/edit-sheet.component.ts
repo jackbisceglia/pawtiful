@@ -15,7 +15,7 @@ import { Button } from "../../ui/Button.js";
 import { Feedback } from "../../ui/Feedback.js";
 import { InputField } from "../../ui/Input.js";
 import { Sheet } from "../../ui/Sheet.js";
-import { ArchiveGuestDialog } from "./archive.component.js";
+import { GuestMenu } from "./menu.component.js";
 import { PHOTO_UNREADABLE, PhotoField } from "./photo-field.component.js";
 import { ReadPhoto } from "./read-photo.command.js";
 
@@ -87,7 +87,7 @@ export const EditGuestSheet = Html.component({
   restore: false,
   children: ($) => ({
     // Bound here, so closing the sheet doesn't cancel an archive in progress.
-    archiveGuest: Component.child(ArchiveGuestDialog, {
+    menu: Component.child(GuestMenu, {
       props: { guest: $.props.guest, disabled: $.model.submission.waiting },
       onEmit: { GuestArchived: () => Message.GuestArchived() },
     }),
@@ -197,7 +197,7 @@ export const EditGuestSheet = Html.component({
             .onError((error) => Feedback(h, errorMessage(error)))
             .orNull(),
         ),
-      h.children.archiveGuest(),
+      h.children.menu(),
     );
   },
 }).pipe(Component.provide(UpdateGuest.layer));

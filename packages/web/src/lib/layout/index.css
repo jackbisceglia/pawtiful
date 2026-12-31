@@ -237,35 +237,10 @@
   .profile__trigger > :is(.profile__name, [data-icon]) { display: none; }
   .profile__trigger[aria-busy="true"] .avatar { visibility: hidden; }
 }
-.profile__positioner {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  overflow: visible;
-}
 .profile__popup {
   --profile-column: var(--avatar-list);
   --profile-inset: var(--space-2-5);
-  --color-text: light-dark(#1B1C1E, var(--gray-50));
-  --color-text-muted: light-dark(#656769, var(--gray-300));
   width: min(17rem, 100vw - var(--space-8));
-  max-height: var(--available-height);
-  padding: var(--space-1-5);
-  overflow: auto;
-  overscroll-behavior: contain;
-  overflow-wrap: anywhere;
-  border-radius: var(--radius-xl);
-  background: var(--color-surface);
-  color: var(--color-text);
-  box-shadow:
-    var(--ring),
-    0 2px 4px light-dark(rgb(var(--ink) / 0.04), rgb(0 0 0 / 0.2)),
-    0 8px 16px -4px light-dark(rgb(var(--ink) / 0.07), rgb(0 0 0 / 0.26)),
-    0 20px 40px -12px light-dark(rgb(var(--ink) / 0.13), rgb(0 0 0 / 0.4));
-  animation: paw-settle var(--dur-settle) var(--ease-out);
-}
-@media (prefers-reduced-motion: reduce) {
-  .profile__popup { animation-name: paw-fade-in; }
 }
 .profile__identity {
   display: flex;
@@ -295,36 +270,8 @@
   margin: var(--space-1-5) var(--profile-inset);
   background: var(--color-divider);
 }
-.profile__action {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 2.5rem;
-  padding: var(--space-1-5) var(--profile-inset);
-  border-radius: var(--radius-control-lg);
-  color: var(--color-text);
-  font-weight: var(--weight-medium);
-  text-decoration: none;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: background-color var(--dur-base) var(--ease-hover);
-}
-.profile__action [data-icon] {
-  margin-inline: calc((var(--profile-column) - 1.25em) / 2);
-  color: var(--color-text-muted);
-  transition: color var(--dur-base) var(--ease-hover);
-}
-.profile__action[data-highlighted] { background: var(--overlay-hover); }
-.profile__action[data-highlighted] [data-icon] { color: var(--color-text); }
-.profile__action:active { background: var(--overlay-press); }
-/* Keep the ring inside the popup, which clips its overflow. */
-.profile__action:focus-visible { outline-offset: calc(-1 * var(--focus-width)); }
-@media (pointer: coarse) {
-  .profile__action { min-height: var(--tap-min); }
-}
-/* Forced colours drop shadows and tints, so draw the edge and the highlighted item. */
+.profile__action [data-icon] { margin-inline: calc((var(--profile-column) - 1.25em) / 2); }
+/* Forced colours drop shadows, so draw the edge. */
 @media (forced-colors: active) {
-  :is(.profile__popup, .account__nav--bar, .account > .feedback, .account__content > .feedback) { border: 1px solid; }
-  .profile__action[data-highlighted] { outline: var(--focus-width) solid Highlight; }
-  .profile__action[data-highlighted]:not(:focus-visible) { outline-offset: calc(-1 * var(--focus-width)); }
+  :is(.account__nav--bar, .account > .feedback, .account__content > .feedback) { border: 1px solid; }
 }

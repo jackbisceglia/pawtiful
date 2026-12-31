@@ -505,3 +505,64 @@ img, svg { display: block; max-width: 100%; }
   .row__meta { font-size: var(--text-md); }
   .row__trailing { font-size: 1rem; }
 }
+
+/* Menu */
+.menu-positioner {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+}
+.menu {
+  --color-text: light-dark(#1B1C1E, var(--gray-50));
+  --color-text-muted: light-dark(#656769, var(--gray-300));
+  max-height: var(--available-height);
+  padding: var(--space-1-5);
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow:
+    var(--ring),
+    0 2px 4px light-dark(rgb(var(--ink) / 0.04), rgb(0 0 0 / 0.2)),
+    0 8px 16px -4px light-dark(rgb(var(--ink) / 0.07), rgb(0 0 0 / 0.26)),
+    0 20px 40px -12px light-dark(rgb(var(--ink) / 0.13), rgb(0 0 0 / 0.4));
+  animation: paw-settle var(--dur-settle) var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu { animation-name: paw-fade-in; }
+}
+.menu__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 2.5rem;
+  padding: var(--space-1-5) var(--space-2-5);
+  border-radius: var(--radius-control-lg);
+  color: var(--color-text);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--dur-base) var(--ease-hover);
+}
+.menu__item [data-icon] {
+  color: var(--color-text-muted);
+  transition: color var(--dur-base) var(--ease-hover);
+}
+.menu__item[data-highlighted] { background: var(--overlay-hover); }
+.menu__item[data-highlighted] [data-icon] { color: var(--color-text); }
+.menu__item:active { background: var(--overlay-press); }
+/* Keep the ring inside the popup, which clips its overflow. */
+.menu__item:focus-visible { outline-offset: calc(-1 * var(--focus-width)); }
+@media (pointer: coarse) {
+  .menu__item { min-height: var(--tap-min); }
+}
+/* Forced colours drop shadows and tints, so draw the edge and the highlighted item. */
+@media (forced-colors: active) {
+  .menu { border: 1px solid; }
+  .menu__item[data-highlighted] { outline: var(--focus-width) solid Highlight; }
+  .menu__item[data-highlighted]:not(:focus-visible) { outline-offset: calc(-1 * var(--focus-width)); }
+}

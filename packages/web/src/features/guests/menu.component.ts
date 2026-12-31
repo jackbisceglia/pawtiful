@@ -4,14 +4,16 @@ import { Match, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
-import { AlertDialog } from "effect/ui/kit";
+import { AlertDialog, Menu } from "effect/ui/kit";
 
 import { ApiClient } from "../../lib/api/service.js";
 import { ActiveGuestsQuery } from "../../lib/guests/active.query.js";
 import { ScheduleQuery } from "../../lib/visits/schedule.query.js";
 import { UpcomingVisitsQuery } from "../../lib/visits/upcoming.query.js";
-import { Button } from "../../ui/Button.js";
+import { ariaBusy } from "../../ui/aria.js";
+import { Button, buttonClass } from "../../ui/Button.js";
 import { Feedback } from "../../ui/Feedback.js";
+import { Icon } from "../../ui/Icon.js";
 
 const CONFIRM_ID = "archive-dog";
 
@@ -32,6 +34,8 @@ const errorMessage = Match.type<typeof ArchiveGuest.error.Type>().pipe(
 
 const Message = UiSchema.TaggedEnum({
   GuestChanged: {},
+  MenuOpened: {},
+  MenuClosed: {},
   ArchivePressed: {},
   ConfirmClosed: {},
   ArchiveConfirmed: {},
@@ -39,26 +43,29 @@ const Message = UiSchema.TaggedEnum({
   ArchiveFailed: { guestId: GuestId, error: ArchiveGuest.error },
 });
 
-const ArchiveGuestDialogEvents = UiSchema.TaggedEnum({ GuestArchived: {} });
+const GuestMenuEvents = UiSchema.TaggedEnum({ GuestArchived: {} });
 
-const idle = { confirming: false, submission: AsyncResult.initial() };
+const idle = { menuOpen: false, confirming: false, submission: AsyncResult.initial() };
 
-/** Archives one of the User's Guests, after asking. */
-export const ArchiveGuestDialog = Html.component({
-  name: "ArchiveGuestDialog",
+/** A menu that archives one of the User's Guests, after asking. */
+export const GuestMenu = Html.component({
+  name: "GuestMenu",
   props: Schema.Struct({ guest: Guest, disabled: Schema.Boolean }),
   model: Schema.Struct({
+    menuOpen: Schema.Boolean,
     confirming: Schema.Boolean,
     submission: AsyncResult.Schema({ success: Schema.Void, error: ArchiveGuest.error }),
   }),
   message: Message,
-  events: ArchiveGuestDialogEvents,
+  events: GuestMenuEvents,
   restore: false,
 }).make({
   init: () => idle,
   onPropsChange: (props, previous) => (props.guest.id === previous.guest.id ? undefined : Message.GuestChanged()),
   update: {
     GuestChanged: () => idle,
+    MenuOpened: ($) => $.evolve({ menuOpen: () => true }),
+    MenuClosed: ($) => $.evolve({ menuOpen: () => false }),
     ArchivePressed: ($) => ($.model.submission.waiting ? $.model : { ...idle, confirming: true }),
     ConfirmClosed: ($) => $.evolve({ confirming: () => false }),
     ArchiveConfirmed: ($) => {
@@ -79,12 +86,12 @@ export const ArchiveGuestDialog = Html.component({
     // The sheet may show another Guest by the time an answer arrives.
     ArchiveSucceeded: ($, { guestId }) =>
       guestId === $.props.guest.id
-        ? $.set({ confirming: false, submission: AsyncResult.success(undefined) }).emit(ArchiveGuestDialogEvents.GuestArchived())
+        ? $.set({ ...idle, submission: AsyncResult.success(undefined) }).emit(GuestMenuEvents.GuestArchived())
         : $.model,
     ArchiveFailed: ($, { guestId, error }) =>
       guestId === $.props.guest.id ? $.evolve({ submission: () => AsyncResult.fail(error) }) : $.model,
   },
-  view: (h, { confirming, submission }) =>
+  view: (h, { menuOpen, confirming, submission }) =>
     AlertDialog(h, {
       props: { id: CONFIRM_ID, open: confirming, forceRenderBackdrop: true },
       onEmit: {
@@ -94,16 +101,33 @@ export const ArchiveGuestDialog = Html.component({
       },
       view: (dialog) =>
         h.div.style({ display: "contents" }).children(
-          Button(h, {
-            size: "lg",
-            block: true,
-            label: "Archive dog",
-            disabled: h.props.disabled,
-            loading: submission.waiting,
-            onPress: Message.ArchivePressed(),
-          })
-            .class("guest-archive")
-            .attrs({ "aria-haspopup": "dialog", "data-final-focus": CONFIRM_ID }),
+          Menu(h, {
+            props: { open: menuOpen, items: [{ value: "archive", label: "Archive dog" }], align: "end", sideOffset: 4 },
+            onEmit: {
+              RequestedOpen: () => Message.MenuOpened(),
+              RequestedClose: () => Message.MenuClosed(),
+              Picked: () => Message.ArchivePressed(),
+              Highlighted: () => undefined,
+              RequestedQuery: () => undefined,
+              Settled: () => undefined,
+            },
+            view: (menu) =>
+              h.div.class("guest-menu").children(
+                menu.trigger({
+                  element: h.button.class(buttonClass({ variant: "ghost" }), "btn--icon").attrs({
+                    "aria-label": "More",
+                    "aria-busy": ariaBusy(submission.waiting),
+                    "data-final-focus": CONFIRM_ID,
+                  }),
+                  disabled: h.props.disabled || submission.waiting,
+                }).children(Icon(h, "more"), h.span.class("spinner")),
+                menu.positioner(h.div.class("menu-positioner")).children(
+                  menu.popup(h.div.class("menu")).children(
+                    menu.item({ element: h.div.class("menu__item guest-menu__archive"), value: "archive" }).children("Archive dog"),
+                  ),
+                ),
+              ),
+          }),
           dialog.portal(h.div)?.children(
             dialog.backdrop(h.div.class("sheet-scrim")),
             dialog.popup(h.div.class("sheet guest-confirm")).children(

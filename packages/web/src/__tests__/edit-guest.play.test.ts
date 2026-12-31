@@ -124,7 +124,8 @@ const photo = Locator.tag("img").pipe(Locator.inside(sheet));
 const save = Locator.attr("type", "submit");
 const close = Locator.attr("aria-label", "Close");
 const alert = Locator.attr("role", "alert");
-const archiveDog = Locator.className("guest-archive");
+const more = Locator.attr("aria-label", "More");
+const archiveDog = Locator.attr("role", "menuitem").pipe(Locator.and(Locator.text("Archive dog")));
 const confirm = Locator.attr("role", "alertdialog");
 const confirmArchive = Locator.className("btn--danger");
 const file = new File(["photo"], "dog.jpg", { type: "image/jpeg" });
@@ -419,6 +420,7 @@ it("asks before archiving a dog, and keeps the draft when the answer is no", () 
     Effect.fnUntraced(function* (page) {
       yield* page.click(editing("Wren"));
       yield* page.type(nameInput, "Wrenna");
+      yield* page.click(more);
       yield* page.click(archiveDog);
       yield* page.expect(confirm).toHaveText(/Archive Wren\?/);
 
@@ -436,6 +438,7 @@ it("archives a dog, and returns to the heading because its card is gone", () => 
   return run(
     Effect.fnUntraced(function* (page) {
       yield* page.click(editing("Wren"));
+      yield* page.click(more);
       yield* page.click(archiveDog);
       yield* page.click(confirmArchive);
 
@@ -463,6 +466,7 @@ it.each<[Refusal, string]>([
   return run(
     Effect.fnUntraced(function* (page) {
       yield* page.click(editing("Wren"));
+      yield* page.click(more);
       yield* page.click(archiveDog);
       yield* page.click(confirmArchive);
       yield* page.expect(alert).toHaveText(message);
@@ -488,6 +492,7 @@ it.each<[string, Option.Option<Refusal>, number]>([
   return run(
     Effect.fnUntraced(function* (page) {
       yield* page.click(editing("Wren"));
+      yield* page.click(more);
       yield* page.click(archiveDog);
       yield* page.click(confirmArchive);
       yield* page.click(close);
@@ -495,6 +500,7 @@ it.each<[string, Option.Option<Refusal>, number]>([
 
       yield* page.click(editing("Otis"));
       yield* page.type(nameInput, "Otto");
+      yield* page.click(more);
       yield* page.click(archiveDog);
       yield* Deferred.succeed(archived, undefined);
 
@@ -524,6 +530,7 @@ it("takes an archived dog off Upcoming and a schedule it already loaded", () => 
 
       yield* router.push(Routes.Profile());
       yield* page.click(editing("Wren"));
+      yield* page.click(more);
       yield* page.click(archiveDog);
       yield* page.click(confirmArchive);
       yield* page.expect(editing("Wren")).toHaveCount(0);
