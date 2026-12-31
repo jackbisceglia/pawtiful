@@ -75,7 +75,7 @@ it.each([
   expect(page.html).not.toContain(">Park</h1>");
 });
 
-it("renders the selected park day and arrows in the first HTML without fetching", async () => {
+it("renders the selected park day, arrows and half hours in the first HTML without fetching", async () => {
   const page = await render("/parks/71P7DywiePQt?day=2027-01-02");
 
   expect(page.failures).toHaveLength(0);
@@ -84,6 +84,18 @@ it("renders the selected park day and arrows in the first HTML without fetching"
   expect(page.html).toContain('aria-label="Previous day"');
   expect(page.html).toContain('aria-label="Next day"');
   expect(page.html).toContain('class="day-bar__label"');
+  expect(page.html.match(/class="slot__time"/g)).toHaveLength(48);
+  expect(page.html).toContain("7:00 am");
+  expect(page.html).toContain("11:30 pm");
+});
+
+it("includes both occurrences of the repeated hour before the Location loads", async () => {
+  const page = await render("/parks/71P7DywiePQt?day=2026-11-01");
+
+  expect(page.failures).toHaveLength(0);
+  expect(fetch).not.toHaveBeenCalled();
+  expect(page.html.match(/class="slot__time"/g)).toHaveLength(50);
+  expect(page.html.match(/data-slot="90"/g)).toHaveLength(2);
 });
 
 it("renders park search before the browser loads the parks", async () => {

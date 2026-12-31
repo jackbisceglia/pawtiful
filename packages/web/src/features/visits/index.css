@@ -16,6 +16,9 @@
   position: relative; flex: 1; overflow: auto; padding: 0 var(--page-x) var(--space-10); overscroll-behavior: contain;
 }
 
+/* Open at the same half hour before TrackNow mounts. */
+.slot-list .slot--initial { scroll-initial-target: nearest; }
+
 /* The landing page's picture of a slot keeps the smaller sizes. */
 .slot-list .slot__top { min-height: var(--slot-join); }
 .slot-list .slot__time { font-weight: var(--weight-semibold); }

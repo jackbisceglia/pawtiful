@@ -1,5 +1,4 @@
 import { Day, floorToHalfHour } from "@pawtiful/core/lib/schema";
-import { Location } from "@pawtiful/core/modules/locations/contract/schema";
 import type { EventWithVisits, VisitAttendee } from "@pawtiful/core/modules/visits/contract/schema";
 import { Array, DateTime, Match, Option, Order, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
@@ -50,24 +49,12 @@ const triggerId = (startsAt: DateTime.Utc) => `slot-${String(DateTime.toEpochMil
 
 const slotBefore = (minutes: number) => Math.max(0, minutes - 30);
 
-export const PendingSlots = <M>(h: Html.H<M>) =>
-  h.div.class("schedule park__pending").attr("role", "status").children(
-    h.span.class("sr-only").children("Loading park…"),
-    h.div.class("slot-list").children(
-      Array.makeBy(8, () =>
-        h.div.class("slot").children(
-          h.div.class("slot__top").children(h.span.class("skeleton").style({ width: "4rem", height: "1rem" })),
-          h.div.class("slot__line"),
-        ),
-      ),
-    ),
-  );
-
 /** One day at a park, half hour by half hour. Key it by day, so each day opens at its own time. */
 export const Schedule = Html.component({
   name: "Schedule",
   props: Schema.Struct({
-    location: Location,
+    timezone: Schema.TimeZoneNamedFromString,
+    canJoin: Schema.Boolean,
     day: Day,
     now: Schema.DateTimeUtc,
     session: Schema.Option(User),
@@ -106,7 +93,7 @@ export const Schedule = Html.component({
     JoinPressed: ($, { startsAt }) => $.emit(ScheduleEvents.SlotChosen({ startsAt })),
   },
   view: (h, { who, pill, scroll }) => {
-    const { location: { timezone }, day, now, session } = h.props;
+    const { timezone, canJoin, day, now, session } = h.props;
     const today = dayOf(now, timezone);
     const isToday = day === today;
 
@@ -147,6 +134,7 @@ export const Schedule = Html.component({
               start,
               past,
               pending,
+              joinDisabled: !canJoin,
               guests: Array.map(entries, ({ guest }) => guest),
               going,
               onJoin: Message.JoinPressed({ startsAt }),
@@ -163,7 +151,7 @@ export const Schedule = Html.component({
                     }).attr("id", id),
                   }),
               }),
-            }).key(id);
+            }).class(start === openAt && "slot--initial").key(id);
 
           const list = h.div.class("slot-list").onMount(
             TrackNow({ openAt, nextAt: Option.getOrNull(Option.map(next, ({ start }) => start)), scroll }).pipe(
