@@ -1,5 +1,5 @@
 import type { VisitWithEvent } from "@pawtiful/core/modules/visits/contract/schema";
-import { Array, DateTime, Option } from "effect";
+import { Array, Boolean, DateTime, Match, Number, Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import type { Html } from "effect/ui/html";
 
@@ -9,50 +9,68 @@ import type { UpcomingVisitsResult } from "../../lib/visits/upcoming.query.js";
 import { Routes } from "../../routes/index.js";
 import { Avatar } from "../../ui/Avatar.js";
 import { Feedback } from "../../ui/Feedback.js";
-import { GuestAvatar, type RowGuest } from "../../ui/GuestAvatar.js";
+import { GuestAvatar } from "../../ui/GuestAvatar.js";
 import { Icon } from "../../ui/Icon.js";
 import { Row } from "../../ui/Row.js";
 import { Skeleton } from "../../ui/Skeleton.js";
-import { timeLabel } from "../../ui/Slot.js";
+import { countLabel, timeLabel } from "../../ui/Slot.js";
 import runningDog from "./running-dog.png";
 
-const names = new Intl.ListFormat("en-US");
+const listFormat = new Intl.ListFormat("en-US");
 
-/** Names the given Guests and counts the rest of the `total`. */
-const nameList = (guests: readonly RowGuest[], total: number) => {
-  const more = total - guests.length;
+const guestLabel = (names: readonly string[], total: number) =>
+  Match.value(Array.length(names)).pipe(
+    Match.when(0, () => countLabel(total)),
+    Match.when(total, () => listFormat.format(names)),
+    Match.orElse((known) => {
+      const missing = Number.subtract(total, known);
+      return listFormat.format(Array.append(names, `${String(missing)} more`));
+    }),
+  );
 
-  return Array.match(guests, {
-    onEmpty: () => `${String(total)} ${total === 1 ? "dog" : "dogs"}`,
-    onNonEmpty: (guests) => names.format([...Array.map(guests, ({ name }) => name), ...(more > 0 ? [`${String(more)} more`] : [])]),
-  });
+const visitGuests = (guestIds: VisitWithEvent["guestIds"], active: ActiveGuestsResult) => {
+  const activeGuests = Option.getOrElse(AsyncResult.value(active), () => []);
+  const guests = Array.filter(activeGuests, ({ id }) => Array.contains(guestIds, id));
+  const total = Array.length(guestIds);
+  const label = guestLabel(Array.map(guests, ({ name }) => name), total);
+
+  return {
+    first: Array.head(guests),
+    additional: Number.decrement(total),
+    label,
+    description: Boolean.match(total === 1, {
+      onTrue: () => `${label} is going`,
+      onFalse: () => `${label} are going`,
+    }),
+  };
 };
 
-/** The first Guest's photo, with a "+N" badge for the rest of the `total`. */
-const GuestsTile = <M>(h: Html.H<M>, guests: readonly RowGuest[], total: number) =>
-  h.span.class("upcoming__guests").attr("title", nameList(guests, total)).children(
-    Array.match(guests, {
-      onEmpty: () => Avatar(h, { child: Icon(h, "paw") }),
-      onNonEmpty: ([first]) => GuestAvatar(h, first),
+const GuestsTile = <M>(h: Html.H<M>, { first, additional, label }: ReturnType<typeof visitGuests>) =>
+  h.span.class("upcoming__guests").attr("title", label).children(
+    Option.match(first, {
+      onNone: () => Avatar(h, { child: Icon(h, "paw") }),
+      onSome: (guest) => GuestAvatar(h, guest),
     }),
-    total > 1 && h.span.class("upcoming__more").children(`+${String(total - 1)}`),
+    Boolean.match(additional > 0, {
+      onTrue: () => h.span.class("upcoming__more").children(`+${String(additional)}`),
+      onFalse: () => undefined,
+    }),
   );
 
 const VisitRow = <M>(h: Html.H<M>, { id, guestIds, event: { location, startsAt } }: VisitWithEvent, active: ActiveGuestsResult) => {
   const { timezone } = location;
   const day = dayOf(startsAt, timezone);
 
-  const guests = Array.filter(Option.getOrElse(AsyncResult.value(active), () => []), (guest) => Array.contains(guestIds, guest.id));
-  const total = guestIds.length;
+  const guests = visitGuests(guestIds, active);
 
   return h.li.key(id).children(
     Row(h, {
       href: Routes.Location.href({ params: { id: location.id }, search: { day } }),
-      tile: GuestsTile(h, guests, total),
+      tile: GuestsTile(h, guests),
       title: location.title,
       meta: DateTime.formatUtc(DateTime.makeUnsafe(day), { locale: "en-US", weekday: "long", month: "short", day: "numeric" }),
       trailing: timeLabel(minuteOfDay(startsAt, timezone)),
-      description: `${nameList(guests, total)} ${total === 1 ? "is" : "are"} going`,
+      description: guests.description,
     }),
   );
 };

@@ -1,6 +1,6 @@
 import { describe, expect, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { DateTime, Effect, Layer, Schema } from "effect";
+import { Array, DateTime, Effect, Layer, Schema } from "effect";
 
 import {
   insertEvents,
@@ -586,11 +586,11 @@ describe("Visits", () => {
             location: { id: LOCATION, title: `Park ${LOCATION}` },
           });
 
-          expect(list.map((visit) => visit.id)).toEqual([
+          expect(Array.map(list, (visit) => visit.id)).toEqual([
             current.id,
             upcoming.id,
           ]);
-          expect(list.map((visit) => visit.guestIds)).toEqual([
+          expect(Array.map(list, (visit) => visit.guestIds)).toEqual([
             [GUEST_A1],
             [GUEST_A1, GUEST_A2],
           ]);

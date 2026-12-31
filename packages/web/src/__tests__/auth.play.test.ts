@@ -1,5 +1,5 @@
 import { type Location, LocationId } from "@pawtiful/core/modules/locations/contract/schema";
-import { Array, Deferred, Duration, Effect, Layer, Match, Option } from "effect";
+import { Array, Deferred, Duration, Effect, Layer, Match, Number, Option } from "effect";
 import { TestClock } from "effect/testing";
 import { Router } from "effect/ui";
 import { TestHtmlHost } from "effect/ui/html/testing";
@@ -971,8 +971,10 @@ it("links an upcoming Visit to the park’s local day and describes attendance",
   const sam = Effect.succeedSome({ id: samId, name: "Sam", email: "sam@example.com" });
   let response = Promise.withResolvers<Response>();
   const guests = [guestNamed("Wren"), guestNamed("Otis")];
+  const activeGuests = Array.append(guests, guestNamed("Pip"));
+
   vi.stubGlobal("fetch", (url: URL) => {
-    if (url.pathname === "/api/guests") return Promise.resolve(Response.json([...guests, guestNamed("Pip")]));
+    if (url.pathname === "/api/guests") return Promise.resolve(Response.json(activeGuests));
     if (url.pathname === "/api/visits") return response.promise.then((answer) => answer.clone());
     return Promise.resolve(locationResponse(url, locations, []));
   });
@@ -1008,12 +1010,17 @@ it("links an upcoming Visit to the park’s local day and describes attendance",
 });
 
 it.each([
-  { count: 1, more: undefined, description: "Ash is going" },
-  { count: 4, more: "+3", description: "Ash, Bea, Cleo, and Dot are going" },
-  { count: 10, more: "+9", description: "Ash, Bea, Cleo, Dot, Enzo, Fig, Gus, Hank, Iggy, and Juno are going" },
-])("fits $count Guests in one upcoming Visit row", ({ count, more, description }) => {
-  const all = Array.map(["Ash", "Bea", "Cleo", "Dot", "Enzo", "Fig", "Gus", "Hank", "Iggy", "Juno"], guestNamed);
-  const guests = Array.take(all, count);
+  { count: 1, loaded: 0, more: undefined, description: "1 dog is going" },
+  { count: 1, loaded: 1, more: undefined, description: "Ash is going" },
+  { count: 4, loaded: 0, more: "+3", description: "4 dogs are going" },
+  { count: 4, loaded: 2, more: "+3", description: "Ash, Bea, and 2 more are going" },
+  { count: 4, loaded: 4, more: "+3", description: "Ash, Bea, Cleo, and Dot are going" },
+  { count: 10, loaded: 10, more: "+9", description: "Ash, Bea, Cleo, Dot, Enzo, Fig, Gus, Hank, Iggy, and Juno are going" },
+])("shows $count Guests with $loaded profiles in one upcoming Visit row", ({ count, loaded, more, description }) => {
+  const names = ["Ash", "Bea", "Cleo", "Dot", "Enzo", "Fig", "Gus", "Hank", "Iggy", "Juno"];
+  const guests = Array.map(Array.take(names, count), guestNamed);
+  const activeGuests = Array.take(guests, loaded);
+
   const event = eventAt("2026-12-19T00:00:00.000Z", []);
   const visit = {
     ...event,
@@ -1023,8 +1030,9 @@ it.each([
     guestIds: Array.map(guests, ({ id }) => id),
     event: { ...event, location: griggsPark },
   };
+
   vi.stubGlobal("fetch", (url: URL) => {
-    if (url.pathname === "/api/guests") return Promise.resolve(Response.json(guests));
+    if (url.pathname === "/api/guests") return Promise.resolve(Response.json(activeGuests));
     if (url.pathname === "/api/visits") return Promise.resolve(Response.json([visit]));
     return Promise.resolve(locationResponse(url, locations, []));
   });
@@ -1035,8 +1043,11 @@ it.each([
 
     yield* page.expect(Locator.text(description)).toExist();
     yield* page.expect(row).toHaveCount(1);
-    yield* page.expect(Locator.tag("img").pipe(Locator.inside(Locator.className("row__tile")))).toHaveCount(1);
-    yield* more === undefined ? page.expect(overflow).toHaveCount(0) : page.expect(overflow).toHaveText(more);
+    yield* page.expect(Locator.tag("img").pipe(Locator.inside(Locator.className("row__tile")))).toHaveCount(Number.min(loaded, 1));
+    yield* Option.match(Option.fromUndefinedOr(more), {
+      onNone: () => page.expect(overflow).toHaveCount(0),
+      onSome: (badge) => page.expect(overflow).toHaveText(badge),
+    });
   }));
 });
 
