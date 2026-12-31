@@ -163,6 +163,32 @@ describe("API contract DTO validation", () => {
     ).toSatisfy(Option.isNone);
   });
 
+  it("rejects null bytes in profile names", () => {
+    expect(
+      Schema.decodeOption(UpdateUserRequest)({ displayName: "A\0B" }),
+    ).toSatisfy(Option.isNone);
+    expect(Schema.decodeOption(UpdateGuestRequest)({ name: "A\0B" })).toSatisfy(
+      Option.isNone,
+    );
+  });
+
+  it.each([
+    "https://?",
+    "https://%",
+    "https://example.com/a\0b",
+    "data:image/png;base64,A",
+  ])("rejects malformed photo %j on writes", (photo) => {
+    expect(Schema.decodeOption(UpdateUserRequest)({ photo })).toSatisfy(
+      Option.isNone,
+    );
+    expect(
+      Schema.decodeOption(CreateGuestInput)({ name: "Robin", photo }),
+    ).toSatisfy(Option.isNone);
+    expect(Schema.decodeOption(UpdateGuestRequest)({ photo })).toSatisfy(
+      Option.isNone,
+    );
+  });
+
   it("validates Guest requests and query filter", () => {
     expect(
       Schema.decodeSync(CreateGuestInput)({

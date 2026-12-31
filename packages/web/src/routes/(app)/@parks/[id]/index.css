@@ -9,6 +9,12 @@
 .account:has(.park__schedule) .account__content { flex: 1; min-height: 0; display: flex; }
 .park { flex: 1; }
 .park:has(.park__schedule) { display: flex; flex-direction: column; min-height: 0; }
+/* Keep the sky and title together while the schedule loads independently. */
+.park__heading { display: grid; }
+@media (prefers-reduced-motion: no-preference) {
+  .park__heading { transition: opacity var(--dur-fast) var(--ease-out); }
+  .park__heading:has(> [role="status"]) { opacity: var(--opacity-loading-subtle); }
+}
 /* As wide as the page, so the day scrolls from anywhere beside it too. */
 .park__schedule {
   --page-x: max(var(--space-4), (100cqw - 68rem) / 2);

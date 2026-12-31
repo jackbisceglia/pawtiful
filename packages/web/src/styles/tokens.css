@@ -151,6 +151,8 @@
   --dur-hover: 140ms;
   --dur-fast: 140ms;
   --dur-base: 200ms;
+  --opacity-loading: 0.82;
+  --opacity-loading-subtle: 0.9;
   --skeleton-delay: 120ms;
   --shimmer-delay: 400ms;
   --splash-delay: 350ms;
