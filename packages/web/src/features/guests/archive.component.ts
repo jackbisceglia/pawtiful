@@ -13,7 +13,7 @@ import { UpcomingVisitsQuery } from "../../lib/visits/upcoming.query.js";
 import { Button } from "../../ui/Button.js";
 import { Feedback } from "../../ui/Feedback.js";
 
-const CONFIRM_ID = "delete-dog";
+const CONFIRM_ID = "archive-dog";
 
 class ArchiveGuest extends UiHttpApi.CommandService<ArchiveGuest>()("guests/Archive", {
   api: Api,
@@ -24,44 +24,44 @@ class ArchiveGuest extends UiHttpApi.CommandService<ArchiveGuest>()("guests/Arch
 }) {}
 
 const errorMessage = Match.type<typeof ArchiveGuest.error.Type>().pipe(
-  Match.tag("Unauthorized", () => "Sign in again to delete your dog."),
+  Match.tag("Unauthorized", () => "Sign in again to archive your dog."),
   Match.tag("GuestNotFound", () => "This dog was removed. Please refresh the page."),
-  Match.tag("HttpApiClientError", () => "We couldn’t delete your dog. Please try again."),
+  Match.tag("HttpApiClientError", () => "We couldn’t archive your dog. Please try again."),
   Match.exhaustive,
 );
 
 const Message = UiSchema.TaggedEnum({
   GuestChanged: {},
-  DeletePressed: {},
+  ArchivePressed: {},
   ConfirmClosed: {},
-  DeleteConfirmed: {},
+  ArchiveConfirmed: {},
   ArchiveSucceeded: { guestId: GuestId },
   ArchiveFailed: { guestId: GuestId, error: ArchiveGuest.error },
 });
 
-const DeleteGuestEvents = UiSchema.TaggedEnum({ GuestDeleted: {} });
+const ArchiveGuestDialogEvents = UiSchema.TaggedEnum({ GuestArchived: {} });
 
 const idle = { confirming: false, submission: AsyncResult.initial() };
 
-/** Deletes one of the User's Guests, after asking. */
-export const DeleteGuest = Html.component({
-  name: "DeleteGuest",
+/** Archives one of the User's Guests, after asking. */
+export const ArchiveGuestDialog = Html.component({
+  name: "ArchiveGuestDialog",
   props: Schema.Struct({ guest: Guest, disabled: Schema.Boolean }),
   model: Schema.Struct({
     confirming: Schema.Boolean,
     submission: AsyncResult.Schema({ success: Schema.Void, error: ArchiveGuest.error }),
   }),
   message: Message,
-  events: DeleteGuestEvents,
+  events: ArchiveGuestDialogEvents,
   restore: false,
 }).make({
   init: () => idle,
   onPropsChange: (props, previous) => (props.guest.id === previous.guest.id ? undefined : Message.GuestChanged()),
   update: {
     GuestChanged: () => idle,
-    DeletePressed: ($) => ($.model.submission.waiting ? $.model : { ...idle, confirming: true }),
+    ArchivePressed: ($) => ($.model.submission.waiting ? $.model : { ...idle, confirming: true }),
     ConfirmClosed: ($) => $.evolve({ confirming: () => false }),
-    DeleteConfirmed: ($) => {
+    ArchiveConfirmed: ($) => {
       const { id: guestId } = $.props.guest;
 
       return $.model.submission.waiting
@@ -79,7 +79,7 @@ export const DeleteGuest = Html.component({
     // The sheet may show another Guest by the time an answer arrives.
     ArchiveSucceeded: ($, { guestId }) =>
       guestId === $.props.guest.id
-        ? $.set({ confirming: false, submission: AsyncResult.success(undefined) }).emit(DeleteGuestEvents.GuestDeleted())
+        ? $.set({ confirming: false, submission: AsyncResult.success(undefined) }).emit(ArchiveGuestDialogEvents.GuestArchived())
         : $.model,
     ArchiveFailed: ($, { guestId, error }) =>
       guestId === $.props.guest.id ? $.evolve({ submission: () => AsyncResult.fail(error) }) : $.model,
@@ -97,17 +97,17 @@ export const DeleteGuest = Html.component({
           Button(h, {
             size: "lg",
             block: true,
-            label: "Delete dog",
+            label: "Archive dog",
             disabled: h.props.disabled,
             loading: submission.waiting,
-            onPress: Message.DeletePressed(),
+            onPress: Message.ArchivePressed(),
           })
-            .class("guest-delete")
+            .class("guest-archive")
             .attrs({ "aria-haspopup": "dialog", "data-final-focus": CONFIRM_ID }),
           dialog.portal(h.div)?.children(
             dialog.backdrop(h.div.class("sheet-scrim")),
             dialog.popup(h.div.class("sheet guest-confirm")).children(
-              dialog.title(h.h2.class("sheet__title")).children(`Delete ${h.props.guest.name}?`),
+              dialog.title(h.h2.class("sheet__title")).children(`Archive ${h.props.guest.name}?`),
               dialog
                 .description(h.p.class("sheet__description"))
                 .children("This takes your dog off upcoming visits, and cancels any visit with no other dogs. You can’t undo this."),
@@ -130,10 +130,10 @@ export const DeleteGuest = Html.component({
                   variant: "danger",
                   size: "lg",
                   block: true,
-                  label: "Delete dog",
+                  label: "Archive dog",
                   // Stays through the exit, so the label doesn't come back as the dialog leaves.
                   loading: submission.waiting || AsyncResult.isSuccess(submission),
-                  onPress: Message.DeleteConfirmed(),
+                  onPress: Message.ArchiveConfirmed(),
                 }),
               ),
             ),

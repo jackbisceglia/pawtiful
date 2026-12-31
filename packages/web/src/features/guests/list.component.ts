@@ -48,7 +48,7 @@ type GuestListOptions<M> = {
 
 export const GuestList = <M>(h: Html.H<M>, { guests, sheetId, onAdd, edit }: GuestListOptions<M>) => {
   const hasRoom = Option.exists(AsyncResult.value(guests), ({ length }) => length < MAX_ACTIVE_GUESTS_PER_USER);
-  // A deleted Guest has no card left to take the focus back.
+  // An archived Guest has no card left to take the focus back.
   const lastEditedIsGone = Option.exists(Option.all([edit.lastEdited, AsyncResult.value(guests)]), ([edited, guests]) =>
     !Array.some(guests, ({ id }) => id === edited.id),
   );

@@ -15,7 +15,7 @@ import { Button } from "../../ui/Button.js";
 import { Feedback } from "../../ui/Feedback.js";
 import { InputField } from "../../ui/Input.js";
 import { Sheet } from "../../ui/Sheet.js";
-import { DeleteGuest } from "./delete.component.js";
+import { ArchiveGuestDialog } from "./archive.component.js";
 import { PHOTO_UNREADABLE, PhotoField } from "./photo-field.component.js";
 import { ReadPhoto } from "./read-photo.command.js";
 
@@ -39,7 +39,7 @@ const Message = UiSchema.TaggedEnum({
   FormSubmitted: {},
   GuestSaved: { opening: Schema.Int },
   GuestFailed: { opening: Schema.Int, error: UpdateGuest.error },
-  GuestDeleted: {},
+  GuestArchived: {},
 });
 
 const EditGuestSheetEvents = UiSchema.TaggedEnum({ Closed: {} });
@@ -71,7 +71,7 @@ const draftOf = ({ name, photo }: Guest, opening: number) => ({
   submission: AsyncResult.initial(),
 });
 
-/** Edits or deletes one of the User's Guests. */
+/** Edits or archives one of the User's Guests. */
 export const EditGuestSheet = Html.component({
   name: "EditGuestSheet",
   props: Schema.Struct({ id: Schema.String, guest: Guest, open: Schema.Boolean }),
@@ -86,10 +86,10 @@ export const EditGuestSheet = Html.component({
   events: EditGuestSheetEvents,
   restore: false,
   children: ($) => ({
-    // Bound here, so closing the sheet doesn't cancel a deletion.
-    deleteGuest: Component.child(DeleteGuest, {
+    // Bound here, so closing the sheet doesn't cancel an archive in progress.
+    archiveGuest: Component.child(ArchiveGuestDialog, {
       props: { guest: $.props.guest, disabled: $.model.submission.waiting },
-      onEmit: { GuestDeleted: () => Message.GuestDeleted() },
+      onEmit: { GuestArchived: () => Message.GuestArchived() },
     }),
   }),
 }).make({
@@ -150,7 +150,7 @@ export const EditGuestSheet = Html.component({
         : $.model,
     GuestFailed: ($, { opening, error }) =>
       opening === $.model.opening ? $.evolve({ submission: () => AsyncResult.fail(error) }) : $.model,
-    GuestDeleted: ($) => $.emit(EditGuestSheetEvents.Closed()),
+    GuestArchived: ($) => $.emit(EditGuestSheetEvents.Closed()),
   },
   view: (h, { fields, readingPhoto, submission }) => {
     const { id, guest, open } = h.props;
@@ -197,7 +197,7 @@ export const EditGuestSheet = Html.component({
             .onError((error) => Feedback(h, errorMessage(error)))
             .orNull(),
         ),
-      h.children.deleteGuest(),
+      h.children.archiveGuest(),
     );
   },
 }).pipe(Component.provide(UpdateGuest.layer));
