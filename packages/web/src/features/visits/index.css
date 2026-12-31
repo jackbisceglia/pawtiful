@@ -32,7 +32,7 @@
 /* Keep the times legible while attendance loads, then settle the list as one. */
 @media (prefers-reduced-motion: no-preference) {
   .slot-list { transition: opacity var(--dur-fast) var(--ease-out); }
-  .slot-list:has(.slot__pending) { opacity: 0.9; }
+  .slot-list:has(.slot__pending) { opacity: var(--opacity-loading-subtle); }
 }
 
 /* Open at the same half hour before TrackNow mounts. */

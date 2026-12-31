@@ -108,6 +108,7 @@ export const LocationPage = Html.component({
   view: (h, { now, visit }) => {
     const { session } = h.props;
     const page = h.main.class("page park");
+    const heading = h.div.class("park__heading");
     const schedule = h.section.class("park__schedule").key("schedule").attr("aria-label", "Schedule");
     const location = AsyncResult.value(h.queries.location);
     const timezone = Option.match(location, {
@@ -139,8 +140,10 @@ export const LocationPage = Html.component({
         MatchQueryState(h.queries.location, {
           onInitial: () =>
             page.children(
-              PendingPageHead(h),
-              h.span.class("sr-only").attr("role", "status").children("Loading park…"),
+              heading.children(
+                PendingPageHead(h),
+                h.span.class("sr-only").attr("role", "status").children("Loading park…"),
+              ),
               schedule.children(dayBar, slots),
             ),
           onFailure: () =>
@@ -150,7 +153,7 @@ export const LocationPage = Html.component({
             ),
           onSuccess: (location) =>
             page.children(
-              LocationHeader(h, { props: { location } }),
+              heading.children(LocationHeader(h, { props: { location } })),
               schedule.children(
                 dayBar,
                 slots,
