@@ -75,6 +75,17 @@ it.each([
   expect(page.html).not.toContain(">Park</h1>");
 });
 
+it("renders the selected park day and arrows in the first HTML without fetching", async () => {
+  const page = await render("/parks/71P7DywiePQt?day=2027-01-02");
+
+  expect(page.failures).toHaveLength(0);
+  expect(fetch).not.toHaveBeenCalled();
+  expect(page.html).toContain("Jan 2");
+  expect(page.html).toContain('aria-label="Previous day"');
+  expect(page.html).toContain('aria-label="Next day"');
+  expect(page.html).toContain('class="day-bar__label"');
+});
+
 it("renders park search before the browser loads the parks", async () => {
   const page = await render("/parks");
 

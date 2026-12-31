@@ -12,6 +12,7 @@
     "format": "prettier --write ."
   },
   "dependencies": {
+    "@pawtiful/catalog": "workspace:*",
     "@pawtiful/core": "workspace:*",
     "@pawtiful/infra": "workspace:*",
     "better-auth": "catalog:",
@@ -22,7 +23,6 @@
     "@alchemy.run/cloudflare-runtime": "catalog:",
     "@fontsource/bricolage-grotesque": "^5.3.2",
     "@napi-rs/canvas": "^1.2.1",
-    "@pawtiful/catalog": "workspace:*",
     "jiti": "2.7.0",
     "jsqr": "catalog:",
     "typescript": "7.0.2",
