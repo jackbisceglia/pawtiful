@@ -17,6 +17,7 @@ import { Database } from "../../../../lib/database/service.js";
 import { HalfHourUtcFromString } from "../../../../lib/schema.js";
 import { EventId } from "../../../events/contract/schema.js";
 import { GuestId } from "../../../guests/contract/schema.js";
+import { Guests } from "../../../guests/contract/service.js";
 import { LocationId } from "../../../locations/contract/schema.js";
 import { UserId } from "../../../users/contract/schema.js";
 import { VisitId } from "../../contract/schema.js";
@@ -119,7 +120,7 @@ describe("Visits", () => {
             guestIds: [GUEST_A1, GUEST_A2],
           }),
         );
-        expect(operations).toHaveLength(5);
+        expect(operations).toHaveLength(6);
 
         expect(visit.userId).toBe(USER_A);
         expect(visit.guestIds).toEqual([GUEST_A1, GUEST_A2]);
@@ -147,7 +148,7 @@ describe("Visits", () => {
             guestIds: [GUEST_B1],
           }),
         );
-        expect(operations).toHaveLength(6);
+        expect(operations).toHaveLength(7);
 
         expect(second.eventId).toBe(first.eventId);
         expect(
@@ -277,7 +278,7 @@ describe("Visits", () => {
             guestIds: [GUEST_B1],
           }),
         );
-        expect(operations).toHaveLength(5);
+        expect(operations).toHaveLength(6);
         expect(joined.eventId).toBe(host.eventId);
         expect(joined.userId).toBe(USER_B);
         expect(joined.guestIds).toEqual([GUEST_B1]);
@@ -331,7 +332,7 @@ describe("Visits", () => {
           expect(yield* visitGuestIds(visit.id)).toEqual([GUEST_A2]);
 
           const foreignVisit = yield* visits
-            .updateGuests(USER_B, visit.id, [GUEST_B1])
+            .updateGuests(USER_B, visit.id, [GUEST_A1])
             .pipe(Effect.flip);
           expect(foreignVisit).toMatchObject({
             _tag: "VisitNotFound",
@@ -373,7 +374,7 @@ describe("Visits", () => {
 
         const visits = yield* Visits;
         const error = yield* visits
-          .updateGuests(USER_A, visitId, [GUEST_A2])
+          .updateGuests(USER_A, visitId, [UNKNOWN_GUEST])
           .pipe(Effect.flip);
 
         expect(error).toMatchObject({
@@ -408,6 +409,7 @@ describe("Visits", () => {
             startsAt: at("2026-12-06T04:30:00.000Z"),
           });
           expect(movedA.eventId).not.toBe(a.eventId);
+          expect(movedA).toEqual(yield* visits.get(USER_A, a.id));
           expect(
             yield* eventAt(LOCATION, "2026-12-06T04:00:00.000Z"),
           ).toHaveLength(1);
@@ -624,6 +626,149 @@ describe("Visits", () => {
           yield* eventAt(LOCATION, "2026-12-06T14:00:00.000Z"),
         ).toHaveLength(1);
       }),
+    );
+  });
+});
+
+describe("Visit and Guest consistency", { timeout: 60_000 }, () => {
+  layer(VisitsTestLayer, { buildPerTest: true })((it) => {
+    it.effect(
+      "an archived Guest stays in the current slot but cannot move to tomorrow",
+      () =>
+        Effect.gen(function* () {
+          const visits = yield* Visits;
+          const guests = yield* Guests;
+          yield* setTime("2026-12-05T17:07:00.000Z");
+          const visit = yield* visits.schedule(USER_A, {
+            locationId: LOCATION,
+            startsAt: at("2026-12-05T17:00:00.000Z"),
+            guestIds: [GUEST_A1],
+          });
+          yield* guests.archive(USER_A, GUEST_A1);
+          const past = at("2026-12-05T16:30:00.000Z");
+          const passed = yield* visits
+            .reschedule(USER_A, visit.id, {
+              locationId: LOCATION,
+              startsAt: past,
+            })
+            .pipe(Effect.flip);
+          expect(passed).toMatchObject({
+            _tag: "VisitAlreadyPassed",
+            startsAt: past,
+          });
+
+          const tomorrow = "2026-12-06T17:00:00.000Z";
+          const error = yield* visits
+            .reschedule(USER_A, visit.id, {
+              locationId: LOCATION_2,
+              startsAt: at(tomorrow),
+            })
+            .pipe(Effect.flip);
+          expect(error).toMatchObject({
+            _tag: "VisitGuestsInvalid",
+            guestIds: [GUEST_A1],
+          });
+          expect(yield* visits.get(USER_A, visit.id)).toEqual(visit);
+          expect(yield* eventAt(LOCATION_2, tomorrow)).toEqual([]);
+        }),
+    );
+
+    it.effect(
+      "archive preserves past and current attendance at the boundary and keeps a shared Event",
+      () =>
+        Effect.gen(function* () {
+          const visits = yield* Visits;
+          const guests = yield* Guests;
+          yield* setTime("2026-12-05T17:00:00.000Z");
+          const schedule = (time: string) =>
+            visits.schedule(USER_A, {
+              locationId: LOCATION,
+              startsAt: at(time),
+              guestIds: [GUEST_A1],
+            });
+          const past = yield* schedule("2026-12-05T17:00:00.000Z");
+          const current = yield* schedule("2026-12-05T17:30:00.000Z");
+          const future = yield* schedule("2026-12-05T18:00:00.000Z");
+          const shared = yield* visits.joinEvent(USER_B, {
+            eventId: future.eventId,
+            guestIds: [GUEST_B1],
+          });
+          yield* setTime("2026-12-05T17:30:00.000Z");
+          yield* guests.archive(USER_A, GUEST_A1);
+          expect(yield* visits.get(USER_A, past.id)).toEqual(past);
+          expect(yield* visits.get(USER_A, current.id)).toEqual(current);
+          expect(
+            yield* visits.get(USER_A, future.id).pipe(Effect.flip),
+          ).toMatchObject({ _tag: "VisitNotFound" });
+          expect(yield* visits.get(USER_B, shared.id)).toEqual(shared);
+        }),
+    );
+
+    it.effect(
+      "a malformed stored Event ID fails decoding and rolls back Guest and Visit changes",
+      () =>
+        Effect.gen(function* () {
+          const visits = yield* Visits;
+          const guests = yield* Guests;
+          const eventId = "invalid";
+          const visitId = VisitId.make(testId(0xee));
+          yield* setTime("2026-12-05T17:07:00.000Z");
+          yield* insertEvents([
+            {
+              id: eventId,
+              locationId: LOCATION,
+              startsAt: at("2026-12-05T17:30:00.000Z"),
+            },
+          ]);
+          yield* insertVisit({
+            id: visitId,
+            eventId,
+            userId: USER_A,
+            guestIds: [GUEST_A1],
+          });
+          expect(
+            (yield* visits.cancel(USER_A, visitId).pipe(Effect.flip))._tag,
+          ).toBe("SchemaError");
+          expect(
+            (yield* visits.cancelFuture(USER_A).pipe(Effect.flip))._tag,
+          ).toBe("SchemaError");
+          expect(
+            (yield* guests.archive(USER_A, GUEST_A1).pipe(Effect.flip))._tag,
+          ).toBe("SchemaError");
+          expect(yield* visitGuestIds(visitId)).toEqual([GUEST_A1]);
+          expect(yield* guests.listActive(USER_A)).toContainEqual(
+            expect.objectContaining({ id: GUEST_A1 }),
+          );
+        }),
+    );
+
+    it.effect(
+      "rolling back a move restores the source and removes the new Event",
+      () =>
+        Effect.gen(function* () {
+          const visits = yield* Visits;
+          const database = yield* Database;
+          yield* setTime("2026-12-05T17:07:00.000Z");
+          const visit = yield* visits.schedule(USER_A, {
+            locationId: LOCATION,
+            startsAt: at("2026-12-05T17:30:00.000Z"),
+            guestIds: [GUEST_A1],
+          });
+          const target = "2026-12-05T18:00:00.000Z";
+          const error = yield* database
+            .transaction(() =>
+              visits
+                .reschedule(USER_A, visit.id, {
+                  locationId: LOCATION,
+                  startsAt: at(target),
+                })
+                .pipe(Effect.andThen(Effect.fail("abort"))),
+            )
+            .pipe(Effect.flip);
+          expect(error).toBe("abort");
+          expect(yield* visits.get(USER_A, visit.id)).toEqual(visit);
+          expect(yield* eventAt(LOCATION, target)).toEqual([]);
+        }),
     );
   });
 });

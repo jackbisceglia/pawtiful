@@ -687,7 +687,7 @@ export const guestsTable = postgresTable(
   - `listActive` and `listArchived` delegate to one internal query helper filtering `archivedAt IS NULL` vs `IS NOT NULL`.
   - `create` counts active guests for `userId` (within a transaction locking the user row or counting active rows) and fails with `GuestLimitReached` when `>= MAX_ACTIVE_GUESTS_PER_USER`.
   - `update` checks ownership (`GuestNotFound`) and active status (`GuestArchived`).
-  - `archive` runs in a transaction: locks guest row (`FOR UPDATE`), returns unchanged if already archived (idempotent), otherwise sets `archivedAt = now` and calls `Visits.removeGuestFromFuture(userId, guestId)`, which removes future `visit_guests` (`events.starts_at > now`), deletes emptied future `visits`, and calls `Events.cleanupEmptyImplicit(eventIds)`.
+  - `archive` locks the User, then the owned Guest, in one transaction. It preserves the original archive time on repeat calls. Otherwise it sets `archivedAt` and calls `Visits.removeGuestFromFuture` to remove future links, cancel emptied Visits and clean up implicit Events.
 
 ---
 
@@ -1002,7 +1002,7 @@ Implementation spec for `packages/core/src/modules/events/`. Read [patterns.md](
 4. **Partial unique index for implicit events:**
    - `uniqueIndex("events_implicit_location_starts_at_uidx").on(table.locationId, table.startsAt).where(sql\`${table._tag} = 'implicit'\`)` guarantees at most one implicit `Event` per `(locationId, startsAt)` while allowing multiple future explicit hosted `Event`s at the same slot.
 5. **Server-managed implicit `Event` lifecycle via `Events` service:**
-   - Because `drizzle-orm/effect-postgres` wraps `@effect/sql`'s `client.withTransaction(...)` (propagating active transactions via Effect Fiber context), `Visits` calls `Events.getOrCreateImplicit(...)` and `Events.cleanupEmptyImplicit(...)` directly inside its transactions—keeping all `eventsTable` SQL in `modules/events/`. `Users.remove` calls `Events.cleanupEmptyImplicit` after deletion. `Guests.archive` calls `Visits.removeGuestFromFuture`.
+   - Effect propagates the active transaction across services that share `Database`. `Visits` delegates Event creation, move target resolution and cleanup to `Events` inside that transaction. `Users.remove` calls `Events.cleanupEmptyImplicit` after deletion. `Guests.archive` calls `Visits.removeGuestFromFuture`.
    - No `joined.ts` file: `EventWithVisits` lives in `modules/visits/contract/schema.ts` (avoiding circular imports since `visits` already depends on `events`, `users`, and `guests`).
 
 ---
@@ -1080,10 +1080,7 @@ export class EventNotFound extends Schema.TaggedError<EventNotFound>()(
 ```ts
 import { Context, type Effect, type Schema } from "effect";
 
-import type {
-  DatabaseReadError,
-  DatabaseWriteError,
-} from "../../../lib/database/errors.js";
+import type { DatabaseError } from "../../../lib/database/errors.js";
 import type { HalfHourUtc } from "../../../lib/schema.js";
 import type { LocationNotFound } from "../../locations/contract/errors.js";
 import type { LocationId } from "../../locations/contract/schema.js";
@@ -1097,19 +1094,26 @@ export class Events extends Context.Service<
       eventId: EventId,
     ) => Effect.Effect<
       Event,
-      EventNotFound | DatabaseReadError | Schema.SchemaError
+      EventNotFound | DatabaseError | Schema.SchemaError
     >;
     readonly getOrCreateImplicit: (
       locationId: LocationId,
       startsAt: HalfHourUtc,
     ) => Effect.Effect<
       Event,
-      LocationNotFound | DatabaseWriteError | Schema.SchemaError
+      LocationNotFound | DatabaseError | Schema.SchemaError
     >;
-    /** Locks the given implicit Event(s) FOR UPDATE and deletes any with 0 remaining Visits. */
+    /** Resolves the destination inside the Visit's rescheduling transaction. */
+    readonly getOrCreateMoveTarget: (
+      from: EventId,
+      to: Pick<Event, "locationId" | "startsAt">,
+    ) => Effect.Effect<
+      Event,
+      LocationNotFound | DatabaseError | Schema.SchemaError
+    >;
     readonly cleanupEmptyImplicit: (
       eventIds: readonly EventId[],
-    ) => Effect.Effect<void, DatabaseWriteError>;
+    ) => Effect.Effect<void, DatabaseError>;
   }
 >()("@pawtiful/core/Events") {}
 ```
@@ -1183,8 +1187,9 @@ export const eventsTable = postgresTable(
   - `toInsert(input)` encodes via `Schema.encodeEffect(EventInsert)` and converts `startsAt` to `new Date(encoded.startsAt)`.
 - **`impl/layer.ts`**:
   - `get`: single PK lookup → `EventNotFound` if missing.
-  - `getOrCreateImplicit`: returns the new Event via `INSERT ... ON CONFLICT DO NOTHING RETURNING`. On conflict, reads the existing implicit Event with `SELECT ... FOR SHARE`. The caller’s transaction retains the lock for subsequent writes.
-  - `cleanupEmptyImplicit`: locks matching `_tag = 'implicit'` rows `FOR UPDATE`, then deletes any with `NOT EXISTS (SELECT 1 FROM visits WHERE event_id = events.id)` (participates automatically in any enclosing `db.transaction`).
+  - `getOrCreateImplicit` and `getOrCreateMoveTarget` first try `INSERT ... ON CONFLICT DO NOTHING RETURNING`. Both retry if cleanup deletes the destination before the lookup.
+  - On conflict, `getOrCreateImplicit` takes a shared lock on the existing Event. `getOrCreateMoveTarget` locks the source and destination together in Event ID order with `FOR UPDATE`. It rolls back its savepoint before retrying to release any source lock.
+  - `cleanupEmptyImplicit` locks the candidate implicit Events in ID order with `FOR UPDATE`. A separate statement in the same transaction deletes only Events with no remaining Visits, so it sees Visits committed while waiting for the locks.
 
 ---
 
@@ -1218,7 +1223,7 @@ Implementation spec for `packages/core/src/modules/visits/`. Read [patterns.md](
    - Scheduling/joining/rescheduling allows the **currently active 30-minute slot** (`startsAt >= floor30m(now)`, e.g. checking in at 5:07 PM for 5:00 PM), rejecting earlier slots with `VisitAlreadyPassed`.
    - Editing (`updateGuests`, `reschedule`) or canceling (`cancel`) a visit whose `Event.startsAt < floor30m(now)` fails with `VisitAlreadyPassed`.
 5. **Cancellation (`cancel`):** Hard delete on `visits` (cascades to `visit_guests`), followed by `Events.cleanupEmptyImplicit([eventId])` inside the same transaction. Hard deleting lets a user cleanly re-schedule the same slot without colliding with `visits_event_id_user_id_uidx`.
-6. **Implicit `Event` delegation:** `Visits.schedule`, `Visits.reschedule`, and `Visits.cancel` call `Events.getOrCreateImplicit` and `Events.cleanupEmptyImplicit` directly inside `db.transaction(...)` (participating automatically via `@effect/sql` Fiber context).
+6. **Implicit `Event` delegation:** `Visits.schedule` calls `Events.getOrCreateImplicit`. `Visits.reschedule` calls `Events.getOrCreateMoveTarget` with the current Event ID and the requested slot. Moves and cancellations call `Events.cleanupEmptyImplicit` in the same transaction as the Visit write.
 7. **Hydrated schedule read model (`EventWithVisits`):** Colocated in `visits/contract/schema.ts` (downstream of `events`, `users`, and `guests`—avoiding circular imports and extra files like `joined.ts`/`schedule.ts`). `Locations.getWithSchedule` loads it in **1 single SQL query** via Drizzle relational `with`.
 8. **Error naming & method naming:**
    - Uniform `<Entity><Condition>` errors: `VisitNotFound` (404, including wrong-owner access), `VisitAlreadyExists`, `VisitGuestsInvalid`, `VisitAlreadyPassed`.
@@ -1411,6 +1416,7 @@ export class Visits extends Context.Service<
     ) => Effect.Effect<
       Visit,
       | VisitNotFound
+      | VisitGuestsInvalid
       | LocationNotFound
       | VisitAlreadyExists
       | VisitAlreadyPassed
@@ -1428,6 +1434,7 @@ export class Visits extends Context.Service<
       | VisitAlreadyPassed
       | DatabaseTransactionError
       | DatabaseWriteError
+      | Schema.SchemaError
     >;
   }
 >()("@pawtiful/core/Visits") {}
@@ -1506,14 +1513,23 @@ export const visitGuestsTable = postgresTable(
 
 - **`impl/row.ts`**: `fromRow(visitRow, guestRows)` assembles `guestIds` and decodes via `Schema.decodeEffect(Visit)`.
 - **`impl/layer.ts`**:
-  - Helper `floorToHalfHourUtc(now)` computes the start of the current 30-minute slot (`Math.floor(millis / 1_800_000) * 1_800_000`) for `VisitAlreadyPassed` checks.
+  - Helper `floorToHalfHour(now)` computes the start of the current 30-minute slot (`Math.floor(millis / 1_800_000) * 1_800_000`) for `VisitAlreadyPassed` checks.
   - Helper `assertActiveOwnedGuests(userId, guestIds)` verifies every ID exists in `guestsTable` with `userId` and `archivedAt IS NULL`, failing with `VisitGuestsInvalid` (carrying the offending IDs) otherwise.
   - `listUpcoming` returns each Visit with its Event and the Event’s Location, soonest first.
-  - `schedule`: inside `db.transaction`, checks `startsAt >= floor30m(now)`, validates active owned guests, calls `Events.getOrCreateImplicit(locationId, startsAt)`, inserts the Visit and its Guest links in one statement shared with `joinEvent` (mapping `visits_event_id_user_id_uidx` unique violation → `VisitAlreadyExists`).
-  - `joinEvent`: inside `db.transaction`, locks target `events` row `FOR SHARE` (`EventNotFound`), checks `startsAt >= floor30m(now)`, validates guests, inserts `visits` + `visit_guests`.
-  - `updateGuests`: inside `db.transaction`, locks visit + checks ownership (`VisitNotFound`) & `event.startsAt >= floor30m(now)` (`VisitAlreadyPassed`), validates new `guestIds`, replaces `visit_guests` rows.
-  - `reschedule`: inside `db.transaction`, locks visit + checks ownership & not passed, checks target `startsAt >= floor30m(now)`, calls `Events.getOrCreateImplicit(target.locationId, target.startsAt)`, updates `visits.eventId` (mapping unique violation → `VisitAlreadyExists`), and calls `Events.cleanupEmptyImplicit([oldEventId])`.
-  - `cancel`: inside `db.transaction`, locks visit + checks ownership & not passed, deletes `visits` row (cascades to `visit_guests`), and calls `Events.cleanupEmptyImplicit([eventId])`.
+  - Every Visit write locks the User first in its transaction. Guest archive and User removal take the same lock, so concurrent writes see the latest Guest membership and Visit assignments.
+  - `schedule` checks the slot and Guests, finds or creates the implicit Event and inserts the Visit and Guest links together. A second Visit by the same User to that Event fails with `VisitAlreadyExists`.
+  - `joinEvent` checks the Event and Guests. If the Event disappears before insertion, the foreign key violation becomes `EventNotFound`.
+  - `updateGuests` checks ownership and editability before validating the replacement Guests and replacing the links.
+  - `reschedule` checks ownership, both slots and every retained Guest before getting the destination with the source Event ID. It moves the Visit and cleans up the old Event in the same transaction.
+  - `cancel` checks ownership and editability, deletes the Visit and cleans up the Event.
+
+#### Visit concurrency tests
+
+CI runs these tests on PostgreSQL 16. To run them locally, point `PAWTIFUL_TEST_POSTGRES_URL` at a local test database where the role can create schemas. Each test creates and drops its own schema. Without the variable, the PostgreSQL suite skips and the PGlite suite still runs.
+
+```sh
+PAWTIFUL_TEST_POSTGRES_URL=postgresql://localhost/pawtiful_test pnpm exec vitest run packages/core/src/modules/visits
+```
 
 ---
 

@@ -11,7 +11,7 @@ permissions:
 jobs:
   check:
     name: Check
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Check out repository
@@ -41,5 +41,13 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
+      - name: Start PostgreSQL 16
+        run: |
+          sudo systemctl start postgresql.service
+          sudo -u postgres psql -c "CREATE ROLE pawtiful LOGIN PASSWORD 'pawtiful'"
+          sudo -u postgres createdb --owner=pawtiful pawtiful_test
+
       - name: Test
+        env:
+          PAWTIFUL_TEST_POSTGRES_URL: postgresql://pawtiful:pawtiful@127.0.0.1:5432/pawtiful_test
         run: pnpm test

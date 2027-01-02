@@ -23,6 +23,14 @@ export class Events extends Context.Service<
       Event,
       LocationNotFound | DatabaseError | Schema.SchemaError
     >;
+    /** Resolves the destination inside the Visit's rescheduling transaction. */
+    readonly getOrCreateMoveTarget: (
+      from: EventId,
+      to: Pick<Event, "locationId" | "startsAt">,
+    ) => Effect.Effect<
+      Event,
+      LocationNotFound | DatabaseError | Schema.SchemaError
+    >;
     readonly cleanupEmptyImplicit: (
       eventIds: readonly EventId[],
     ) => Effect.Effect<void, DatabaseError>;

@@ -82,6 +82,7 @@ export class Visits extends Context.Service<
     ) => Effect.Effect<
       Visit,
       | VisitNotFound
+      | VisitGuestsInvalid
       | LocationNotFound
       | VisitAlreadyExists
       | VisitAlreadyPassed
@@ -98,10 +99,10 @@ export class Visits extends Context.Service<
     /** Cancels the User’s future Visits, leaving the current slot intact. */
     readonly cancelFuture: (
       userId: UserId,
-    ) => Effect.Effect<void, DatabaseError>;
+    ) => Effect.Effect<void, DatabaseError | Schema.SchemaError>;
     readonly removeGuestFromFuture: (
       userId: UserId,
       guestId: GuestId,
-    ) => Effect.Effect<void, DatabaseError>;
+    ) => Effect.Effect<void, DatabaseError | Schema.SchemaError>;
   }
 >()("@pawtiful/core/Visits") {}

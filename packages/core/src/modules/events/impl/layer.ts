@@ -1,5 +1,5 @@
-import { and, eq, inArray, notExists, sql } from "drizzle-orm";
-import { Array, Effect, Layer, Option } from "effect";
+import { and, eq, inArray, notExists, or, sql } from "drizzle-orm";
+import { Array, Effect, Layer, Option, Schema } from "effect";
 
 import { isConstraintViolation } from "../../../lib/database/constraints.js";
 import { PostgresErrorCode } from "../../../lib/database/errors.js";
@@ -7,8 +7,8 @@ import { Database } from "../../../lib/database/service.js";
 import { Id } from "../../../lib/id/service.js";
 import { LocationNotFound } from "../../locations/contract/errors.js";
 import { visitsTable } from "../../visits/contract/sql.js";
-import { EventNotFound } from "../contract/errors.js";
-import { EventId } from "../contract/schema.js";
+import { EventNotFound, ImplicitEventDisappeared } from "../contract/errors.js";
+import { type Event, EventId } from "../contract/schema.js";
 import { Events } from "../contract/service.js";
 import { eventsTable } from "../contract/sql.js";
 import { fromRow, toInsert } from "./row.js";
@@ -33,9 +33,10 @@ export const EventsLayer = Layer.effect(
       return yield* fromRow(row);
     });
 
-    const getOrCreateImplicit: Service["getOrCreateImplicit"] = Effect.fn(
-      "Events.getOrCreateImplicit",
-    )(function* (locationId, startsAt) {
+    const insertImplicit = Effect.fn("Events.insertImplicit")(function* ({
+      locationId,
+      startsAt,
+    }: Pick<Event, "locationId" | "startsAt">) {
       const eventId = yield* id.makeFromBrandedSchema(EventId);
       const values = yield* toInsert({
         id: eventId,
@@ -67,32 +68,61 @@ export const EventsLayer = Layer.effect(
           ),
         );
 
-      if (Array.isReadonlyArrayNonEmpty(inserted)) {
-        return yield* fromRow(inserted[0]);
-      }
-
-      const row = Array.head(
-        yield* database
-          .select()
-          .from(eventsTable)
-          .where(
-            and(
-              eq(eventsTable.locationId, locationId),
-              eq(eventsTable.startsAt, values.startsAt),
-              eq(eventsTable._tag, "implicit"),
-            ),
-          )
-          .for("share"),
+      const slot = and(
+        eq(eventsTable.locationId, locationId),
+        eq(eventsTable.startsAt, values.startsAt),
+        eq(eventsTable._tag, "implicit"),
       );
 
-      if (Option.isNone(row)) {
-        return yield* Effect.die(
-          "Events.getOrCreateImplicit: implicit Event missing after insert",
-        );
-      }
-
-      return yield* fromRow(row.value);
+      return { inserted: Array.head(inserted), slot };
     });
+
+    const getOrCreateImplicit: Service["getOrCreateImplicit"] = Effect.fn(
+      "Events.getOrCreateImplicit",
+    )(
+      function* (locationId, startsAt) {
+        const { inserted, slot } = yield* insertImplicit({
+          locationId,
+          startsAt,
+        });
+        if (Option.isSome(inserted)) return yield* fromRow(inserted.value);
+
+        const existing = Array.head(
+          yield* database.select().from(eventsTable).where(slot).for("share"),
+        );
+        if (Option.isNone(existing)) {
+          return yield* new ImplicitEventDisappeared();
+        }
+        return yield* fromRow(existing.value);
+      },
+      Effect.retry({ while: Schema.is(ImplicitEventDisappeared) }),
+    );
+
+    const getOrCreateMoveTarget: Service["getOrCreateMoveTarget"] = Effect.fn(
+      "Events.getOrCreateMoveTarget",
+    )(
+      function* (from, to) {
+        const { inserted, slot } = yield* insertImplicit(to);
+        if (Option.isSome(inserted)) return yield* fromRow(inserted.value);
+
+        // Lock both existing Events in cleanup order before moving a Visit.
+        const rows = yield* database
+          .select({ event: eventsTable, target: sql<boolean>`${slot}` })
+          .from(eventsTable)
+          .where(or(slot, eq(eventsTable.id, from)))
+          .orderBy(eventsTable.id)
+          .for("update");
+
+        const target = Array.findFirst(rows, (row) => row.target);
+        if (Option.isNone(target)) {
+          return yield* new ImplicitEventDisappeared();
+        }
+        return yield* fromRow(target.value.event);
+      },
+      // Release the source lock before retrying a slot lost to cleanup.
+      (effect) => database.transaction(() => effect),
+      Effect.retry({ while: Schema.is(ImplicitEventDisappeared) }),
+    );
 
     const cleanupEmptyImplicit: Service["cleanupEmptyImplicit"] = Effect.fn(
       "Events.cleanupEmptyImplicit",
@@ -111,6 +141,7 @@ export const EventsLayer = Layer.effect(
             .select({ id: eventsTable.id })
             .from(eventsTable)
             .where(candidates)
+            .orderBy(eventsTable.id)
             .for("update");
 
           yield* database
@@ -132,8 +163,8 @@ export const EventsLayer = Layer.effect(
 
     return Events.of({
       get,
-
       getOrCreateImplicit,
+      getOrCreateMoveTarget,
       cleanupEmptyImplicit,
     });
   }),
