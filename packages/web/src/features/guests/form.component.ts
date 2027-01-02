@@ -1,20 +1,20 @@
 import { PhotoUrl } from "@pawtiful/core/lib/schema";
 import { Api } from "@pawtiful/core/modules/api/contract";
 import { type CreateGuestInput, GuestNameFromString } from "@pawtiful/core/modules/guests/contract/schema";
-import { Array, Effect, Match, Option, Schema } from "effect";
+import { Array, Match, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiHttpApi, UiSchema, Validation } from "effect/ui";
 import { Html } from "effect/ui/html";
-import { Field, fieldValidationProps, FormFocusInvalid } from "effect/ui/kit";
+import { FormFocusInvalid } from "effect/ui/kit";
 
 import { ApiClient } from "../../lib/api/service.js";
 import { ActiveGuestsQuery } from "../../lib/guests/active.query.js";
-import { readPhoto } from "../../lib/guests/photo.js";
 import { GuestNameRules, GuestPhotoRules } from "../../lib/rules/guest.js";
-import { Avatar, EmptyAvatar } from "../../ui/Avatar.js";
-import { Button, buttonClass } from "../../ui/Button.js";
+import { Button } from "../../ui/Button.js";
 import { Feedback } from "../../ui/Feedback.js";
-import { FieldError, InputField } from "../../ui/Input.js";
+import { InputField } from "../../ui/Input.js";
+import { PHOTO_UNREADABLE, PhotoField } from "./photo-field.component.js";
+import { ReadPhoto } from "./read-photo.command.js";
 
 const Fields = Validation.make({ name: GuestNameRules, photo: GuestPhotoRules });
 
@@ -38,17 +38,15 @@ const Message = UiSchema.TaggedEnum({
 
 const GuestFormEvents = UiSchema.TaggedEnum({ GuestAdded: {} });
 
-const ReadPhoto = Command.make(
-  "guests/ReadPhoto",
-  { args: { file: Schema.instanceOf(File) }, mode: "switch" },
-  ({ file }) =>
-    readPhoto(file).pipe(
-      Effect.match({
-        onSuccess: (photo) => Message.PhotoRead({ photo }),
-        onFailure: () => Message.PhotoFailed(),
+const choosePhoto = (file: File) =>
+  ReadPhoto.make({ file }).pipe(
+    Command.map(
+      Option.match({
+        onNone: () => Message.PhotoFailed(),
+        onSome: (photo) => Message.PhotoRead({ photo }),
       }),
     ),
-);
+  );
 
 const createGuest = (payload: CreateGuestInput) =>
   CreateGuest.make({ payload }).pipe(
@@ -88,14 +86,14 @@ export const GuestForm = Html.component({
     NameChanged: ($, { value }) =>
       $.evolve({ fields: Fields.change("name", value), submission: () => AsyncResult.initial() }),
     PhotoChosen: ($, { files }) =>
-      Option.match(Array.head(files), { onNone: () => $.model, onSome: (file) => $.run(ReadPhoto.make({ file })) }),
+      Option.match(Array.head(files), { onNone: () => $.model, onSome: (file) => $.run(choosePhoto(file)) }),
     PhotoRead: ($, { photo }) =>
       $.evolve({ fields: Fields.change("photo", Option.some(photo)), submission: () => AsyncResult.initial() }),
     PhotoFailed: ($) =>
       $.evolve({
         fields: (fields) =>
           Fields.reject(Fields.change("photo", Option.none())(fields), {
-            photo: ["We couldn’t open that photo. Try a JPEG or PNG."],
+            photo: [PHOTO_UNREADABLE],
           }),
         submission: () => AsyncResult.initial(),
       }),
@@ -118,7 +116,6 @@ export const GuestForm = Html.component({
   },
   view: (h, { fields, submission }) => {
     const { name, photo } = Fields.validate(fields).fields;
-    const PhotoAction = (label: string) => h.span.class(buttonClass({ size: "sm" })).children(label);
 
     return h.form
       .class("guest-form")
@@ -126,29 +123,7 @@ export const GuestForm = Html.component({
       .ref(Form)
       .on("submit", Message.FormSubmitted())
       .children(
-        Field(h, {
-          key: "photo",
-          props: { ...fieldValidationProps(photo), disabled: submission.waiting },
-          view: (field) =>
-            field.root(h.div.class("field guest-form__photo")).children(
-              field
-                .control(h.input)
-                .class("sr-only")
-                .attrs({ type: "file", name: "photo", accept: "image/*", "aria-required": "true" })
-                .value("")
-                .on("change", ({ files }) => Message.PhotoChosen({ files })),
-              field.label(h.label).children(
-                Option.match(photo.value, {
-                  onNone: () => [EmptyAvatar(h, "xl"), PhotoAction("Choose a photo")],
-                  onSome: (src) => [
-                    Avatar(h, { size: "xl", name: "Your dog’s photo", src }),
-                    PhotoAction("Change photo"),
-                  ],
-                }),
-              ),
-              field.error(FieldError(h, photo)),
-            ),
-        }),
+        PhotoField(h, { state: photo, disabled: submission.waiting, onChoose: (files) => Message.PhotoChosen({ files }) }),
         InputField(h, {
           label: "Name",
           state: name,
