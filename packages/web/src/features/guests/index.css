@@ -79,3 +79,13 @@
   .guest-form__photo > input:enabled + label:hover > .avatar--empty { background: var(--color-divider); }
   .guest-form__photo > input:enabled + label:hover > .avatar--empty + .btn { --_overlay: transparent; --_fg: var(--color-text); }
 }
+
+/* Beside the sheet's close button, and level with it. */
+.guest-menu { position: absolute; top: var(--space-4); right: calc(var(--space-3) + var(--control-md)); }
+@media (width >= 40rem) { .guest-menu { top: calc(var(--space-6) + (var(--leading-xl) - var(--control-md)) / 2); } }
+.guest-menu__archive { padding-inline: var(--space-3); color: var(--color-danger); }
+.guest-confirm .sheet__title { padding-right: 0; overflow-wrap: anywhere; }
+/* Holds two lines, so a failed archive doesn't move the buttons. */
+.guest-confirm__message { display: grid; align-items: center; height: calc(2 * var(--leading-sm) + var(--space-2)); }
+.guest-confirm__message > .feedback { font-size: var(--text-sm); line-height: var(--leading-sm); font-weight: var(--weight-medium); }
+.guest-confirm__actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2-5); }

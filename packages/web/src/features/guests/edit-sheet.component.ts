@@ -15,6 +15,7 @@ import { Button } from "../../ui/Button.js";
 import { Feedback } from "../../ui/Feedback.js";
 import { InputField } from "../../ui/Input.js";
 import { Sheet } from "../../ui/Sheet.js";
+import { GuestMenu } from "./menu.component.js";
 import { PHOTO_UNREADABLE, PhotoField } from "./photo-field.component.js";
 import { ReadPhoto } from "./read-photo.command.js";
 
@@ -38,6 +39,7 @@ const Message = UiSchema.TaggedEnum({
   FormSubmitted: {},
   GuestSaved: { opening: Schema.Int },
   GuestFailed: { opening: Schema.Int, error: UpdateGuest.error },
+  GuestArchived: {},
 });
 
 const EditGuestSheetEvents = UiSchema.TaggedEnum({ Closed: {} });
@@ -69,7 +71,7 @@ const draftOf = ({ name, photo }: Guest, opening: number) => ({
   submission: AsyncResult.initial(),
 });
 
-/** Edits one of the User's Guests. */
+/** Edits or archives one of the User's Guests. */
 export const EditGuestSheet = Html.component({
   name: "EditGuestSheet",
   props: Schema.Struct({ id: Schema.String, guest: Guest, open: Schema.Boolean }),
@@ -83,6 +85,13 @@ export const EditGuestSheet = Html.component({
   message: Message,
   events: EditGuestSheetEvents,
   restore: false,
+  children: ($) => ({
+    // Bound here, so closing the sheet doesn't cancel an archive in progress.
+    menu: Component.child(GuestMenu, {
+      props: { guest: $.props.guest, disabled: $.model.submission.waiting },
+      onEmit: { GuestArchived: () => Message.GuestArchived() },
+    }),
+  }),
 }).make({
   init: ($) => draftOf($.props.guest, 0),
   onPropsChange: (props, previous) => {
@@ -141,6 +150,7 @@ export const EditGuestSheet = Html.component({
         : $.model,
     GuestFailed: ($, { opening, error }) =>
       opening === $.model.opening ? $.evolve({ submission: () => AsyncResult.fail(error) }) : $.model,
+    GuestArchived: ($) => $.emit(EditGuestSheetEvents.Closed()),
   },
   view: (h, { fields, readingPhoto, submission }) => {
     const { id, guest, open } = h.props;
@@ -187,6 +197,7 @@ export const EditGuestSheet = Html.component({
             .onError((error) => Feedback(h, errorMessage(error)))
             .orNull(),
         ),
+      h.children.menu(),
     );
   },
 }).pipe(Component.provide(UpdateGuest.layer));

@@ -62,8 +62,8 @@ export const ProfileMenu = Html.component({
             h.span.class("profile__name").children(user.name),
             signingOut ? h.span.class("spinner") : Icon(h, "chevronDown"),
           ),
-          menu.positioner(h.div.class("profile__positioner")).children(
-            menu.popup(h.div.class("profile__popup")).children(
+          menu.positioner(h.div.class("menu-positioner")).children(
+            menu.popup(h.div.class("menu profile__popup")).children(
               h.div.class("profile__identity").children(
                 Avatar(h, { name: user.name, size: "md" }).attr("aria-hidden", "true"),
                 h.div.class("profile__details").children(
@@ -74,14 +74,14 @@ export const ProfileMenu = Html.component({
               menu.separator(h.div.class("profile__separator")),
               menu.linkItem({
                 element: h.a
-                  .class("profile__action")
+                  .class("menu__item profile__action")
                   .attr("href", Routes.Profile.href())
                   // The menu picks an item on Space, but only Enter follows a link.
                   .on("keydown", ({ key, repeat }) => key === " " && !repeat ? Message.ProfileSpaceKeyPressed() : undefined),
                 value: "profile",
                 closeOnClick: true,
               }).children(Icon(h, "profile"), "Profile"),
-              menu.item({ element: h.div.class("profile__action"), value: "signOut" }).children(
+              menu.item({ element: h.div.class("menu__item profile__action"), value: "signOut" }).children(
                 Icon(h, "signOut"),
                 "Sign out",
               ),

@@ -111,6 +111,9 @@ const Icons = {
   share: <M>(h: Html.H<M>) => [
     h.path.attr("d", "M12 15V4M7.5 8.5L12 4l4.5 4.5M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"),
   ],
+  more: <M>(h: Html.H<M>) => [
+    h.path.attrs({ d: "M5.5 12h.01M12 12h.01M18.5 12h.01", "stroke-width": "3" }),
+  ],
   dot: <M>(h: Html.H<M>) => [
     h.circle.attrs({ cx: "12", cy: "12", r: "3", fill: "currentColor", stroke: "none" }),
   ],
