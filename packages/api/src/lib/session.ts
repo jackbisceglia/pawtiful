@@ -1,3 +1,4 @@
+import { SessionUserHeader } from "@pawtiful/core/modules/api/contract/middleware/session";
 import { UserId } from "@pawtiful/core/modules/users/contract/schema";
 import { Effect, Option, Schema } from "effect";
 import type { HttpServerRequest } from "effect/http";
@@ -25,6 +26,12 @@ export const requireAuthenticatedSession = Effect.fn(
 )(function* (auth: Auth["Service"], ctx: SessionContext) {
   const session = yield* authenticatedSession(auth, ctx).pipe(Effect.orDie);
   if (Option.isNone(session)) {
+    return yield* new HttpApiError.Unauthorized({});
+  }
+
+  // The cookie is the sole credential; a client-supplied User ID may only fail closed on mismatch.
+  const expectedUserId = ctx.request.headers[SessionUserHeader];
+  if (expectedUserId !== undefined && expectedUserId !== session.value.userId) {
     return yield* new HttpApiError.Unauthorized({});
   }
 

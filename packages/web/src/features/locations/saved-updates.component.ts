@@ -6,8 +6,8 @@ import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 
 import { ApiClient } from "../../lib/api/service.js";
 import { User } from "../../lib/auth/schema.js";
-import { ViewerData } from "../../lib/auth/session.query.js";
 import { LocationByIdQuery } from "../../lib/locations/by-id.query.js";
+import { LocationListQuery } from "../../lib/locations/list.query.js";
 import { SavedLocationsQuery } from "../../lib/locations/saved.query.js";
 import { Routes } from "../../routes/index.js";
 
@@ -34,7 +34,11 @@ class ChangeSavedLocation extends Command.Service<ChangeSavedLocation>()("locati
         : Array.filter(items, (item) => !matches(item));
     }),
   ],
-  invalidates: () => [ViewerData],
+  invalidates: ({ locationId }) => [
+    LocationListQuery,
+    LocationByIdQuery.entry({ params: { locationId } }),
+    SavedLocationsQuery,
+  ],
 }) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
@@ -55,7 +59,6 @@ const Failure = Schema.Struct({ location: Location, saved: Schema.Boolean, error
 const Message = UiSchema.TaggedEnum({
   ChangeRequested: { location: Location, saved: Schema.Boolean },
   ChangeFailed: { failure: Failure },
-  SessionChanged: {},
   PageChanged: {},
 });
 
@@ -85,12 +88,8 @@ export const SavedLocationUpdates = Component.define({
   restore: false,
 }).make({
   init: () => ({ failure: Option.none() }),
-  onPropsChange: (props, previous) => {
-    if (!Equal.equals(props.session, previous.session)) return Message.SessionChanged();
-    return Equal.equals(props.route, previous.route) ? undefined : Message.PageChanged();
-  },
+  onPropsChange: (props, previous) => (Equal.equals(props.route, previous.route) ? undefined : Message.PageChanged()),
   update: {
-    SessionChanged: ($) => $.set({ failure: Option.none() }).run(Command.interrupt(ChangeSavedLocation)),
     PageChanged: ($) => $.set({ failure: Option.none() }),
     ChangeRequested: ($, { location, saved }) => {
       if (Option.isNone($.props.session)) return $.model;

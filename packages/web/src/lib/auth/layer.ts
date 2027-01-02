@@ -1,6 +1,6 @@
 import { ApiUrl } from "@pawtiful/core/lib/config/api";
 import { createAuthClient } from "better-auth/client";
-import { Effect, Layer, Match, Option, Predicate, Redacted, Schema } from "effect";
+import { Effect, Layer, Match, Option, Predicate, Queue, Redacted, Schema, Stream } from "effect";
 import { KeyValueStore } from "effect/persistence";
 
 import {
@@ -13,10 +13,60 @@ import {
   TooManyAttempts,
 } from "./errors.js";
 import { type SignInCredentials, type SignUpCredentials, User } from "./schema.js";
-import { Auth } from "./service.js";
+import { Auth, AuthChanges } from "./service.js";
 
 // index.html reads this key before the app loads.
 const SIGNED_IN_KEY = "pawtiful.authenticated";
+const SESSION_CHANNEL = "pawtiful.session";
+const SESSION_CHANGE_KEY = "pawtiful.session-change";
+
+const openChannel = () => {
+  if (typeof BroadcastChannel === "undefined") return Option.none<BroadcastChannel>();
+
+  try {
+    return Option.some(new BroadcastChannel(SESSION_CHANNEL));
+  } catch {
+    return Option.none<BroadcastChannel>();
+  }
+};
+
+const crossTabChanges: Stream.Stream<undefined> = Stream.callback<undefined>((queue) => {
+  const channel = openChannel();
+  if (Option.isSome(channel)) {
+    const onMessage = () => {
+      Queue.offerUnsafe(queue, undefined);
+    };
+    return Effect.acquireRelease(
+      Effect.sync(() => {
+        channel.value.addEventListener("message", onMessage);
+      }),
+      () =>
+        Effect.sync(() => {
+          channel.value.removeEventListener("message", onMessage);
+          channel.value.close();
+        }),
+    );
+  }
+
+  if (typeof addEventListener !== "function" || typeof removeEventListener !== "function") {
+    return Effect.void;
+  }
+
+  const onStorage = (event: Event) => {
+    if ("key" in event && event.key === SESSION_CHANGE_KEY) {
+      Queue.offerUnsafe(queue, undefined);
+    }
+  };
+  return Effect.acquireRelease(
+    Effect.sync(() => {
+      addEventListener("storage", onStorage);
+    }),
+    () =>
+      Effect.sync(() => {
+        removeEventListener("storage", onStorage);
+      }),
+  );
+});
 
 const makeClient = (baseURL: string) =>
   createAuthClient({
@@ -55,7 +105,7 @@ const BrowserStorageLayer = KeyValueStore.layerStorage(() => localStorage).pipe(
   Layer.catchCause(() => KeyValueStore.layerMemory),
 );
 
-export const AuthLayer = Layer.effect(
+const AuthServiceLayer = Layer.effect(
   Auth,
   Effect.gen(function* () {
     const store = yield* KeyValueStore.KeyValueStore;
@@ -82,6 +132,22 @@ export const AuthLayer = Layer.effect(
         onNone: () => store.remove(SIGNED_IN_KEY),
         onSome: () => store.set(SIGNED_IN_KEY, "1"),
       }).pipe(Effect.ignore);
+
+    const notifyOtherTabs = Effect.gen(function* () {
+      const channel = openChannel();
+      if (Option.isSome(channel)) {
+        yield* Effect.sync(() => {
+          try {
+            channel.value.postMessage("changed");
+          } finally {
+            channel.value.close();
+          }
+        });
+        return;
+      }
+
+      yield* store.set(SESSION_CHANGE_KEY, crypto.randomUUID()).pipe(Effect.ignore);
+    });
 
     const getSession = Effect.fn("Auth.getSession")(function* () {
       const response = yield* request((auth, fetchOptions) => auth.getSession({ fetchOptions }));
@@ -112,7 +178,10 @@ export const AuthLayer = Layer.effect(
         ),
       );
 
-      return yield* confirmSession;
+      const user = yield* confirmSession;
+      yield* notifyOtherTabs;
+
+      return user;
     });
 
     const signUp = Effect.fn("Auth.signUp")(function* ({ name, email, password }: SignUpCredentials) {
@@ -129,7 +198,10 @@ export const AuthLayer = Layer.effect(
         ),
       );
 
-      return yield* confirmSession;
+      const user = yield* confirmSession;
+      yield* notifyOtherTabs;
+
+      return user;
     });
 
     const signOut = Effect.fn("Auth.signOut")(function* () {
@@ -137,8 +209,11 @@ export const AuthLayer = Layer.effect(
       yield* decodeResponse(SignedOutResponse, response);
 
       yield* remember(Option.none());
+      yield* notifyOtherTabs;
     });
 
     return Auth.of({ getSession, signIn, signUp, signOut });
   }),
 ).pipe(Layer.provide(BrowserStorageLayer));
+
+export const AuthLayer = Layer.merge(AuthServiceLayer, Layer.succeed(AuthChanges, crossTabChanges));
