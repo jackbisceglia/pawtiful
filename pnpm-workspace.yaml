@@ -20,7 +20,7 @@ catalog:
   better-auth: 1.7.29
   drizzle-kit: 1.0.0-rc.5
   drizzle-orm: 1.0.0-rc.5
-  effect: 4.2.1
+  effect: https://pkg.pr.new/effect@9183248aa9922417681d5f98588ab5fc474ac83c
   jsqr: 1.4.0
   lean-qr: 2.7.4
   pg: 8.23.1

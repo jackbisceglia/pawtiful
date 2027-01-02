@@ -59,7 +59,7 @@
   },
   "pnpm": {
     "overrides": {
-      "effect": "4.2.1",
+      "effect": "https://pkg.pr.new/effect@9183248aa9922417681d5f98588ab5fc474ac83c",
       "@effect/platform-node-shared": "4.2.1",
       "vite": "8.4.1",
       "vitest": "5.1.2",
